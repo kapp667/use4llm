@@ -74,7 +74,7 @@ public class EnumObjectAttributeValue_Test extends MvCommandSession {
 		open(SPEC);
 		String output = validate(file("sred.properties", ONE_CAR + "Car = Set{c1}\nc1_col = red\n"));
 		assertFalse(output, output.contains("ERROR"));
-		assertTrue(output, output.contains("INFO SATISFIABLE"));
+		assertTrue(output, Pattern.compile("INFO (TRIVIALLY_)?SATISFIABLE").matcher(output).find());
 		assertFalse(output, unsatisfiable(output));
 		assertTrue(valueOf("col"), isLiteral(valueOf("col"), "red"));
 		assertTrue(useCheckPasses());
@@ -96,7 +96,7 @@ public class EnumObjectAttributeValue_Test extends MvCommandSession {
 		String output = validate(file("setred.properties",
 				ONE_CAR + "Car = Set{c1}\nc1_col = red\nc1_cols = Set{red}\n"));
 		assertFalse(output, output.contains("ERROR"));
-		assertTrue(output, output.contains("INFO SATISFIABLE"));
+		assertTrue(output, Pattern.compile("INFO (TRIVIALLY_)?SATISFIABLE").matcher(output).find());
 		String cols = valueOf("cols");
 		assertTrue(cols, Pattern.compile("Set\\{(#|Color::)red\\}").matcher(cols).matches());
 		assertTrue(isLiteral(valueOf("col"), "red"));
@@ -109,7 +109,7 @@ public class EnumObjectAttributeValue_Test extends MvCommandSession {
 		open(SPEC);
 		String output = validate(file("dred.properties", ONE_CAR + "Car_col = Set{red}\n"));
 		assertFalse(output, output.contains("ERROR"));
-		assertTrue(output, output.contains("INFO SATISFIABLE"));
+		assertTrue(output, Pattern.compile("INFO (TRIVIALLY_)?SATISFIABLE").matcher(output).find());
 		assertTrue(isLiteral(valueOf("col"), "red"));
 		assertTrue(useCheckPasses());
 	}
