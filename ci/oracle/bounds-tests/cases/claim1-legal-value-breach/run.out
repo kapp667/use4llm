@@ -1,0 +1,50 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate r176.properties
+19:15:37 INFO: No configuration name given. Using first configuration of the file.
+
+19:15:37 INFO: Start model transformation for `R176'
+
+19:15:37 INFO: Invariant transformation successful
+
+19:15:37 INFO: Model transformation successful
+
+19:15:37 INFO: Translation time (USE to Kodkod): 40 ms
+
+19:15:37 INFO: Model configuration successful
+
+19:15:37 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+19:15:37 INFO: Universe: 15 atoms, 4 of them Integer values
+
+19:15:37 INFO: Translation time (Kodkod to SAT): 28 ms; Solving time: 2 ms; SAT variables: 49 (5 primary); Clauses: 114
+
+19:15:37 INFO: Create object diagram
+
+19:15:37 INFO: SATISFIABLE
+
+run.cmd> info state
+State: state#1
+class : #objects + #objects in subclasses
+-----------------------------------------
+A     :        0                        1
+B     :        1                        1
+-----------------------------------------
+total :        1                         
+
+association : #links
+--------------------
+--------------------
+total       :      0
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `A::big': OK.
+checked 1 invariant in 0.010s, 0 failures.
+run.cmd> ?o1.oclIsTypeOf(B)
+-> true : Boolean
+run.cmd> ?o1.s
+-> 8 : Integer
+run.cmd> ?A.allInstances()->collect(o | o.s)->asBag()
+-> Bag{8} : Bag(Integer)
+run.cmd> exit
