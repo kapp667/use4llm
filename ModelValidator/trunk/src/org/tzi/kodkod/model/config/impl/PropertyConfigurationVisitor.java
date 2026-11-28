@@ -31,6 +31,7 @@ import org.tzi.kodkod.model.type.RealType;
 import org.tzi.kodkod.model.type.SetType;
 import org.tzi.kodkod.model.type.StringType;
 import org.tzi.kodkod.model.type.Type;
+import org.tzi.kodkod.model.type.TypeAtoms;
 import org.tzi.kodkod.model.type.TypeConstants;
 import org.tzi.kodkod.model.visitor.SimpleVisitor;
 
@@ -46,6 +47,8 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 
 	private final Configuration config;
 	private final Map<String, List<String>> classSpecificValues = new HashMap<String, List<String>>();
+	private final Map<String, String> objectAtoms = new HashMap<String, String>();
+	private final Set<String> ambiguousObjects = new HashSet<String>();
 	private final Map<String, Integer> classMinObjects = new HashMap<String, Integer>();
 	private final Map<ConfigurableType, List<String[]>> typeSpecificValues = new HashMap<ConfigurableType, List<String[]>>();
 	private final Map<ConfigurableType, TypeConfigurator> typeConfigurators = new HashMap<ConfigurableType, TypeConfigurator>();
@@ -64,6 +67,7 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 
 	@Override
 	public void visitModel(IModel model) {
+		readObjectAtoms(model);
 		iterate(model.classes().iterator());
 		iterate(model.associations().iterator());
 		iterate(model.typeFactory().configurableTypes().iterator());
@@ -538,18 +542,20 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 		for (IClass clazz : specificClassValues.keySet()) {
 			for (String object : specificClassValues.get(clazz)) {
 				String searchName = object + "_" + attribute.name();
+				// The object atom of the class that lists it, as the object type names it.
+				String atom = clazz.name() + "_" + object;
 
 				if (attribute.type().isSet()) {
 					Set<String> values = readAttributeValues(attribute.type(), searchName, typeSpecificValues);
 
 					for (String value : values) {
-						specificValues.add(new String[] { object, value });
+						specificValues.add(new String[] { atom, objectValue(attribute.type(), value) });
 					}
 				} else {
 					String element = config.getString(searchName, null);
 					if (element != null) {
 						element = adjustElement(attribute.type(), element);
-						specificValues.add(new String[] { object, element });
+						specificValues.add(new String[] { atom, objectValue(attribute.type(), element) });
 
 						if (!(element.equals(TypeConstants.UNDEFINED) || element.equals(TypeConstants.UNDEFINED_SET))) {
 							typeSpecificValues.add(new String[] { element });
@@ -574,6 +580,53 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 			}
 		}
 		return values;
+	}
+
+	/**
+	 * Names the atom of each object that a class list gives: <Class>_<object>, as the object type of the class names
+	 * it. An object name listed for two classes of different hierarchies has no single atom, so it has none here.
+	 */
+	private void readObjectAtoms(IModel model) {
+		for (IClass clazz : model.classes()) {
+			String key = clazz instanceof IAssociationClass ? clazz.name() + "_ac" : clazz.name();
+			List<String> objects = new ArrayList<String>();
+			UnknownConfigurationKeys.addObjects(key, config, objects);
+			for (String object : objects) {
+				String atom = clazz.name() + "_" + object;
+				String seen = objectAtoms.get(object);
+				if (seen == null) {
+					objectAtoms.put(object, atom);
+				} else if (!seen.equals(atom)) {
+					ambiguousObjects.add(object);
+				}
+			}
+		}
+	}
+
+	/**
+	 * The atom of an object, or the name itself when the object has no single atom.
+	 */
+	private String objectAtom(String object) {
+		String atom = objectAtoms.get(object);
+		return atom == null || ambiguousObjects.contains(object) ? object : atom;
+	}
+
+	/**
+	 * The value of an object for an attribute, as the search reads it: an enumeration literal is the atom that
+	 * names it, <Enum>_<literal>, and an object is the atom of the object.
+	 */
+	private String objectValue(Type type, String element) {
+		Type elemType = type.isCollection() ? ((SetType) type).elemType() : type;
+		if (element.equals(TypeConstants.UNDEFINED) || element.equals(TypeConstants.UNDEFINED_SET)) {
+			return element;
+		}
+		if (elemType.isEnum()) {
+			return ((TypeAtoms) elemType).name() + "_" + element;
+		}
+		if (elemType.isObjectType()) {
+			return objectAtom(element);
+		}
+		return element;
 	}
 
 	/**

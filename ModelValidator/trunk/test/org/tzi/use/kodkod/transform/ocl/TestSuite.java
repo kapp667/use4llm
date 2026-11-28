@@ -75,6 +75,9 @@ import org.tzi.use.kodkod.transform.ocl.setOperation.SetTestSuite;
 		CollectionLiteralVerdict_Test.class,
 		CollectionLiteralOperationSweep_Test.class,
 		SatisfiableVerdict_Test.class,
-		StateAfterUnsatisfiable_Test.class })
+		StateAfterUnsatisfiable_Test.class,
+		EnumObjectAttributeValue_Test.class,
+		AttributeValueRefusal_Test.class,
+		RealRangeSearchRefusal_Test.class })
 public class TestSuite {
 }
