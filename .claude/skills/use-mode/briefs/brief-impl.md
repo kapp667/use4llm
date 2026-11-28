@@ -6,7 +6,9 @@ Goal: the ModelValidator plugin is faithful to OCL as USE 7.5 evaluates it and n
 
 Another agent already wrote the failing tests and a fix plan. Your job is to make those tests pass with the smallest production change, then pass every gate.
 
-Your prompt names the worktree, the issue numbers, and the evidence folder. In the evidence folder, read only `fix-plan-<n>.md` for each issue. Do not open the folder `hidden/`.
+Your prompt names the worktree, the issue numbers, and the evidence folder. In the evidence folder, read only `fix-plan-<n>.md` and, when it exists, `fix-<n>.diff` for each issue. Do not open the folder `hidden/`.
+
+When `fix-<n>.diff` exists, the spec writer already tried that fix on the repro. Apply it first (`git apply`), then run the gates. Write your own change only where the diff does not apply or a test still fails, and say so in your report.
 
 Rules
 - Do not change, weaken, skip or delete the given tests or journey files. If you believe a test is wrong, stop and report why, with evidence. Do not edit it.
