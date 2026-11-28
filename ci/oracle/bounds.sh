@@ -66,7 +66,7 @@ inattr && /^[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]*:/ {
   a = s; sub(/[ \t]*:.*$/, "", a)
   t = s; sub(/^[^:]*:[ \t]*/, "", t)
   split(t, tw, /[ \t]+/)
-  if (index(keep, "M")) printf "M\tattr\t%s\t%s\t%s\n", cls, a, tw[1]
+  if (index(keep, "M")) printf "M\tattr\t%s\t%s\t%s\t%s\n", cls, a, tw[1], tw[2]
   next
 }
 AWK
@@ -178,11 +178,11 @@ function in_list(e, arr, n, num,   j) {
   return 0
 }
 
-function add_attr(c, a, t) {
+function add_attr(c, a, t, derived) {
   if ((c SUBSEP a) in own_type) return
   own_type[c SUBSEP a] = t
   own_list[c] = own_list[c] " " a
-  nd++; dcls[nd] = c; dattr[nd] = a; dtype[nd] = t
+  if (!derived) { nd++; dcls[nd] = c; dattr[nd] = a; dtype[nd] = t }
 }
 
 # Gives root every attribute of its own and of its superclasses, the nearest declaration first.
@@ -409,7 +409,7 @@ function check_key(k, v,   base, found, c, a, o, cs, n, j) {
 
 $1 == "S" { if ($2 == "class") cls_n[$3] = $4; else asc_n[$3] = $4; next }
 $1 == "M" && $2 == "class" { mcls[$3] = 1; msup[$3] = $4; next }
-$1 == "M" && $2 == "attr" { add_attr($3, $4, $5); next }
+$1 == "M" && $2 == "attr" { add_attr($3, $4, $5, $6 == "derived"); next }
 $1 == "H" { have_model = 1; next }
 $1 == "P" { np++; pk[np] = $2; pv[np] = $3; next }
 $1 == "X" { emit("ERROR: bounds.sh: cannot read line " $2 ": " $3); next }
