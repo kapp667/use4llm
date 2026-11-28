@@ -79,10 +79,20 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 	 */
 	protected void handleSolution() {
 		if (showDiagramAndCacheEvaluator() == Diagram.ACCEPTED) {
+			solutionAccepted();
 			evaluateInactiveInvariants();
 		} else {
 			refuseSolution();
 		}
+	}
+
+	/**
+	 * Logs the verdict of a solution USE accepted. It is logged here, once USE has built and checked the
+	 * state, and not before the search, so that a run with refused solutions logs one verdict for the state
+	 * it shows.
+	 */
+	protected void solutionAccepted() {
+		super.reportOutcome(solution.outcome());
 	}
 
 	/**
@@ -122,9 +132,13 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 	/**
 	 * Logs an error instead of an UNSATISFIABLE verdict when USE refused a
 	 * solution of the translation: the search then proves nothing about USE.
+	 * A SATISFIABLE verdict is logged by solutionAccepted, not here.
 	 */
 	@Override
 	protected void reportOutcome(Solution.Outcome outcome) {
+		if (outcome == Solution.Outcome.SATISFIABLE || outcome == Solution.Outcome.TRIVIALLY_SATISFIABLE) {
+			return;
+		}
 		boolean unsatisfiable = outcome == Solution.Outcome.UNSATISFIABLE
 				|| outcome == Solution.Outcome.TRIVIALLY_UNSATISFIABLE;
 		if (unsatisfiable && refusedSolutions > 0) {

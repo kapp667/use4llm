@@ -28,6 +28,7 @@ public class UseScrollingKodkodModelValidator extends UseKodkodModelValidator {
 	@Override
 	protected void handleSolution() {
 		if (showDiagramAndCacheEvaluator() == Diagram.ACCEPTED) {
+			solutionAccepted();
 			solutions.add(solution.instance().relationTuples());
 			refusedInSearch = 0;
 			LOG.info(LogMessages.pagingNext);
