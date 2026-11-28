@@ -1,0 +1,81 @@
+# Protocol: transforming USE so a TLA+ model can derive from it
+
+This plan finds out how far USE, its language and its checker, can be transformed to accept everything TLA+ needs, so that a TLA+ model derives from a USE model. Tick each box with its evidence. Record each decision as a row in `tla-protocol-log.tsv`. An agent that picks up the work reads both files first.
+
+## Goal
+
+USE is what we transform. The current USE and the ModelValidator are not the reference.
+
+For each notion TLA+ needs, answer three questions:
+
+1. Can the USE language express it, and if not, what must be added?
+2. Can the USE checker execute it, and if not, what must be added?
+3. What does the addition cost, and what stays out of reach?
+
+Fidelity is then judged against the transformed USE, whose semantics we define on purpose. It is also judged against a reference that does not depend on USE: the same probe written by hand in TLA+ or PlusCal.
+
+The ModelValidator only checks that test models are well formed, and only when that check is worth its cost.
+
+## Skills applied and what they left
+
+| Skill | What it produced | What it changed |
+|---|---|---|
+| `principle-attack-the-premise` | A probe in USE 7.5: `!openter` refuses an operation with a SOIL body. Calls to a contract-only operation nest but never cross. | The route "annotate, then replay with `openter`" does not exist today. That is a checker gap to price, not a failure of the hypothesis. |
+| `figure-it-out`, framing phase | The definition of done, scope and rigor below | The preliminary analysis comes before any language change. |
+| `sharpen` | The four answers under "Sharpening the question" | An independent judge, the same probe hand-written in TLA+ or PlusCal, replaces conformance to USE 7.5. The work starts from TLA+'s definitions and USE's source, not from session summaries. |
+| `reframe` | In progress: domain terms and neighbouring work, with sources | to fill in |
+| `principle-exhaust-the-design-space` | For each gap, two or three ways to close it, to compare | No notation is chosen before the inventory. |
+
+## Framing the preliminary analysis
+
+**Definition of done.** The inventory is done when every notion in the TLA+ reference list has a complete row:
+
+- what the USE language offers today, with file and line;
+- what the USE checker does with it today, with file and line;
+- the addition needed in the language, and the one needed in the checker;
+- the rule that derives TLA+ from it;
+- the cost class: none, annotation, metamodel, grammar or evaluator;
+- the probe that would prove the addition.
+
+**Scope.** About fourteen notions, each seen from the language side and the checker side. Two agents work in parallel, each in its own file.
+
+**Rigor.** Medium for the inventory, which changes nothing. High for what follows, because a change to the language's semantics is hard to undo. Those changes go through the `architect` skill.
+
+## Sharpening the question, with `sharpen`
+
+1. **What an expert would do.** A semantic gap analysis, notion by notion, between TLA+'s semantics (states, actions, behaviours, stuttering, fairness) and USE's (system state, SOIL statement execution, the call stack). Then a translation whose correspondence is stated, not only shown on examples. The expert would also study the existing bridges into TLA+.
+2. **The raw material.** TLA+'s definitions and the PlusCal manual, where labels mark atomic steps. USE's grammar (`*.gpart`), metamodel (`uml/mm`) and execution (`MSystem`, the SOIL statement classes). Not this session's summaries.
+3. **Methods and tools.** A gap table, notion by notion. For each addition, the smallest change to the fork and a probe model. TLC as the downstream judge. The transformed USE shell to execute the new semantics.
+4. **What proves it right, beyond us.** TLC accepts the derived spec and finds the seeded defects. The same probe hand-written in TLA+ or PlusCal gives the same state space and verdicts. The transformed USE runs the same scenario and agrees step by step.
+
+## TLA+ reference list
+
+The inventory extends it if the sources show more.
+
+1. Variables and state
+2. Initial state, `Init`
+3. Actions, guards and effects
+4. Step granularity: where an operation splits, like PlusCal labels
+5. Concurrent processes or callers
+6. Nondeterminism: choice of a value, choice of an action
+7. Waiting on a condition, like `await`
+8. Environment: what the outside world may do
+9. Stuttering and frame: what an action leaves unchanged
+10. Weak and strong fairness
+11. Temporal properties: always, eventually, leads-to
+12. Invariants and safety properties
+13. Refinement mapping between two model levels
+14. Constants, bounds, model values and symmetry
+
+## Phase A: preliminary analysis, in progress
+
+- [ ] Gap inventory, with evidence from USE's source, in `analysis/gaps.md`
+- [ ] Domain terms and neighbouring work, with sources, in `analysis/sources.md`
+- [ ] Synthesis: gaps ranked by cost and risk, with two or three ways to close each
+- [ ] The next phases, designed from the synthesis and not before
+
+## Measurements so far
+
+- USE 7.5 refuses `!openter` on an operation with a SOIL body (measured).
+- For a contract-only operation, two calls opened one inside the other work, and a crossing order is refused (measured).
+- USE 7.5 still pops a call after a failed `opexit`. This is use4llm#6, fixed on the fork's `develop` (measured).
