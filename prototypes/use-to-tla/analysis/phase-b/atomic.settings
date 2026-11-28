@@ -1,0 +1,6 @@
+# Phase B contrast: the one-step birth under the same pools and names.
+objects Person 2
+objects BirthCall 2
+domain String 'Ada' 'Bob'
+step new BirthCall call birth
+invariants every-state

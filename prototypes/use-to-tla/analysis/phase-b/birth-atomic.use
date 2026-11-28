@@ -1,0 +1,26 @@
+-- Phase B contrast: the same birth() as one atomic operation, the uniqueness check a precondition.
+model BirthAtomic
+
+class Person
+attributes
+  name : String
+end
+
+class BirthCall
+attributes
+  aName : String
+operations
+  birth(n : String)
+  begin
+    declare p : Person;
+    self.aName := n;
+    p := new Person;
+    p.name := n
+  end
+  pre nameFree: Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n)
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

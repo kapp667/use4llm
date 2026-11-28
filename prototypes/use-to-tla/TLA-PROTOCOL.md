@@ -74,12 +74,18 @@ The inventory extends it if the sources show more.
 - [x] Synthesis: gaps ranked by cost and risk, with two or three ways to close each, in `analysis/synthesis.md`
 - [x] The next phases, designed from the synthesis and not before, in `analysis/synthesis.md`
 
-## Phase B: compile labels to segment operations, waiting for the owner
+## Phase B: compile labels to segment operations, done
 
-- [ ] The `birth` probe in segment form, run in USE 7.5 unchanged
-- [ ] The same probe through the current translator: TLC finds the `nameIsUnique` violation
-- [ ] The same probe hand-written in PlusCal: same counterexample and state count, call records hidden
-- [ ] TLC's counterexample replayed in USE, step by step
+Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`, with `USE_HOME` and `TLA2TOOLS` set.
+
+- [x] The `birth` probe in segment form, run in USE 7.5 unchanged. The interleaved scenario breaks `nameIsUnique`, and the serial control keeps it
+- [x] The same probe through the current translator: 2 operations translated, 0 refused. TLC finds the `nameIsUnique` violation in a 5-state trace. The one-step version finds none in 9 states
+- [x] The same probe hand-written in PlusCal: the same trace shape. Both state graphs project onto the same 35 abstract states. The totals, 45 and 46, differ for reasons the write-up accounts for state by state
+- [x] TLC's counterexample replayed in USE, step by step: 7 of 7 states equal, 4 of 4 verdicts agree
+
+## Phase C: the notation and the tool, waiting for the owner
+
+To design with the `architect` skill. Out of phase B's scope and still open: postconditions read through `@pre`, nested calls, call records that end, and the refinement mapping.
 
 ## Measurements so far
 
