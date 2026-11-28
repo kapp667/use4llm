@@ -73,6 +73,8 @@ import org.tzi.use.kodkod.transform.ocl.setOperation.SetTestSuite;
 		UnionAndAbstractBounds_Test.class,
 		InvariantAndOptionValues_Test.class,
 		CollectionLiteralVerdict_Test.class,
-		CollectionLiteralOperationSweep_Test.class })
+		CollectionLiteralOperationSweep_Test.class,
+		SatisfiableVerdict_Test.class,
+		StateAfterUnsatisfiable_Test.class })
 public class TestSuite {
 }

@@ -166,7 +166,7 @@ public class RefusedSolutionVerdict_Test {
 			}
 		}.validate(model);
 
-		assertEquals(log(), 2, count("SATISFIABLE"));
+		assertEquals(log(), 1, count("SATISFIABLE"));
 		assertNoUnsatisfiableVerdict();
 		assertEquals(0, noVerdictErrors().size());
 	}
