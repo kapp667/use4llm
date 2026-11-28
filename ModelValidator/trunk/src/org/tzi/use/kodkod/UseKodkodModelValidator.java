@@ -21,6 +21,7 @@ import org.tzi.use.kodkod.solution.NonTranslatedValues;
 import org.tzi.use.kodkod.solution.ObjectDiagramCreator;
 import org.tzi.use.kodkod.solution.ObjectDiagramCreator.ErrorType;
 import org.tzi.use.main.Session;
+import org.tzi.use.uml.sys.MSystemState;
 
 /**
  * Class for a simple model validation with subsequent object diagram
@@ -43,6 +44,12 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 
 	/** The solutions USE refused since the search started or since its last accepted solution. */
 	protected int refusedInSearch = 0;
+
+	/** The solutions USE accepted in the life of this validator. */
+	protected int acceptedSolutions = 0;
+
+	/** The state that USE last showed an accepted solution in. Its objects belong to the run that showed them. */
+	private static MSystemState shownState = null;
 
 	/** Set when a solution is forbidden, so that the search runs again. */
 	private boolean searchAgain = false;
@@ -89,9 +96,10 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 	/**
 	 * Logs the verdict of a solution USE accepted. It is logged here, once USE has built and checked the
 	 * state, and not before the search, so that a run with refused solutions logs one verdict for the state
-	 * it shows.
+	 * it shows. It also counts the accepted solution.
 	 */
 	protected void solutionAccepted() {
+		acceptedSolutions++;
 		super.reportOutcome(solution.outcome());
 	}
 
@@ -126,6 +134,12 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 		// a proof concerns the translation; after a refused solution it does not hold for USE
 		if(solution.proof() != null && refusedSolutions == 0){
 			LOG.info(ProofHelper.buildProofString(solution.proof(), true));
+		}
+		// with no accepted solution here, a state an earlier run showed belongs to that run, not to this one
+		if (acceptedSolutions == 0 && session.system().state() == shownState) {
+			shownState = null;
+			KodkodQueryCache.INSTANCE.clear();
+			session.reset();
 		}
 	}
 
@@ -204,7 +218,11 @@ public class UseKodkodModelValidator extends KodkodModelValidator {
 			}
 			return Diagram.NOT_CREATED;
 		}
-		return diagramCreator.hasDiagramErrors() == ErrorType.NONE ? Diagram.ACCEPTED : Diagram.REFUSED;
+		if (diagramCreator.hasDiagramErrors() != ErrorType.NONE) {
+			return Diagram.REFUSED;
+		}
+		shownState = session.system().state();
+		return Diagram.ACCEPTED;
 	}
 
 	/**
