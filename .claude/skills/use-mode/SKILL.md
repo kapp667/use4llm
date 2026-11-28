@@ -56,13 +56,16 @@ from it, and a gap in it costs a failed implementation downstream.
    the USE output that shows it, and the behavior the plugin must give: the right value, or the
    ERROR text. Each expected behavior is a claim a test can check, with its input and its
    expected output. The spec also gives the root cause (file, method, line) and the smallest fix
-   in plain words. It writes no code.
+   in plain words. It writes no code in the worktree. It tries its fix in a scratch copy, runs
+   the repro, and saves the tried diff as `<evidence>/fix-<n>.diff`: an untried fix missed a
+   second root cause once and cost a second implementer.
 2. **Test writer.** Sonnet at high effort. From the spec alone, it follows the pstack `tdd` skill
    and the `principle-test-behavior-not-implementation` skill. It commits a failing JUnit test
    on its own, shown failing for the intended reason. It also writes the end-to-end journeys
    (see Gates) as hidden checks, shown failing on `develop`. It writes no production code.
 3. **Implementer.** Haiku at medium effort, or high when the fix spans several places. It gets
-   the spec and the JUnit tests, never the journeys. It runs `ci/gate.sh` without journeys
+   the spec, the JUnit tests and the tried diff, never the journeys. It applies the diff first,
+   and writes its own fix only where the diff fails a test. It runs `ci/gate.sh` without journeys
    until every gate passes. It changes production code only. It never edits, weakens, skips or
    deletes a test. When it thinks a test is wrong, it stops and reports why.
 4. **You verify.** Run `ci/gate.sh` with the hidden journeys on the implementer's worktree, and

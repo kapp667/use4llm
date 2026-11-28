@@ -69,6 +69,10 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 	public void visitModel(IModel model) {
 		readObjectAtoms(model);
 		iterate(model.classes().iterator());
+		// An attribute reads the object lists of its subclasses, so every class list is stored before any attribute.
+		for (IClass clazz : model.classes()) {
+			iterate(clazz.attributes().iterator());
+		}
 		iterate(model.associations().iterator());
 		iterate(model.typeFactory().configurableTypes().iterator());
 
@@ -96,7 +100,6 @@ public class PropertyConfigurationVisitor extends SimpleVisitor {
 		clazz.objectType().setValues(values);
 		clazz.objectType().setValueSize(configurator.getMax());
 		
-		iterate(clazz.attributes().iterator());
 		iterate(clazz.invariants().iterator());
 	}
 

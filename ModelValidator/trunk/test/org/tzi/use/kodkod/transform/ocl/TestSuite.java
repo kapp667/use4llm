@@ -78,6 +78,7 @@ import org.tzi.use.kodkod.transform.ocl.setOperation.SetTestSuite;
 		StateAfterUnsatisfiable_Test.class,
 		EnumObjectAttributeValue_Test.class,
 		AttributeValueRefusal_Test.class,
-		RealRangeSearchRefusal_Test.class })
+		RealRangeSearchRefusal_Test.class,
+		PropertiesAttributeValues_Test.class })
 public class TestSuite {
 }

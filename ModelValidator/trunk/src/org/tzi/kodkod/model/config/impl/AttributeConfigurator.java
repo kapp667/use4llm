@@ -169,7 +169,15 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 			upper = remaining_objectsUpper;
 		} else {
 			TupleSet domain = tupleFactory.noneOf(1);
+			// Undefined is a value like another: the bounds decide whether it is used, as for an attribute with no list.
+			domain.add(tupleFactory.tuple(TypeConstants.UNDEFINED));
+			if (type.isSet()) {
+				domain.add(tupleFactory.tuple(TypeConstants.UNDEFINED_SET));
+			}
 			for (String domainValue : domainValues) {
+				if (domainValue.equals(TypeConstants.UNDEFINED) || domainValue.equals(TypeConstants.UNDEFINED_SET)) {
+					continue;
+				}
 				if (type.isInteger() || type.isIntegerCollection()) {
 					domain.add(tupleFactory.tuple(Integer.valueOf(domainValue)));
 				} else {

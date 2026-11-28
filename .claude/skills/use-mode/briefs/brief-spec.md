@@ -12,7 +12,7 @@ Done means one file `<evidence>/spec-<n>.md` with these sections:
 1. **Behavior today.** A minimal model (`.use`), properties file and USE commands that reproduce the bug on develop, with the output you measured. Put the files next to the spec and give their paths.
 2. **Behavior required.** What USE gives for the same input (run USE's own `check` or evaluator and quote it), and what the plugin must print: the right verdict or value, or an ERROR whose text you specify. Write each expected behavior as a numbered claim a test can check: input, command, expected output. Add at least one claim for a nearby case that already works and must keep working.
 3. **Root cause.** File, method and line, with the evidence that ties the symptom to it.
-4. **Smallest fix.** In plain words, no code. Say which gates it must pass and whether the translation oracle's expected files should change.
+4. **Smallest fix.** In plain words. Say which gates it must pass and whether the translation oracle's expected files should change. Try the fix in a scratch copy under `$WORK`, never in the worktree, and run the repro on it: each claim must give its required output. Save the tried diff as `<evidence>/fix-<n>.diff` and say which claims you ran on it.
 5. **Found, not fixed.** One line per other bug you saw.
 
 Tools, with W=$MV_CACHE:

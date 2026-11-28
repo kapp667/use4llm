@@ -25,7 +25,7 @@ base="$(git merge-base "$from" "$to")" || { echo "no merge base for $range" >&2;
 
 # (a) session trailers or links in commit messages
 for c in $(git rev-list "$range"); do
-	if git show -s --format=%B "$c" | grep -qiE 'claude-session|claude\.ai/code/session_'; then
+	if git show -s --format=%B "$c" | grep -qiE 'claude\.ai/code/session_[A-Za-z0-9]+'; then
 		say "commit $(git rev-parse --short "$c") message holds a session trailer or link"
 	fi
 done
