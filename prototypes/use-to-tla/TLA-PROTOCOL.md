@@ -24,6 +24,7 @@ The ModelValidator only checks that test models are well formed, and only when t
 | `figure-it-out`, framing phase | The definition of done, scope and rigor below | The preliminary analysis comes before any language change. |
 | `sharpen` | The four answers under "Sharpening the question" | An independent judge, the same probe hand-written in TLA+ or PlusCal, replaces conformance to USE 7.5. The work starts from TLA+'s definitions and USE's source, not from session summaries. |
 | `reframe` | `analysis/sources.md`: 12 terms, 3 neighbouring fields, 6 omissions. PlusCal compiles each label to an atomic action guarded by `pc[self]` | The synthesis compiles labels to segment operations in USE itself, instead of making USE pause a call. It also puts the meaning of a false precondition first. |
+| `architect`, routed to `arena` | Two notation designs, a label statement and marker calls, scored on a rubric in `analysis/notation.md` | The label statement wins, because the goal is to transform USE, not to fit it. The marker call stays as a fallback. The guard rule moves to the call site, so `@guard` is dropped |
 | `principle-exhaust-the-design-space` | `analysis/synthesis.md`: three ways to close each high-risk gap, and three rules for preconditions | Phase B measures the cheapest way first. No notation is chosen yet. |
 
 ## Framing the preliminary analysis
@@ -83,9 +84,16 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 - [x] The same probe hand-written in PlusCal: the same trace shape. Both state graphs project onto the same 35 abstract states. The totals, 45 and 46, differ for reasons the write-up accounts for state by state
 - [x] TLC's counterexample replayed in USE, step by step: 7 of 7 states equal, 4 of 4 verdicts agree
 
-## Phase C: the notation and the tool, waiting for the owner
+## Phase C: the notation and the tool, done
 
-To design with the `architect` skill. Out of phase B's scope and still open: postconditions read through `@pre`, nested calls, call records that end, and the refinement mapping.
+- [x] Two independent designs, in `analysis/notation-arena/`. Each compares at least two notations and takes a position on every open item
+- [x] A base picked against a written rubric, with grafts from the other design, in `analysis/notation.md`. The base is a SOIL `label L:` statement: 4 files in USE, none in the evaluator
+- [x] The cited facts in USE's source and the translator rechecked
+- [x] Phase D designed: build the grammar change and the `Split` stage, then 7 pass criteria in `analysis/notation.md`
+
+## Phase D: build the notation and the `Split` stage, waiting for the owner
+
+It changes the fork of USE itself, in the use4llm repository.
 
 ## Measurements so far
 
