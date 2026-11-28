@@ -1,0 +1,3 @@
+?o1.oclIsTypeOf(A)
+?o1.s
+?A.allInstances()->select(o | o.s.isDefined())->size()

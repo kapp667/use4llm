@@ -70,6 +70,9 @@ jobs:
       - name: Build plugins
         run: ci/build-and-test.sh --build-only "${RUNNER_TEMP}/use" "${RUNNER_TEMP}/build"
 
+      - name: Test the bounds check
+        run: ci/oracle/bounds-tests/run.sh
+
       # The release zip may or may not have a top folder: the first corpus is its examples folder.
       # The second corpus runs, and each run's verdicts are compared with the expected ones, even
       # if the oracle fails on the first.

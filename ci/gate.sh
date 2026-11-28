@@ -31,6 +31,7 @@ gate() { # name, command...
 }
 
 gate junit ci/build-and-test.sh "$use" "$junit" "$out/build"
+gate bounds-tests ci/oracle/bounds-tests/run.sh
 for corpus in "examples:$use/examples" "tests:$tests"; do
 	name="${corpus%%:*}"; dir="${corpus#*:}"
 	gate "oracle-$name" bash -c 'ci/oracle/run.sh "$1" "$2" "$3" "$4" && ci/oracle/compare.sh "ci/oracle/expected/$5.tsv" "$4/oracle.tsv"' \
