@@ -36,8 +36,9 @@ brief, PR `## Why` and report with this goal.
 ## Brief an agent so it succeeds
 
 An agent knows only its brief. Write the shared rules of each role once, in a brief file, and
-give each agent a pointer to it plus its issues, its worktree and its evidence folder. Every
-brief states:
+give each agent a pointer to it plus its issues, its worktree and its evidence folder. The briefs
+of the roles below are in `briefs/` next to this file, each with the variables it defines at its
+top. Every brief states:
 
 - the goal above, and what done means for this role;
 - the inputs it gets, and the files it must not open or change;
@@ -78,6 +79,7 @@ not for the checks.
 corpus oracle on both corpora, the OCL translation oracle, and, when it is given a journeys
 folder, the journeys judged with `.claude/skills/verify-modelvalidator`. Read its header for the
 arguments and the journey format. A run counts only after the script prints `ALL GATES PASS`.
+`ci/lead-gate.sh <worktree> <out dir>` runs it with the USE release, the JUnit jars and the USE test corpus fetched into `$MV_CACHE`, and with the journeys in `ci/journeys`, so a fresh clone reruns the whole lead gate with one command.
 Before you trust a changed gate, run it on `develop` and see each gate pass there.
 
 ## Shipping
