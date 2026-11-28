@@ -73,6 +73,7 @@ public class UseCTScrollingKodkodModelValidator extends UseScrollingKodkodModelV
 	protected void handleSolution() {
 		if (showDiagramAndCacheEvaluator() == Diagram.ACCEPTED) {
 			readSolutionTerms(session.system().state());
+			solutionAccepted();
 
 			solutions.add(solution.instance().relationTuples());
 			refusedInSearch = 0;
