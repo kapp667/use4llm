@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-11-28T19:50:00Z	0	tested the premise that openter and opexit can split a SOIL operation	the report's main route assumed it, untested	USE 7.5 shell: "is defined by a soil statement and cannot be entered with openter"	premise false
+2026-11-28T19:52:00Z	0	tested nested and crossing calls on a contract-only operation	to see what USE can replay today	USE 7.5 shell: nested enter and exit pass, crossing exit fails its postcondition	nested only
+2026-11-28T19:55:00Z	plan	compare three notations C, B and A instead of picking one	the premise failed, and only C runs in USE today	PROTOCOLE-TLA.md	open
+2026-11-28T19:55:00Z	plan	stop for the owner after phase 2	phase 2 is the cheapest phase that settles the hypothesis without changing USE	PROTOCOLE-TLA.md	open
