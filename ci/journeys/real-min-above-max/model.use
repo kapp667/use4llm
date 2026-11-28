@@ -1,0 +1,7 @@
+model R2
+class A
+attributes
+  r : Real
+end
+constraints
+context A inv t: true
