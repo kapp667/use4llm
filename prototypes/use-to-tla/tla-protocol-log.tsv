@@ -1,11 +1,17 @@
 ts	phase	decision	why	evidence	result
 2026-11-28T19:50:00Z	0	tested the premise that openter and opexit can split a SOIL operation	the report's main route assumed it, untested	USE 7.5 shell: "is defined by a soil statement and cannot be entered with openter"	premise false
 2026-11-28T19:52:00Z	0	tested nested and crossing calls on a contract-only operation	to see what USE can replay today	USE 7.5 shell: nested enter and exit pass, crossing exit fails its postcondition	nested only
-2026-11-28T19:55:00Z	plan	compare three notations C, B and A instead of picking one	the premise failed, and only C runs in USE today	PROTOCOLE-TLA.md	open
-2026-11-28T19:55:00Z	plan	stop for the owner after phase 2	phase 2 is the cheapest phase that settles the hypothesis without changing USE	PROTOCOLE-TLA.md	superseded
-2026-11-28T20:20:00Z	plan	inverted the objective: transform USE for TLA+, instead of making TLA+ conform to the current USE	owner's correction: the current USE and the ModelValidator are not the reference	PROTOCOLE-TLA.md, section objectif	adopted
+2026-11-28T19:55:00Z	plan	compare three notations C, B and A instead of picking one	the premise failed, and only C runs in USE today	TLA-PROTOCOL.md	open
+2026-11-28T19:55:00Z	plan	stop for the owner after phase 2	phase 2 is the cheapest phase that settles the hypothesis without changing USE	TLA-PROTOCOL.md	superseded
+2026-11-28T20:20:00Z	plan	inverted the objective: transform USE for TLA+, instead of making TLA+ conform to the current USE	owner's correction: the current USE and the ModelValidator are not the reference	TLA-PROTOCOL.md, section objectif	adopted
 2026-11-28T20:20:00Z	plan	stopped the first phase 1 agent and dropped its probe-corpus task	it measured conformance to the current USE; it left one uncommitted script	branch head unchanged at e6f8e48	stopped by the owner
-2026-11-28T20:22:00Z	plan	ModelValidator used only to check that test models are well formed, and only if worth its cost	owner's direction	PROTOCOLE-TLA.md, section objectif	adopted
-2026-11-28T20:25:00Z	frame	applied figure-it-out framing: done predicate, scope, rigor	the preliminary analysis must precede any language change	PROTOCOLE-TLA.md, section cadrage	done
-2026-11-28T20:25:00Z	frame	applied sharpen: an independent judge, the same probe written by hand in TLA+ or PlusCal	conformance to USE 7.5 is not a valid judge	PROTOCOLE-TLA.md, section sharpen	done
-2026-11-28T20:27:00Z	A	started two agents in parallel: gap inventory from the USE source, and reframe with prior art	independent work, separate output files	analyse/ecarts.md, analyse/sources.md	running
+2026-11-28T20:22:00Z	plan	ModelValidator used only to check that test models are well formed, and only if worth its cost	owner's direction	TLA-PROTOCOL.md, section objectif	adopted
+2026-11-28T20:25:00Z	frame	applied figure-it-out framing: done predicate, scope, rigor	the preliminary analysis must precede any language change	TLA-PROTOCOL.md, framing section	done
+2026-11-28T20:25:00Z	frame	applied sharpen: an independent judge, the same probe written by hand in TLA+ or PlusCal	conformance to USE 7.5 is not a valid judge	TLA-PROTOCOL.md, sharpen section	done
+2026-11-28T20:27:00Z	A	started two agents in parallel: gap inventory from the USE source, and reframe with prior art	independent work, separate output files	analysis/gaps.md, analysis/sources.md	running
+2026-11-28T21:00:00Z	A	accepted the gap inventory	its citations to MSystem.java and MSequenceStatement were rechecked against the source	analysis/gaps.md	done
+2026-11-28T21:00:00Z	A	accepted the reframe pass	the Bakery.tla citation was rechecked	analysis/sources.md	done
+2026-11-28T21:05:00Z	A	compile labels to segment operations in the USE model, as PlusCal does, instead of making USE pause a call	removes the two riskiest checker unknowns if it holds, at the cost of one probe	analysis/synthesis.md	proposed
+2026-11-28T21:05:00Z	A	choose the meaning of a false precondition first: the target is a marked precondition as a guard, the phase B probe uses every precondition as a guard	TLC reads a false guard as a disabled step, USE as a failed call. The translator already treats every pre as a guard (Ops.java:633, 659)	analysis/synthesis.md	proposed
+2026-11-28T21:15:00Z	A	applied nine corrections from an independent fact-check of the synthesis	the translator refuses nested calls and destroy, so the probe uses a fixed pool of call records. Some labels and cost classes were wrong	analysis/synthesis.md, Ops.java citations rechecked	done
+2026-11-28T21:05:00Z	A	stop for the owner before phase B	the protocol says so	TLA-PROTOCOL.md	waiting

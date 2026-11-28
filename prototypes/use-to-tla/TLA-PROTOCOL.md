@@ -23,8 +23,8 @@ The ModelValidator only checks that test models are well formed, and only when t
 | `principle-attack-the-premise` | A probe in USE 7.5: `!openter` refuses an operation with a SOIL body. Calls to a contract-only operation nest but never cross. | The route "annotate, then replay with `openter`" does not exist today. That is a checker gap to price, not a failure of the hypothesis. |
 | `figure-it-out`, framing phase | The definition of done, scope and rigor below | The preliminary analysis comes before any language change. |
 | `sharpen` | The four answers under "Sharpening the question" | An independent judge, the same probe hand-written in TLA+ or PlusCal, replaces conformance to USE 7.5. The work starts from TLA+'s definitions and USE's source, not from session summaries. |
-| `reframe` | In progress: domain terms and neighbouring work, with sources | to fill in |
-| `principle-exhaust-the-design-space` | For each gap, two or three ways to close it, to compare | No notation is chosen before the inventory. |
+| `reframe` | `analysis/sources.md`: 12 terms, 3 neighbouring fields, 6 omissions. PlusCal compiles each label to an atomic action guarded by `pc[self]` | The synthesis compiles labels to segment operations in USE itself, instead of making USE pause a call. It also puts the meaning of a false precondition first. |
+| `principle-exhaust-the-design-space` | `analysis/synthesis.md`: three ways to close each high-risk gap, and three rules for preconditions | Phase B measures the cheapest way first. No notation is chosen yet. |
 
 ## Framing the preliminary analysis
 
@@ -67,12 +67,19 @@ The inventory extends it if the sources show more.
 13. Refinement mapping between two model levels
 14. Constants, bounds, model values and symmetry
 
-## Phase A: preliminary analysis, in progress
+## Phase A: preliminary analysis, done
 
-- [ ] Gap inventory, with evidence from USE's source, in `analysis/gaps.md`
-- [ ] Domain terms and neighbouring work, with sources, in `analysis/sources.md`
-- [ ] Synthesis: gaps ranked by cost and risk, with two or three ways to close each
-- [ ] The next phases, designed from the synthesis and not before
+- [x] Gap inventory, with evidence from USE's source, in `analysis/gaps.md`. 14 notions, ranked. Citations to `MSystem.java:91`, `:100` and `MSequenceStatement.execute` rechecked
+- [x] Domain terms and neighbouring work, with sources, in `analysis/sources.md`. The Bakery.tla citation rechecked
+- [x] Synthesis: gaps ranked by cost and risk, with two or three ways to close each, in `analysis/synthesis.md`
+- [x] The next phases, designed from the synthesis and not before, in `analysis/synthesis.md`
+
+## Phase B: compile labels to segment operations, waiting for the owner
+
+- [ ] The `birth` probe in segment form, run in USE 7.5 unchanged
+- [ ] The same probe through the current translator: TLC finds the `nameIsUnique` violation
+- [ ] The same probe hand-written in PlusCal: same counterexample and state count, call records hidden
+- [ ] TLC's counterexample replayed in USE, step by step
 
 ## Measurements so far
 
