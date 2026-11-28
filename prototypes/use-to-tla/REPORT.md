@@ -1,295 +1,295 @@
-# Prototype USE vers TLA+ : rapport
+# USE to TLA+ prototype: report
 
-Jetable. Local uniquement, rien n'a été poussé. Date : 2026-11-26.
+Throwaway. Local only, nothing was pushed. Date: 2026-11-26.
 
 ## Question
 
-Un traducteur déterministe d'un modèle USE vers TLA+ est-il faisable et fidèle ? Faut-il l'écrire en Java ?
+Is a deterministic translator from a USE model to TLA+ feasible and faithful? Should it be written in Java?
 
-## Réponse
+## Answer
 
-Oui sur le sous-ensemble testé, et en Java. Toutes les mesures ci-dessous sont reproductibles.
+Yes on the tested subset, and in Java. Every measurement below is reproducible.
 
-## 1. Invariants (traducteur Java, `translator/`)
+## 1. Invariants (Java translator, `translator/`)
 
-Un plugin USE (`tla <dossier>`) traduit le modèle et l'état courant de la session. Pour chaque état (l'état de départ et 20 mutations), USE et TLC donnent la valeur de chaque invariant, globalement et par objet. Un script compare.
+A USE plugin (`tla <dossier>`) translates the model and the current state of the session. For each state (the initial state and 20 mutations), USE and TLC give the value of each invariant, globally and per object. A script compares them.
 
-Couverture : 701 invariants traduits sur 831, dont 48 sur 50 dans la sonde P. Sans la sonde, 653 sur 781. Les 130 autres sont refusés avec le nom de la construction (`results/translation-coverage.tsv`).
+Coverage: 701 of 831 invariants translated, including 48 of 50 in probe P. Without the probe, 653 of 781. The other 130 are refused with the name of the construct (`results/translation-coverage.tsv`).
 
-Accords, au format accords/désaccords (`results/evidence.tsv`) :
+Agreements, in agreements/disagreements format (`results/evidence.tsv`):
 
-| Source des états | Modèles | Invariants distincts | inv vrai | inv faux | obj vrai | obj faux | obj indéfini |
+| State source | Models | Distinct invariants | inv true | inv false | obj true | obj false | obj undefined |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W, témoins acceptés par USE | 6 | 17 | 301/0 | 56/0 | 600/0 | 46/0 | 13/0 |
-| W-, témoins rejetés par USE | 21 | 325 | 6119/0 | 696/0 | 29302/0 | 1381/0 | 342/0 |
-| V, solutions du ModelValidator | 19 | 36 | 546/0 | 210/0 | 476/0 | 95/0 | 135/0 |
-| P, sondes écrites pour le test | 1 | 48 | 382/0 | 626/0 | 2480/0 | 1197/0 | 499/0 |
+| W, witnesses accepted by USE | 6 | 17 | 301/0 | 56/0 | 600/0 | 46/0 | 13/0 |
+| W-, witnesses rejected by USE | 21 | 325 | 6119/0 | 696/0 | 29302/0 | 1381/0 | 342/0 |
+| V, ModelValidator solutions | 19 | 36 | 546/0 | 210/0 | 476/0 | 95/0 | 135/0 |
+| P, probes written for the test | 1 | 48 | 382/0 | 626/0 | 2480/0 | 1197/0 | 499/0 |
 
-Sans doublons sur W, W- et V, cela fait 357 invariants distincts dans 37 modèles.
+Without duplicates across W, W- and V, this makes 357 distinct invariants in 37 models.
 
-La comparaison sait échouer. Les 11 bugs volontaires introduits dans le traducteur sont tous détectés, avec 72 à 5 351 désaccords chacun (`results/mutants.tsv`). Quatre d'entre eux (`div`, `select`, `collect`, `if`) ne sont détectés que par les sondes P.
+The comparison can fail. The 11 planted bugs introduced into the translator are all detected, with 72 to 5 351 disagreements each (`results/mutants.tsv`). Four of them (`div`, `select`, `collect`, `if`) are detected only by the P probes.
 
-Forme model checking : sur l'état de départ, TLC ne signale aucune violation exactement quand USE juge tous les invariants vrais, dans 47 cas sur 47. Sur un état violant, l'invariant signalé est faux pour USE dans 35 cas sur 35.
+Model checking form: on the initial state, TLC reports no violation exactly when USE judges every invariant true, in 47 cases of 47. On a violating state, the reported invariant is false for USE in 35 cases of 35.
 
-Désaccords rencontrés puis résolus (`results/disagreement-log.tsv`) :
-- un bug du traducteur (`including` et `excluding` face à l'indéfini) ;
-- un bug de lecture de la sortie TLC ;
-- deux limites de TLC, la taille de pile et l'évaluation paresseuse.
+Disagreements found and then resolved (`results/disagreement-log.tsv`):
+- a translator bug (`including` and `excluding` on undefined values);
+- a bug in parsing the TLC output;
+- two TLC limits, the stack size and lazy evaluation.
 
-Taille : environ 900 lignes pour le traducteur, plus le plugin et les scripts.
+Size: about 900 lines for the translator, plus the plugin and the scripts.
 
-## 2. Opérations (sonde à la main, `ops-probe/`)
+## 2. Operations (hand-written probe, `ops-probe/`)
 
-`civstat` a été traduit à la main avec des règles fixes. Un corps SOIL devient une action, tout ce qu'il n'affecte pas reste `UNCHANGED`, `pre` devient la garde et `post` est vérifié avec `@pre`.
+`civstat` was translated by hand with fixed rules. A SOIL body becomes an action, everything it does not affect stays `UNCHANGED`, `pre` becomes the guard and `post` is checked with `@pre`.
 
-- TLC trouve que `birth()` permet deux personnes de même nom. USE le confirme sur le chemin rejoué.
-- Un corps d'opération cassé volontairement est détecté au pas 4.
-- Avec 5 personnes, TLC explore 22,7 millions d'états en 6 min 27 s. Avec la symétrie, il en explore 215 729 en 10 s.
+- TLC finds that `birth()` allows two persons with the same name. USE confirms it on the replayed path.
+- A deliberately broken operation body is detected at step 4.
+- With 5 persons, TLC explores 22.7 million states in 6 min 27 s. With symmetry, it explores 215 729 in 10 s.
 
-## 3. Ce que le modèle USE ne dit pas
+## 3. What the USE model does not say
 
-- **Le moment où les invariants doivent tenir.** Juste après `new`, un objet a des attributs indéfinis.
-- **L'environnement.** Combien d'objets, quelles valeurs, quelles opérations l'environnement peut appeler.
+- **When the invariants must hold.** Right after `new`, an object has undefined attributes.
+- **The environment.** How many objects, which values, and which operations the environment can call.
 
-Il faut donc un fichier de réglages, comme les bornes du ModelValidator. Le traducteur reste déterministe : sa sortie ne dépend que du modèle et de ce fichier.
+A settings file is therefore needed, like the bounds of the ModelValidator. The translator stays deterministic: its output depends only on the model and on this file.
 
-## 4. Pourquoi Java
+## 4. Why Java
 
-L'export XMI de USE ne contient aucun invariant. Il écrit les corps d'opérations comme du simple texte. Un autre langage devrait réécrire :
-- l'analyse de USE, environ 4 300 lignes de grammaire ;
-- le typage et le désucrage : `collect` implicite, types Set, Bag et OrderedSet, noms de rôles par défaut, redéfinition d'opérations.
+The USE XMI export contains no invariants. It writes operation bodies as plain text. Another language would have to rewrite:
+- the USE parser, about 4 300 lines of grammar;
+- the type checking and the desugaring: implicit `collect`, the Set, Bag and OrderedSet types, default role names, and operation redefinition.
 
-Il aurait de toute façon besoin de USE comme référence.
+It would need USE as a reference anyway.
 
-## 5. Limites
+## 5. Limits
 
-- **Le corpus de l'oracle teste peu les invariants.** La preuve vient surtout de W-, de V et de sondes écrites pour le test.
-- **Non traduit :**
-  - les opérations, pre/post et SOIL (hors sonde à la main), les machines à états, un vrai `Next` ;
-  - les contraintes structurelles (multiplicités, composition) ;
-  - les réels, les tuples, et les associations qualifiées, dérivées ou avec `subsets` ;
-  - le dépassement d'entier.
-- **L'ordre interne de USE.** USE parcourt les ensembles dans l'ordre de hachage de Java. Les constructions où cet ordre se voit, comme `any`, sont refusées.
-- **Les performances de TLC** dépendent de la façon dont le TLA+ est écrit. Les identifiants d'objets doivent devenir des model values pour profiter de la symétrie.
+- **The oracle corpus tests invariants very little.** The evidence comes mostly from W-, from V and from probes written for the test.
+- **Not translated:**
+  - operations, pre/post and SOIL (apart from the hand-written probe), state machines, and a real `Next`;
+  - structural constraints (multiplicities, composition);
+  - reals, tuples, and qualified, derived or `subsets` associations;
+  - integer overflow.
+- **The internal order of USE.** USE iterates over sets in Java hash order. Constructs where this order is visible, such as `any`, are refused.
+- **TLC performance** depends on how the TLA+ is written. Object identifiers must become model values to benefit from symmetry.
 
-## 6. Bugs de USE trouvés et signalés
+## 6. USE bugs found and reported
 
-- https://github.com/kapp667/use4llm/issues/1 : la copie d'un état écrit les valeurs dérivées dans l'état d'origine.
-- https://github.com/kapp667/use4llm/issues/2 : `assert valid invs` plante toujours.
+- https://github.com/kapp667/use4llm/issues/1 : copying a state writes the derived values into the original state.
+- https://github.com/kapp667/use4llm/issues/2 : `assert valid invs` always crashes.
 
-## Relancer
+## Rerun
 
-- `bash translator/all.sh` (environ 27 min sur 4 cœurs).
+- `bash translator/all.sh` (about 27 min on 4 cores).
 - `cd ops-probe && java -cp ../tools/tla2tools.jar tlc2.TLC -config sym-5.cfg CivstatSym`
 
-## 7. Série B : unités B1 à B3 (2026-11-26)
+## 7. B series: units B1 to B3 (2026-11-26)
 
-Les sorties des runs restent hors du dépôt. Seuls les TSV de synthèse sont ici. La section 1 et le README annonçaient 653 invariants traduits sur 781 : c'est le corpus sans la sonde P. Avec elle, `translation-coverage.tsv` dit 701 sur 831, et la référence de B1 redonne ce chiffre.
+The run outputs stay outside the repository. Only the summary TSV files are here. Section 1 and the README stated 653 of 781 invariants translated. That is the corpus without probe P. With it, `translation-coverage.tsv` says 701 of 831, and the B1 baseline gives this figure again.
 
-### B1. Les objets deviennent des model values
+### B1. Objects become model values
 
-- Changement (`TlaCommand`) : chaque objet est une model value TLC `O_<nom>`, déclarée en `CONSTANT`. `ObjName` rend le nom USE pour l'affichage. Une fonction s'écrit en arbre équilibré de `@@`.
-- Référence, sur le code d'avant : 0 désaccord, 10 vérifications d'erreur, 11 bugs volontaires détectés sur 11, en 28 min 48 s. `evidence.tsv`, `agreement.tsv` et `mutants.tsv` sont identiques aux fichiers versionnés.
-- Premier essai après le changement : 105 désaccords, tous sur t101 (5 967 objets), valeur « missing ». Cause : SANY manque de mémoire au contrôle des niveaux. Avec des constantes déclarées, chaque nœud d'une chaîne de n `@@` garde l'ensemble des constantes qu'il contient, soit environ n²/2 entrées. Corrigé par l'arbre équilibré (D5 dans `disagreement-log.tsv`). L'évaluation de t101 passe de 25 s à 10 s.
-- Après : 0 désaccord. Les fichiers `evidence`, `agreement`, `disagreements`, `errors`, `refusals`, `constructs`, `translation-coverage` et `mutants` sont identiques à la référence, octet pour octet, ainsi que les verdicts de `mc.tsv`.
-- Symétrie : `UseMCSym` reprend `UseMC` avec `SYMMETRY Permutations(...)` sur les objets d'une classe de S0. TLC l'accepte et rend le même verdict que sans symétrie sur 23 modèles. Avec des chaînes à la place des model values, TLC refuse (« Symmetry function must have model values as domain and range »). Trois cas ont échoué parce que la classe choisie était trop grande : TLC construit les n! permutations, et 31 objets épuisent la mémoire. Le générateur prend maintenant une classe de 2 à 6 objets ; relancés, ces trois cas passent ou n'ont plus de module de symétrie.
-- Après B3, le code final régénère les modules d'invariants des 202 cas du corpus : ils sont identiques octet pour octet à ceux du run B1.
+- Change (`TlaCommand`): each object is a TLC model value `O_<nom>`, declared as a `CONSTANT`. `ObjName` returns the USE name for display. A function is written as a balanced tree of `@@`.
+- Baseline, on the code from before: 0 disagreements, 10 error checks, 11 of 11 planted bugs detected, in 28 min 48 s. `evidence.tsv`, `agreement.tsv` and `mutants.tsv` are identical to the committed files.
+- First attempt after the change: 105 disagreements, all on t101 (5 967 objects), value "missing". Cause: SANY runs out of memory during level checking. With declared constants, each node of a chain of n `@@` keeps the set of constants it contains, which is about n²/2 entries. Fixed by the balanced tree (D5 in `disagreement-log.tsv`). The evaluation of t101 goes from 25 s to 10 s.
+- After: 0 disagreements. The files `evidence`, `agreement`, `disagreements`, `errors`, `refusals`, `constructs`, `translation-coverage` and `mutants` are byte-for-byte identical to the baseline, and so are the verdicts in `mc.tsv`.
+- Symmetry: `UseMCSym` reuses `UseMC` with `SYMMETRY Permutations(...)` over the objects of one class in S0. TLC accepts it and returns the same verdict as without symmetry on 23 models. With strings in place of model values, TLC refuses ("Symmetry function must have model values as domain and range"). Three cases failed because the chosen class was too large: TLC builds the n! permutations, and 31 objects exhaust the memory. The generator now picks a class of 2 to 6 objects. When rerun, these three cases pass or no longer have a symmetry module.
+- After B3, the final code regenerates the invariant modules of the 202 corpus cases. They are byte-for-byte identical to those of the B1 run.
 
-### B2. Le fichier de réglages
+### B2. The settings file
 
-Forme (une directive par ligne, documentée en tête de `Settings.java`) :
+Shape (one directive per line, documented at the top of `Settings.java`):
 
-- `objects C n` : un pool de n model values pour la classe C ;
-- `domain T v...` : les arguments de type T (`'texte'`, entiers, `a..b`, `true`, `#littéral`, `undefined`, et `objects` pour une classe) ;
-- `param C::op p v...` : le domaine d'un paramètre ;
-- `step new C`, `step call C::op`, `step new C call op` (le regroupement en un seul pas) ;
-- `invariants every-state`, `after-calls` ou `after C::op...` ;
-- `skip <nom>` : un invariant, une postcondition ou une multiplicité qu'on ne vérifie pas ;
-- `bound T v...` : TLC n'explore pas les états où un attribut Integer ou String sort de ces valeurs ;
+- `objects C n`: a pool of n model values for class C;
+- `domain T v...`: the arguments of type T (`'texte'`, integers, `a..b`, `true`, `#littéral`, `undefined`, and `objects` for a class);
+- `param C::op p v...`: the domain of a parameter;
+- `step new C`, `step call C::op`, `step new C call op` (grouping into a single step);
+- `invariants every-state`, `after-calls` or `after C::op...`;
+- `skip <nom>`: an invariant, a postcondition or a multiplicity that is not checked;
+- `bound T v...`: TLC does not explore the states where an Integer or String attribute leaves these values;
 - `symmetry`.
 
-`tlaops default` prend 2 objets par classe concrète, Integer 0..2, String 'a' et 'b', les objets existants ou l'indéfini, un pas `new C` par classe et un pas `call C::op` par opération qui n'est pas une requête, les bornes égales aux domaines, et les invariants partout.
+`tlaops default` takes 2 objects per concrete class, Integer 0..2, String 'a' and 'b', the existing objects or undefined, one `new C` step per class and one `call C::op` step per operation that is not a query, bounds equal to the domains, and invariants everywhere.
 
-Vérification : `ops-probe/settings/civstat.settings` décrit l'environnement de `Civstat.tla` (AtomicBirth). TLC vérifie le sens dans les deux directions, avec une correspondance d'états écrite à la main (`ops-probe/match/`) : la spec générée raffine la spec à la main, et l'inverse, avec 11 161 états de chaque côté. Un témoin négatif (un champ de la correspondance faussé) est détecté dès le premier pas. Une seule différence est voulue : dans le pas regroupé, `@pre` lit l'état après `new`, comme USE ; la spec à la main lisait l'état d'avant. Cela ne change rien pour civstat.
+Check: `ops-probe/settings/civstat.settings` describes the environment of `Civstat.tla` (AtomicBirth). TLC checks the meaning in both directions, with a hand-written state mapping (`ops-probe/match/`): the generated spec refines the hand-written spec, and the reverse, with 11 161 states on each side. A negative witness (one field of the mapping made wrong) is detected at the first step. Only one difference is intended: in the grouped step, `@pre` reads the state after `new`, as USE does. The hand-written spec read the state from before. This changes nothing for civstat.
 
-Ordre de travail : ce contrôle a besoin des actions générées, donc le code de B3 a été écrit avant de vérifier B2. Aucune vérification n'a été sautée.
+Order of work: this check needs the generated actions, so the B3 code was written before B2 was checked. No check was skipped.
 
-### B3. Les corps SOIL deviennent des actions
+### B3. SOIL bodies become actions
 
-Règles (`Ops.java`, commande `tlaops`) :
+Rules (`Ops.java`, command `tlaops`):
 
-- L'état est un seul enregistrement `st`, de la forme que lit le traducteur d'invariants. `last` garde le pas, ses arguments et l'état d'avant l'appel (`pre`), que lit `@pre`.
-- Un corps est une fonction d'une configuration (l'état et les variables SOIL) vers la suivante, ou `Fail` quand USE annulerait l'appel : un objet indéfini à affecter ou à lier, un lien déjà présent ou absent, une précondition qui n'est pas vraie, un `result` jamais affecté. Ce qu'une instruction n'affecte pas garde sa valeur.
-- Un `if` dont la condition est indéfinie prend la branche `else`, comme SOIL. `declare` remet la variable à l'indéfini. Un `new` dans un corps prend un objet libre du pool et applique les `init:` dans l'ordre du modèle.
-- Une postcondition est un invariant sur (`last.pre`, `st`). Une postcondition non traduisible fait refuser l'opération, car USE annulerait l'appel si elle était fausse.
-- L'appel suit la classe de l'objet (redéfinitions), comme `MObjectOperationCallStatement`.
+- The state is a single record `st`, in the shape that the invariant translator reads. `last` keeps the step, its arguments and the state from before the call (`pre`), which `@pre` reads.
+- A body is a function from one configuration (the state and the SOIL variables) to the next, or `Fail` when USE would roll back the call: an undefined object to assign or to link, a link already present or absent, a precondition that is not true, a `result` never assigned. Whatever a statement does not affect keeps its value.
+- An `if` whose condition is undefined takes the `else` branch, as SOIL does. `declare` resets the variable to undefined. A `new` in a body takes a free object from the pool and applies the `init:` clauses in model order.
+- A postcondition is an invariant over (`last.pre`, `st`). A postcondition that cannot be translated makes the operation refused, because USE would roll back the call if the postcondition were false.
+- The call follows the class of the object (redefinitions), as `MObjectOperationCallStatement` does.
 
-Vérifications sur civstat (`ops-probe/check-generated.sh`, résultats dans `ops-probe/civstat-generated.tsv`) :
+Checks on civstat (`ops-probe/check-generated.sh`, results in `ops-probe/civstat-generated.tsv`):
 
-| Run | Résultat de TLC | USE sur le chemin rejoué |
+| Run | TLC result | USE on the replayed path |
 | --- | --- | --- |
-| invariants partout, `new` et `birth()` séparés | `attributesDefined` violé au pas 2 | `attributesDefined` FAILED |
-| `new` + `birth()` en un pas | `nameIsUnique` violé : deux `birth('Ada', #female)` | `nameIsUnique` FAILED |
-| `marry()` cassé (l'époux n'est plus marié) | `maleHasMarriedWife` violée au pas 4, `O_Person2.marry(O_Person1)` | la même postcondition ne tient pas |
-| 3 personnes, sans `nameIsUnique` | aucune erreur, 11 161 états | |
-| 4 personnes | aucune erreur, 524 545 états | |
-| 5 personnes, symétrie | aucune erreur, 215 729 états | |
+| invariants everywhere, `new` and `birth()` separate | `attributesDefined` violated at step 2 | `attributesDefined` FAILED |
+| `new` + `birth()` in one step | `nameIsUnique` violated: two `birth('Ada', #female)` | `nameIsUnique` FAILED |
+| broken `marry()` (the spouse is no longer married) | `maleHasMarriedWife` violated at step 4, `O_Person2.marry(O_Person1)` | the same postcondition does not hold |
+| 3 persons, without `nameIsUnique` | no error, 11 161 states | |
+| 4 persons | no error, 524 545 states | |
+| 5 persons, symmetry | no error, 215 729 states | |
 
-Les trois nombres d'états sont ceux de la spec à la main. Temps, à conditions égales (1 worker, même machine) : 69 s contre 18 s pour 4 personnes, 111 s contre 29 s pour 5 avec symétrie. Les deux specs génèrent le même nombre d'états (1 918 625 et 1 009 289). Sans invariants, c'est 58 s contre 18 s : l'écart vient surtout du calcul des successeurs. Inférence, sans profilage : la copie de la configuration à chaque instruction et les gardes `Undef` du traducteur. Les 9 s et 10 s de la section 2 ont été mesurés dans d'autres conditions, sans doute avec plusieurs workers (inférence).
+The three state counts are those of the hand-written spec. Time, under equal conditions (1 worker, same machine): 69 s against 18 s for 4 persons, 111 s against 29 s for 5 with symmetry. Both specs generate the same number of states (1 918 625 and 1 009 289). Without invariants, it is 58 s against 18 s: the gap comes mostly from computing successors. Inference, without profiling: the copy of the configuration at each statement and the translator's `Undef` guards. The 9 s and 10 s of section 2 were measured under other conditions, probably with several workers (inference).
 
-Corpus (`translator/scripts/ops-corpus.sh`, `results/ops-corpus.tsv`, `results/ops-refusals.tsv`), réglages par défaut : 20 modèles contiennent `begin`. 3 ne se chargent pas dans USE (tests négatifs du parseur). Les 17 autres ont 47 opérations qui ne sont pas des requêtes ; 19 sont traduites, dans 11 modèles, dont 7 entièrement. Refus :
+Corpus (`translator/scripts/ops-corpus.sh`, `results/ops-corpus.tsv`, `results/ops-refusals.tsv`), default settings: 20 models contain `begin`. 3 do not load in USE (negative parser tests). The other 17 have 47 operations that are not queries. 19 are translated, in 11 models, 7 of them fully. Refusals:
 
-| Construction | Opérations | Modèles |
+| Construct | Operations | Models |
 | --- | --- | --- |
-| classe avec une machine à états | 17 | 4 |
-| appel d'une opération à corps SOIL dans un corps | 4 | 3 |
-| `for` sur une collection non ordonnée (USE parcourt dans l'ordre de hachage) | 4 | 1 |
-| opération sans corps (pre/post seulement) | 2 | 1 |
+| class with a state machine | 17 | 4 |
+| call of an operation with a SOIL body inside a body | 4 | 3 |
+| `for` over an unordered collection (USE iterates in hash order) | 4 | 1 |
+| operation without a body (pre/post only) | 2 | 1 |
 | `Real` | 1 | 1 |
 
-Chaque run de TLC prend 1 à 2 s, surtout le démarrage. Le plus grand espace borné compte 15 681 états (projectworld, 4 s). TLC signale 4 violations : `attributesDefined` (civstat) et une multiplicité de `Employs` (projectworld), toutes deux juste après un `new`, et deux postconditions fausses par construction des tests (t084 `notOne`, t121 `inc2`). USE confirme les quatre sur le chemin rejoué. Les domaines par défaut ne satisfont pas certaines préconditions : `accept(i)` de CoffeeDispenser demande une pièce de 10 à 200, et les mariages de t094 et t095 demandent un genre que rien n'affecte.
+Each TLC run takes 1 to 2 s, mostly startup. The largest bounded state space has 15 681 states (projectworld, 4 s). TLC reports 4 violations: `attributesDefined` (civstat) and a multiplicity of `Employs` (projectworld), both right after a `new`, and two postconditions that are false by the design of the tests (t084 `notOne`, t121 `inc2`). USE confirms all four on the replayed path. The default domains do not satisfy some preconditions: `accept(i)` of CoffeeDispenser requires a coin from 10 to 200, and the marriages of t094 and t095 require a gender that nothing assigns.
 
-Désaccords : aucun entre la spec générée et la spec à la main, ni entre TLC et USE sur les chemins rejoués.
+Disagreements: none between the generated spec and the hand-written spec, and none between TLC and USE on the replayed paths.
 
-Risques :
+Risks:
 
-- Une erreur d'évaluation dans une action (une navigation qui trouve plusieurs objets là où la multiplicité en permet un) arrête TLC par un `Assert`, alors que USE annulerait l'appel. L'erreur est bruyante, pas silencieuse.
-- `skip` sur une postcondition garde des pas que USE annulerait si elle était fausse.
-- Le `CHOOSE` d'un `new` dans un corps est sûr sous symétrie par un argument, pas par une preuve. Un pool épuisé désactive le pas : c'est une borne, comme celles du ModelValidator.
-- La spec générée est environ 4 fois plus lente que la spec à la main.
+- An evaluation error in an action (a navigation that finds several objects where the multiplicity allows one) stops TLC with an `Assert`, whereas USE would roll back the call. The error is loud, not silent.
+- `skip` on a postcondition keeps steps that USE would roll back if the postcondition were false.
+- The `CHOOSE` of a `new` in a body is safe under symmetry by an argument, not by a proof. An exhausted pool disables the step: it is a bound, like those of the ModelValidator.
+- The generated spec is about 4 times slower than the hand-written spec.
 
-Ce dont B4 aura besoin :
+What B4 will need:
 
-- Rejouer une trace : `scripts/trace2soil.py` lit la trace JSON de TLC (`-dumpTrace json`), mais il devine les types. Une chaîne « Undef » ou « E::x » serait mal lue. Il faut donner les types des paramètres, par exemple dans `ops.tsv`.
-- Dans le shell, une postcondition fausse met USE en pause (« Evaluation is paused ») et USE attend `c`. Il faut fermer l'entrée standard et rejouer pas à pas.
-- Comparer l'état de USE et celui de TLC à chaque pas, avec la correspondance des noms : `!create O_Person1 : Person` garde le nom, mais un `new` dans un corps donne `C1` dans USE et le premier objet libre dans TLC.
-- Pour les scénarios USE comme exécutions permises : les scripts utilisent `!create`, `!set` et `!insert` hors de toute opération. Il faut soit des pas d'environnement pour ces commandes, soit un état initial pris à USE (l'encodeur d'états de `tla` sait le faire). Il faut aussi des pools et des domaines dérivés du scénario.
+- Replaying a trace: `scripts/trace2soil.py` reads the TLC JSON trace (`-dumpTrace json`), but it guesses the types. A string "Undef" or "E::x" would be misread. The parameter types must be supplied, for example in `ops.tsv`.
+- In the shell, a false postcondition pauses USE ("Evaluation is paused") and USE waits for `c`. Standard input must be closed and the trace replayed step by step.
+- Comparing the USE state and the TLC state at each step, with the name mapping: `!create O_Person1 : Person` keeps the name, but a `new` in a body gives `C1` in USE and the first free object in TLC.
+- For USE scenarios as allowed executions: the scripts use `!create`, `!set` and `!insert` outside any operation. This needs either environment steps for these commands, or an initial state taken from USE (the state encoder of `tla` can do this). It also needs pools and domains derived from the scenario.
 
-## 8. Série B : unités B4 et B5 (2026-11-26)
+## 8. B series: units B4 and B5 (2026-11-26)
 
-Les sorties des runs restent hors du dépôt. Les TSV de synthèse sont dans `translator/results/ops-*.tsv`. Chaque nombre ci-dessous est mesuré sur un run, sauf mention contraire.
+The run outputs stay outside the repository. The summary TSV files are in `translator/results/ops-*.tsv`. Each number below is measured on one run, unless stated otherwise.
 
-### Outils ajoutés
+### Tools added
 
-- **`infotla <fichier> <étiquette> [expr ;; expr ...]`**, une commande du plugin. Elle écrit l'état courant de USE dans la forme de l'état de `tlaops` (`objs`, `cls`, `att`, `lnk`), avec l'encodeur de valeurs de `tla`, celui que l'oracle des invariants a validé, et la valeur de chaque expression OCL. Son nom commence par `info`, donc USE la lance aussi pendant la pause qui suit une postcondition fausse (`Shell.ppcShell`). L'état est alors celui que l'appel a laissé.
-- **`types.tsv`**, écrit par `tlaops` : les pools, les classes et leurs parents, les énumérations, le type de chaque attribut de l'état, des paramètres et des résultats, chaque opération déclarée (corps, requête ou rien), et la précondition que vérifie chaque opérateur `PreC_`. Les outils de trace ne devinent plus aucun type.
-- **Le réglage `contract C::op`** traduit la garde `Pre_` et les postconditions d'une opération, avec ou sans corps, pour un pas `openter` ... `opexit`. Aucun pas de `Next` ne l'exécute : TLC ne sait pas énumérer les états qu'une postcondition permet. Chaque précondition a son opérateur `PreC_`, et `Pre_` en est la conjonction.
-- **`scripts/tlaval.py`** lit les valeurs TLA+, dans la sortie de TLC comme dans celle de `infotla`. Une chaîne et une model value ne se confondent plus. Un tuple, un enregistrement et une fonction égaux en TLA+ donnent la même valeur.
-- **`scripts/replay.py`** remplace `trace2soil.py`, que j'ai supprimé. `check-generated.sh` l'utilise ; ses trois rejeux comparent maintenant les états pas à pas.
-- **`scripts/scenario.py`** et **`scripts/witness.py`**, et les pilotes `ops-replays.sh`, `ops-scenarios.sh`, `ops-witnesses.sh`, puis `ops-oracle.sh` qui lance tout l'oracle de comportement.
+- **`infotla <fichier> <étiquette> [expr ;; expr ...]`**, a plugin command. It writes the current USE state in the shape of the `tlaops` state (`objs`, `cls`, `att`, `lnk`), with the value encoder of `tla`, the one that the invariant oracle validated, and the value of each OCL expression. Its name starts with `info`, so USE also runs it during the pause that follows a false postcondition (`Shell.ppcShell`). The state is then the one that the call left.
+- **`types.tsv`**, written by `tlaops`: the pools, the classes and their parents, the enumerations, the type of each state attribute, of the parameters and of the results, each declared operation (body, query or nothing), and the precondition that each `PreC_` operator checks. The trace tools no longer guess any type.
+- **The `contract C::op` setting** translates the `Pre_` guard and the postconditions of an operation, with or without a body, for an `openter` ... `opexit` step. No `Next` step executes it: TLC cannot enumerate the states that a postcondition allows. Each precondition has its own `PreC_` operator, and `Pre_` is their conjunction.
+- **`scripts/tlaval.py`** reads TLA+ values, in the TLC output as well as in the `infotla` output. A string and a model value are no longer confused. A tuple, a record and a function that are equal in TLA+ give the same value.
+- **`scripts/replay.py`** replaces `trace2soil.py`, which I deleted. `check-generated.sh` uses it. Its three replays now compare the states step by step.
+- **`scripts/scenario.py`** and **`scripts/witness.py`**, and the drivers `ops-replays.sh`, `ops-scenarios.sh`, `ops-witnesses.sh`, then `ops-oracle.sh`, which runs the whole behavior oracle.
 
-`TlaCommand.value` est devenue statique pour servir à `infotla`. Les 17 specs du corpus sont identiques octet pour octet avant et après l'ajout des bugs volontaires, quand aucun n'est activé.
+`TlaCommand.value` became static so that `infotla` can use it. The 17 corpus specs are byte-for-byte identical before and after the planted bugs were added, when none is enabled.
 
-### B4. De TLC vers USE : rejouer chaque comportement
+### B4. From TLC to USE: replay each behavior
 
-`replay.py` écrit les commandes USE d'une trace de TLC, pas par pas. Chaque argument est écrit selon le type de son paramètre (`types.tsv`). Après chaque pas, `infotla` lit l'état de USE et `check` le juge. Un objet qu'un corps crée reçoit une variable SOIL au nom de son objet de pool, et l'état de USE est lu avec cette correspondance. Au dernier pas, faute de variable, la correspondance est la bijection, classe par classe, qui rend les états égaux. Une trace qui finit sur une postcondition fausse finit par `c`, car USE est alors en pause.
+`replay.py` writes the USE commands of a TLC trace, step by step. Each argument is written according to the type of its parameter (`types.tsv`). After each step, `infotla` reads the USE state and `check` judges it. An object that a body creates gets a SOIL variable named after its pool object, and the USE state is read with this mapping. At the last step, for lack of a variable, the mapping is the bijection, class by class, that makes the states equal. A trace that ends on a false postcondition ends with `c`, because USE is paused at that point.
 
-La comparaison vérifie à chaque pas : USE accepte le pas ; son état égale celui de TLC (objets vivants, classes, attributs et associations de l'état de la spec) ; le résultat d'un appel égale celui de TLC ; les invariants et multiplicités que TLC a vérifiés tiennent dans USE. Au dernier pas, le check que TLC trouve violé l'est aussi dans USE.
+The comparison checks at each step: USE accepts the step; its state equals the TLC state (live objects, classes, attributes and associations of the spec state); the result of a call equals the TLC result; the invariants and multiplicities that TLC checked hold in USE. At the last step, the check that TLC finds violated is also violated in USE.
 
-Les traces rejouées sont chaque contre-exemple, et pour chaque opération traduite une trace de couverture : le plus court comportement qui finit par un appel de l'opération dont les postconditions tiennent. TLC n'explore que les états où les postconditions ont tenu, car USE annule l'appel sinon.
+The replayed traces are each counterexample, and for each translated operation a coverage trace: the shortest behavior that ends with a call of the operation whose postconditions hold. TLC explores only the states where the postconditions held, because USE rolls back the call otherwise.
 
-| Traces | Rejouées | D'accord | États comparés, égaux | Non atteintes |
+| Traces | Replayed | Agreeing | States compared, equal | Not reached |
 | --- | --- | --- | --- | --- |
-| civstat (`check-generated.sh`), 3 contre-exemples | 3 | 3 | 13, 13 | |
-| corpus, 4 contre-exemples et 13 couvertures | 17 | 17 | 63, 63 | 6 |
-| sondes B5, 2 contre-exemples et 15 couvertures | 17 | 17 | 66, 66 | 2 |
+| civstat (`check-generated.sh`), 3 counterexamples | 3 | 3 | 13, 13 | |
+| corpus, 4 counterexamples and 13 coverage traces | 17 | 17 | 63, 63 | 6 |
+| B5 probes, 2 counterexamples and 15 coverage traces | 17 | 17 | 66, 66 | 2 |
 
-Les opérations non atteintes le sont par construction ou par les domaines par défaut. `C::i` (t084), `C::inc2` (t121), `failEnter` et `failExit` (sonde) ont une précondition ou une postcondition toujours fausse. `marry` de t094 et t095 demande un genre que rien n'affecte. `A::op1` (t22b) et `Company::start` (projectworld) ne sont pas atteintes avec les domaines par défaut.
+The operations that are not reached are unreachable by construction or by the default domains. `C::i` (t084), `C::inc2` (t121), `failEnter` and `failExit` (probe) have a precondition or a postcondition that is always false. `marry` of t094 and t095 requires a gender that nothing assigns. `A::op1` (t22b) and `Company::start` (projectworld) are not reached with the default domains.
 
-Contrôle négatif : la trace du `marry()` cassé, rejouée sur le modèle correct, donne un état différent au pas 3 et une postcondition qui tient dans USE. La comparaison le signale.
+Negative control: the trace of the broken `marry()`, replayed on the correct model, gives a different state at step 3 and a postcondition that holds in USE. The comparison reports it.
 
-### B4. De USE vers TLC : chaque scénario est un comportement de la spec
+### B4. From USE to TLC: each scenario is a behavior of the spec
 
-`scenario.py` lance le scénario dans USE tel qu'il est écrit, avec un `infotla` après chaque commande, et avant chaque appel pour le receveur et les arguments. Les réglages viennent de ce run : un pool par classe aussi grand que le plus d'objets vivants à la fois, un pas `new` par classe créée, un pas `call` par opération appelée, un `contract` par opération entrée. TLC suit ensuite les états de USE avec les actions de la spec :
+`scenario.py` runs the scenario in USE as written, with an `infotla` after each command, and before each call for the receiver and the arguments. The settings come from this run: one pool per class as large as the largest number of objects alive at once, one `new` step per class created, one `call` step per operation called, and one `contract` per operation entered. TLC then follows the USE states with the actions of the spec:
 
-- `new` : `!create`, `!x := new C` ou `!new C` hors opération, par `Step_new_C` ;
-- `call` : `!x.op(...)` ou `!v := x.op(...)` hors opération, pour une opération à corps, par `Step_call_C_op`. `C` est la classe qui déclare l'opération, donc le pas passe par le choix de la redéfinition selon la classe de l'objet. Le résultat de la spec doit égaler la valeur que USE donne à `v`. Un appel que USE refuse (une précondition, une instruction qui échoue) doit être un appel dont `Call_` vaut `Fail`, et l'état doit rester le même. Le retour en arrière après `c` est un pas vers l'état d'avant ;
-- `enter` : `!openter` ne change rien. La garde `Pre_` doit être vraie si USE entre, fausse s'il refuse ;
-- `exit` : `!opexit [r]` vérifie le contrat, la garde dans l'état de l'`openter` et les postconditions entre cet état et celui de l'`opexit` ;
-- `env` : toute autre commande (`!set`, `!insert`, `!delete`, `!destroy`, les commandes entre `openter` et `opexit`). L'état suivant est celui de USE, comme un état initial pris à USE.
+- `new`: `!create`, `!x := new C` or `!new C` outside an operation, through `Step_new_C`;
+- `call`: `!x.op(...)` or `!v := x.op(...)` outside an operation, for an operation with a body, through `Step_call_C_op`. `C` is the class that declares the operation, so the step goes through the choice of the redefinition according to the class of the object. The result of the spec must equal the value that USE gives to `v`. A call that USE refuses (a precondition, a statement that fails) must be a call for which `Call_` is `Fail`, and the state must stay the same. The rollback after `c` is a step back to the previous state;
+- `enter`: `!openter` changes nothing. The `Pre_` guard must be true if USE enters, and false if USE refuses;
+- `exit`: `!opexit [r]` checks the contract, the guard in the state of the `openter` and the postconditions between that state and the state of the `opexit`;
+- `env`: any other command (`!set`, `!insert`, `!delete`, `!destroy`, the commands between `openter` and `opexit`). The next state is the USE state, like an initial state taken from USE.
 
-À chaque état, TLC écrit la valeur de chaque check de la spec (invariants, multiplicités, postconditions), et avant chaque appel celle de chaque précondition. La comparaison les confronte aux verdicts de USE : `check`, les lignes `precondition ... is true|false` et `postcondition ...`, et les blocs `[Error]` d'un appel SOIL. L'objet qu'un `new` prend dans un corps est prévu : TLC range les model values dans l'ordre où le cfg les déclare (mesuré sur un module de test), donc `CHOOSE` prend l'objet libre de plus petit indice.
+At each state, TLC writes the value of each check of the spec (invariants, multiplicities, postconditions), and before each call the value of each precondition. The comparison matches them against the USE verdicts: `check`, the lines `precondition ... is true|false` and `postcondition ...`, and the `[Error]` blocks of a SOIL call. The object that a `new` takes in a body is predicted: TLC orders the model values in the order in which the cfg declares them (measured on a test module), so `CHOOSE` takes the free object with the smallest index.
 
-Compte des scénarios, mesuré : 18 scripts d'exemples appellent une opération (16 par `openter`, 2 par un appel SOIL), comme le disait le plan. 9 tests shell attendent un verdict de pré- ou postcondition. Le plan en comptait 10 : t093 ne contient que la ligne de résumé du modèle « 0 pre-/postconditions ».
+Scenario count, measured: 18 example scripts call an operation (16 through `openter`, 2 through a SOIL call), as the plan said. 9 shell tests expect a precondition or postcondition verdict. The plan counted 10: t093 contains only the model summary line "0 pre-/postconditions".
 
-| Scénarios | Nombre | Permis, verdicts d'accord | Pas new, call, contrat, env, non vérifiés | Verdicts comparés, d'accord |
+| Scenarios | Count | Allowed, verdicts agree | Steps new, call, contract, env, unchecked | Verdicts compared, agreeing |
 | --- | --- | --- | --- | --- |
-| scripts d'exemples | 18 | 18 | 55, 3, 61, 193, 31 | 2000, 2000 |
-| tests shell | 9 | 8, et 1 erreur de TLC | 28, 8, 36, 89, 7 | 1046, 1046 |
-| sondes B5 | 3 | 3 | 12, 22, 1, 8, 4 | 76, 76 |
+| example scripts | 18 | 18 | 55, 3, 61, 193, 31 | 2000, 2000 |
+| shell tests | 9 | 8, and 1 TLC error | 28, 8, 36, 89, 7 | 1046, 1046 |
+| B5 probes | 3 | 3 | 12, 22, 1, 8, 4 | 76, 76 |
 
-L'erreur de TLC est t095. Après `cyd.marry(ada)`, `ada` a deux maris, et la navigation de la postcondition rencontre cette violation de multiplicité. USE juge la postcondition fausse, le traducteur s'arrête sur un `Assert`. C'est le risque noté en B3. Les 23 verdicts d'avant cet état sont d'accord.
+The TLC error is t095. After `cyd.marry(ada)`, `ada` has two husbands, and the navigation in the postcondition hits this multiplicity violation. USE judges the postcondition false, and the translator stops on an `Assert`. This is the risk noted in B3. The 23 verdicts before this state agree.
 
-Les pas non vérifiés sont refusés par nom : `Real` (Employee, EmployeeExtended, Polygon), `oclIsNew` dans une postcondition (Graph, t107), `Tuple` (t042), une requête à pré/post appelée dans une postcondition (NestedOperationCalls), un `for` sur un ensemble (projects2), un appel d'opération SOIL dans un corps (t084).
+The unchecked steps are refused by name: `Real` (Employee, EmployeeExtended, Polygon), `oclIsNew` in a postcondition (Graph, t107), `Tuple` (t042), a query with pre/post called in a postcondition (NestedOperationCalls), a `for` over a set (projects2), and a call of a SOIL operation inside a body (t084).
 
-Les scripts ne tournent pas tous tels quels. `abcd_*.cmd` lisent `c:/use/civstat/...` : le fichier est cherché à côté du script. tollcoll01 lit `Point_southConnect.cmd`, le fichier s'appelle `Point_southconnect.cmd`. `EmployeeExtendedRaiseSalary.cmd` tourne après les fichiers numérotés de son dossier. `dotests.cmd` ouvre un `.testsuite` et n'est pas un scénario.
+Not all the scripts run as is. `abcd_*.cmd` read `c:/use/civstat/...`: the file is looked up next to the script. tollcoll01 reads `Point_southConnect.cmd`, but the file is named `Point_southconnect.cmd`. `EmployeeExtendedRaiseSalary.cmd` runs after the numbered files of its folder. `dotests.cmd` opens a `.testsuite` and is not a scenario.
 
-Contrôle négatif, à chaque run : `prepare.soil` avec `Ada` nommée `Adb` dans l'état d'après sa naissance. TLC s'arrête au pas 3.
+Negative control, on each run: `prepare.soil` with `Ada` named `Adb` in the state after her birth. TLC stops at step 3.
 
-### B4. Les états atteints servent de témoins au ModelValidator
+### B4. The reached states serve as witnesses for the ModelValidator
 
-`witness.py` fait explorer chaque spec par TLC, seulement à travers les états où chaque check tient. Il garde un état par jeu de bornes de témoin distinct (`ci/oracle/witness.sh` ne dépend que des tailles et des littéraux), au plus 5 par spec, les plus grands d'abord. USE construit l'état et le juge. S'il l'accepte, le validateur doit trouver une solution avec les bornes de `witness.sh`.
+`witness.py` makes TLC explore each spec, only through the states where every check holds. It keeps one state per distinct set of witness bounds (`ci/oracle/witness.sh` depends only on the sizes and the literals), at most 5 per spec, largest first. USE builds the state and judges it. If USE accepts it, the validator must find a solution with the bounds of `witness.sh`.
 
-14 specs, 49 états : 36 solutions trouvées et acceptées par le `check` de USE, aucun UNSAT. 10 états sont sautés parce qu'ils n'ont aucun objet (l'état initial). 3 sont des erreurs du validateur sur civstat, qui refuse l'invariant `nameCapitalThenSmallLetters` (« OCL operation substring is not supported »). Les témoins sont petits : 4 objets au plus.
+14 specs, 49 states: 36 solutions found and accepted by the USE `check`, no UNSAT. 10 states are skipped because they have no objects (the initial state). 3 are validator errors on civstat, which refuses the invariant `nameCapitalThenSmallLetters` ("OCL operation substring is not supported"). The witnesses are small: 4 objects at most.
 
 ### Budget
 
-L'oracle complet (`ops-oracle.sh`) prend 142 s sur 4 cœurs, un run : civstat 18 s, corpus 18 s, rejeux 12 s, sondes 22 s, scénarios 32 s, témoins 40 s (`results/ops-oracle.tsv`). Le budget était de l'ordre de 11 minutes. Un tour des 16 bugs volontaires a pris 42 minutes.
+The full oracle (`ops-oracle.sh`) takes 142 s on 4 cores, one run: civstat 18 s, corpus 18 s, replays 12 s, probes 22 s, scenarios 32 s, witnesses 40 s (`results/ops-oracle.tsv`). The budget was in the range of 11 minutes. One round over the 16 planted bugs took 42 minutes.
 
-### B5. Bugs volontaires dans la traduction des actions
+### B5. Planted bugs in the translation of actions
 
-`Ops.java` contient 16 bugs volontaires, activés par la variable `TLA_OPS_MUTANT`. Chacun compte les endroits où il change la traduction, pour distinguer un bug qu'aucun modèle n'exerce d'un bug que les checks manquent. Tous sont exercés, de 2 à 234 fois par tour. `ops-mutants.sh` relance tout l'oracle par bug, et `mutant-row.py` dit quels checks le détectent : une ligne passe d'un résultat accepté à un autre, ou d'un échec à un autre. Une ligne qui disparaît (une opération qui n'est plus traduite) ne compte pas, car aucun oracle ne la juge.
+`Ops.java` contains 16 planted bugs, enabled by the variable `TLA_OPS_MUTANT`. Each one counts the places where it changes the translation, to tell a bug that no model exercises from a bug that the checks miss. All are exercised, from 2 to 234 times per round. `ops-mutants.sh` reruns the whole oracle for each bug, and `mutant-row.py` says which checks detect it: a row changes from one accepted result to another, or from one failure to another. A row that disappears (an operation that is no longer translated) does not count, because no oracle judges it.
 
-Trois mesures, dans cet ordre : les checks existants seuls, aucune sonde écrite (`results/ops-mutants-before-probes.tsv`) ; avec les sondes dérivées de `StatementEffectTest` (`ops-mutants-derived-probes.tsv`) ; avec les sondes de fermeture et les corrections de l'oracle (`ops-mutants.tsv`).
+Three measurements, in this order: the existing checks alone, with no probe written (`results/ops-mutants-before-probes.tsv`); with the probes derived from `StatementEffectTest` (`ops-mutants-derived-probes.tsv`); with the gap-closing probes and the oracle fixes (`ops-mutants.tsv`).
 
-| Bug volontaire | Appliqué (avant, final) | Avant les sondes | Sondes dérivées | Final | Détecté à la fin par |
+| Planted bug | Applied (before, final) | Before the probes | Derived probes | Final | Detected at the end by |
 | --- | --- | --- | --- | --- | --- |
-| `frame-att` : une affectation d'attribut perd la valeur des autres objets (cadre oublié) | 91, 109 | oui | oui | oui | civstat, rejeux, scénarios |
-| `frame-link` : une insertion de lien perd les autres liens (cadre oublié) | 34, 43 | oui | oui | oui | scénarios |
-| `frame-objs` : `new` oublie les objets existants (cadre oublié) | 121, 136 | oui | oui | oui | civstat, rejeux, scénarios, sondes |
-| `guard` : les préconditions sont ignorées (garde ignorée) | 91, 94 | oui | oui | oui | civstat, rejeux, scénarios, sondes |
-| `atpre` : `@pre` lit l'état d'après l'appel | 231, 234 | oui | oui | oui | civstat, rejeux, scénarios |
-| `atpre-new` : dans `new C call op`, `@pre` lit l'état d'avant `new` | 3, 3 | oui | oui | oui | civstat |
-| `init` : `new` n'applique pas les `init` | 3, 3 | oui | oui | oui | rejeux, scénarios |
-| `dispatch` : un appel exécute l'opération de la classe du pas, pas la redéfinition | 2, 4 | non | non | oui | scénarios |
-| `result` : un résultat jamais affecté n'est pas un échec | 14, 29 | oui | oui | oui | rejeux |
-| `nofail` : une instruction qui échoue est sautée, le corps continue | 100, 124 | non | non | oui | scénarios, sondes |
-| `stale-read` : les instructions d'un corps lisent l'état d'entrée | 155, 197 | non | non | oui | scénarios, sondes |
-| `ifundef` : un `if` à condition indéfinie prend la branche `then` | 38, 44 | non | non | oui | scénarios, sondes |
-| `undef-target` : affecter un attribut d'un objet indéfini n'est pas un échec | 91, 109 | non | non | oui | scénarios, sondes |
-| `dup-link` : insérer un lien existant, ou retirer un lien absent, n'est pas un échec | 64, 79 | non | oui | oui | scénarios, sondes |
-| `new-fresh` : `new` dans un corps peut prendre un objet vivant | 9, 15 | oui | oui | oui | rejeux, scénarios, sondes |
-| `mult` : une borne supérieure de multiplicité trop haute de 1 | 75, 87 | non | non | oui | scénarios |
+| `frame-att`: an attribute assignment loses the value of the other objects (forgotten frame) | 91, 109 | yes | yes | yes | civstat, replays, scenarios |
+| `frame-link`: a link insertion loses the other links (forgotten frame) | 34, 43 | yes | yes | yes | scenarios |
+| `frame-objs`: `new` forgets the existing objects (forgotten frame) | 121, 136 | yes | yes | yes | civstat, replays, scenarios, probes |
+| `guard`: the preconditions are ignored (ignored guard) | 91, 94 | yes | yes | yes | civstat, replays, scenarios, probes |
+| `atpre`: `@pre` reads the state after the call | 231, 234 | yes | yes | yes | civstat, replays, scenarios |
+| `atpre-new`: in `new C call op`, `@pre` reads the state from before `new` | 3, 3 | yes | yes | yes | civstat |
+| `init`: `new` does not apply the `init` clauses | 3, 3 | yes | yes | yes | replays, scenarios |
+| `dispatch`: a call executes the operation of the step's class, not the redefinition | 2, 4 | no | no | yes | scenarios |
+| `result`: a result never assigned is not a failure | 14, 29 | yes | yes | yes | replays |
+| `nofail`: a failing statement is skipped, and the body continues | 100, 124 | no | no | yes | scenarios, probes |
+| `stale-read`: the statements of a body read the entry state | 155, 197 | no | no | yes | scenarios, probes |
+| `ifundef`: an `if` with an undefined condition takes the `then` branch | 38, 44 | no | no | yes | scenarios, probes |
+| `undef-target`: assigning an attribute of an undefined object is not a failure | 91, 109 | no | no | yes | scenarios, probes |
+| `dup-link`: inserting an existing link, or removing an absent link, is not a failure | 64, 79 | no | yes | yes | scenarios, probes |
+| `new-fresh`: `new` in a body can take a live object | 9, 15 | yes | yes | yes | replays, scenarios, probes |
+| `mult`: a multiplicity upper bound that is 1 too high | 75, 87 | no | no | yes | scenarios |
 
-- **Avant toute sonde : 9 sur 16.** Les checks existants détectent les trois cadres oubliés, la garde ignorée, les deux `@pre` lus dans le mauvais état, les `init` oubliés, le résultat jamais affecté et le `new` qui reprend un objet vivant. Les témoins du ModelValidator ne détectent aucun bug, à aucune mesure.
-- **Avec les sondes dérivées : 10 sur 16.** La seule nouvelle détection est `dup-link`, par la trace de couverture de `unlink`.
-- **Avec les sondes de fermeture et les corrections de l'oracle : 16 sur 16.**
+- **Before any probe: 9 of 16.** The existing checks detect the three forgotten frames, the ignored guard, the two `@pre` read in the wrong state, the forgotten `init` clauses, the result never assigned and the `new` that reuses a live object. The ModelValidator witnesses detect no bug, in any measurement.
+- **With the derived probes: 10 of 16.** The only new detection is `dup-link`, by the coverage trace of `unlink`.
+- **With the gap-closing probes and the oracle fixes: 16 of 16.**
 
-Les trous et leur fermeture :
+The gaps and how they were closed:
 
-- `dispatch` était un trou de l'oracle. Un pas de scénario nommait la classe de l'objet, donc ne passait jamais par le choix de la redéfinition. Il nomme maintenant la classe qui déclare l'opération. Le test shell t105, qui appelle `f()` par une variable de la superclasse, sert de sonde (`action-probes/scenarios.txt`). t105 n'a pas de verdict de pré/post : il est hors des tests de contrat.
-- `ifundef` était aussi un trou de l'oracle. La sonde dérivée `condUndef` (cas « condition = oclUndefined(Boolean) ») met la branche dans le résultat, et le résultat n'était comparé qu'à travers les postconditions. Les rejeux et les scénarios comparent maintenant le résultat de chaque appel. Aucune sonde n'a été ajoutée pour lui.
-- `stale-read`, `undef-target`, `nofail` et `mult` : aucun cas de `StatementEffectTest` ne lit dans un corps ce qu'il vient d'écrire, n'affecte un objet indéfini, ne fait suivre une instruction qui échoue, ni ne viole une multiplicité. `action-probes/holes.use` et `holes.cmd` varient les cas les plus proches. Ils ont été écrits après le trou, et le disent en commentaire : ils prouvent que la sonde couvre le bug, rien de plus.
-- `guard` : pendant B4, un `openter` refusé ne vérifiait que les préconditions une à une, pas la garde `Pre_`. Corrigé avant la première mesure, qui compte donc la garde.
+- `dispatch` was a gap in the oracle. A scenario step named the class of the object, so it never went through the choice of the redefinition. It now names the class that declares the operation. The shell test t105, which calls `f()` through a variable of the superclass, serves as the probe (`action-probes/scenarios.txt`). t105 has no pre/post verdict, so it is outside the contract tests.
+- `ifundef` was also a gap in the oracle. The derived probe `condUndef` (case "condition = oclUndefined(Boolean)") puts the branch into the result, and the result was compared only through the postconditions. The replays and the scenarios now compare the result of each call. No probe was added for it.
+- `stale-read`, `undef-target`, `nofail` and `mult`: no case of `StatementEffectTest` reads in a body what it has just written, assigns to an undefined object, follows a failing statement with another statement, or violates a multiplicity. `action-probes/holes.use` and `holes.cmd` vary the closest cases. They were written after the gap was found, and say so in a comment: they prove that the probe covers the bug, nothing more.
+- `guard`: during B4, a refused `openter` checked only the preconditions one by one, not the `Pre_` guard. Fixed before the first measurement, which therefore counts the guard.
 
-Les sondes dérivées (`action-probes/statements.use`, `statements.cmd`) suivent les cas de `StatementEffectTest` dans l'ordre, sur le modèle de `TestSystem` sans sa classe d'association : chaque instruction du cas devient le corps d'une opération, et le script l'appelle. Le test a 11 méthodes et 32 cas hors annuler et refaire (compté sur les en-têtes de cas) ; le plan en comptait 23, chiffre que je ne retrouve pas. 15 cas ont une sonde de comportement. Les objets de lien (6 cas) sont hors du modèle de la sonde, car `tlaops` refuse les classes d'association. Le `new` nommé (2 cas), `destroy` (4), le `for` du premier cas d'itération et l'appel d'opération dans un corps (1) sont refusés par nom, et le scénario de la sonde montre chaque refus. Les trois cas restants portent sur la portée des variables du shell (« vanish », « shadows ») : dans un corps, USE refuse une variable non déclarée. Les tests shell de contrat sont déjà les 9 scénarios de B4.
+The derived probes (`action-probes/statements.use`, `statements.cmd`) follow the cases of `StatementEffectTest` in order, on the `TestSystem` model without its association class: each statement of the case becomes the body of an operation, and the script calls it. The test has 11 methods and 32 cases excluding undo and redo (counted on the case headers). The plan counted 23, a figure that I cannot reproduce. 15 cases have a behavior probe. Link objects (6 cases) are outside the probe model, because `tlaops` refuses association classes. The named `new` (2 cases), `destroy` (4), the `for` of the first iteration case and the operation call inside a body (1) are refused by name, and the probe scenario shows each refusal. The three remaining cases are about the scope of shell variables ("vanish", "shadows"): in a body, USE refuses an undeclared variable. The contract shell tests are already the 9 scenarios of B4.
 
-### Bug de USE trouvé en route
+### USE bug found along the way
 
-Reproduit avec USE 7.5.0 seul, non signalé. Dans le shell, `!opexit` sans la valeur de résultat qu'exige l'opération fait quand même sortir de l'opération : `info opstack` dit ensuite « no active operations », et `!opexit 'x'` dit « No current operation ». `StatementEffectTest.testOpEnterOpExit` attend le contraire : l'opération reste sur la pile. Dans les sources, `MSystem.exitNonQueryOperation` dépile dans un `finally`, même quand la vérification du résultat échoue. L'API annule l'instruction échouée, ce qui rend l'opération à la pile, mais le shell lance `openter` et `opexit` sans annulation (`Shell.cmdExec`, `undoOnFailure = false`). La sonde rentre donc à nouveau dans l'opération avant `!opexit 'asdf'`.
+Reproduced with USE 7.5.0 alone, not reported. In the shell, `!opexit` without the result value that the operation requires still exits the operation: `info opstack` then says "no active operations", and `!opexit 'x'` says "No current operation". `StatementEffectTest.testOpEnterOpExit` expects the opposite: the operation stays on the stack. In the sources, `MSystem.exitNonQueryOperation` pops the stack in a `finally`, even when the result check fails. The API rolls back the failed statement, which puts the operation back on the stack, but the shell runs `openter` and `opexit` without rollback (`Shell.cmdExec`, `undoOnFailure = false`). The probe therefore enters the operation again before `!opexit 'asdf'`.
 
-### Vérifications finales
+### Final checks
 
-- `translator/all.sh`, relancé à la fin (27 min sur 4 cœurs) : 0 désaccord, 357 invariants distincts dans 37 modèles, 11 bugs volontaires sur 11 détectés. Les TSV des invariants sont identiques à ceux du dépôt, temps exclus, sauf trois lignes de `mc.tsv`, colonne `S0_symmetry_result` : Tree, actionsemantics et t101. Avec le jar construit depuis le commit 4fb76f9, les specs de ces trois cas sont identiques octet pour octet à celles du run (mesuré). Ces trois lignes du dépôt sont donc périmées. Le commit 4fb76f9 a ajouté ensemble la colonne et la borne de 2 à 6 objets, et ces lignes viennent d'un run sans la borne (inféré : la classe de Tree a 9 objets, arrêt à 300 s ; t101 a 5 967 objets, `Permutations` échoue). Avec la borne : Tree n'a pas de spec de symétrie, actionsemantics donne la même violation que sans symétrie, t101 aucune violation, à deux runs. Les trois cellules de `mc.tsv` (résultat et temps de la symétrie) ont été remplacées par celles du run final ; le reste du fichier est inchangé.
-- Les sondes de comportement étaient d'abord dans `translator/probes/ops/`. `run.sh` prend tout `.use` sous `probes/` pour une sonde d'invariants, et `models.tsv` avait deux lignes de plus. Elles sont maintenant dans `translator/action-probes/`. `run.sh` relancé seul donne un `models.tsv` identique (214 lignes).
-- `ops-probe/check-generated.sh` avec `FULL=1` : les 9 runs donnent les mêmes verdicts, nombres d'états et profondeurs qu'avant. La colonne du rejeu donne maintenant les états comparés (`ops-probe/civstat-generated.tsv`).
-- L'oracle de comportement, relancé après le déplacement des sondes : les 9 TSV `ops-*` sont identiques, temps exclus (163 s pour ce run).
+- `translator/all.sh`, rerun at the end (27 min on 4 cores): 0 disagreements, 357 distinct invariants in 37 models, 11 of 11 planted bugs detected. The invariant TSV files are identical to those in the repository, timings excluded, except three rows of `mc.tsv`, column `S0_symmetry_result`: Tree, actionsemantics and t101. With the jar built from commit 4fb76f9, the specs of these three cases are byte-for-byte identical to those of the run (measured). These three rows in the repository are therefore stale. Commit 4fb76f9 added the column and the bound of 2 to 6 objects together, and these rows come from a run without the bound (inferred: the class of Tree has 9 objects, stopped at 300 s; t101 has 5 967 objects, `Permutations` fails). With the bound: Tree has no symmetry spec, actionsemantics gives the same violation as without symmetry, and t101 gives no violation, over two runs. The three cells of `mc.tsv` (symmetry result and time) were replaced by those of the final run. The rest of the file is unchanged.
+- The behavior probes were first in `translator/probes/ops/`. `run.sh` takes every `.use` file under `probes/` as an invariant probe, and `models.tsv` had two extra rows. They are now in `translator/action-probes/`. `run.sh` rerun alone gives an identical `models.tsv` (214 rows).
+- `ops-probe/check-generated.sh` with `FULL=1`: the 9 runs give the same verdicts, state counts and depths as before. The replay column now gives the compared states (`ops-probe/civstat-generated.tsv`).
+- The behavior oracle, rerun after the probes were moved: the 9 `ops-*` TSV files are identical, timings excluded (163 s for this run).
 
-### Risques
+### Risks
 
-- Les pas d'environnement des scénarios ne sont pas vérifiés : leur état est celui de USE. Comme la spec ne traduit pas `!set` ni `!insert`, rien ne se perd, mais rien n'est prouvé sur ces commandes.
-- L'objet qu'un `new` prend dans un corps est prévu par l'ordre des model values de TLC. Si cet ordre changeait, les scénarios échoueraient bruyamment, sans faux accord.
-- Deux objets de la même classe créés par le même corps : la correspondance est la bijection qui rend les états égaux. Aucun modèle ne le fait (inférence, d'après les rejeux).
-- Le résultat d'une opération sans corps (`!opexit r`) n'est comparé qu'à travers les postconditions.
-- Les témoins sont petits (4 objets au plus) et ne détectent aucun bug de traduction : ils testent le validateur, peu la spec.
-- Un bug qui ne change que le nombre d'états, sans violation, n'est vu par aucun oracle : `corpus_changed` le note sans le juger.
+- The environment steps of the scenarios are not checked: their state is the USE state. Because the spec translates neither `!set` nor `!insert`, nothing is lost, but nothing is proven about these commands.
+- The object that a `new` takes in a body is predicted by the TLC order of model values. If this order changed, the scenarios would fail loudly, without false agreement.
+- Two objects of the same class created by the same body: the mapping is the bijection that makes the states equal. No model does this (inference, from the replays).
+- The result of an operation without a body (`!opexit r`) is compared only through the postconditions.
+- The witnesses are small (4 objects at most) and detect no translation bug: they test the validator, and the spec very little.
+- A bug that changes only the number of states, without a violation, is seen by no oracle: `corpus_changed` records it without judging it.
