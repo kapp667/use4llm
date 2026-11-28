@@ -1,0 +1,1 @@
+--expect NONE --verdicts 0 --forbid 'INFO: UNSATISFIABLE' --require 'ERROR: No verdict\. USE refused 1 solution' --allow 'No verdict'

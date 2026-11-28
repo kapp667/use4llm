@@ -1,0 +1,1 @@
+--expect NONE --allow 'ERROR' --require 'only two sets can be compared' --forbid 'WARN' --forbid 'SATISFIABLE'
