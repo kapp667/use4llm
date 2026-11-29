@@ -127,6 +127,12 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
   open one draft PR per wave, assigned to the repo owner, with the headings Why, Decision and
   reasons, What changed, Verification, Found, not fixed. Mark it ready and merge it once CI is
   green.
+- An experimental branch, such as `TLA+` in each repo, is the exception. It takes `develop` by a
+  merge, never a rebase, and nothing from it goes into `develop` until its hypothesis is proved
+  and its plugin is built. Its changes to USE are built from `develop` so that they stay
+  compatible, and they are merged only into the experimental branch. Do not open a PR from that
+  work to `develop`, and do not ask the owner when to merge it: the owner decides once the
+  plugin exists.
 - Open an issue for each bug found and not fixed.
 - Privacy: no session links, no local paths and no personal data in commits, PRs, issues or
   files. AI mentions are fine. A commit message ends with a `Co-Authored-By: Claude <model>`
