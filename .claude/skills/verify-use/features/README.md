@@ -39,3 +39,4 @@ Each feature file starts with an H1 title and one paragraph about the behavior t
 - [Load a model and check invariants](./load-and-check.md) covers model loading, load errors and `check`. Journeys: `check`, `load-error`.
 - [SOIL statements and operation calls](./soil-operations.md) covers `!` statements, `?` queries, operation calls with preconditions and postconditions, and `openter` with `opexit`. Journeys: `soil-ops`.
 - [Powerset operation](./powerset.md) covers `Set(T)->powerset()`, its values, its refusal for other collections, the 16-element limit and the free name `powerset`. Journeys: `powerset`. The formal check is `verify-powerset`.
+- [Model constants and assume](./constants.md) covers `constants` and `assume` in a model, the shell command `constants`, the refusal of other commands before it, a false assume, an assignment to a constant and `reset`. Journeys: `constants`, `constants-none`. The formal check is `verify-constants`.
