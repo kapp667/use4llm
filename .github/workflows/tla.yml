@@ -29,7 +29,10 @@ jobs:
       TLA_VERSION: v1.8.0
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
+      # Full history: run-e1.sh compares the translator with its source at an older commit.
       - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
 
       # The translator is a plugin of the fork of USE. If the fork is private, add a read-only
       # token for it as the secret USE4LLM_READ_TOKEN.
