@@ -30,26 +30,29 @@ tlc() { # <dir> <module> <cfg> <log> [TLC options]
   grep -hE 'is violated|was violated|distinct states found|No error has been found' "$1/$4" | sed 's/^/  /' | tee "$1/$4.verdict"
   echo "  trace states: $(grep -cE '^State [0-9]+:' "$1/$4" || true)" | tee -a "$1/$4.verdict"
 }
-fairpatch() { # <gen dir> <patched dir>: the workaround for gap 1, recorded in phase-g.md
-  mkdir -p "$2"
-  sed 's|^Spec == Init /\\ \[\]\[Next\]_vars$|Spec == Init /\\ [][Next]_vars /\\ WF_vars(Next)|' "$1/UseOps.tla" >"$2/UseOps.tla"
-  { echo "SPECIFICATION Spec"; grep -vE '^(INIT|NEXT) ' "$1/UseOps.cfg"; } >"$2/UseOps.cfg"
-  cp "$1/types.tsv" "$2/"
-  diff "$1/UseOps.tla" "$2/UseOps.tla" | sed 's/^/  patch: /' || true
+probe() { # <gen dir> <spec> <log>: the per-caller probe, a hand-written property over the generated module
+  printf -- '---- MODULE Probe ----\nEXTENDS UseOps\n\\* Once the bank exists (its step new is not fair), each call record runs its debit segment infinitely often.\nEachCallerRuns == [](Pool_Bank \\cap st.objs # {} => \\A o \\in Pool_BankTransferCall : []<>(o \\in st.objs /\\ st.att["BankTransferCall::pc"][o] = "debit"))\nWholeSF == Init /\\ [][Next]_vars /\\ SF_vars(Next)\n====\n' >"$1/Probe.tla"
+  { grep -vE '^(SPECIFICATION|INIT|NEXT|INVARIANT|PROPERTY) ' "$1/UseOps.cfg"; echo "SPECIFICATION $2"; echo "PROPERTY EachCallerRuns"; } >"$1/probe-$2.cfg"
+  tlc "$1" Probe "probe-$2.cfg" "$3"
 }
 
-echo "== generate both models; locked-nofair.use is locked.use without its fair annotation"
+echo "== generate the models; X-nofair.use is X.use without its fair annotation, locked-strong.use has fair=\"strong\""
 sed 's/, fair="weak")/)/' locked.use >locked-nofair.use
 sed 's/, fair="weak")/)/' racy.use >racy-nofair.use
-tlaops locked.use locked; tlaops locked-nofair.use nofair; tlaops racy.use racy; tlaops racy-nofair.use racy-nofair
+sed 's/fair="weak"/fair="strong"/' locked.use >locked-strong.use
+tlaops locked.use locked; tlaops locked-nofair.use nofair; tlaops racy.use racy; tlaops racy-nofair.use racy-nofair; tlaops locked-strong.use strong
 for d in locked racy; do
   grep -E '^(property|fairness)|refused' "$d/ops.tsv" | sed "s/^/  $d ops.tsv: /" || true
   grep -E '^(SPECIFICATION|INIT|NEXT|INVARIANT|PROPERTY)' "$d/UseOps.cfg" | sed "s/^/  $d cfg: /"
 done
-echo "-- gap 1: fair=\"weak\" on a labelled operation leaves no trace in the output"
-same=0; for f in UseOps.tla UseOps.cfg ops.tsv; do cmp -s "locked/$f" "nofair/$f" && same=$((same+1)); cmp -s "racy/$f" "racy-nofair/$f" && same=$((same+1)); done
-grep -cE 'WF_|SF_' locked/UseOps.tla racy/UseOps.tla | sed 's/^/  WF or SF in /' || true
-echo "  files equal with and without fair: $same of 6" | tee gap1.txt
+grep -A1 '^Spec ==' locked/UseOps.tla | sed 's/^/  locked: /'
+echo "-- fair=\"weak\" on a labelled operation reaches the spec, per call record"
+fr=0; for d in locked racy strong; do
+  grep -qE '^fairness	Bank::transfer	translated' "$d/ops.tsv" && grep -qE '^  /\\ \\A self \\in Pool_BankTransferCall : [WS]F_vars\(' "$d/UseOps.tla" \
+    && grep -qx 'SPECIFICATION Spec' "$d/UseOps.cfg" && fr=$((fr+1))
+done
+nf=0; for d in nofair racy-nofair; do grep -qE 'WF_|SF_' "$d/UseOps.tla" || nf=$((nf+1)); done
+echo "  per-caller fairness in $fr of 3 fair models, none in $nf of 2 models without fair" | tee gap1.txt
 
 echo "== hand-written PlusCal specs, translated with pcal.trans"
 mkdir hand; cp Transfer.tla TransferRacy.tla hand/
@@ -59,15 +62,19 @@ printf 'SPECIFICATION UnfairSpec\nINVARIANT Total\nINVARIANT AtMostOne\nPROPERTY
 printf 'SPECIFICATION Spec\nINVARIANT Total\n' >hand/racy.cfg
 
 echo "== 1. locked model, with fairness: no error on the invariants and the leadsTo property"
-fairpatch locked fair
-echo "-- generated, fair patched in"; tlc fair UseOps UseOps.cfg tlc.txt -dump gen
+echo "-- generated, as tlaops writes it"; tlc locked UseOps UseOps.cfg tlc.txt -dump gen
 echo "-- hand-written Transfer.tla, Spec"; tlc hand Transfer fair.cfg tlc-fair.txt -dump pcal
 echo "-- projection onto abstract states"
-python3 -I "$here/project.py" fair/gen.dump hand/pcal.dump | sed 's/^/  /' | tee projection.txt
+python3 -I "$here/project.py" locked/gen.dump hand/pcal.dump | sed 's/^/  /' | tee projection.txt
 
 echo "== 3. locked model, without fairness: the leadsTo property is violated"
-echo "-- generated, as tlaops writes it"; tlc locked UseOps UseOps.cfg tlc.txt
+echo "-- generated, as tlaops writes it"; tlc nofair UseOps UseOps.cfg tlc.txt
 echo "-- hand-written Transfer.tla, UnfairSpec"; tlc hand Transfer unfair.cfg tlc-unfair.txt
+
+echo "== 5. probe: per-caller fairness against fairness of the whole step, on EachCallerRuns"
+echo "-- fair=\"strong\", generated: SF per call record"; probe strong Spec tlc-probe.txt
+echo "-- SF_vars(Next), the whole step, over the same module"; probe strong WholeSF tlc-whole.txt
+echo "-- fair=\"weak\", generated: WF per call record"; probe locked Spec tlc-probe.txt
 
 echo "== 2. racy model: the conserved total is violated, and the trace replays in USE"
 echo "-- generated"; tlc racy UseOps UseOps.cfg tlc-UseOps.txt
@@ -77,11 +84,9 @@ usecmd racy/racy.segments.use racy/replay.cmd >racy/replay.txt
 python3 -I "$tr/scripts/replay.py" header | sed 's/^/  /'
 python3 -I "$tr/scripts/replay.py" compare racy/tlc-UseOps.txt "$out/racy" "$out/racy/dump.tsv" racy/replay.txt racy/UseOps.cfg racy \
   | sed 's/^/  /' | tee replay.tsv
-echo "-- gap 2: compare judges Bank::total in every state, though @tla(at=\"quiescent\") restricts it to idle callers"
-awk -F'\t' '$3 == $4 && $5 == 0 && $6 ~ /Bank::total/ && $7 ~ /Bank::total/ {
-  n = split($11, d, / \| /); ok = 1
-  for (i = 1; i <= n; i++) if (d[i] !~ /^ *step [0-9]+: TLC: invariant Bank::total holds, USE: violated$/) ok = 0
-  print (ok ? "  states equal: " $4 " of " $3 ", USE errors: 0, verdicts that differ: " ($8 - $9) ", each a mid-call Bank::total" : "  replay differs beyond gap 2") }' replay.tsv | tee replay.txt
+echo "-- compare judges Bank::total, marked @tla(at=\"quiescent\"), only where no call is open, as TLC does"
+awk -F'\t' '$6 ~ /Bank::total/ && $7 ~ /Bank::total/ {
+  print "  states equal: " $4 " of " $3 ", USE errors: " $5 ", verdicts that agree: " $9 " of " $8 }' replay.tsv | tee replay.txt
 
 echo "== 4. the fork's USE loads both models, and check fails nothing on the initial state"
 printf 'check\n!create bank : Bank\ncheck\nexit\n' >check.cmd
@@ -96,17 +101,20 @@ done
 echo "== verdicts"
 want() { grep -qE -- "$2" "$1" && echo "$1: $2" || { echo "$1: missing '$2'"; exit 1; }; }
 states() { grep -oE '[0-9]+ distinct states found' "$1" | head -1; }
-want gap1.txt 'equal with and without fair: 6 of 6'
-want fair/tlc.txt.verdict 'No error has been found'
+want gap1.txt 'per-caller fairness in 3 of 3 fair models, none in 2 of 2 models without fair'
+want locked/tlc.txt.verdict 'No error has been found'
 want hand/tlc-fair.txt.verdict 'No error has been found'
 want projection.txt 'same abstract states once the bank exists: True'
 want projection.txt 'distinct st equal PlusCal states in every shared abstract state: True'
-echo "distinct states: generated $(states fair/tlc.txt), hand-written $(states hand/tlc-fair.txt)"
-want locked/tlc.txt.verdict 'Temporal property Prop_Bank_busy_leadsTo was violated'
+echo "distinct states: generated $(states locked/tlc.txt), hand-written $(states hand/tlc-fair.txt)"
+want nofair/tlc.txt.verdict 'Temporal property Prop_Bank_busy_leadsTo was violated'
 want hand/tlc-unfair.txt.verdict 'Temporal property BusyLeadsToIdle was violated'
+want strong/tlc-probe.txt.verdict 'No error has been found'
+want strong/tlc-whole.txt.verdict 'Temporal property EachCallerRuns was violated'
+want locked/tlc-probe.txt.verdict 'Temporal property EachCallerRuns was violated'
 want racy/tlc-UseOps.txt.verdict 'Invariant Inv_Bank_total is violated'
 want hand/tlc-racy.txt.verdict 'Invariant Total is violated'
-want replay.txt 'states equal: ([0-9]+) of \1, USE errors: 0, verdicts that differ: 2, each a mid-call'
+want replay.txt 'states equal: ([0-9]+) of \1, USE errors: 0, verdicts that agree: ([0-9]+) of \2$'
 want use.txt '^locked: [0-9]+ invariant checks, no failure'
 want use.txt '^racy: [0-9]+ invariant checks, no failure'
 echo "run-g1.sh: all verdicts hold"

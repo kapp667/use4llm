@@ -264,11 +264,18 @@ def mark_applies(settings, last):
     return step == "none" or T.field(last, "op")[1] in mode[1:]
 
 
+def quiescent(state):
+    """No call is open: every call record's pc is undefined or done, as the spec's Quiescent says."""
+    return all(w in (("M", "Undef"), ("S", "done")) for k, f in T.field(state, "att")[1] if k[1].endswith("::pc") for _, w in f[1])
+
+
 def compare(log, spec, dump, useout, cfg, run):
     types = read_types(spec)
     checks = read_checks(spec)
     settings = open(os.path.join(spec, "settings.txt")).read()
     checked = set(re.findall(r"^INVARIANT (\w+)$", open(cfg).read(), re.M)) & set(checks)
+    # @tla(at="quiescent"): the spec checks these only where no call is open, and so does compare
+    at_rest = set(re.findall(r"^(\w+) == .*\(Quiescent => ", open(re.sub(r"\.cfg$", ".tla", cfg)).read(), re.M))
     err, trace = T.tlc_trace(open(log, errors="replace").read())
     m = re.match(r"Invariant (\w+) is violated", err or "")
     viol = m.group(1) if m else re.match(r"Action property .* is violated", err or "") and "Refines"  # refines atomic
@@ -359,7 +366,7 @@ def compare(log, spec, dump, useout, cfg, run):
             continue
         for chk in sorted(checked):
             what = checks[chk]
-            if what.startswith("postcondition"):
+            if what.startswith("postcondition") or (chk in at_rest and not quiescent(cur_st)):
                 continue
             name = what.split(" ", 1)[1]
             verdicts += 1

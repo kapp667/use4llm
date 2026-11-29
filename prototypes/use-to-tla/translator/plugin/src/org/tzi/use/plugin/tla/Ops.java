@@ -72,6 +72,12 @@ final class Ops {
 	/** The call record classes Split made: an invariant marked @tla(at="quiescent") holds when none is open. */
 	java.util.Collection<String> callClasses = List.of();
 
+	/**
+	 * The labelled operations Split made into call classes, by call class. Their @tla(fair) gives
+	 * fairness per call record, as PlusCal's fair process gives it per process.
+	 */
+	Map<String, MOperation> calledOps = Map.of();
+
 	/** The abstract module of a refinement: no last variable and no checks, only Spec. */
 	boolean atomic = false;
 
@@ -170,6 +176,7 @@ final class Ops {
 		List<String> next = new ArrayList<>();
 		List<String> fair = new ArrayList<>();
 		Set<MOperation> fairOps = new java.util.HashSet<>();
+		Map<String, List<String>> perRecord = new TreeMap<>(); // call class -> its steps on one record self
 		StringBuilder actions = new StringBuilder();
 		for (Settings.Step s : set.steps) {
 			try {
@@ -177,6 +184,7 @@ final class Ops {
 				actions.append(a[0]);
 				next.add(a[1]);
 				report.add(row("step", s.toString().substring(5), "translated", "", ""));
+				if (calledOps.containsKey(s.cls) && a.length > 2) perRecord.computeIfAbsent(s.cls, k -> new ArrayList<>()).add(a[2]);
 				MOperation fop = s.op == null ? null : model.getClass(s.cls).operation(s.op, true);
 				String f = fop == null ? "" : fop.getAnnotationValue("tla", "fair");
 				if (f.equals("weak") || f.equals("strong")) {
@@ -186,6 +194,17 @@ final class Ops {
 				}
 			} catch (Translator.Refusal r) {
 				report.add(row("step", s.toString().substring(5), "refused", r.construct, r.getMessage()));
+			}
+		}
+		for (Map.Entry<String, MOperation> e : new TreeMap<>(calledOps).entrySet()) {
+			String f = e.getValue().getAnnotationValue("tla", "fair"), what = "@tla(fair=\"" + f + "\")";
+			if (f.isEmpty()) continue;
+			if (!f.equals("weak") && !f.equals("strong")) report.add(row("fairness", qn(e.getValue()), "refused", what, "fair is weak or strong"));
+			else if (!perRecord.containsKey(e.getKey()))
+				report.add(row("fairness", qn(e.getValue()), "refused", what, "no translated step of the settings calls this operation"));
+			else {
+				fair.add("\\A self \\in Pool_" + e.getKey() + " : " + (f.equals("weak") ? "WF_vars(" : "SF_vars(") + String.join(" \\/ ", perRecord.get(e.getKey())) + ")");
+				report.add(row("fairness", qn(e.getValue()), "translated", what, "per call record of " + e.getKey()));
 			}
 		}
 		for (String q : set.contracts) {
@@ -650,13 +669,14 @@ final class Ops {
 				+ "(s, self" + args + ") == CASE " + disp + "\n";
 		String rec = ", self |-> self, args |-> <<" + String.join(", ", argNames(ps)) + ">>";
 		String out = outRecord(impls.keySet());
-		String a, quant;
+		String a, quant, rec1; // rec1: the step on one given record self, for the fairness of a call class
 		if (s.kind.equals("call")) {
 			a = call + "Step_" + tag + "(self" + args + ") ==\n  LET x == Call_" + tag + "(st, self" + args + ") IN\n  /\\ x.r # Fail\n  /\\ st' = x.r.s\n"
 					+ "  /\\ last' = [step |-> \"call\", op |-> x.op" + rec + ", pre |-> st" + out + "]\n\n";
 			StringBuilder qf = new StringBuilder("\\E self \\in {o \\in st.objs : st.cls[o] \\in " + Translator.classSet(c) + "}");
 			for (int i = 0; i < ps.size(); i++) qf.append(", ").append(argNames(ps).get(i)).append(" \\in ").append(doms.get(i));
 			quant = qf + " : Step_" + tag + "(self" + args + ")";
+			rec1 = "(self \\in {o \\in st.objs : st.cls[o] \\in " + Translator.classSet(c) + "} /\\ " + exists(ps, doms) + "Step_" + tag + "(self" + args + "))";
 		} else {
 			a = call + "Step_" + tag + "(p" + args + ") ==\n  LET s1 == New_" + c.name() + "(st, p) IN\n  LET x == Call_" + tag + "(s1, p" + args
 					+ ") IN\n  /\\ x.r # Fail\n  /\\ st' = x.r.s\n  /\\ last' = [step |-> \"new+call\", op |-> x.op"
@@ -667,8 +687,18 @@ final class Ops {
 				for (int i = 0; i < ps.size(); i++) qf.append(i == 0 ? "" : ", ").append(argNames(ps).get(i)).append(" \\in ").append(doms.get(i));
 				quant = qf + " : Step_" + tag + "(p" + args + ")";
 			}
+			rec1 = "(self \\in Pool_" + c.name() + " \\ st.objs /\\ " + (ps.isEmpty() ? "" : "LET s1 == New_" + c.name() + "(st, self) IN ") + exists(ps, doms)
+					+ "Step_" + tag + "(self" + args + "))";
 		}
-		return new String[] { a, quant };
+		return new String[] { a, quant, rec1 };
+	}
+
+	/** "\\E a_p \\in dom, ... : " over the parameters ps, or "" when there are none. */
+	private static String exists(List<String> ps, List<String> doms) {
+		if (ps.isEmpty()) return "";
+		List<String> b = new ArrayList<>();
+		for (int i = 0; i < ps.size(); i++) b.add(argNames(ps).get(i) + " \\in " + doms.get(i));
+		return "\\E " + String.join(", ", b) + " : ";
 	}
 
 	private static List<String> argNames(List<String> ps) {

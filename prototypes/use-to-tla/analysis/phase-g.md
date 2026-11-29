@@ -14,7 +14,7 @@ Units D1 to E2 each showed one notion on a small probe. G1 puts them together in
 | `objects="1", step="new"` on `Bank` | pool `{O_Bank1}` and the step `new Bank` |
 | `calls="2 reuse"` on `transfer` | two call records `O_BankTransferCall1` and `2`, and the steps `new BankTransferCall call transfer_entry`, then `call` of `transfer_entry`, `transfer_debit`, `transfer_credit` and `transfer_release` |
 | `param_amount="-1 1"` on `transfer` | `a_amount \in {(-1), (1)}` in the entry steps |
-| `fair="weak"` on `transfer` | nothing, see gap 1 |
+| `fair="weak"` on `transfer` | `\A self \in Pool_BankTransferCall : WF_vars(...)` in `Spec`, over the steps of record `self`, and `SPECIFICATION Spec` in the cfg (gap 1, fixed) |
 | `@tla(at="quiescent") inv total` | `Inv_Bank_total == (Quiescent => ...)` |
 | `inv atMostOne: self.holders <= 1` | `Inv_Bank_atMostOne`, checked in every state |
 | `@tla(leadsTo="idle")` on `busy()` | `PROPERTY Prop_Bank_busy_leadsTo`, `busy ~> idle` for each bank |
@@ -25,12 +25,12 @@ All numbers are measured by `run-g1.sh`.
 
 | Check | Generated spec | Hand-written PlusCal |
 |---|---|---|
-| 1. Locked, with fairness: both invariants and `busy ~> idle` | No error, 226 distinct states, with the fairness of gap 1 patched in | No error, 155 distinct states |
+| 1. Locked, with fairness: both invariants and `busy ~> idle` | No error, 226 distinct states, the generated spec alone | No error, 155 distinct states |
 | 2. Racy: the conserved total | `Inv_Bank_total` violated, 8-state trace | `Total` violated, 7-state trace |
 | 3. Locked, without fairness | `Prop_Bank_busy_leadsTo` violated, trace ends in stuttering | `BusyLeadsToIdle` violated, trace ends in stuttering |
 | 4. The fork's USE, `check` with no bank and with one bank | `locked.use`: 4 invariant checks OK. `racy.use`: 2 OK | Not applicable |
 
-The racy trace is the lost debit. Both callers enter with `amount = -1` and read `a = 1`. Each debit writes `a = 2`, and each credit takes 1 from `b`. Once both are done, `a = 2` and `b = -1`, so the total is 1. The hand trace takes the same steps, without the `new Bank` step. `replay.py` replays the generated trace in the fork's USE on `racy.segments.use`. The 10 states compared are equal, and USE runs the 7 steps with no error. It agrees on 5 of 7 verdicts, and gap 2 explains the other 2.
+The racy trace is the lost debit. Both callers enter with `amount = -1` and read `a = 1`. Each debit writes `a = 2`, and each credit takes 1 from `b`. Once both are done, `a = 2` and `b = -1`, so the total is 1. The hand trace takes the same steps, without the `new Bank` step. `replay.py` replays the generated trace in the fork's USE on `racy.segments.use`. The 10 states compared are equal, and USE runs the 7 steps with no error. It agrees on 2 of 2 verdicts. The states where a call is open are not judged, as TLC's `Quiescent` guard does not judge them (gap 2, fixed).
 
 ## The state counts differ by `last` and by the state before the bank exists
 
@@ -40,13 +40,19 @@ The racy trace is the lost debit. Both callers enter with `amount = -1` and read
 - The generated spec has 156 distinct values of `st`, which is 155 plus the state with no bank. In each of the 15 shared abstract states, the number of distinct `st` equals the number of PlusCal states. Those numbers are 9, 10 or 17. They come from the stale `amount` and `t` that an idle caller keeps, on both sides.
 - The other 70 generated states differ only in `last`. `last` records the step, its arguments and the state before it, so one `st` reached by two different steps counts twice.
 
-The fairness differs in form. The patched spec has one `WF_vars(Next)`. PlusCal's `fair process` gives `\A self \in {1, 2} : WF_vars(caller(self))`. Both make `busy ~> idle` hold here, because a caller that holds the lock is the only one that can move (inferred). The per-caller form is stronger, as `phase-e.md` says under "Fairness granularity".
+## Fairness is per call record
+
+`fair="weak"` on a labelled operation gives `\A self \in Pool_BankTransferCall : WF_vars(A(self))` in `Spec`, where `A(self)` is the disjunction of every translated step on record `self`: its creation with the entry segment, the entry segment of a reused record, and each later segment. `fair="strong"` gives `SF_vars` in the same form. This is what PlusCal's `fair process caller \in {1, 2}` gives, `\A self \in {1, 2} : WF_vars(caller(self))`, so a USE model and its PlusCal reading mean the same behaviours. A call record is the process. The entry steps belong to `A(self)` because PlusCal's `Entry` label belongs to `caller(self)`.
+
+A fairness over the whole step, `WF_vars(Next)` or `SF_vars(Next)`, is weaker. It forces some step to be taken, not a step of each caller, so one caller can run forever while another starves. The probe in `run-g1.sh` (step 5) shows it on the locked model with `fair="strong"`. `Probe.tla` extends the generated module with `EachCallerRuns`: once the bank exists, each record runs its debit segment infinitely often. TLC finds no error on the generated `Spec` (226 distinct states). It finds `EachCallerRuns` violated under `SF_vars(Next)` over the same module, with a 15-state trace whose loop runs only `O_BankTransferCall1`. It also finds it violated under `fair="weak"`, because a done record's entry is enabled only while the lock is free, so weak fairness never forces it.
+
+With weak fairness, no probe in this model family tells the two forms apart. In the locked model, a caller's step is enabled without a break only while it holds the lock, and then no other caller can move, so `WF_vars(Next)` forces the same step (inferred). In the racy model, a caller stuck before its debit while the other loops would tell them apart, but lost updates let `a` and `b` grow without a bound, so TLC cannot check liveness on its state space.
 
 ## Translator gaps
 
-1. `fair` on a labelled operation is dropped without a message. `ops.tsv` has no `fairness` row, `UseOps.tla` has no `WF_`, and the cfg keeps `INIT` and `NEXT`. `run-g1.sh` shows that the files are byte-identical with and without the annotation: 6 of 6 files for the two models. Repro: `locked.use`, then `tlaops model <dir>`. `Ops` reads `fair` from the operation that each step calls, and refuses a `fair` that no step uses, but it walks the segment model. There the steps call the segments of `BankTransferCall`, and `Split` has dropped the annotations of `transfer` (read: `Ops.java:178-183` and `300-313`, and the E2 limits in `phase-e.md`). Neither path sees the annotation. The workaround in `run-g1.sh` adds `/\ WF_vars(Next)` to `Spec` and swaps `INIT` and `NEXT` for `SPECIFICATION Spec`. Every step of `Next` but `new Bank` is a segment of `transfer`, so the patch is weak fairness on `transfer`. The patched spec is no longer generated from USE alone, so check 1 holds only up to this gap.
-2. `replay.py compare` judges an `@tla(at="quiescent")` invariant in every state. USE has no notion of a quiescent state, so its `check` reports `Bank::total` violated in the two mid-call states where the total is 3. TLC's `Quiescent` guard says the invariant holds there. Repro: the racy trace, replay steps 4 and 5. `run-g1.sh` checks that these two are the only verdicts that differ.
-3. `step="call"` on a labelled operation is refused with `use calls Bank::transfer N`. The message names the settings directive, not the annotation `calls="N"`. Repro: add `step="call"` to `transfer` in `locked.use`.
+1. Fixed: `fair` on a labelled operation was dropped without a message. `Ops` read `fair` from the operation each step calls, which is a segment of the call class, and `Split` drops the annotations of the original operation. `tlaops` now passes `Ops` the original operation of each call class, and `Ops` writes per-record fairness from its `fair`, or a `fairness` row refused with the reason (`fair is weak or strong`, or no translated step). `run-g1.sh` checks the `fairness` row, the `\A self` conjunct and `SPECIFICATION Spec` in the three fair models, and no `WF_` or `SF_` in the two models without `fair`. It no longer patches the spec.
+2. Fixed: `replay.py compare` judged an `@tla(at="quiescent")` invariant in every state, so USE's `check` reported `Bank::total` violated in two mid-call states where TLC's guard holds. `compare` now reads the invariants guarded by `Quiescent` from the module and judges them only in a state where every call record's `pc` is undefined or `done`.
+3. Fixed: the refusal of `step="call"` on a labelled operation named only the settings directive. It now names both forms, `calls="N"` in the annotation and `calls Bank::transfer N` in the settings.
 
 ## Limits
 

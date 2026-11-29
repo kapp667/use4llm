@@ -68,6 +68,7 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 				throw new IllegalArgumentException("a calls line names no operation with a SOIL body");
 			Ops ops = new Ops(model, set);
 			if (sp != null) ops.callClasses = sp.ops().stream().map(Split.Labelled::callClass).toList();
+			if (sp != null) ops.calledOps = sp.ops().stream().collect(java.util.stream.Collectors.toMap(Split.Labelled::callClass, Split.Labelled::op));
 			String refines = "";
 			if (set.refines) {
 				if (sp == null) throw new IllegalArgumentException("refines atomic needs a calls line");

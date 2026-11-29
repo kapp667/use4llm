@@ -630,7 +630,8 @@ final class Split {
 		for (Settings.Step st : in.steps) {
 			Labelled l = find(ops, st.cls, st.op);
 			if (!st.kind.equals("calls")) {
-				if (l != null) throw new IllegalArgumentException("split: " + st + " names a labelled operation; use calls " + st.cls + "::" + st.op + " N");
+				if (l != null) throw new IllegalArgumentException("split: " + st + " names a labelled operation; use calls=\"N\" in its @tla annotation, or calls " + st.cls + "::" + st.op
+						+ " N in the settings");
 				out.steps.add(st);
 				continue;
 			}
