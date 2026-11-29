@@ -1,0 +1,8 @@
+model PowersetDemo
+
+class Item
+attributes
+  powerset : Integer
+operations
+  powerset() : Integer = 7
+end

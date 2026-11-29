@@ -1,0 +1,20 @@
+a.cmd> constants N = 0
+Error: Error: Assumption `Positive' is false: (N > 0)
+a.cmd> ?1
+Error: Error: The model constants N have no values. Give them first with the command `constants'.
+a.cmd> constants N = 'x'
+Error: Error: The value of constant `N' has type `String', expected `Integer'.
+a.cmd> constants M = 1
+Error: Error: `M' is not a constant of the model.
+a.cmd> constants N = 2, M = 1
+Error: Error: `M' is not a constant of the model.
+a.cmd> constants N = 2
+a.cmd> ?N
+-> 2 : Integer
+a.cmd> reset
+a.cmd> constants N = 5
+a.cmd> ?N
+-> 5 : Integer
+a.cmd> 
+use> 
+exit=0

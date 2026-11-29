@@ -5,6 +5,16 @@
 	"hooks": {
 		"PreToolUse": [
 			{
+				"matcher": "mcp__github__(create|update|merge)_pull_request",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tla-pr-target.py",
+						"timeout": 30
+					}
+				]
+			},
+			{
 				"matcher": "Bash",
 				"hooks": [
 					{

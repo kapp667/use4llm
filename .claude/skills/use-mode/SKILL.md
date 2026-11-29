@@ -89,6 +89,16 @@ from it, and a gap in it costs a failed implementation downstream.
 The implementer cannot see the journeys, so a fix that passes them was written for the issue,
 not for the checks.
 
+Hidden checks stay hidden until their unit is merged:
+
+- While a unit is open, keep its hidden checks in your scratch folder, under
+  `<unit>/evidence/hidden/`. They stay outside every checkout an implementer gets, and no
+  implementer brief names that folder. Run them yourself from there.
+- Once the unit is merged, save its briefs, evidence and hidden checks with
+  `prototypes/use-to-tla/ci/save-unit.py <unit scratch dir> <unit name>`, in the same change
+  that closes the unit. The script replaces local paths and refuses a file that still holds
+  one. A hidden check of a closed unit tells a later implementer nothing about its own unit.
+
 One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
 aside, show it to no later agent, and restart the lot at the spec writer on a fresh `develop`.
 A feature follows the same roles as a bug: the spec measures today's behavior and states the
@@ -131,7 +141,9 @@ The trigger is a change to the code a skill covers, not the calendar.
   new rows for a correction that happened twice.
 
 Prototype code that is not part of USE, such as a translator under `prototypes/`, may stay
-light: one agent per unit, checked by you against numbers already measured. On an experimental
+light: one agent per unit, checked by you against numbers already measured. A TLA+ translator
+agent gets `briefs/brief-tla-translator.md` plus a unit brief like those in
+`prototypes/use-to-tla/units/*/briefs/`. On an experimental
 branch, do not maintain other plugins that the experiment may replace.
 
 ## Gates
@@ -170,7 +182,9 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
   decision where the next agent reads it (this skill, the protocol, the session rules) and log it.
 - A rule, gate or hook you fix applies in this session too, not from the next one.
 - Keep a handoff file and the protocol's checkboxes current, so the work survives a compaction.
-  Re-read both after one.
+  Re-read both after one. Before a session ends, put in the repository everything a fresh
+  container needs. For the TLA+ work, that is `prototypes/use-to-tla/RESUME.md` and the unit
+  records. A new session reads them first.
 - "go", "oui" and "je valide" approve the step you proposed. Carry it out to the end without
   asking again. After a budget top-up, spend it on the goal the owner named; start a new phase
   only when the owner says so.
@@ -211,9 +225,10 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 
 | Rule | Enforced by |
 | --- | --- |
-| Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The owner's local PreToolUse hook `tla-pr-target` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
+| Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The project hook `.claude/hooks/tla-pr-target.py` on `TLA+` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
 | One agent never writes both the tests and the code of a change to USE | `ci/check-role-split.sh` in the fork, run by the `pre-push` guard and by CI on `TLA+`; proved on a set-aside commit that mixed them |
 | An agent's commit keeps each file's line endings | The same script |
 | A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |
+| A hidden check stays out of every implementer's checkout until its unit is merged | Nothing while the unit is open: the lead keeps it in the scratch folder. `save-unit.py` refuses a file that still holds a local path when the unit is saved |
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
 | Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | Nothing: a question in prose cannot be matched reliably. "Decisions persist" above is the rule |

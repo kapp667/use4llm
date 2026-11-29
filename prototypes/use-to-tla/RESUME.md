@@ -1,0 +1,94 @@
+# Resume the TLA+ work in a fresh container
+
+Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.tsv`. Those files
+hold the plan, the ticked steps and every decision. This file holds what a new session needs
+to run the work again.
+
+## Where the work stands (2026-11-29)
+
+- Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`) and
+  U2 (model constants and `assume`) are closed. 69 of 81 constructs are complete.
+- The next unit is U3b, `goto` (`analysis/roadmap.md`, section U3). Start it only on the
+  owner's word.
+- The owner reads the work in French. Everything committed is in English.
+
+## Branches
+
+| Repository | Branch | Holds |
+| --- | --- | --- |
+| kapp667/use4llm-plugins | `TLA+` | the prototype, this protocol, use-mode and its briefs |
+| kapp667/use4llm (the fork) | `TLA+` | the changes to USE, merged from feature branches built on `develop` |
+
+Each unit's changes to USE come from a branch built on the fork's `develop`, such as
+`feat-model-constants`. The branch is merged into the fork's `TLA+` with `--no-ff`. Never
+rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
+
+## Set up a container
+
+1. Clone both repositories at `TLA+`. Set `USE_FORK` to the fork's checkout.
+2. Fetch USE 7.5.0 and `tla2tools.jar` v1.8.0, and check their sha256, as the steps of
+   `.github/workflows/tla.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
+   `TLA2TOOLS` to the jar.
+3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
+4. Activate the push guard in each checkout, as `TLA-PROTOCOL.md` says under "Push guard".
+
+## Run the checks
+
+- Prototype: `prototypes/use-to-tla/ci/tla-ci.sh <out dir>` prints one line per step and ends
+  with `ALL TLA CHECKS PASS`. It takes about 11 minutes.
+- Fork: `ci/skill-checks.sh` runs the verification skills, and `ci/verification-sync.sh` prints
+  `IN SYNC` or `STALE` per formal skill. `ci/check-role-split.sh` checks that tests and
+  production code are in separate commits.
+
+## Unit records
+
+`units/<unit>/` keeps what each phase 2 unit used, with local paths replaced by `$SCRATCH`,
+`$FORK`, `$PLUGINS` and `$PSTACK`:
+
+- `briefs/`: the briefs given to the spec writer, the translator agent and the verification
+  agent. Copy them for the next unit. The shared rules of a translator unit are in
+  `.claude/skills/use-mode/briefs/brief-tla-translator.md`.
+- `evidence/`: the spec, the fix plan, the tried diff and the measured outputs.
+- `hidden/`: the hidden checks of a closed unit. use-mode says when a hidden check may enter
+  the repository.
+
+`units/phase1/briefs/` keeps the phase 1 briefs.
+
+## Measured cost per unit
+
+The cost of a phase 2 unit covers the spec, the tests, the code, the lead's checks, the
+verification skills and the translator.
+
+| Unit | Cost |
+| --- | --- |
+| U3a `assert` | about $10 |
+| U1 `powerset` | about $7.5 |
+| U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
+
+## Open items
+
+- The `shared` job of kapp667/use4llm#26 fails. `ci/hygiene.sh` flags a file that was already
+  mixed on `develop`. The fix is in kapp667/use4llm-plugins#189. It must land on the plugins'
+  `develop`, which only the owner does during the TLA+ work.
+- kapp667/use4llm-plugins#190: the `tla` command refuses model constants. `tlaops` translates
+  them.
+- kapp667/use4llm-plugins#191: the probe `calls.use` fails to translate.
+- kapp667/use4llm#27 to #31: bugs found in USE and not fixed.
+
+## The owner's local setup
+
+These files live in the owner's `~/.claude`, outside any repository. They are not secret.
+Restore them in a new container if they are gone.
+
+- `rules/use-mode.md`: lead the work with the `use-mode` skill. Read it in full before your first
+  act and after each compaction. A change to USE's core takes the three roles of use-mode. One
+  agent never writes both the tests and the code. Cut the work into small units. Reply in the
+  user's language, and commit in English.
+- `rules/tla-protocol.md`: after a compaction, read this file and the protocol. The rule also
+  restates the branch rules above, and that the ModelValidator is out of scope. It says to open
+  an issue for each bug found and not fixed, without asking.
+- `rules/pstack-models.md`: one line per pstack role, set to Opus xhigh for code, Opus high for
+  judgment, and Opus, Sonnet or the parent model for panels. Fable runs only when the owner
+  names it.
+- The PR-target hook is now in this repository, in `.claude/hooks/tla-pr-target.py`, and is
+  registered in `.claude/settings.json`.

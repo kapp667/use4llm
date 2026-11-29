@@ -1,0 +1,228 @@
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java
+new file mode 100644
+index 0000000..287b9cf
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java
+@@ -0,0 +1,73 @@
++/*
++ * USE - UML based specification environment
++ * Copyright (C) 1999-2010 Mark Richters, University of Bremen
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License as
++ * published by the Free Software Foundation; either version 2 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful, but
++ * WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
++ */
++
++package org.tzi.use.parser.soil.ast;
++
++import java.io.PrintWriter;
++
++import org.antlr.runtime.Token;
++import org.tzi.use.parser.ocl.ASTExpression;
++import org.tzi.use.parser.ocl.ASTStringLiteral;
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.sys.soil.MAssertStatement;
++import org.tzi.use.uml.sys.soil.MStatement;
++import org.tzi.use.util.soil.exceptions.CompilationFailedException;
++
++
++/**
++ * The statement {@code assert cond} or {@code assert cond, 'message'}.
++ * <p>
++ * The condition must be of Boolean type. The message is a string literal.
++ */
++public class ASTAssertStatement extends ASTStatement {
++
++	private final ASTExpression fCondition;
++
++	/** The message literal, or {@code null} when the statement has none. */
++	private final ASTStringLiteral fMessage;
++
++	public ASTAssertStatement(Token start, ASTExpression condition, Token message) {
++		super(start);
++		fCondition = condition;
++		fMessage = message == null ? null : new ASTStringLiteral(message);
++	}
++
++	@Override
++	protected MStatement generateStatement() throws CompilationFailedException {
++		Expression condition = generateExpression(fCondition);
++		if (!condition.type().isTypeOfBoolean()) {
++			throw new CompilationFailedException(this,
++					"Assertion condition must be of Boolean type, found "
++					+ condition.type() + ".");
++		}
++		Expression message = fMessage == null ? null : generateExpression(fMessage);
++		return new MAssertStatement(condition, message);
++	}
++
++	@Override
++	protected void printTree(StringBuilder prelude, PrintWriter target) {
++		target.println(prelude + "[ASSERT]");
++	}
++
++	@Override
++	public String toString() {
++		return "assert " + fCondition.getStringRep()
++				+ (fMessage == null ? "" : ", " + fMessage);
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java
+new file mode 100644
+index 0000000..487acd9
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java
+@@ -0,0 +1,90 @@
++/*
++ * USE - UML based specification environment
++ * Copyright (C) 1999-2010 Mark Richters, University of Bremen
++ *
++ * This program is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU General Public License as
++ * published by the Free Software Foundation; either version 2 of the
++ * License, or (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful, but
++ * WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program; if not, write to the Free Software
++ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
++ */
++
++package org.tzi.use.uml.sys.soil;
++
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.value.BooleanValue;
++import org.tzi.use.uml.ocl.value.StringValue;
++import org.tzi.use.uml.ocl.value.Value;
++import org.tzi.use.uml.sys.StatementEvaluationResult;
++import org.tzi.use.util.StringUtil;
++import org.tzi.use.util.soil.exceptions.EvaluationFailedException;
++
++
++/**
++ * The statement {@code assert cond} or {@code assert cond, 'message'}.
++ * <p>
++ * It does nothing when the condition is true. When the condition is false or
++ * undefined, it fails like any other statement that cannot run, so USE undoes
++ * the whole command and reports the condition and the message.
++ */
++public class MAssertStatement extends MStatement {
++
++	private final Expression fCondition;
++
++	/** A String constant, or {@code null} when the statement has no message. */
++	private final Expression fMessage;
++
++	public MAssertStatement(Expression condition, Expression message) {
++		fCondition = condition;
++		fMessage = message;
++	}
++
++	public Expression getCondition() {
++		return fCondition;
++	}
++
++	public Expression getMessage() {
++		return fMessage;
++	}
++
++	@Override
++	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		Value value = EvalUtil.evaluateExpression(context, fCondition, false);
++		if (value.isDefined() && ((BooleanValue) value).isTrue()) {
++			return null;
++		}
++
++		StringBuilder text = new StringBuilder("Assertion ");
++		text.append(StringUtil.inQuotes(fCondition));
++		text.append(value.isDefined() ? " is false." : " is undefined.");
++		if (fMessage != null) {
++			Value message = EvalUtil.evaluateExpression(context, fMessage, false);
++			text.append("\n  ").append(((StringValue) message).value());
++		}
++		throw new EvaluationFailedException(text.toString());
++	}
++
++	@Override
++	protected String shellCommand() {
++		return "assert " + fCondition + (fMessage == null ? "" : ", " + fMessage);
++	}
++
++	@Override
++	public String toString() {
++		return shellCommand();
++	}
++
++	@Override
++	public void processWithVisitor(MStatementVisitor v) throws Exception {
++		v.visit(this);
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
+index 7753cc6..ca97e56 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
+@@ -44,5 +44,12 @@ public interface MStatementVisitor {
+ 	void visit(MVariableAssignmentStatement s) throws Exception;
+ 	void visit(MVariableDestructionStatement s) throws Exception;
+ 	void visit(MWhileStatement s) throws Exception;
++
++	/**
++	 * An assert statement changes no state, so by default a visitor skips it.
++	 * A visitor that cares about assertions overrides this method.
++	 */
++	default void visit(MAssertStatement s) throws Exception {
++	}
+ 	
+ }
+diff --git a/use-core/src/main/resources/grammars/base/SoilBase.gpart b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+index ed54534..d984d55 100644
+--- a/use-core/src/main/resources/grammars/base/SoilBase.gpart
++++ b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+@@ -68,6 +68,7 @@ singleStat returns [ASTStatement n]
+ : 
+     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
+   // handled in stat rule                 // ii.   (sequence)
++  | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
+   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
+   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
+   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
+@@ -316,6 +317,23 @@ whileStat returns [ASTWhileStatement n]
+   { $n = new ASTWhileStatement($start, $cond.n, $s.n); }
+ ;
+ 
++////////////////////////////////////////////////////////////////////////////////
++// assert statement: assert cond or assert cond, 'message'
++// `assert` stays an ordinary identifier: the rule applies only when the
++// identifier `assert` is followed by an expression.
++////////////////////////////////////////////////////////////////////////////////
++keyAssert:
++  {input.LT(1).getText().equals("assert")}? IDENT ;
++
++assertStat returns [ASTAssertStatement n]
++:
++  keyAssert
++  cond = inSoilExpression
++  ( COMMA msg = STRING )?
++
++  { $n = new ASTAssertStatement($start, $cond.n, $msg); }
++;
++
+ ////////////////////////////////////////////////////////////////////////////////
+ // block statement
+ ////////////////////////////////////////////////////////////////////////////////

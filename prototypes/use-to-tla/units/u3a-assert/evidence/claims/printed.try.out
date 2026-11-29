@@ -1,0 +1,54 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+asrt.cmd> !new C('c')
+asrt.cmd> !c.okStep()
+asrt.cmd> ?c.n
+-> 2 : Integer
+asrt.cmd> !c.badStep()
+Error: Assertion `(self.n < 0)' is false.
+  n must be negative
+asrt.cmd> ?c.n
+-> 2 : Integer
+asrt.cmd> info opstack
+no active operations.
+asrt.cmd> !c.n := 5; c.badStep(); c.n := 7
+Error: Assertion `(self.n < 0)' is false.
+  n must be negative
+asrt.cmd> ?c.n
+-> 2 : Integer
+asrt.cmd> !c.undefStep()
+Error: Assertion `(d.n > 0)' is undefined.
+asrt.cmd> ?c.n
+-> 2 : Integer
+asrt.cmd> !c.inIf(false)
+asrt.cmd> ?c.n
+-> 12 : Integer
+asrt.cmd> !c.inIf(true)
+Error: Assertion `(self.n = 99)' is false.
+  in if
+asrt.cmd> ?c.n
+-> 12 : Integer
+asrt.cmd> !c.n := 0
+asrt.cmd> !c.inWhile()
+Error: Assertion `(self.n <> 2)' is false.
+  in while
+asrt.cmd> ?c.n
+-> 0 : Integer
+asrt.cmd> !assert c.n = 0
+asrt.cmd> !assert c.n = 3, 'shell message'
+Error: Assertion `(c.n = 3)' is false.
+  shell message
+asrt.cmd> !assert c.n = 0; c.n := 4
+asrt.cmd> ?c.n
+-> 4 : Integer
+asrt.cmd> !assert c.n
+<input>:1:0: Assertion condition must be of Boolean type, found Integer.
+asrt.cmd> !assert true, 'a' + 'b'
+<input>:line 1:17 missing EOF at '+'
+asrt.cmd> !assert true, 3
+<input>:line 1:13 mismatched input '3' expecting STRING
+asrt.cmd> !assert(c.n = 5)
+Error: Assertion `(c.n = 5)' is false.
+asrt.cmd> ?'command file continues'
+-> 'command file continues' : String
+asrt.cmd> 
+use> exit=0

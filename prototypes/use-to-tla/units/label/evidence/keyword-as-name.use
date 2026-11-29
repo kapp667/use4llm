@@ -1,0 +1,14 @@
+model KeywordAsName
+
+class Tag
+attributes
+  label : String
+operations
+  label() : String
+  begin
+    declare label : String;
+    label := 'x';
+    self.label := label;
+    result := label
+  end
+end
