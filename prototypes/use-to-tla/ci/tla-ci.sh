@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Rerun the checks of the USE to TLA+ prototype, in order, and stop at the first failure.
+# Usage: prototypes/use-to-tla/ci/tla-ci.sh <out dir>
+# Env:   USE_FORK    a checkout of kapp667/use4llm at branch TLA+ (its jars are built if missing)
+#        USE_RELEASE an unpacked USE 7.5.0 release
+#        TLA2TOOLS   the path of tla2tools.jar
+# Each step writes its log to <out dir>/<step>.log and its own files to <out dir>/<step>/.
+# Prints one PASS or FAIL line per step; the last line is `ALL TLA CHECKS PASS` only if every
+# step exited 0. Any other last line, or a non-zero exit, is a failure.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+an="$here/../analysis"
+out="${1:?usage: tla-ci.sh <out dir>}"
+: "${USE_FORK:?set USE_FORK}" "${USE_RELEASE:?set USE_RELEASE}" "${TLA2TOOLS:?set TLA2TOOLS}"
+mkdir -p "$out"; out="$(cd "$out" && pwd)"
+export USE_FORK USE_RELEASE TLA2TOOLS
+start=$SECONDS
+
+step() { # <name> <command...>: run in the out dir, log to <name>.log
+	local name="$1"; shift
+	local t=$SECONDS rc=0
+	(cd "$out" && "$@") >"$out/$name.log" 2>&1 || rc=$?
+	if [ "$rc" -eq 0 ]; then
+		echo "PASS $name ($((SECONDS - t)) s)"
+	else
+		echo "FAIL $name (exit $rc, $((SECONDS - t)) s); last lines of $out/$name.log:"
+		tail -20 "$out/$name.log" | sed 's/^/  /'
+		exit 1
+	fi
+}
+
+step probe "$an/tla-inventory/probe.sh" "$out/probe"
+step coverage python3 -I "$an/coverage.py"
+step probe_check python3 -I "$an/tla-inventory/probe_check.py" "$out/probe" \
+	"$an/tla-inventory/tla-inventory.tsv" "$an/tla-inventory/probes"
+for n in 1 2 3 4 5 6; do
+	step "s$n" "$an/phase-s/run-s$n.sh" "$out/s$n"
+done
+step u3a "$an/phase-s/run-u3a.sh" "$out/u3a"
+step e3 "$an/phase-e/run-e3.sh" "$out/e3"
+step g1 "$an/phase-g/run-g1.sh" "$out/g1"
+
+echo "total $((SECONDS - start)) s"
+echo "ALL TLA CHECKS PASS"
