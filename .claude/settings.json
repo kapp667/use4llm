@@ -2,6 +2,7 @@
 	"attribution": {
 		"sessionUrl": false
 	},
+	"outputStyle": "use-mode",
 	"hooks": {
 		"PreToolUse": [
 			{
