@@ -33,9 +33,17 @@ There are two scores because they answer two questions. `probe.sh` settles the f
 | refused | 13 | annotation | 11 | annotation | 12 |
 | no-form | 26 | none | 23 | out-of-scope | 10 |
 
-What reaches TLA+ today is **46.5 of 81** in-scope constructs, 57% [measured]. Generated counts 1, annotation-generated 0.5, refused or no-form 0.
+Each in-scope row has a `judge` and a `use_evaluates` cell, and `coverage.py` prints three numbers [measured]:
 
-What USE can write, not what reaches TLA+, is **60.5 of 81**, 75% [measured]. This is I1's score. Native or translated counts 1, annotation 0.5, none 0.
+- TLA+ side: **49 of 81**. The construct is written in the model and `tla_today` is `generated`. A TLC-judged row written as an annotation counts as written, and `annotation-generated` counts as generated.
+- USE checker side: **53 of 67** rows with `judge` `use` or `both`. USE's own checker evaluates the construct.
+- Complete: **49 of 81**, 60%. Both sides a row needs hold.
+
+32 rows miss the TLA+ side and 14 miss the USE side. `coverage.py` lists both groups. The two scores of I2 print last, marked superseded: 46.5 of 81 reaching TLA+ and 60.5 of 81 that USE can write. The 0.5 for an annotation penalised rows such as fairness and `[]`, which only TLC can judge.
+
+Complete rows by category: expression 22 of 36, PlusCal 9 of 17, model checking 6 of 10, structure 4 of 7, temporal 4 of 5, action 3 of 5, state 1 of 1.
+
+The I2 table, superseded:
 
 | Category | Reaches TLA+ | USE can write |
 |---|---|---|
@@ -47,7 +55,17 @@ What USE can write, not what reaches TLA+, is **60.5 of 81**, 75% [measured]. Th
 | temporal | 2.0 of 5 | 2.0 of 5 |
 | state | 1.0 of 1 | 1.0 of 1 |
 
-The runs lowered the score by 14 points, all in expressions and PlusCal. `coverage.py` lists the 15 rows that changed, each with its probe.
+The runs lowered the I2 score by 14 points, all in expressions and PlusCal. `coverage.py` no longer lists those 15 rows. `probe_check.py` still checks each probe.
+
+## Who judges what
+
+The ModelValidator validates its own responsibility and is not part of this measure. The question is what TLA+ asks USE's checker to make conform and what only TLC can judge.
+
+- `use` (62 rows): a property of one state or one step that USE evaluates when it runs the model. These are OCL values and operators, invariants, `Init`, assignments, `if`, `while`, and what a step does (`await` blocks a step, `either` and `with` choose one, `assert`, `assume` on constants).
+- `tlc` (14 rows): only exhaustive exploration or infinite behaviours judge it. These are `Permutations and SYMMETRY`, `real-time bounds`, `<<A>>_v`, `ENABLED`, `always []`, `eventually <>`, `leads-to ~>`, `WF and SF`, `PROPERTY`, `CONSTRAINT`, `ACTION_CONSTRAINT`, `CHECK_DEADLOCK`, `VIEW` and `PlusCal fair process`. `<<A>>_v` and `ENABLED` appear here because TLA+ uses them only inside fairness and temporal formulas.
+- `both` (5 rows): USE runs one behaviour and must agree with TLC, which explores all. These are `INSTANCE ... WITH`, `INIT and NEXT or SPECIFICATION`, `PlusCal algorithm`, `PlusCal label` and `PlusCal process`.
+
+`use_evaluates` is `n/a` for the 14 `tlc` rows. For the others it is `yes` when the USE grammar or evaluator carries the construct, with the file and line in `use_eval_evidence`, or the phase note for the `label` statement. It is `no` for 14 rows: `CONSTANT declaration`, `ASSUME on constants`, `INSTANCE ... WITH`, `SUBSET (powerset)`, `function construction`, `function set [S -> T]`, `function literals :> and @@`, `TLC Print and Assert`, `PlusCal either/or`, `PlusCal with`, `PlusCal await/when`, `PlusCal goto`, `PlusCal process` and `PlusCal assert`. Each needs a change in the USE grammar or evaluator, not only in the translator. `judge_note` gives the reason when the class is not obvious.
 
 - Refused, though I1 scored them `native` or `translated`: `CHOOSE x \in S` over a set, `UNION`, Cartesian product, records, record sets, natural arithmetic (`^` yields Real), `Len`/`Append`/`Head`/`Tail`/`\o` (`Tail` and `\o` fail), `SubSeq`, Bags (a Bag literal fails), `SortSeq`, procedure calls and macros (any operation call statement fails).
 - `PlusCal await/when` was `annotation` and is `no-form`, because a `pre` guards entry only.

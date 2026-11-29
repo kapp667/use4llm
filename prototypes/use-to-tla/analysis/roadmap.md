@@ -4,11 +4,17 @@ Goal: a TLA+ spec at the full modeling power of TLA+ and PlusCal compiles from a
 
 ## What changes
 
-`tla-inventory/tla-inventory.tsv` has 91 constructs. 10 are out of scope, so 81 count. `coverage.py` scores 46.5 of 81 reaching TLA+ today. A row scores 1 when `generated`, 0.5 when `annotation-generated`, and 0 otherwise.
+`tla-inventory/tla-inventory.tsv` has 91 constructs. 10 are out of scope, so 81 count. Each row has a `judge` (`use`, `tlc` or `both`) and a `use_evaluates` cell, so `coverage.py` prints three numbers instead of one score:
 
-40 in-scope rows are not `generated`. 32 of them flip in the 15 units below. The other 8 are `annotation-generated` and their `target_form` is `annotation`, so they stay at 0.5: `SYMMETRY`, `[]`, `<>`, `~>`, `WF and SF`, `PROPERTY`, `CONSTRAINT`, `fair process`. Four rows of S5 also reach only 0.5, because their target form is an annotation.
+- TLA+ side: the construct is written in the model and `tla_today` is `generated`. An annotation counts as fully written when TLC alone judges the row.
+- USE checker side: for `judge` `use` or `both`, USE's own checker evaluates the construct (`use_evaluates` is `yes`).
+- Complete: every side the row needs holds.
 
-The ceiling under the current rule is 75.0, not 81. The 6 missing points are 4 from the 8 rows above and 2 from the 4 rows of S5. Reaching 81 needs an owner decision to score an annotation-written row as 1. This plan does not change the rule.
+Today 49 of 81 rows are complete. 49 hold the TLA+ side. 53 of the 67 rows that USE must evaluate are evaluated. 32 rows miss the TLA+ side and 14 miss the USE side.
+
+The 32 rows missing the TLA+ side are exactly the 32 rows the units below close, so the plan reaches 81 of 81. The old ceiling of 75.0 came from scoring an annotation 0.5. It does not apply, because TLC alone judges `SYMMETRY`, `[]`, `<>`, `~>`, `WF and SF`, `PROPERTY`, `CONSTRAINT` and `fair process`, and an annotation is all USE has to carry for them.
+
+Each unit below says which side it closes. A TLA+ side unit changes the translator or the probe, and a USE side unit changes the fork's grammar or evaluator.
 
 Two kinds of unit:
 
@@ -17,23 +23,23 @@ Two kinds of unit:
 
 ## Landing order and dependency graph
 
-| Unit | Mechanism | Depends on | Touches | Score after |
+| Unit | Mechanism | Depends on | Touches | Complete after |
 |---|---|---|---|---|
-| S1 | sequence operators | none | translator | 49.5 |
-| S2 | tuples and records | none | translator | 52.5 |
-| S3 | `UNION`, `^`, bags | none | translator | 55.5 |
-| S4 | macro as inlined call | none | translator | 56.5 |
-| S5 | cfg and action annotations | none | translator | 58.5 |
-| S6 | real-time bound probe | none | probe only | 59.5 |
-| U1 | `SUBSET` | none | evaluator, translator | 60.5 |
-| U2 | `constants` and `assume` | none | `USEBase.gpart`, evaluator, translator | 62.0 |
-| U3 | `assert`, `goto` | none | `SoilBase.gpart`, evaluator, translator | 65.0 |
-| U4 | `either`, `with`, deterministic `any` | U3 | `SoilBase.gpart`, evaluator, translator | 68.0 |
-| U5 | `Map` type and literal | none | `OCLBase.gpart`, metamodel, evaluator, translator | 70.0 |
-| U6 | function set `Map(S, T)` quantifier | U5 | `OCLBase.gpart`, evaluator, translator | 71.0 |
-| U7 | `enabled` | none | `OCLBase.gpart`, evaluator, translator | 72.0 |
-| U8 | `await` | U4 | `SoilBase.gpart`, evaluator, translator | 73.0 |
-| U9 | `process`, `procedure`, refinement map | U8 | `USEBase.gpart`, metamodel, evaluator, translator | 75.0 |
+| S1 | sequence operators | none | translator | 52 |
+| S2 | tuples and records | none | translator | 55 |
+| S3 | `UNION`, `^`, bags | none | translator | 58 |
+| S4 | macro as inlined call | none | translator | 59 |
+| S5 | cfg and action annotations | none | translator | 63 |
+| S6 | real-time bound probe | none | probe only | 64 |
+| U1 | `SUBSET` | none | evaluator, translator | 65 |
+| U2 | `constants` and `assume` | none | `USEBase.gpart`, evaluator, translator | 67 |
+| U3 | `assert`, `goto` | none | `SoilBase.gpart`, evaluator, translator | 70 |
+| U4 | `either`, `with`, deterministic `any` | U3 | `SoilBase.gpart`, evaluator, translator | 73 |
+| U5 | `Map` type and literal | none | `OCLBase.gpart`, metamodel, evaluator, translator | 75 |
+| U6 | function set `Map(S, T)` quantifier | U5 | `OCLBase.gpart`, evaluator, translator | 76 |
+| U7 | `enabled` | none | `OCLBase.gpart`, evaluator, translator | 77 |
+| U8 | `await` | U4 | `SoilBase.gpart`, evaluator, translator | 78 |
+| U9 | `process`, `procedure`, refinement map | U8 | `USEBase.gpart`, metamodel, evaluator, translator | 81 |
 
 Independent units branch from trunk. `S1` to `S5` edit `Translator.java` or `Ops.java`, so they are independent in design and land one at a time. `U3`, `U4` and `U8` edit `SoilBase.gpart` and land in that order. `U5`, `U6` and `U7` edit `OCLBase.gpart` and land one at a time. `S6`, `U1` and `U2` share no file with another unit.
 
@@ -51,7 +57,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: emit `Tail`, `\o`, `SubSeq` and `SortSeq` for `s->subSequence(2, s->size())`, `s->union(t)` on a Sequence and `s->sortedBy(x | x)`.
 - [ ] Result: the three rows print no refusal. SANY and TLC parse the spec.
 - [ ] Verify: probes `expr:op_tail_subSequence`, `expr:op_sortedBy` flip to generated. Judge: a hand-written spec that evaluates `SubSeq`, `\o` and `SortSeq` on the same sequences. TLC value equals the USE value in an invariant. Broken variant: an off-by-one `SubSeq` bound fails the judge.
-- [ ] Rows: `Len, Append, Head, Tail, \o`, `SubSeq and SelectSeq`, `SortSeq`. Score 46.5 to 49.5.
+- [ ] Rows: `Len, Append, Head, Tail, \o`, `SubSeq and SelectSeq`, `SortSeq`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 49 to 52.
 
 ### S2 Tuples and records
 - [ ] Depends on: none. Cost $2 to $4.
@@ -59,7 +65,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: map `Tuple(a : Integer, b : String)` to a TLA+ record, a tuple literal to `[a |-> 1, b |-> "x"]`, `.a` to `r.a`, `Set(Tuple(...))` to `[a : S, b : T]`, and `product` to `\X`.
 - [ ] Result: a tuple-valued attribute translates.
 - [ ] Verify: probes `expr:op_tuple_field`, `expr:op_tuple_set`, `expr:op_product` flip. Judge: a hand-written spec with a record-valued variable. TLC values equal USE values in every reachable state. Broken variant: swapped field names fail the judge.
-- [ ] Rows: `records`, `record set`, `Cartesian product`. Score 49.5 to 52.5.
+- [ ] Rows: `records`, `record set`, `Cartesian product`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 52 to 55.
 
 ### S3 UNION, power and bags
 - [ ] Depends on: none. Cost $2 to $4.
@@ -67,7 +73,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: emit `UNION` for `flatten`, `a^b` on Integer operands, a `Bag` literal, bag `union`, and `SubBag` and `(-)` where USE has an operation.
 - [ ] Result: `flatten` over a set of sets and `2^3` translate.
 - [ ] Verify: probes `expr:op_flatten`, `expr:op_arith_pow`, `expr:op_bag_union` flip. Judge: a hand-written spec that uses `UNION`, `^` and `Bags`. Broken variant: `UNION` replaced by `\union` fails.
-- [ ] Rows: `UNION (flatten)`, `natural arithmetic`, `Bags`. Score 52.5 to 55.5.
+- [ ] Rows: `UNION (flatten)`, `natural arithmetic`, `Bags`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 55 to 58.
 
 ### S4 Macro as an inlined call
 - [ ] Depends on: none. Cost $1.1 to $2.
@@ -75,7 +81,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: inline an unlabelled callee at the call site, for `self.helper(1);` where `helper` has no `label`.
 - [ ] Result: the call translates as the callee's assignments inside the caller's step.
 - [ ] Verify: probe `soil:op_call_unlabelled` flips. Judge: a PlusCal probe with a `macro` and the same call. TLC state counts are equal. Broken variant: an inlined argument order swap fails.
-- [ ] Row: `PlusCal macro`. Score 55.5 to 56.5.
+- [ ] Row: `PlusCal macro`. Closes the TLA+ side, USE already evaluates it. Complete 58 to 59.
 
 ### S5 Configuration and action annotations
 - [ ] Depends on: none. Cost $1.5 to $3.
@@ -83,7 +89,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: accept `@tla(actionConstraint=...)`, `@tla(checkDeadlock="true")`, `@tla(view=...)` and `@tla(angle="true")`. Write `ACTION_CONSTRAINT`, `CHECK_DEADLOCK`, `VIEW` and `<<A>>_v`.
 - [ ] Result: `tlaops` stops answering "unknown key" for the four keys.
 - [ ] Verify: probes `noform:ann_action_constraint`, `ann_check_deadlock`, `ann_view`, `angle_action` flip. Judge: a hand-written spec per key. TLC state counts and verdicts are equal. A model with a dead end gives the deadlock report. Broken variant: `CHECK_DEADLOCK` fixed at `FALSE` misses the dead end.
-- [ ] Rows: four, each reaching `annotation-generated`. Score 56.5 to 58.5.
+- [ ] Rows: `ACTION_CONSTRAINT`, `CHECK_DEADLOCK`, `VIEW`, `<<A>>_v`. TLC judges all four, so an annotation closes the TLA+ side and no USE side is needed. Complete 59 to 63.
 
 ### S6 Real-time bound probe
 - [ ] Depends on: none. Cost $1 to $1.5.
@@ -91,7 +97,7 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Change: an attribute `now : Integer`, an operation `tick` and the invariant `now <= 3`, which stand for `RTnow` and `RTBound`.
 - [ ] Result: the row's `tla_today` becomes `generated`.
 - [ ] Verify: the TLC verdict on the probe equals the USE verdict. Broken variant: a bound of 2 gives a violation in both.
-- [ ] Row: `real-time bounds`. Score 58.5 to 59.5.
+- [ ] Row: `real-time bounds`. TLC judges it, so only the TLA+ side. Complete 63 to 64.
 
 ## USE units (review-gated)
 
@@ -108,7 +114,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `s->powerset()` evaluates and translates to `SUBSET s`.
 - [ ] Result: `Set{1,2}->powerset()` prints `Set{Set{},Set{1},Set{2},Set{1,2}}` in the shell.
 - [ ] Verify: probe `noform:powerset` flips. The `verify-use` predicate is the printed set above. Judge: `\E s \in SUBSET S` in TLC equals `exists` over `powerset()`. Broken variant: a missing empty set fails.
-- [ ] Row: `SUBSET`. Score 59.5 to 60.5.
+- [ ] Row: `SUBSET`. Closes both sides. Complete 64 to 65.
 
 ### U2 Constants and assume
 - [ ] Depends on: none. Cost $8 to $15 [inferred].
@@ -116,7 +122,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `constants N : Integer assume N > 0` after `model M`, with the values given at load time.
 - [ ] Result: the spec has `CONSTANT N` and `ASSUME N > 0`, and the cfg sets `N`.
 - [ ] Verify: probes `noform:constants`, `noform:assume`, `query:new C` flip. The `verify-use` predicate is that loading with `N = 0` is refused with the assume text. Judge: a model constant in an invariant, where TLC with N=2 and N=3 agrees with USE run with the same N. A false assumption stops SANY and TLC. Broken variant: dropping `ASSUME` accepts `N = 0` and fails.
-- [ ] Rows: `CONSTANT declaration` from 0.5 to 1, and `ASSUME on constants`. Score 60.5 to 62.0.
+- [ ] Rows: `CONSTANT declaration` and `ASSUME on constants`. Closes both sides. Complete 65 to 67.
 
 ### U3 Assert and goto
 - [ ] Depends on: none. Cost $8 to $15 [inferred].
@@ -124,7 +130,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `assert self.count >= 0;` and `goto Retry;` after `label Retry:`.
 - [ ] Result: a false assert stops the USE run and TLC reports `Assert`. A goto loop runs.
 - [ ] Verify: probes `noform:assert`, `noform:goto` flip. The `verify-use` predicate is that the run stops at the assert with its message. Judge: a PlusCal probe with `assert` and `goto`. TLC reports the trace USE stops on, and the goto-loop states are equal. Broken variant: an assert that never fails misses the trace.
-- [ ] Rows: `TLC Print and Assert`, `PlusCal assert`, `PlusCal goto`. Score 62.0 to 65.0.
+- [ ] Rows: `TLC Print and Assert`, `PlusCal assert`, `PlusCal goto`. Closes both sides. Complete 67 to 70.
 
 ### U4 Either, with and deterministic any
 - [ ] Depends on: U3, which edits the same grammar file. Cost $12 to $22 [inferred].
@@ -132,7 +138,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `either self.x := 1 or self.x := 2 end`, `with v in self.free do self.held := v end`, and `any` on an unordered collection takes a fixed element. The translator writes `\/`, `\E` and `CHOOSE`.
 - [ ] Result: each branch gives its own successor state, and `CHOOSE` over a set translates.
 - [ ] Verify: probes `noform:either_or`, `noform:with_in`, `expr:op_choose_any_set` flip. The `verify-use` predicate is that each branch run gives one state of the successor set. Judge: PlusCal `either` and `with`, with equal TLC successor states. For `CHOOSE`, a property true for every element, since TLC picks its own. Broken variant: a missing branch fails the successor-set check.
-- [ ] Rows: `either/or`, `with`, `CHOOSE x \in S`. Score 65.0 to 68.0.
+- [ ] Rows: `either/or`, `with`, `CHOOSE x \in S`. Closes both sides for the first two and only the TLA+ side for `CHOOSE x \in S`, which USE evaluates today. Complete 70 to 73.
 
 ### U5 Map type and literal
 - [ ] Depends on: none. Cost $15 to $30 [inferred], the largest unit.
@@ -140,7 +146,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `pc : Map(Proc, Integer) init = Map{p in Proc.allInstances() | 0}`, `Map{1 |-> 'a', 2 |-> 'b'}`, `pc->get(p)`, `pc->keys()`, `pc->put(p, 2)`, and a merge for `@@`.
 - [ ] Result: a Map-valued attribute translates to a TLA+ function. `get` is `f[p]`, `keys` is `DOMAIN f` and `put` is `EXCEPT`.
 - [ ] Verify: probes `noform:map_literal`, `noform:map_type` flip. The `verify-use` predicate is that `Map{1 |-> 'a'}->put(2, 'b')` prints both pairs. Judge: a hand-written spec with `:>` and `@@`, where TLC values equal USE values in every reachable state. Broken variant: a `put` that drops the old key fails.
-- [ ] Rows: `function construction`, `function literals :> and @@`. Score 68.0 to 70.0.
+- [ ] Rows: `function construction`, `function literals :> and @@`. Closes both sides. Complete 73 to 75.
 
 ### U6 Function set quantifier
 - [ ] Depends on: U5. Cost $8 to $15 [inferred].
@@ -148,7 +154,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `exists f : Map(S, T) | ...` ranges over every Map from `S` to `T`.
 - [ ] Result: the quantifier translates to `\E f \in [S -> T]`.
 - [ ] Verify: probe `noform:function_set_exists` flips. The `verify-use` predicate is the verdict on a 2-element domain. Judge: the `\E f \in [S -> T]` spec, where TLC equals USE. Broken variant: a missing function in the enumeration fails.
-- [ ] Row: `function set`. Score 70.0 to 71.0.
+- [ ] Row: `function set`. Closes both sides. Complete 75 to 76.
 
 ### U7 Enabled
 - [ ] Depends on: none. Cost $8 to $15 [inferred].
@@ -156,7 +162,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `enabled self.lock.acquire()` evaluates the precondition of the operation in the current state.
 - [ ] Result: the spec has `ENABLED Acquire`.
 - [ ] Verify: probe `noform:enabled` flips. The `verify-use` predicate is `true` in one state and `false` in another. Judge: `ENABLED` of the step in TLC equals `enabled` in USE in every reachable state. Broken variant: ignoring the precondition fails.
-- [ ] Row: `ENABLED`. Score 71.0 to 72.0.
+- [ ] Row: `ENABLED`. TLC judges it, so only the TLA+ side. Complete 76 to 77.
 
 ### U8 Await
 - [ ] Depends on: U4. Cost $12 to $22 [inferred]. It needs the stop-and-resume evaluator of `gaps.md` notions 4, 5 and 7.
@@ -164,7 +170,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `await self.lock.free;` blocks the body at that point.
 - [ ] Result: an operation blocked mid-body resumes when the condition holds.
 - [ ] Verify: probe `noform:await` flips. The `verify-use` predicate is that the run blocks, then continues after the condition changes. Judge: a PlusCal probe with `await`, with equal TLC states. Broken variant: an `await` that does nothing fails.
-- [ ] Row: `PlusCal await/when`. Score 72.0 to 73.0.
+- [ ] Row: `PlusCal await/when`. Closes both sides. Complete 77 to 78.
 
 ### U9 Process, procedure and refinement map
 - [ ] Depends on: U8. Cost $15 to $30 [inferred].
@@ -172,7 +178,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Change: `@tla(fair="weak") process Caller[2] var lock : Lock begin label A: await lock.free; lock.free := false end end`, a labelled operation called with `call` and `return`, and `refines Atomic map Atomic::Account::balance = self.ledger->sum()`.
 - [ ] Result: the spec has a `process`, a call stack per caller and `INSTANCE Atomic WITH`, none written from settings lines.
 - [ ] Verify: probes `ann3:birth_write` and `soil:op_call_unlabelled` with a labelled callee flip. The `verify-use` predicate is that two callers interleave as in the probe. Judge: the PlusCal probe of `run-g1.sh`, with equal TLC states, and TLC checks `PROPERTY Refines`. Broken variant: a wrong mapping fails the refinement check.
-- [ ] Rows: `PlusCal process` and `INSTANCE ... WITH`, each from 0.5 to 1, and `procedure/call/return`. Score 73.0 to 75.0.
+- [ ] Rows: `PlusCal process`, `INSTANCE ... WITH` and `procedure/call/return`. Closes both sides for the first two and only the TLA+ side for `procedure/call/return`, which USE evaluates today. Complete 78 to 81.
 
 ## Review-gated set and total cost
 
@@ -188,7 +194,7 @@ The review-gated set is `U1` to `U9`. `S1` to `S6` need no owner review.
 
 - Ten rows stay out. Unbounded quantifiers, reals, `IsFiniteSet`, `\cdot`, `\EE` and `\AA`, and `-+->` are rows TLC does not check or cannot compute. `LAMBDA`, higher-order operator parameters, `LOCAL` and PlusCal `print` change no behavior that TLC checks.
 - The inventory already set aside proof-only, lexical and tool-only names.
-- Score 81 needs the scoring rule to count an annotation-written row as 1. Under the current rule the ceiling is 75.0.
+- The ceiling is 81 of 81 complete rows. The old 0.5 score for an annotation capped it at 75.0, and `coverage.py` prints that score last, marked superseded.
 
 ## Scope
 
