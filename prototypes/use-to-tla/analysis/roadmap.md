@@ -61,12 +61,13 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [x] Evidence. `phase-s/run-s1.sh` exits 0. USE holds the 15 invariants of `phase-s/s1/s1.use`. The generated spec has no refusal, and SANY and TLC accept it. `phase-s/s1/Judge.tla` holds 15 assumptions and fails on a wrong value. The mutant `-Dtla.mutant=subseq` violates `Inv_C_middle`. `probe.sh` exits 0 with 91 rows agreeing, and complete goes from 49 to 52 of 81. `run-e3.sh` and `run-g1.sh` exit 0 with 56 byte-identical files and none different. Tail covers `subSequence(2, s->size())`. sortedBy covers a Sequence with Integer keys. String keys and other ranges refuse with a message.
 
 ### S2 Tuples and records
-- [ ] Depends on: none. Cost $2 to $4.
-- [ ] Files: `translator/Translator.java` only. `Translator.java:128` refuses the Tuple type today.
-- [ ] Change: map `Tuple(a : Integer, b : String)` to a TLA+ record, a tuple literal to `[a |-> 1, b |-> "x"]`, `.a` to `r.a`, `Set(Tuple(...))` to `[a : S, b : T]`, and `product` to `\X`.
-- [ ] Result: a tuple-valued attribute translates.
-- [ ] Verify: probes `expr:op_tuple_field`, `expr:op_tuple_set`, `expr:op_product` flip. Judge: a hand-written spec with a record-valued variable. TLC values equal USE values in every reachable state. Broken variant: swapped field names fail the judge.
-- [ ] Rows: `records`, `record set`, `Cartesian product`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 52 to 55.
+- [x] Depends on: none. Cost $2 to $4.
+- [x] Files: `translator/Translator.java` only. `Translator.java:128` refuses the Tuple type today.
+- [x] Change: map `Tuple(a : Integer, b : String)` to a TLA+ record, a tuple literal to `[a |-> 1, b |-> "x"]`, `.a` to `r.a`, `Set(Tuple(...))` to `[a : S, b : T]`, and `product` to `\X`.
+- [x] Result: a tuple-valued attribute translates.
+- [x] Verify: probes `expr:op_tuple_field`, `expr:op_tuple_set`, `expr:op_product` flip. Judge: a hand-written spec with a record-valued variable. TLC values equal USE values in every reachable state. Broken variant: swapped field names fail the judge.
+- [x] Rows: `records`, `record set`, `Cartesian product`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 52 to 55.
+- [x] Evidence. `phase-s/run-s2.sh` exits 0. USE holds the 17 invariants of `phase-s/s2/s2.use` in each of the 3 reachable states of a tuple-valued attribute stepped by `inc`. The generated spec has no refusal, and SANY and TLC accept it. TLC finds 4 distinct states, one more than `phase-s/s2/Judge.tla`, which has no creation step. The judge holds 7 assumptions and the invariant. A wrong record value and a wrong product size each fail the judge. The mutant is a patched copy of the source in the out dir that reverses the field names of a tuple literal. It violates `Inv_C_fieldHi`. `probe.sh` exits 0 with 91 rows agreeing, `coverage.py` and `probe_check.py` exit 0, and complete goes from 52 to 55 of 81. `run-e3.sh` and `run-g1.sh` exit 0, with 56 byte-identical files and none different. `product` writes the record set `[first : A, second : B]` and not `\X`, because USE's `Set(Tuple(first, second))` holds records and `\X` holds sequences. The judge relates the two. A tuple type with an unsupported part still refuses.
 
 ### S3 UNION, power and bags
 - [ ] Depends on: none. Cost $2 to $4.

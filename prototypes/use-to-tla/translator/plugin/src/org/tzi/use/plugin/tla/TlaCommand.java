@@ -612,6 +612,12 @@ public class TlaCommand implements IPluginShellCmdDelegate {
 			if (o == null) throw new Translator.Refusal("state value: object of no state", v.toString());
 			return o;
 		}
+		if (v instanceof org.tzi.use.uml.ocl.value.TupleValue) {
+			List<String> l = new ArrayList<>();
+			for (String n : ((org.tzi.use.uml.ocl.type.TupleType) v.type()).getParts().keySet())
+				l.add(n + " |-> " + value(((org.tzi.use.uml.ocl.value.TupleValue) v).getElementValue(n), id));
+			return "[" + String.join(", ", l) + "]";
+		}
 		if (v instanceof SetValue) {
 			Set<String> s = new TreeSet<>();
 			for (Value e : (CollectionValue) v) s.add(value(e, id));

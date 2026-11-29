@@ -42,7 +42,7 @@ final class Translator {
 	}
 
 	/** The TLA+ representation family of a USE type. */
-	enum K { BOOL, INT, STR, ENUM, OBJ, VOID, SET, BAG, SEQ, OSET }
+	enum K { BOOL, INT, STR, ENUM, OBJ, VOID, TUP, SET, BAG, SEQ, OSET }
 
 	/** A deliberate translation bug (-Dtla.mutant=name), to show the comparison can fail. */
 	static final String MUTANT = System.getProperty("tla.mutant", "");
@@ -125,7 +125,10 @@ final class Translator {
 		if (t.isTypeOfString()) return K.STR;
 		if (t.isTypeOfEnum()) return K.ENUM;
 		if (t.isTypeOfClass()) return K.OBJ;
-		if (t.isTypeOfTupleType()) throw new Refusal("Tuple", t.toString());
+		if (t.isTypeOfTupleType()) { // a TLA+ record, one field per part
+			for (org.tzi.use.uml.ocl.type.TupleType.Part p : ((org.tzi.use.uml.ocl.type.TupleType) t).getParts().values()) kind(p.type());
+			return K.TUP;
+		}
 		if (t.isTypeOfOclAny()) throw new Refusal("OclAny-typed expression", t.toString());
 		if (t.isTypeOfDataType()) throw new Refusal("DataType", t.toString());
 		if (t.isTypeOfSet() || t.isTypeOfBag() || t.isTypeOfSequence() || t.isTypeOfOrderedSet()) {
@@ -237,6 +240,17 @@ final class Translator {
 			return "(LET " + c + " == " + tr(i.getCondition(), env) + " IN IF " + c + " = TRUE THEN "
 					+ tr(i.getThenExpression(), env) + (MUTANT.equals("if") ? " ELSE " + tr(i.getElseExpression(), env) + ")"
 							: " ELSE IF " + c + " = FALSE THEN " + tr(i.getElseExpression(), env) + " ELSE Undef)");
+		}
+		if (e instanceof ExpTupleLiteral) { // [a |-> x, b |-> y]; a part may be undefined, the tuple is not
+			StringBuilder sb = new StringBuilder("[");
+			for (ExpTupleLiteral.Part p : ((ExpTupleLiteral) e).getParts())
+				sb.append(sb.length() > 1 ? ", " : "").append(p.getName()).append(" |-> ").append(tr(p.getExpression(), env));
+			return sb.append("]").toString();
+		}
+		if (e instanceof ExpTupleSelectOp) {
+			ExpTupleSelectOp t = (ExpTupleSelectOp) e;
+			String r = fresh("r");
+			return "(LET " + r + " == " + tr(t.getTupleExp(), env) + " IN IF " + r + " = Undef THEN Undef ELSE " + r + "." + t.getPart().name() + ")";
 		}
 		if (e instanceof ExpAttrOp) return attr((ExpAttrOp) e, env);
 		if (e instanceof ExpNavigation) return navigation((ExpNavigation) e, env);
@@ -824,6 +838,10 @@ final class Translator {
 			if (k == K.SET && k1 == K.SET)
 				return strict(a, env, n -> "(" + n[0] + " \\ " + n[1] + ") \\cup (" + n[1] + " \\ " + n[0] + ")");
 			throw new Refusal("symmetricDifference on " + k, e.toString());
+		case "product": // Set(Tuple(first, second)): USE's tuples are records, so [first : A, second : B], not A \X B
+			if (a.length == 2 && isColl(k1))
+				return strict(a, env, n -> "[first : " + elems(k, n[0]) + ", second : " + elems(k1, n[1]) + "]");
+			break;
 		case "subSequence":
 			if (k == K.SEQ && k1 == K.INT && kind(a[2].type()) == K.INT) {
 				// USE: undefined unless 1 <= lower <= upper <= size (subList, IndexOutOfBounds).
