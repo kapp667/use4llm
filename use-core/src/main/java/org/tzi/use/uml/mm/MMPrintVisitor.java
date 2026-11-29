@@ -19,6 +19,7 @@
 package org.tzi.use.uml.mm;
 
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
+import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.expr.ExpressionPrintVisitor;
 import org.tzi.use.uml.ocl.expr.ExpressionVisitor;
 import org.tzi.use.uml.ocl.expr.VarDecl;
@@ -441,6 +442,29 @@ public class MMPrintVisitor implements MMVisitor {
         	visitEnum(t);
         }
         println();
+
+        // print model constants and assumptions
+        if (!e.constants().isEmpty()) {
+            indent();
+            println(keyword("constants"));
+            incIndent();
+            for (Map.Entry<String, org.tzi.use.uml.ocl.type.Type> c : e.constants().entrySet()) {
+                indent();
+                println(id(c.getKey()) + ws() + other(":") + ws() + other(c.getValue().toString()));
+            }
+            decIndent();
+            println();
+        }
+        for (Map.Entry<String, Expression> a : e.assumptions().entrySet()) {
+            indent();
+            println(keyword("assume") + ws() + id(a.getKey()) + ws() + other(":"));
+            incIndent();
+            indent();
+            a.getValue().processWithVisitor(createExpressionVisitor());
+            decIndent();
+            println();
+            println();
+        }
 
         // visit classes and associations together to maintain USE file order and easy handling of association classes
         Set<MModelElement> classesAndAssocs = new HashSet<MModelElement>();

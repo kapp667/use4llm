@@ -63,6 +63,10 @@ public interface ExpressionVisitor {
 	void visitTupleSelectOp (ExpTupleSelectOp exp);
 	void visitUndefined (ExpUndefined exp);
 	void visitVariable (ExpVariable exp);
+
+	default void visitConstant (ExpConstant exp) {
+		throw new UnsupportedOperationException("Model constant `" + exp.getName() + "' is not supported here.");
+	}
 	void visitClosure(ExpClosure exp);
 	void visitOclInState(ExpOclInState exp);
 	void visitVarDeclList(VarDeclList varDeclList);

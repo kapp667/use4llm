@@ -56,6 +56,34 @@ public class MModel extends MModelElementImpl {
 
 	private final Map<String, EnumType> fEnumTypes;
 
+	/** Model constants (name to type), in declaration order. */
+	private final Map<String, org.tzi.use.uml.ocl.type.Type> fConstants = new LinkedHashMap<>();
+
+	/** Assumptions over the constants (name to Boolean expression), in declaration order. */
+	private final Map<String, org.tzi.use.uml.ocl.expr.Expression> fAssumptions = new LinkedHashMap<>();
+
+	public void addConstant(String name, org.tzi.use.uml.ocl.type.Type type) {
+		fConstants.put(name, type);
+	}
+
+	/** @return the type of constant <code>name</code>, or <code>null</code> if there is none. */
+	public org.tzi.use.uml.ocl.type.Type constantType(String name) {
+		return fConstants.get(name);
+	}
+
+	public Map<String, org.tzi.use.uml.ocl.type.Type> constants() {
+		return Collections.unmodifiableMap(fConstants);
+	}
+
+	/** @return <code>false</code> if an assumption of this name exists. */
+	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
+		return fAssumptions.putIfAbsent(name, expr) == null;
+	}
+
+	public Map<String, org.tzi.use.uml.ocl.expr.Expression> assumptions() {
+		return Collections.unmodifiableMap(fAssumptions);
+	}
+
 	private final Map<String, MDataType> fDataTypes;
 
 	private final Map<String, MClass> fClasses;
