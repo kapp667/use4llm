@@ -33,6 +33,8 @@ import org.tzi.use.uml.mm.MOperation;
  *   step new C                   create an object of C, nothing else
  *   step call C::op              call op on an existing object of C or of a subclass
  *   step new C call op           create an object of C and call op on it, in one step
+ *   calls C::o n                 a labelled operation o, run as n calls whose segments interleave
+ *                                (Split rewrites it into a call class CoCall and its steps)
  *   contract C::op               translate the preconditions and postconditions of op, with or
  *                                without a body, for a trace that enters and exits it (openter,
  *                                opexit); no step of Next runs it
@@ -48,14 +50,20 @@ import org.tzi.use.uml.mm.MOperation;
 final class Settings {
 
 	static final class Step {
-		final String kind; // new, call, new-call
+		final String kind; // new, call, new-call, calls
 		final String cls;
 		final String op;
+		final int count; // calls only: the number of call records
 
 		Step(String kind, String cls, String op) {
+			this(kind, cls, op, 0);
+		}
+
+		Step(String kind, String cls, String op, int count) {
 			this.kind = kind;
 			this.cls = cls;
 			this.op = op;
+			this.count = count;
 		}
 
 		@Override
@@ -63,6 +71,7 @@ final class Settings {
 			switch (kind) {
 			case "new": return "step new " + cls;
 			case "call": return "step call " + cls + "::" + op;
+			case "calls": return "calls " + cls + "::" + op + " " + count;
 			default: return "step new " + cls + " call " + op;
 			}
 		}
@@ -80,9 +89,13 @@ final class Settings {
 	boolean symmetry = false;
 
 	static Settings read(Path file) throws IOException {
+		return parse(Files.readAllLines(file, StandardCharsets.UTF_8), file.toString());
+	}
+
+	static Settings parse(List<String> lines, String file) {
 		Settings s = new Settings();
 		int n = 0;
-		for (String raw : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+		for (String raw : lines) {
 			n++;
 			List<String> w = words(raw);
 			if (w.isEmpty()) continue;
@@ -143,6 +156,12 @@ final class Settings {
 			} else if (w.size() == 5 && w.get(1).equals("new") && w.get(3).equals("call"))
 				steps.add(new Step("new-call", w.get(2), w.get(4)));
 			else throw new IllegalArgumentException("step new C | step call C::op | step new C call op");
+			return;
+		case "calls":
+			need(w, 3, 3);
+			if (!w.get(1).contains("::")) throw new IllegalArgumentException("calls C::op n");
+			String[] c = w.get(1).split("::");
+			steps.add(new Step("calls", c[0], c[1], Integer.parseInt(w.get(2))));
 			return;
 		case "contract":
 			need(w, 2, 2);
