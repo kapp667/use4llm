@@ -19,6 +19,8 @@ postcondition fails), USE's state equals TLC's (the live objects, their classes,
 and associations the spec's state holds), and so does the result of a call (counted with the
 states), the invariants and multiplicities the cfg checks hold
 in USE where TLC checked them, and the check TLC found violated is violated in USE too.
+An action property (Refines, from "refines atomic") has no check in USE: compare then checks
+that USE takes every step of the trace and reaches the same states.
 """
 import itertools
 import os
@@ -268,7 +270,8 @@ def compare(log, spec, dump, useout, cfg, run):
     settings = open(os.path.join(spec, "settings.txt")).read()
     checked = set(re.findall(r"^INVARIANT (\w+)$", open(cfg).read(), re.M)) & set(checks)
     err, trace = T.tlc_trace(open(log, errors="replace").read())
-    viol = re.match(r"Invariant (\w+) is violated", err or "").group(1)
+    m = re.match(r"Invariant (\w+) is violated", err or "")
+    viol = m.group(1) if m else re.match(r"Action property .* is violated", err or "") and "Refines"  # refines atomic
     d = dumps(dump)
     segs = segments(open(useout, errors="replace").read(), os.path.basename(cfg_cmd(useout)))
     att, lnk = list(types["attribute"]), list(types["association"])
@@ -339,7 +342,7 @@ def compare(log, spec, dump, useout, cfg, run):
             errors += 1
             problems.append("step %d: USE: %s" % (i, bad[0]))
         failed, mult = use_verdicts(check_out)
-        if i == final and not viol.startswith("Cover"):
+        if i == final and viol != "Refines" and not viol.startswith("Cover"):
             what = checks[viol]
             name = what.split(" ", 1)[1]
             hit = name in failed if what.startswith("invariant") else name in mult

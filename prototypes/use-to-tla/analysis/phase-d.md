@@ -208,3 +208,58 @@ USE's grammar already accepts an annotation set before `inv`, and `Split` copies
 
 - An unknown `at` value. `Ops` refuses it, but no probe runs it.
 - A marked invariant together with `invariants after` or `after-calls`, where the settings mark and `Quiescent` both apply.
+
+## Unit D4b: the split spec refines the atomic spec
+
+`analysis/phase-d/run-d4b.sh <out dir>` reruns every check below from scratch, and exits 0.
+
+### Verdict
+
+Criterion 7 holds (measured). TLC reports the property `Refines` violated for the racy `birth`, and finds no error for the `birth` that computes `free` in `write`. The racy counterexample is not the one phase B found. TLC finds a shorter race on the precondition `unborn`, described in check 1.
+
+### How it works
+
+The settings line `refines atomic` turns the property on. Without the line, `tlaops` writes the same files as before. A switch is lighter than an always-on property, because the property adds a module for TLC to parse and a check to every run. The switch also keeps the outputs of `run-d2.sh`, `run-d3.sh` and `run-d4a.sh` unchanged.
+
+With the line, one `tlaops` run writes two modules from the one USE model.
+
+- `UseOpsAtomic.tla` is the atomic spec. `Ops` translates the model as loaded, so a `label` statement runs its inner statement and each call is one step. Each `calls C::o N` line becomes `step call C::o`. The module has the variable `st` only, with no `last`, no invariants and no postconditions, because it serves only as the abstract `Spec`.
+- `UseOps.tla` is the split spec, as before, plus the mapping and the property. The cfg lists `PROPERTY Refines` next to the invariants.
+
+```
+AtomicBase == INSTANCE UseOpsAtomic
+AbsSt == [objs |-> st.objs \cap AtomicBase!AllObjs, cls |-> [o \in AtomicBase!AllObjs |-> st.cls[o]],
+          att |-> [k \in DOMAIN AtomicBase!InitState.att |-> [o \in DOMAIN AtomicBase!InitState.att[k] |-> st.att[k][o]]],
+          lnk |-> [k \in DOMAIN AtomicBase!InitState.lnk |-> st.lnk[k]]]
+Atomic == INSTANCE UseOpsAtomic WITH st <- AbsSt
+Refines == Atomic!Spec
+```
+
+The mapping keeps the objects, attributes and links of the atomic model and drops the call records. The brief proposed a second choice, an abstract call record that stays idle until the concrete call is `done`. The atomic spec has no call records, because its one-step path makes none, so the mapping has nothing to map them to. A step that changes only call records changes no mapped value, so it is a stuttering step. A call then takes effect as one atomic step, at the segment that writes the objects. `AtomicBase` instantiates the atomic module with `st` unchanged, which only lets the mapping read the pools and keys of `InitState`.
+
+### When the mapping is sound
+
+The mapping fits a labelled operation when one segment at most writes objects that are not call records, and the last statement of that segment sets `pc` to `'done'`. Every other segment writes only its own call record. `TlaOpsCommand` checks this rule on the compiled segment model before it writes the atomic module. A body that breaks the rule gets the message `tlaops: refines atomic: C::o writes objects in segment <label>, which does not end the call` or `... writes objects in two segments, <a> and <b>`. No module, cfg or property is written then. `transfer.use` of D4a, which debits in `entry` and credits in `credit`, gets the first message (measured by hand, outside the script). The atomic spec must also translate. If `Ops` refuses one of its operations, `tlaops` stops with the refusal and writes no property.
+
+The property is a safety property, and it has three limits.
+
+- A precondition is checked at entry, and the atomic step happens later, at the segment that writes. A call whose precondition no longer holds at that segment is a violation. Check 1 shows that this is the first race TLC finds.
+- A call that stays open forever, or that ends with no effect, maps to an atomic call that never ran. The property does not report it.
+- The concrete bound of N calls only narrows the concrete behaviours. The atomic spec has no bound, so the bound cannot make the property fail.
+
+### The probes
+
+`birth-labelled.use` is the racy `birth` of D2. It computes `free` in the entry segment and writes the name in `write`. `birth-fixed.use` moves `label write:` above the assignment of `free`, so the check and the write run in one segment. The label is then the first statement, so `Split` makes `write` the entry segment, and the call has one segment. `refines.settings` is `birth-labelled.settings` with `refines atomic`.
+
+### Checks
+
+1. Racy `birth`: TLC reports `Action property ... of module UseOpsAtomic is violated` after 179 distinct states. The trace has 6 states. Two calls enter on the same person, with `'Ada'` and then `'Bob'`. Both pass `unborn` at entry. The first write sets the name to `'Ada'`, and the second sets it to `'Bob'`. No atomic step leads from `'Ada'` to `'Bob'`, because `unborn` fails. The invariant `nameIsUnique` still holds at that state, so the property finds a race that the invariant check misses. `replay.py` replays the trace in the fork's USE on the generated segment model. USE runs the 5 steps with no error, and the 8 states compared are equal. USE has no check for a relation between two states, so for an action property `compare` checks the steps and states only. The script then runs the last step as one atomic call in the fork's USE, on the model without its label. USE refuses `birth('Bob')` on a person named `'Ada'`, with `precondition unborn ... does not hold`.
+2. Fixed `birth`: TLC checks `Refines` and `Inv_Person_nameIsUnique`, and finds no error in 45 distinct states.
+3. Control: the script changes the atomic spec of the fixed `birth` to always write `'Ada'`. TLC then reports `Refines` violated after 6 distinct states, with a trace of 3 states.
+4. `run-d4a.sh` exits 0 and prints the numbers of D2, D3 and D4a unchanged. The 41 `UseOps.tla`, `UseOps.cfg` and segment model files that it generates are byte for byte those of the D4a run before this change. That comparison was made once by hand, outside the script.
+
+### What this unit does not test
+
+- The fixed `birth` has one segment, so check 2 shows that the mapping accepts an atomic call. It does not show a split call with two or more segments that holds. Such a body needs a precondition that no other call can falsify between entry and write.
+- `refines atomic` with links, with `reuse`, with loops, or with more than one labelled operation.
+- The refusal of a body that writes objects in two segments. It was run once by hand, and no script runs it.

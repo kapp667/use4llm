@@ -47,6 +47,9 @@ import org.tzi.use.uml.mm.MOperation;
  *   bound T v...                 do not explore states where an attribute of type T (Integer or
  *                                String) holds a defined value outside these
  *   symmetry                     TLC may treat the objects of a pool as interchangeable
+ *   refines atomic               also write the atomic spec of the model (every label ignored,
+ *                                each call one step) and a property Refines: the split spec
+ *                                implements it
  */
 final class Settings {
 
@@ -90,6 +93,7 @@ final class Settings {
 	final Set<String> skip = new TreeSet<>();
 	final Map<String, List<String>> bounds = new TreeMap<>();
 	boolean symmetry = false;
+	boolean refines = false;
 
 	static Settings read(Path file) throws IOException {
 		return parse(Files.readAllLines(file, StandardCharsets.UTF_8), file.toString());
@@ -190,6 +194,10 @@ final class Settings {
 			need(w, 1, 1);
 			symmetry = true;
 			return;
+		case "refines":
+			if (w.size() != 2 || !w.get(1).equals("atomic")) throw new IllegalArgumentException("refines atomic");
+			refines = true;
+			return;
 		default:
 			throw new IllegalArgumentException("unknown directive " + d);
 		}
@@ -252,6 +260,7 @@ final class Settings {
 		for (Map.Entry<String, List<String>> e : bounds.entrySet())
 			sb.append("bound ").append(e.getKey()).append(' ').append(String.join(" ", e.getValue())).append('\n');
 		if (symmetry) sb.append("symmetry\n");
+		if (refines) sb.append("refines atomic\n");
 		return sb.toString();
 	}
 }

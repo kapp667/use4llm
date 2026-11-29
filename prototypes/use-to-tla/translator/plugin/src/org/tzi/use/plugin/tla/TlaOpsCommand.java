@@ -12,9 +12,12 @@ import java.nio.file.Paths;
 
 import org.tzi.use.main.shell.runtime.IPluginShellCmd;
 import org.tzi.use.parser.use.USECompiler;
+import org.tzi.use.uml.mm.MAttribute;
 import org.tzi.use.uml.mm.MModel;
+import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.mm.ModelFactory;
 import org.tzi.use.runtime.shell.IPluginShellCmdDelegate;
+import org.tzi.use.uml.sys.soil.*;
 import org.tzi.use.util.Log;
 
 /**
@@ -39,6 +42,8 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 		try {
 			Settings set = args[0].equals("default") ? Settings.defaults(cmd.getSession().system().model()) : Settings.read(Paths.get(args[0]));
 			MModel model = cmd.getSession().system().model();
+			MModel source = model;
+			Settings given = set;
 			dir.mkdirs();
 			String split = "";
 			Split.Result sp = Split.run(model, Files.readString(Paths.get(model.filename())), set);
@@ -58,6 +63,24 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 				throw new IllegalArgumentException("a calls line names no operation with a SOIL body");
 			Ops ops = new Ops(model, set);
 			if (sp != null) ops.callClasses = sp.ops().stream().map(Split.Labelled::callClass).toList();
+			String refines = "";
+			if (set.refines) {
+				if (sp == null) throw new IllegalArgumentException("refines atomic needs a calls line");
+				for (Split.Labelled l : sp.ops()) {
+					String why = unmapped(model, l);
+					if (why != null) throw new IllegalArgumentException("refines atomic: " + l.cls().name() + "::" + l.op().name() + " " + why);
+				}
+				Settings abs = Settings.parse(given.text().lines().toList(), "settings");
+				abs.steps.replaceAll(st -> st.kind.equals("calls") ? new Settings.Step("call", st.cls, st.op) : st);
+				Ops atomic = new Ops(source, abs);
+				atomic.atomic = true;
+				String am = atomic.module(name + "Atomic");
+				for (String[] row : atomic.report)
+					if (row[2].equals("refused")) throw new IllegalArgumentException("refines atomic: the atomic spec refuses " + row[1] + ": " + row[4]);
+				TlaCommand.write(dir, name + "Atomic.tla", am);
+				ops.refines = name + "Atomic";
+				refines = ", refines " + name + "Atomic";
+			}
 			String m = ops.module(name);
 			TlaCommand.write(dir, name + ".tla", m);
 			TlaCommand.write(dir, name + ".cfg", ops.cfg);
@@ -76,10 +99,40 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			for (java.util.Map.Entry<String, String> e : ops.checks.entrySet()) c.append(e.getKey()).append('\t').append(e.getValue()).append('\n');
 			TlaCommand.write(dir, "checks.tsv", c.toString());
 			TlaCommand.write(dir, "types.tsv", ops.types());
-			out.println("tlaops: " + split + ok + " operations translated, " + no + " refused, " + ops.checks.size() + " checks, written to " + dir
+			out.println("tlaops: " + split + ok + " operations translated, " + no + " refused, " + ops.checks.size() + " checks" + refines + ", written to " + dir
 					+ (Ops.MUTANT.isEmpty() ? "" : ", mutant " + Ops.MUTANT + " applied " + ops.mutated + " times"));
 		} catch (IOException | IllegalArgumentException ex) {
 			out.println("tlaops: " + ex.getMessage());
 		}
+	}
+
+	/**
+	 * Why the refinement mapping does not fit labelled operation l, or null. The mapping hides the
+	 * call record, so the call must take effect in one step: one segment at most writes the
+	 * objects of the model, and that segment ends the call (its last statement sets pc to done).
+	 */
+	private static String unmapped(MModel segments, Split.Labelled l) {
+		String writer = null;
+		for (Split.Segment s : l.segments()) {
+			MOperation op = segments.getClass(l.callClass()).operation(l.opName(s), false);
+			if (!writes(op.getStatement(), l.callClass())) continue;
+			if (writer != null) return "writes objects in two segments, " + writer + " and " + s.label();
+			writer = s.label();
+			MStatement last = op.getStatement();
+			while (last instanceof MBlockStatement b) last = b.getBody();
+			if (last instanceof MSequenceStatement q) last = q.getStatements().get(q.getStatements().size() - 1);
+			if (!(last instanceof MAttributeAssignmentStatement a && a.getAttribute().name().equals("pc") && a.getRValue().toString().contains("'" + Split.DONE + "'")))
+				return "writes objects in segment " + s.label() + ", which does not end the call";
+		}
+		return null;
+	}
+
+	/** Whether s writes an object that is not a call record of callClass. */
+	private static boolean writes(MStatement s, String callClass) {
+		if (s instanceof MSequenceStatement q) return q.getStatements().stream().anyMatch(x -> writes(x, callClass));
+		if (s instanceof MBlockStatement b) return writes(b.getBody(), callClass);
+		if (s instanceof MConditionalExecutionStatement c) return writes(c.getThenStatement(), callClass) || writes(c.getElseStatement(), callClass);
+		if (s instanceof MAttributeAssignmentStatement a) return !((MAttribute) a.getAttribute()).owner().name().equals(callClass);
+		return !(s instanceof MEmptyStatement || s instanceof MVariableAssignmentStatement);
 	}
 }

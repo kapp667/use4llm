@@ -72,6 +72,12 @@ final class Ops {
 	/** The call record classes Split made: an invariant marked @tla(at="quiescent") holds when none is open. */
 	java.util.Collection<String> callClasses = List.of();
 
+	/** The abstract module of a refinement: no last variable and no checks, only Spec. */
+	boolean atomic = false;
+
+	/** The atomic module this split module refines (settings: refines atomic), or null. */
+	String refines = null;
+
 	Ops(MModel model, Settings set) {
 		this.model = model;
 		this.set = set;
@@ -246,11 +252,14 @@ final class Ops {
 		m.append(tr.opDefs.isEmpty() ? "" : "\\* Query operations.\n");
 		for (String d : tr.opDefs.values()) m.append(d).append('\n');
 		m.append(creation).append(defs);
-		m.append("VARIABLES st, last\nvars == <<st, last>>\n\n");
-		m.append("Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
-		m.append(actions);
+		m.append(atomic ? "VARIABLES st\nvars == <<st>>\n\n" : "VARIABLES st, last\nvars == <<st, last>>\n\n");
+		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
+		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
 		m.append("Next ==\n").append(next.isEmpty() ? "  FALSE /\\ UNCHANGED vars  \\* no step translated\n" : "  \\/ " + String.join("\n  \\/ ", next) + "\n");
-		m.append("\nSpec == Init /\\ [][Next]_vars\n\n").append(inv);
+		m.append("\nSpec == Init /\\ [][Next]_vars\n\n");
+		if (atomic) return m.append("====\n").toString();
+		m.append(inv);
+		if (refines != null) m.append(refinement());
 		String bound = bound();
 		if (bound != null) m.append("\\* Settings: bound. States beyond it are not explored.\nBound == ").append(bound).append("\n\n");
 		if (set.symmetry && !pools.isEmpty())
@@ -261,6 +270,23 @@ final class Ops {
 	}
 
 	String cfg;
+
+	/**
+	 * Refines: the objects of the atomic model, read in this state, follow the atomic spec. The
+	 * mapping hides the call records, so a step that changes only them is a stuttering step, and
+	 * a call takes effect, as one atomic step, at the segment that writes the objects.
+	 */
+	private String refinement() {
+		String a = "AtomicBase";
+		return "\\* Refinement (settings: refines atomic): the objects of " + refines + ", read in this state, follow its Spec.\n"
+				+ a + " == INSTANCE " + refines + "\n"
+				+ "AbsSt == [objs |-> st.objs \\cap " + a + "!AllObjs, cls |-> [o \\in " + a + "!AllObjs |-> st.cls[o]],\n"
+				+ "          att |-> [k \\in DOMAIN " + a + "!InitState.att |-> [o \\in DOMAIN " + a + "!InitState.att[k] |-> st.att[k][o]]],\n"
+				+ "          lnk |-> [k \\in DOMAIN " + a + "!InitState.lnk |-> st.lnk[k]]]\n"
+				+ "Atomic == INSTANCE " + refines + " WITH st <- AbsSt\n"
+				+ "Refines == Atomic!Spec\n\n";
+	}
+
 	private final Map<MClass, Translator.Refusal> refusedNew = new HashMap<>();
 
 	/**
@@ -318,6 +344,7 @@ final class Ops {
 		for (String o : consts) c.append("CONSTANT ").append(o).append(" = ").append(o).append('\n');
 		c.append("INIT Init\nNEXT Next\n");
 		for (String n : checks.keySet()) c.append("INVARIANT ").append(n).append('\n');
+		if (refines != null) c.append("PROPERTY Refines\n");
 		if (bound) c.append("CONSTRAINT Bound\n");
 		if (set.symmetry && !pools.isEmpty()) c.append("SYMMETRY Sym\n");
 		c.append("CHECK_DEADLOCK FALSE\n");
@@ -612,6 +639,7 @@ final class Ops {
 	/** Adds the variables statement s declares or assigns to vars, and the ones it assigns to assigned. */
 	private static void collect(MStatement s, Set<String> vars, Set<String> assigned) {
 		if (s instanceof MSequenceStatement) for (MStatement x : ((MSequenceStatement) s).getStatements()) collect(x, vars, assigned);
+		else if (s instanceof MLabelledStatement l) collect(l.getStatement(), vars, assigned);
 		else if (s instanceof MBlockStatement) {
 			for (VarDecl d : ((MBlockStatement) s).getVariableDeclarations()) {
 				vars.add(d.name());
@@ -795,6 +823,7 @@ final class Ops {
 		String state = c + ".s";
 		String read = !c.equals("c0") && reads(s) && mutant("stale-read") ? "c0.s" : state; // stale-read: a statement reads the state at entry
 		if (s instanceof MEmptyStatement) return ind + c;
+		if (s instanceof MLabelledStatement l) return stmt(l.getStatement(), c, vars, ind); // the atomic spec ignores every label
 		if (s instanceof MSequenceStatement) {
 			List<MStatement> l = ((MSequenceStatement) s).getStatements();
 			if (l.isEmpty()) return ind + c;
