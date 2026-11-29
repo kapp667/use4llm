@@ -2,9 +2,18 @@
 
 This plan finds out how far USE, its language and its checker, can be transformed to accept everything TLA+ needs, so that a TLA+ model derives from a USE model. Tick each box with its evidence. Record each decision as a row in `tla-protocol-log.tsv`. An agent that picks up the work reads both files first.
 
+## Branches
+
+The TLA+ work lives on a branch named `TLA+` in each repository:
+
+- `TLA+` in kapp667/use4llm-plugins holds this protocol and the prototype translator. It started from `claude/brave-gauss-m0bmj8`, which stays untouched as an archive.
+- `TLA+` in kapp667/use4llm holds the changes to USE itself, starting with the `label` statement and its two verification skills.
+
+Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard.
+
 ## Push guard
 
-`githooks/pre-push` refuses any push to `develop`, `main` or `master`. Activate it in every checkout of this branch before the first push:
+`githooks/pre-push` refuses any push to `develop`, `main` or `master`. The same file is on both `TLA+` branches. Activate it in every checkout of either branch before the first push:
 
 ```
 git config extensions.worktreeConfig true
