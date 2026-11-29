@@ -4,7 +4,7 @@ A user starts USE with a `.use` model. USE compiles it or prints each error and 
 
 ## Sub-features
 
-- `load-ok` loads a valid model and prints the version banner only.
+- `load-ok` loads a valid model and prints the version banner only. The shell then echoes each command after its prompt `commands.cmd> `.
 - `load-error` prints the file, line and column of an error and exits with status `1`.
 - `check-ok` reports every invariant `OK` and `0 failures`.
 - `check-failed` reports a violated invariant as `FAILED` and counts it.
@@ -20,15 +20,20 @@ A user starts USE with a `.use` model. USE compiles it or prints each error and 
 Preconditions:
 
 - `doctor.sh` prints `doctor: worth driving`.
-- No journey exists yet. Write one, for example `journeys/check`, with a model that has `context Account inv nonNegative: self.balance >= 0`.
+- The `check` journey has a model with `context Account inv nonNegative: self.balance >= 0`. The `load-error` journey has a model without its closing `end`.
 
-- **Invariant holds.** Set `!a.balance := 10` and run `check`. The transcript shows ``checking invariant (1) `Account::nonNegative': OK.`` and `checked 1 invariant in <t>, 0 failures.`
-- **Invariant fails.** Set `!a.balance := -1` and run `check`. The transcript shows `FAILED.`, then `-> false : Boolean`, then `1 failure.`
-- **Load error.** Write a model with an error and set `exit-status` to `1`. The transcript shows the error with `model.use:<line>:<column>:` and no shell prompt.
-- **Proof.** `drive.sh` prints `PASS` for the journey.
+- **Every check prints a frame.** Run `drive.sh .claude/skills/verify-use/journeys/check <evidence>/check`. Each `check` prints `checking structure...`, `checked structure in <t>.` and `checking invariants...` before the invariant lines.
+- **Empty state.** The first `check` runs before any object exists. It shows the invariant `OK` and `0 failures`.
+- **Invariant holds.** After `!a.balance := 10`, `check` shows ``checking invariant (1) `Account::nonNegative': OK.`` and `checked 1 invariant in <t>, 0 failures.`
+- **Invariant fails.** After `!a.balance := -1`, `check` shows ``checking invariant (1) `Account::nonNegative': FAILED.``, then `  -> false : Boolean`, then `checked 1 invariant in <t>, 1 failure.` `?a.balance` still gives `-> -1 : Integer`, because `check` changes nothing.
+- **Load error.** Run `drive.sh .claude/skills/verify-use/journeys/load-error <evidence>/load-error`. The transcript is the banner and `model.use:line 6:0 mismatched input '<EOF>' expecting 'end'`. USE exits with status `1` and never reads the command file.
+- **Proof.** `drive.sh` prints `PASS` for both journeys.
 
 ## Gotchas
 
-- `check` prints timings such as `in 0ms` and `in 0.010s`. `drive.sh` replaces them with `in <t>`. A new timing format needs a new rule in `drive.sh`.
+- `check` prints timings such as `in 0.010s` for the invariants and `in 1,234ms.` for the structure. The structure time uses `%,d`, so the separator depends on the locale. `drive.sh` replaces them with `in <t>`. A new timing format needs a new rule in `drive.sh`.
+- The summary can end with `, N structure violations.` With more than one evaluation thread, the frame reads `checking invariants (using N concurrent threads)...`. No journey drives these.
+- `check` has the options `-v`, `-d` and `-a`, and prints `N/A` for an invariant it cannot evaluate. This feature does not cover them.
+- A parse error prints `model.use:line L:C <message>`. Errors from the model compiler use `model.use:L:C: `, as the `label-duplicate` and `assert-nonbool` journeys show.
 - `check` passes on an empty state. A journey must create the objects that the invariant constrains.
 - A model that does not load ends the run before the command file is read.

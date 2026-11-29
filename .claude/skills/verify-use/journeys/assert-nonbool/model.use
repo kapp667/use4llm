@@ -1,0 +1,11 @@
+model NonBool
+
+class C
+attributes
+  n : Integer
+operations
+  step()
+  begin
+    assert self.n
+  end
+end

@@ -25,7 +25,7 @@ Do not use `bin/use` from the release. It has CRLF line endings and fails on Lin
 
 ## Doctor
 
-`.claude/skills/verify-use/scripts/doctor.sh` is read-only and takes a few seconds. Run it before the first drive and whenever a result looks odd. It checks Java 21 or later, `etc/use.properties` under `USE_HOME`, a jar newer than every file under `use-core/src/main` and `use-gui/src/main`, that the jar starts as USE 7.5.0, that `info model` prints the labels of the label journey's model and that it prints the assert of the assert journey's model. A stale jar is the most common false result. Rebuild on any `FAIL` line.
+`.claude/skills/verify-use/scripts/doctor.sh` is read-only and takes a few seconds. Run it before the first drive and whenever a result looks odd. It checks Java 21 or later, `etc/use.properties` under `USE_HOME`, a jar newer than every file under `use-core/src/main` and `use-gui/src/main`, that the jar starts as USE 7.5.0, that `info model` prints the labels of the label journey's model and that it prints the assert of the assert journey's model. The assert check comes last. A stale jar is the most common false result. Rebuild on any `FAIL` line.
 
 ## Drive
 
@@ -40,7 +40,7 @@ Run one journey:
 
 `.claude/skills/verify-use/scripts/drive.sh .claude/skills/verify-use/journeys/<journey> <evidence>/<name>`
 
-`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar use-gui/target/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
+`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar use-gui/target/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
 
 To write a new journey, write `model.use` and `commands.cmd`, then run `drive.sh` with an empty `expected.txt`. The run fails. Read `<evidence>/<name>/transcript.txt` line by line and check every value and every message against the model by hand. Only then copy the transcript to `expected.txt`. A copied transcript that nobody checked proves only that USE prints the same thing twice.
 
@@ -87,4 +87,4 @@ Two drives can run side by side, because each one has its own `<evidence>/<name>
 
 ## Not covered yet
 
-Only the label statement and the assert statement have journeys. The other features in `features/` describe what to drive but have no journey yet. Write one when a change touches them, and add it to the index. The GUI, the `gen` generator commands and plugins have no feature file.
+Every feature in `features/` has a journey. No journey drives `check -v`, `-d` and `-a`, named invariants, the `N/A` result, structure violations in the `check` summary or the `-q` option. The GUI, the `gen` generator commands and plugins have no feature file.

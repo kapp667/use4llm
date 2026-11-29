@@ -21,7 +21,7 @@ A user writes `label L: stmt` before a SOIL statement, in an operation body or a
 
 Preconditions:
 
-- `doctor.sh` prints `doctor: worth driving`. Its last check proves that the jar knows labels.
+- `doctor.sh` prints `doctor: worth driving`. Its label check proves that the jar knows labels.
 
 - **Transparent operation.** Call `incBy`, which has labels, and `incByPlain`, which has the same body without labels. Run `drive.sh .claude/skills/verify-use/journeys/label <evidence>/label`. The transcript shows `-> 103 : Integer` after `incBy(3)` and `-> 104 : Integer` after `incBy(1)`, and `?r.n = p.n` gives `-> true : Boolean` both times.
 - **Shell label.** The same journey runs `!label w: r.n := 7`. The next `?r.n` gives `-> 7 : Integer`.

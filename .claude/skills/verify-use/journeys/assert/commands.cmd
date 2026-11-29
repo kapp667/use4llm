@@ -12,6 +12,10 @@ info opstack
 info opstack
 !assert c.n = 2
 !assert c.n = 3, 'shell message'
+!assert 3
+?c.n
+!assert := 3
+?assert
 ?c.n
 ?'command file continues'
 info model

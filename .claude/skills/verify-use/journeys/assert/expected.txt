@@ -26,6 +26,13 @@ commands.cmd> !assert c.n = 2
 commands.cmd> !assert c.n = 3, 'shell message'
 Error: Assertion `(c.n = 3)' is false.
   shell message
+commands.cmd> !assert 3
+<input>:1:0: Assertion condition must be of Boolean type, found Integer.
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !assert := 3
+commands.cmd> ?assert
+-> 3 : Integer
 commands.cmd> ?c.n
 -> 2 : Integer
 commands.cmd> ?'command file continues'

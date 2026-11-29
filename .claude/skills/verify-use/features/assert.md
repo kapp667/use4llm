@@ -11,7 +11,8 @@ A user writes `assert cond` or `assert cond, 'message'` as a SOIL statement, in 
 - `assert-label` accepts `label L: assert cond` in a body and at the shell, and behaves as the bare assert.
 - `assert-shell` runs `!assert cond` and `!assert cond, 'msg'` at the shell.
 - `assert-print` makes `info model` print `assert (cond), 'msg';` with the parentheses USE puts around each binary operation.
-- `assert-name` keeps `assert` usable as a name when no expression follows it, as in `!assert := 3`. No journey drives this.
+- `assert-nonbool` refuses a non-Boolean condition, at the shell and in a model.
+- `assert-name` keeps `assert` usable as a name when no expression follows it, as in `!assert := 3`.
 
 ## How to get to it (user POV)
 
@@ -30,16 +31,19 @@ Preconditions:
 - **Whole command undone.** The same journey runs `!c.n := 5; c.badStep(); c.n := 7`. It prints the same two lines, and `?c.n` still gives `-> 2 : Integer`.
 - **Undefined condition.** The same journey runs `!c.undefStep()`, which asserts `d.n > 0` with `d` never assigned. USE prints ``Error: Assertion `(d.n > 0)' is undefined.`` and no message line. `?c.n` gives `-> 2 : Integer`.
 - **Shell assert.** The same journey runs `!assert c.n = 2`, which prints nothing, and `!assert c.n = 3, 'shell message'`, which prints the false error and `  shell message`.
+- **Non-Boolean condition at the shell.** The same journey runs `!assert 3`. USE prints `<input>:1:0: Assertion condition must be of Boolean type, found Integer.`, and `?c.n` gives `-> 2 : Integer`.
+- **Assert as a name.** The same journey runs `!assert := 3` and `?assert`, which gives `-> 3 : Integer`.
+- **Non-Boolean condition in a model.** Run `drive.sh .claude/skills/verify-use/journeys/assert-nonbool <evidence>/assert-nonbool`. The model does not load. USE prints `model.use:7:2: `, then ``Could not compile soil defined operation `step()' due to the following error:``, then `model.use:9:4: Assertion condition must be of Boolean type, found Integer.`, and exits with status `1`.
 - **Command file continues.** After each failure `?'command file continues'` gives `-> 'command file continues' : String`.
 - **Printed asserts.** The same journey ends with `info model`. The output shows `assert (self.n >= 0), 'n is not negative';`, `assert (self.n < 0), 'n must be negative';` and `assert (d.n > 0);` at the indent of their statements.
 - **Assert in a label.** Run `drive.sh .claude/skills/verify-use/journeys/assert-label <evidence>/assert-label`. `label M: assert self.n > 0` passes, `label L: assert self.n > 1000, 'label message'` fails with the message, and the shell forms `!label S: assert c.n = 2` and `!label T: assert c.n = 9, 'shell label'` pass and fail the same way. `info model` prints `label L:` on one line and the assert on the next.
-- **Proof.** Both runs print `PASS`, and `<evidence>/assert/verdict` and `<evidence>/assert-label/verdict` hold `PASS`.
+- **Proof.** All three runs print `PASS`, and their `verdict` files hold `PASS`.
 
 For the promise over generated models, run `verify-assert-transparency`.
 
 ## Gotchas
 
-- The condition must be Boolean. A non-Boolean condition at the shell prints `<input>:1:0: Assertion condition must be of Boolean type, found Integer.`, and in a model the model does not load and USE exits with status `1`. No journey drives these.
+- The condition must be Boolean. A non-Boolean condition is refused at the shell and stops a model from loading, as the `assert` and `assert-nonbool` journeys show.
 - The message must be a string literal. `assert true, 3` and `assert true, 'a' + 'b'` are parse errors.
 - A failed assert gives exit status `0`, like every failed shell command. Read the error line and a `?` query after it. Never read the result from the exit status.
 - `info model` prints a labelled assert as two lines, `label L:` and then the assert, where the source has one line.
