@@ -156,6 +156,21 @@ The hypothesis holds for the scope measured: a transformed USE model can carry t
 - What stays out of reach without more changes to USE's language: an `await` inside a body (today only a precondition at a call's entry is a guard), a choice statement for non-determinism inside a body, processes as a language construct rather than reused call records, and a frame for contract-only operations. `analysis/coverage.tsv` lists every partial cell with what is missing.
 - Known limits: fairness of the environment's own steps (`step new`) cannot be stated; the refinement check covers bodies that write objects in one segment only; the checks are bounded by TLC's finite pools and domains.
 
+## Toward a USE that contains TLA+'s modeling subset
+
+The owner widened the goal: a USE language that contains TLA+'s modeling subset, so a spec at the full modeling power of TLA+ and PlusCal compiles from a USE model. The 14 notions of `gaps.md` were our own list. The measure is now `analysis/tla-inventory/`: 91 modeling constructs extracted from `tla2tools.jar` itself (81 in scope), each with who judges it (USE's checker on a state or a step, TLC on all states or infinite behaviours, or both), whether it is written in the model and reaches the spec (settled by `probe.sh`), and whether USE evaluates it. The ModelValidator is out of this measure. A construct is complete when each side it needs holds. `analysis/roadmap.md` is the plan from there.
+
+- [x] I1 to I4. The inventory, its rescoring by runs, the roadmap, and the split by judge. 49 of 81 constructs complete at the start
+- [x] Phase 1 of the roadmap, S1 to S6, translator only, no change to USE. Each unit's script asserts that its probes flip to generated, that a hand-written TLA+ or PlusCal judge agrees with the generated spec and with USE, and that a broken variant of the new rule fails. The lead reran each unit's script, then the whole set on the final head
+  - S1, sequence operators: `Tail`, `\o`, `SubSeq`, `SortSeq` (stable, Integer keys)
+  - S2, tuples as records, tuple sets as record sets; `product` gives a record set, not `\X`, because USE's product holds tuples
+  - S3, `flatten` as `UNION`, `pow(...).floor()` and `.round()` as an Integer power with `0^0 = 1` as in USE, Bag literals
+  - S4, a call to an unlabelled operation inlined like a PlusCal macro; recursive, overridden, labelled or result-returning callees are refused with a message
+  - S5, `actionConstraint`, `checkDeadlock`, `view` and `angle` annotations for TLC; a view or an action constraint next to a liveness property is refused, because TLC is unsound there
+  - S6, real-time bounds as a clock attribute, a tick operation and an invariant
+- Complete after phase 1: 64 of 81 (79%). Left: the 14 constructs USE's checker should evaluate and does not (constants and `assume`, `SUBSET`, function values and function sets, `assert`, `either`, `with`, `await`, `goto`, processes and `INSTANCE`), plus `ENABLED`, `CHOOSE` over a set and procedures. Each needs a change to USE with the three roles: units U1 to U9 of the roadmap
+- Found on the way and not fixed: USE has no Integer power, so a bare `pow` is refused; a TLC run whose initial states are empty reports "No error has been found" (measured on a hand-written spec), which a ModelValidator satisfiability check before TLC would catch
+
 ## Measurements so far
 
 - USE 7.5 refuses `!openter` on an operation with a SOIL body (measured).
