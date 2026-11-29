@@ -274,6 +274,7 @@ final class Translator {
 		if (e instanceof ExpSelect || e instanceof ExpReject) return select((ExpQuery) e, env, e instanceof ExpSelect);
 		if (e instanceof ExpCollect) return collect((ExpCollect) e, env);
 		if (e instanceof ExpIsUnique) return isUnique((ExpQuery) e, env);
+		if (e instanceof ExpSortedBy) return sortedBy((ExpSortedBy) e, env);
 		if (e instanceof ExpOne) return one((ExpQuery) e, env);
 		if (e instanceof ExpAny) return any((ExpQuery) e, env);
 		if (e instanceof ExpClosure) return closure((ExpQuery) e, env);
@@ -482,6 +483,21 @@ final class Translator {
 		case BAG: return c;
 		default: return "SeqToBag(" + c + ")";
 		}
+	}
+
+	/** sortedBy on a Sequence with Integer keys: a stable sort by key (Collections.sort). The pairs <<key, position>>
+	 * are ordered by key, then position, so the result does not rest on how SortSeq breaks ties. */
+	private String sortedBy(ExpSortedBy q, Map<String, String> env) {
+		checkVars(q, 1);
+		K k = kind(q.getRangeExpression().type());
+		if (k != K.SEQ) throw new Refusal("sortedBy on " + k, q.toString());
+		if (kind(q.getQueryExpression().type()) != K.INT) throw new Refusal("sortedBy with a key that is no Integer", q.toString());
+		String r = fresh("r"), v = fresh("v"), i = fresh("i"), f = fresh("f"), p = fresh("p"), j = fresh("j"), a = fresh("a"), b = fresh("b");
+		String body = tr(q.getQueryExpression(), bind(env, q.getVariableDeclarations().varDecl(0).name(), v));
+		return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE LET " + f
+				+ " == TLCEval([" + i + " \\in 1..Len(" + r + ") |-> <<LET " + v + " == " + r + "[" + i + "] IN " + body + ", " + i + ">>]) "
+				+ p + " == SortSeq(" + f + ", LAMBDA " + a + ", " + b + " : " + a + "[1] < " + b + "[1] \\/ (" + a + "[1] = " + b + "[1] /\\ "
+				+ a + "[2] < " + b + "[2])) IN [" + j + " \\in 1..Len(" + p + ") |-> " + r + "[" + p + "[" + j + "][2]]])";
 	}
 
 	private String isUnique(ExpQuery q, Map<String, String> env) {
@@ -794,6 +810,7 @@ final class Translator {
 		}
 		case "union":
 			if (k == K.SET && k1 == K.SET) return strict(a, env, n -> n[0] + " \\cup " + n[1]);
+			if (k == K.SEQ && k1 == K.SEQ) return strict(a, env, n -> n[0] + " \\o " + n[1]);
 			if ((k == K.BAG || k == K.SET) && (k1 == K.BAG || k1 == K.SET))
 				return strict(a, env, n -> "BagPlus(" + toBag(k, n[0]) + ", " + toBag(k1, n[1]) + ")");
 			throw new Refusal("union on " + k + " and " + k1, e.toString());
@@ -807,6 +824,16 @@ final class Translator {
 			if (k == K.SET && k1 == K.SET)
 				return strict(a, env, n -> "(" + n[0] + " \\ " + n[1] + ") \\cup (" + n[1] + " \\ " + n[0] + ")");
 			throw new Refusal("symmetricDifference on " + k, e.toString());
+		case "subSequence":
+			if (k == K.SEQ && k1 == K.INT && kind(a[2].type()) == K.INT) {
+				// USE: undefined unless 1 <= lower <= upper <= size (subList, IndexOutOfBounds).
+				if (a[1] instanceof ExpConstInteger && ((ExpConstInteger) a[1]).value() == 2 && a[2] instanceof ExpStdOp
+						&& ((ExpStdOp) a[2]).opname().equals("size") && ((ExpStdOp) a[2]).args()[0].toString().equals(a[0].toString()))
+					return strict(new Expression[] {a[0]}, env, n -> "IF Len(" + n[0] + ") >= 2 THEN Tail(" + n[0] + ") ELSE Undef");
+				return strict(a, env, n -> "IF 1 <= " + n[1] + " /\\ " + n[1] + " <= " + n[2] + " /\\ " + n[2] + " <= Len(" + n[0]
+						+ ") THEN SubSeq(" + n[0] + ", " + n[1] + ", " + n[2] + (MUTANT.equals("subseq") ? " - 1" : "") + ") ELSE Undef");
+			}
+			break;
 		case "at":
 			if (isSeq(k) && k1 == K.INT) // out of range: USE catches the IndexOutOfBoundsException
 				return strict(a, env, n -> "IF " + n[1] + " >= 1 /\\ " + n[1] + " <= Len(" + n[0] + ") THEN " + n[0] + "[" + n[1]

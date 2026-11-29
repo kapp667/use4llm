@@ -52,12 +52,13 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 ## Translator units
 
 ### S1 Sequence operators
-- [ ] Depends on: none. Cost $1.5 to $3.
-- [ ] Files: `translator/Translator.java` only.
-- [ ] Change: emit `Tail`, `\o`, `SubSeq` and `SortSeq` for `s->subSequence(2, s->size())`, `s->union(t)` on a Sequence and `s->sortedBy(x | x)`.
-- [ ] Result: the three rows print no refusal. SANY and TLC parse the spec.
-- [ ] Verify: probes `expr:op_tail_subSequence`, `expr:op_sortedBy` flip to generated. Judge: a hand-written spec that evaluates `SubSeq`, `\o` and `SortSeq` on the same sequences. TLC value equals the USE value in an invariant. Broken variant: an off-by-one `SubSeq` bound fails the judge.
-- [ ] Rows: `Len, Append, Head, Tail, \o`, `SubSeq and SelectSeq`, `SortSeq`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 49 to 52.
+- [x] Depends on: none. Cost $1.5 to $3.
+- [x] Files: `translator/Translator.java` only.
+- [x] Change: emit `Tail`, `\o`, `SubSeq` and `SortSeq` for `s->subSequence(2, s->size())`, `s->union(t)` on a Sequence and `s->sortedBy(x | x)`.
+- [x] Result: the three rows print no refusal. SANY and TLC parse the spec.
+- [x] Verify: probes `expr:op_tail_subSequence`, `expr:op_sortedBy` flip to generated. Judge: a hand-written spec that evaluates `SubSeq`, `\o` and `SortSeq` on the same sequences. TLC value equals the USE value in an invariant. Broken variant: an off-by-one `SubSeq` bound fails the judge.
+- [x] Rows: `Len, Append, Head, Tail, \o`, `SubSeq and SelectSeq`, `SortSeq`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 49 to 52.
+- [x] Evidence. `phase-s/run-s1.sh` exits 0. USE holds the 15 invariants of `phase-s/s1/s1.use`. The generated spec has no refusal, and SANY and TLC accept it. `phase-s/s1/Judge.tla` holds 15 assumptions and fails on a wrong value. The mutant `-Dtla.mutant=subseq` violates `Inv_C_middle`. `probe.sh` exits 0 with 91 rows agreeing, and complete goes from 49 to 52 of 81. `run-e3.sh` and `run-g1.sh` exit 0 with 56 byte-identical files and none different. Tail covers `subSequence(2, s->size())`. sortedBy covers a Sequence with Integer keys. String keys and other ranges refuse with a message.
 
 ### S2 Tuples and records
 - [ ] Depends on: none. Cost $2 to $4.
