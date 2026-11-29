@@ -21,6 +21,12 @@ silence. Every verdict or answer is right, or an explicit ERROR. A WARN followed
 counts as silent. A SAT verdict is proved only when USE's `check` accepts the state. Open every
 brief, PR `## Why` and report with this goal.
 
+The forks exist to give an LLM formal verification in an agentic flow, where the USE model, the
+code and later model updates stay linked. For work that extends USE's language, such as the TLA+
+work, USE 7.5 and the ModelValidator are not the reference: the transformed USE is, with a
+hand-written probe in the target language as an independent judge. A derived artifact, such as a
+TLA+ spec, is generated from the USE model and never maintained by hand.
+
 ## You lead, agents do the work
 
 - Your tokens are for orchestration. You plan, cut the work into lots, write briefs, read the
@@ -31,7 +37,14 @@ brief, PR `## Why` and report with this goal.
 - Every agent prompt carries a `Budget: $N` line. Before a wave, estimate its cost from the
   measured cost of past agents in each role. When the budget left does not cover the wave, tell
   the user the calculation and ask for the amount. Within an envelope, spend it on the most
-  harmful bugs first, the ones that give a wrong verdict with no ERROR.
+  harmful bugs first, the ones that give a wrong verdict with no ERROR. Before a wave, say what
+  it adds to what is already known. A wave that would only repeat known results is not run.
+- Cut the work into small units, each with its own check, one agent per unit. You check each
+  unit before you give out the next. Code that is coupled still goes in small units: coupling
+  decides who writes the code, not where you check it. To restructure a running agent, let it
+  finish its current unit, commit and report.
+- Before you push an agent's commit, check that its diff has the expected size and that every
+  file kept its line endings.
 
 ## Brief an agent so it succeeds
 
@@ -76,6 +89,28 @@ from it, and a gap in it costs a failed implementation downstream.
 The implementer cannot see the journeys, so a fix that passes them was written for the issue,
 not for the checks.
 
+One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
+aside, show it to no later agent, and restart the lot at the spec writer on a fresh `develop`.
+A feature follows the same roles as a bug: the spec measures today's behavior and states the
+required behavior as claims.
+
+## Changes to USE itself
+
+A change to USE's grammar, metamodel or evaluator, or to anything else that comes from the
+fork's `develop`, follows every step above with no shortcut, so that it can be reused later. Use
+the `*-use` briefs. It then goes down to the verification skills:
+
+- pstack `create-verification-skill`, or `maintain-verification-skill` when the skill exists: a
+  skill that drives the real USE shell, with a feature map that covers the change, proved end
+  to end;
+- pstack `create-formal-verification-skill`, or `maintain-formal-verification-skill`: the
+  promise the change makes, checked over every case in a stated scope, shown failing on a broken
+  variant, with its coverage record and sync commit.
+
+Prototype code that is not part of USE, such as a translator under `prototypes/`, may stay
+light: one agent per unit, checked by you against numbers already measured. On an experimental
+branch, do not maintain other plugins that the experiment may replace.
+
 ## Gates
 
 `ci/gate.sh` runs every gate and prints one PASS or FAIL line per gate: the JUnit suite, the
@@ -101,3 +136,12 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
 
 Answer in the user's language. Use short sentences and plain words. Lead with what changed for
 them, give each claim its evidence, and say what is left and what it costs.
+
+- Everything committed is in idiomatic software-engineering English, whatever language the
+  conversation uses.
+- Label each claim: measured (run in this session), read (file and line), inferred, or from
+  memory. A committed result that was not rerun is read, not measured.
+- When two of your earlier claims conflict, give one answer and say which claim you withdraw.
+- Treat the user's directions as leads, not as a spec. Derive the method from the skills it
+  calls for. When the user names a skill, read it in full and apply it. Record what each
+  applied skill produced and changed, in the plan that the work keeps in the repo.
