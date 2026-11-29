@@ -1094,6 +1094,19 @@ final class Ops {
 		}
 		if (s instanceof MWhileStatement) throw new Translator.Refusal("while loop (unbounded)", s.toString());
 		if (s instanceof MObjectOperationCallStatement cs) return inlineCall(cs, c, read, env, ind);
+		if (s instanceof MAssertStatement as) {
+			// A true condition changes nothing. A false or undefined one stops TLC with an Assert error
+			// (USE stops the run: MAssertStatement.execute). Fail after the Assert is never reached.
+			String text = "Assertion `" + as.getCondition() + "' is false or undefined.";
+			if (as.getMessage() != null) {
+				if (!(as.getMessage() instanceof org.tzi.use.uml.ocl.expr.ExpConstString))
+					throw new Translator.Refusal("assert with a message that is not a string literal", s.toString());
+				text += " " + ((org.tzi.use.uml.ocl.expr.ExpConstString) as.getMessage()).value();
+			}
+			String b = fresh("b");
+			return ind + "LET " + b + " == " + expr(as.getCondition(), read, null, env) + " IN\n" + ind + "IF " + b + " = TRUE THEN " + c
+					+ " ELSE IF Assert(FALSE, " + q(text) + ") THEN Fail ELSE Fail";
+		}
 		if (s instanceof MObjectDestructionStatement) throw new Translator.Refusal("destroy in a body", s.toString());
 		if (s instanceof MNewLinkObjectStatement) throw new Translator.Refusal("new link object in a body", s.toString());
 		if (s instanceof MLibraryOperationCallStatement) throw new Translator.Refusal("library operation call (ReadLine, WriteLine...)", s.toString());
