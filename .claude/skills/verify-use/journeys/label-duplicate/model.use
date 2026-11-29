@@ -1,0 +1,14 @@
+model Duplicate
+
+class Register
+attributes
+  n : Integer
+operations
+  twice()
+  begin
+    label a:
+    self.n := 1;
+    label a:
+    self.n := 2
+  end
+end
