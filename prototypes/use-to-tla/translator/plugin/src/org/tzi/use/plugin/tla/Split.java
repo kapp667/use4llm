@@ -578,7 +578,7 @@ final class Split {
 			AtPre a = atPre.get(i);
 			if (a != null) {
 				b.append("self.").append(a.field());
-				i = a.to() + 2; // past e, @ and pre
+				i += a.to() - a.from() + 2; // past e, @ and pre; a is the first occurrence, with as many tokens as this one
 				continue;
 			}
 			boolean name = t.kind() == Kind.IDENT && !isAccess(toks.get(i - 1)) && !toks.get(i - 1).is("@");

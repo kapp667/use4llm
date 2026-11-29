@@ -6,8 +6,8 @@ operation once in USE, run the segments in the order pc dictates until pc = 'don
 the attributes and the failing postconditions. The generator follows the approach of the
 verify-label-transparency skill of the USE fork.
 
-Usage: split_check.py <USE home> <out dir> <seeds> [repeat-pre]
-With repeat-pre, two postconditions may read the same e@pre, which Split does not survive.
+Usage: split_check.py <USE home> <out dir> <seeds>
+Two postconditions may read the same e@pre text.
 Prints one TSV row per seed: seed, labels, segments, result (agree, differ, refused), detail.
 """
 import os
@@ -112,7 +112,7 @@ def render_node(n, ind):
 	return "%sif %s then\n%s%s\n%send" % (ind, n[1], render(n[2], ind + "  "), els, ind)
 
 
-def generate(seed, repeat_pre=False):
+def generate(seed):
 	"""Return (model text, labels, initial values, k) for a seed."""
 	r = random.Random(seed)
 	attrs = [("x", "Integer")] + r.sample([("y", "Integer"), ("f", "Boolean"), ("g", "Boolean")], r.randint(1, 2))
@@ -124,11 +124,10 @@ def generate(seed, repeat_pre=False):
 		p = r.randrange(len(body))
 		g.labels.append("L0")
 		body[p] = ("label", "L0", body[p])
-	# Split runs out of memory when two postconditions read the same e@pre, so by default each
-	# postcondition reads the @pre of an attribute no other one reads.
-	posts, pres = [], r.sample(ints, len(ints))
-	for j in range(r.randint(1, 2) if repeat_pre else len(pres) and r.randint(1, len(pres))):
-		pre = r.choice(ints) if repeat_pre else pres[j]
+	# Postconditions may read the same e@pre text; Split gives each distinct text one field.
+	posts = []
+	for j in range(r.randint(1, 2)):
+		pre = r.choice(ints)
 		posts.append("p%d: self.%s %s self.%s@pre + %s" % (
 			j + 1, r.choice(ints), r.choice([">=", "<=", "=", "<>"]), pre, r.choice(["k", str(r.randint(0, 2))])))
 	if bools and r.random() < 0.5:
@@ -171,10 +170,10 @@ def failed_posts(out):
 	return names
 
 
-def check(seed, home, out, repeat_pre):
+def check(seed, home, out):
 	d = os.path.join(out, "seed-%d" % seed)
 	os.makedirs(d, exist_ok=True)
-	text, labels, init, k = generate(seed, repeat_pre)
+	text, labels, init, k = generate(seed)
 	for name, t in (("m.use", text), ("m-nopost.use", strip_posts(text))):
 		with open(os.path.join(d, name), "w") as f:
 			f.write(t)
@@ -225,10 +224,9 @@ def check(seed, home, out, repeat_pre):
 
 def main():
 	home, out, n = sys.argv[1], sys.argv[2], int(sys.argv[3])
-	repeat_pre = sys.argv[4:] == ["repeat-pre"]
 	os.makedirs(out, exist_ok=True)
 	with ThreadPoolExecutor(max_workers=4) as pool:
-		rows = list(pool.map(lambda s: check(s, home, os.path.abspath(out), repeat_pre), range(1, n + 1)))
+		rows = list(pool.map(lambda s: check(s, home, os.path.abspath(out)), range(1, n + 1)))
 	print("seed\tlabels\tsegments\tresult\tdetail")
 	for r in rows:
 		print(r)
