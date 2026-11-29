@@ -104,12 +104,12 @@ On a scratch copy of the code at the sync commit, each break of `MAssertStatemen
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java` | `visit(MAssertStatement)` |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | the private `execute` that undoes a statement on `EvaluationFailedException` |
 
-Sync commit: `449f4e002a2d8b6ff58cf9a7ff23a0d1e4b4b0c8`. No covered file changed after 1933996.
+Sync commit: `ff6687d`. MSystem.java changed in the merge of model constants (new methods only; the private `execute` is unchanged), and the check passed on it.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 1933996601e0030a756977f356cd745d13522870 -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+git diff ff6687d -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
 ```
 
 When it shows a change, read the change and confirm that the generator and the comparison still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change is meant to give `assert` another meaning, such as a failure that does not undo the command, the promise no longer holds. Rewrite this skill before you run it again.
