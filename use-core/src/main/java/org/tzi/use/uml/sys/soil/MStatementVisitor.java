@@ -44,5 +44,12 @@ public interface MStatementVisitor {
 	void visit(MVariableAssignmentStatement s) throws Exception;
 	void visit(MVariableDestructionStatement s) throws Exception;
 	void visit(MWhileStatement s) throws Exception;
+
+	/**
+	 * An assert statement changes no state, so by default a visitor skips it.
+	 * A visitor that cares about assertions overrides this method.
+	 */
+	default void visit(MAssertStatement s) throws Exception {
+	}
 	
 }
