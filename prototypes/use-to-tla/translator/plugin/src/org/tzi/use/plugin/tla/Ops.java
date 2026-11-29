@@ -166,6 +166,8 @@ final class Ops {
 
 		// Steps.
 		List<String> next = new ArrayList<>();
+		List<String> fair = new ArrayList<>();
+		Set<MOperation> fairOps = new java.util.HashSet<>();
 		StringBuilder actions = new StringBuilder();
 		for (Settings.Step s : set.steps) {
 			try {
@@ -173,6 +175,13 @@ final class Ops {
 				actions.append(a[0]);
 				next.add(a[1]);
 				report.add(row("step", s.toString().substring(5), "translated", "", ""));
+				MOperation fop = s.op == null ? null : model.getClass(s.cls).operation(s.op, true);
+				String f = fop == null ? "" : fop.getAnnotationValue("tla", "fair");
+				if (f.equals("weak") || f.equals("strong")) {
+					fair.add((f.equals("weak") ? "WF_vars(" : "SF_vars(") + a[1] + ")");
+					fairOps.add(fop);
+					report.add(row("fairness", s.toString().substring(5), "translated", "@tla(fair=\"" + f + "\")", ""));
+				}
 			} catch (Translator.Refusal r) {
 				report.add(row("step", s.toString().substring(5), "refused", r.construct, r.getMessage()));
 			}
@@ -249,6 +258,9 @@ final class Ops {
 			}
 		}
 
+		StringBuilder prop = temporal(fairOps);
+		fairness = !fair.isEmpty();
+
 		m.append(tr.opDefs.isEmpty() ? "" : "\\* Query operations.\n");
 		for (String d : tr.opDefs.values()) m.append(d).append('\n');
 		m.append(creation).append(defs);
@@ -256,9 +268,9 @@ final class Ops {
 		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
 		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
 		m.append("Next ==\n").append(next.isEmpty() ? "  FALSE /\\ UNCHANGED vars  \\* no step translated\n" : "  \\/ " + String.join("\n  \\/ ", next) + "\n");
-		m.append("\nSpec == Init /\\ [][Next]_vars\n\n");
+		m.append("\nSpec == Init /\\ [][Next]_vars").append(atomic || fair.isEmpty() ? "" : "\n  /\\ " + String.join("\n  /\\ ", fair)).append("\n\n");
 		if (atomic) return m.append("====\n").toString();
-		m.append(inv);
+		m.append(inv).append(prop);
 		if (refines != null) m.append(refinement());
 		String bound = bound();
 		if (bound != null) m.append("\\* Settings: bound. States beyond it are not explored.\nBound == ").append(bound).append("\n\n");
@@ -270,6 +282,74 @@ final class Ops {
 	}
 
 	String cfg;
+
+	/** The temporal properties, PROPERTY operators of the cfg. */
+	private final List<String> props = new ArrayList<>();
+	private boolean fairness;
+
+	/**
+	 * The @tla annotations of the operations other than fair on a step: a Boolean query operation
+	 * without parameters marked property="always"|"eventually"|"infinitelyOften", or leadsTo="q",
+	 * gives a PROPERTY over every object of its class. The quantifier ranges over the pool, a
+	 * constant superset of the objects a run can create, and an object is judged from its creation
+	 * on; no step destroys an object, so an object that exists keeps existing. Anything else is
+	 * refused in the report.
+	 */
+	private StringBuilder temporal(Set<MOperation> fairOps) {
+		StringBuilder b = new StringBuilder();
+		Map<String, MClass> byName = new TreeMap<>();
+		for (MClass c : model.classes()) byName.put(c.name(), c);
+		for (MClass c : byName.values())
+			for (MOperation op : c.operations()) {
+				if (op.getAnnotation("tla") == null) continue;
+				Map<String, String> vs = new TreeMap<>(op.getAnnotation("tla").getValues());
+				for (Map.Entry<String, String> kv : vs.entrySet()) {
+					String k = kv.getKey(), v = kv.getValue(), what = "@tla(" + k + "=\"" + v + "\")";
+					try {
+						if (k.equals("fair")) {
+							if (!v.equals("weak") && !v.equals("strong")) throw new Translator.Refusal(what, "fair is weak or strong");
+							if (!fairOps.contains(op)) throw new Translator.Refusal(what, "no translated step of the settings calls this operation");
+							continue;
+						}
+						if (!k.equals("property") && !k.equals("leadsTo")) throw new Translator.Refusal(what, "unknown key: the keys of an operation are fair, property and leadsTo");
+						if (k.equals("property") && !List.of("always", "eventually", "infinitelyOften").contains(v))
+							throw new Translator.Refusal(what, "property is always, eventually or infinitelyOften");
+						String q = stateQuery(c, op, what);
+						String n = id("Prop_" + c.name() + "_" + op.name() + "_" + k), alive = "o \\in st.objs";
+						String held = "(" + alive + " /\\ " + q + "(st, o) = TRUE)", f;
+						if (k.equals("leadsTo")) {
+							MOperation to = c.operation(v, true);
+							if (to == null) throw new Translator.Refusal(what, "no operation " + v + " in " + c.name());
+							f = held + " ~> (" + alive + " /\\ " + stateQuery(c, to, what) + "(st, o) = TRUE)";
+						} else f = v.equals("always") ? "[](" + alive + " => " + q + "(st, o) = TRUE)"
+								: "[](" + alive + " => " + (v.equals("eventually") ? "<>" : "[]<>") + held + ")";
+						if (set.symmetry || bound() != null) throw new Translator.Refusal(what, "settings: symmetry and bound are unsound for liveness in TLC");
+						b.append("\\* ").append(qn(op)).append(", ").append(what).append(", for every object of ").append(c.name()).append(" from its creation on\n")
+								.append(n).append(" == \\A o \\in {x \\in AllObjs : ClassOf[x] \\in ").append(Translator.classSet(c)).append("} : ").append(f).append("\n\n");
+						props.add(n);
+						report.add(row("property", qn(op), "translated", what, ""));
+					} catch (Translator.Refusal r) {
+						report.add(row(k.equals("fair") ? "fairness" : "property", qn(op), "refused", r.construct, r.getMessage()));
+					}
+				}
+			}
+		return b;
+	}
+
+	/** The TLA+ operator of a Boolean query without parameters that no subclass overrides. */
+	private String stateQuery(MClass c, MOperation q, String what) {
+		if (!q.hasExpression()) throw new Translator.Refusal(what, q.name() + " is not a query operation with an OCL body");
+		if (!q.paramNames().isEmpty()) throw new Translator.Refusal(what, q.name() + " has parameters");
+		if (!q.hasResultType() || !q.resultType().isTypeOfBoolean()) throw new Translator.Refusal(what, q.name() + " is not Boolean");
+		for (MClass d : c.allChildren())
+			if (d.operation(q.name(), true) != q) throw new Translator.Refusal(what, q.name() + " is overridden in " + d.name());
+		tr.begin();
+		try {
+			return tr.operation(q);
+		} finally {
+			tr.end();
+		}
+	}
 
 	/**
 	 * Refines: the objects of the atomic model, read in this state, follow the atomic spec. The
@@ -342,8 +422,9 @@ final class Ops {
 	private String cfg(List<String> consts, boolean bound) {
 		StringBuilder c = new StringBuilder("CONSTANT Undef = Undef\nCONSTANT Fail = Fail\nCONSTANT Unset = Unset\n");
 		for (String o : consts) c.append("CONSTANT ").append(o).append(" = ").append(o).append('\n');
-		c.append("INIT Init\nNEXT Next\n");
+		c.append(fairness ? "SPECIFICATION Spec\n" : "INIT Init\nNEXT Next\n"); // INIT and NEXT would drop the fairness of Spec
 		for (String n : checks.keySet()) c.append("INVARIANT ").append(n).append('\n');
+		for (String n : props) c.append("PROPERTY ").append(n).append('\n');
 		if (refines != null) c.append("PROPERTY Refines\n");
 		if (bound) c.append("CONSTRAINT Bound\n");
 		if (set.symmetry && !pools.isEmpty()) c.append("SYMMETRY Sym\n");

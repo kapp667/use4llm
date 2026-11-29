@@ -601,7 +601,7 @@ final class Translator {
 	}
 
 	/** The name of the TLA+ operator of a query operation, translating it on first use. */
-	private String operation(MOperation r) {
+	String operation(MOperation r) {
 		units.peek().calls.add(r);
 		if (opNames.containsKey(r)) return opNames.get(r);
 		if (opRefused.containsKey(r)) throw opRefused.get(r);
