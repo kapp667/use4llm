@@ -2,7 +2,7 @@
 # Run every verification skill check against the jar built from this checkout.
 # Usage: ci/skill-checks.sh <use home>   (the use-7.5.0 folder, with etc/use.properties)
 # Needs use-gui/target/use-gui.jar (mvn -q -B -pl use-core,use-gui -am package -DskipTests).
-# Runs, in order: verification-sync.sh, the verify-use journeys (prove.sh), then the three formal checks
+# Runs, in order: verification-sync.sh, the verify-use journeys (prove.sh), then the formal checks
 # with their default scope. Prints PASS or FAIL for each with its run time, and ALL SKILL CHECKS PASS at the
 # end. Exits 1 on the first failure.
 set -uo pipefail
@@ -29,4 +29,5 @@ run verify-use bash .claude/skills/verify-use/scripts/prove.sh "$work/verify-use
 run verify-label-transparency python3 -I .claude/skills/verify-label-transparency/label_transparency.py check --use-home "$USE_HOME"
 run verify-assert-transparency python3 -I .claude/skills/verify-assert-transparency/assert_transparency.py check --use-home "$USE_HOME"
 run verify-powerset python3 -I .claude/skills/verify-powerset/powerset_check.py check --use-home "$USE_HOME"
+run verify-constants python3 -I .claude/skills/verify-constants/constants_check.py check --use-home "$USE_HOME"
 echo "ALL SKILL CHECKS PASS"
