@@ -1,0 +1,24 @@
+-- Probe: a call to a callee that holds a label (a PlusCal procedure), run as its own file
+-- because the translator refuses the whole model.
+model CallsProbe
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+operations
+  @tla(calls="1")
+  callee_l()
+  begin
+    label c1:
+    self.n := 5;
+    label c2:
+    self.n := 6
+  end
+
+  @tla(step="call")
+  op_call_labelled()
+  begin
+    self.callee_l()
+  end
+end

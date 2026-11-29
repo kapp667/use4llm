@@ -24,45 +24,71 @@ python3 -I tla-inventory/coverage.py
 
 ## Score
 
-| `use_today` | rows | `target_form` | rows |
-|---|---|---|---|
-| native | 15 | ocl | 51 |
-| translated | 42 | native-extension | 18 |
-| annotation | 11 | annotation | 12 |
-| none | 23 | out-of-scope | 10 |
+There are two scores because they answer two questions. `probe.sh` settles the first. It runs `tlaops` on grouped probe models in `tla-inventory/probes/`, then SANY and TLC on the spec that `tlaops` writes. A row is `generated` when its probe translates with 0 refusals and TLC parses the spec. It is `annotation-generated` when only an `@tla` annotation produces it, `refused` when the translator stops with a message, and `no-form` when USE cannot write it. A group row counts `generated` only if every operator in the group translates.
 
-The score is 60.5 of 81 in-scope constructs, 75% [measured]. Native or translated counts 1, annotation 0.5, none 0.
+| `tla_today` | rows | `use_today` | rows | `target_form` | rows |
+|---|---|---|---|---|---|
+| generated | 41 | native | 15 | ocl | 51 |
+| annotation-generated | 11 | translated | 42 | native-extension | 18 |
+| refused | 13 | annotation | 11 | annotation | 12 |
+| no-form | 26 | none | 23 | out-of-scope | 10 |
 
-| Category | Score |
-|---|---|
-| expression | 32.0 of 36 |
-| PlusCal | 11.5 of 17 |
-| model checking | 6.0 of 10 |
-| structure | 5.0 of 7 |
-| action | 3.0 of 5 |
-| temporal | 2.0 of 5 |
-| state | 1.0 of 1 |
+What reaches TLA+ today is **46.5 of 81** in-scope constructs, 57% [measured]. Generated counts 1, annotation-generated 0.5, refused or no-form 0.
 
-The 75% overstates USE. Every row weighs the same, and expressions are 36 of the 81 rows. A `native` row counts 1 even when the translator refuses it: records, Cartesian product, `SortSeq`, `SubSeq`, procedure calls and macros. What a TLA+ author misses most is in the PlusCal, action and temporal rows, and in the Map type.
+What USE can write, not what reaches TLA+, is **60.5 of 81**, 75% [measured]. This is I1's score. Native or translated counts 1, annotation 0.5, none 0.
+
+| Category | Reaches TLA+ | USE can write |
+|---|---|---|
+| expression | 22.0 of 36 | 32.0 of 36 |
+| PlusCal | 9.0 of 17 | 11.5 of 17 |
+| model checking | 4.5 of 10 | 6.0 of 10 |
+| structure | 5.0 of 7 | 5.0 of 7 |
+| action | 3.0 of 5 | 3.0 of 5 |
+| temporal | 2.0 of 5 | 2.0 of 5 |
+| state | 1.0 of 1 | 1.0 of 1 |
+
+The runs lowered the score by 14 points, all in expressions and PlusCal. `coverage.py` lists the 15 rows that changed, each with its probe.
+
+- Refused, though I1 scored them `native` or `translated`: `CHOOSE x \in S` over a set, `UNION`, Cartesian product, records, record sets, natural arithmetic (`^` yields Real), `Len`/`Append`/`Head`/`Tail`/`\o` (`Tail` and `\o` fail), `SubSeq`, Bags (a Bag literal fails), `SortSeq`, procedure calls and macros (any operation call statement fails).
+- `PlusCal await/when` was `annotation` and is `no-form`, because a `pre` guards entry only.
+- `CHECK_DEADLOCK` was `translated` and is `no-form`, because `tlaops` writes `FALSE` and has no key.
+- `PROPERTY` was `translated` and is `annotation-generated`, because only `@tla(property)` produces it.
 
 The 10 out-of-scope rows are unbounded quantifiers, reals, `IsFiniteSet`, `\cdot`, `\EE` and `\AA`, `-+->`, `LAMBDA`, higher-order operator parameters, `LOCAL` and PlusCal `print`. TLC checks none of the first six [inferred for `\cdot` and `-+->`]. The other four change no behavior that TLC checks.
 
-## Constructs with no form in USE, by modeling value
+Four probe constraints limit what one model can show. `symmetry` and `bound` are refused together with temporal properties. `refines` needs a `calls` line. A labelled operation needs `calls="N"`, or `tlaops` refuses the whole model. A labelled callee fails to compile in the segment model (`probes/calls.use`).
 
-The order is a judgment [inferred]. It ranks how often a TLA+ spec needs the construct and whether a workaround exists.
+## Citations checked
 
-1. **Function construction `[x \in S |-> e]`.** A function over objects is an attribute. A function over values, such as `pc[self]` or `msgs[p]`, has no type in USE.
-2. **PlusCal `either`/`or`.** A step today is a function of the state, so USE cannot write a choice between actions.
-3. **PlusCal `with x \in S`.** SOIL `for` is deterministic, and the translator refuses it on an unordered collection.
-4. **Function set `[S -> T]`.** USE typing covers `TypeOK`, but `\E f \in [S -> T]` has no form.
-5. **`ENABLED`.** The precondition of an operation decides it, but no OCL expression asks it.
-6. **`SUBSET`.** `\E s \in SUBSET S` is the usual way to choose a set.
-7. **PlusCal `assert`.** TLC reports a failed assertion with its trace. SOIL has no assert statement.
-8. **`:>` and `@@`.** These are function literals and need the Map type.
-9. **PlusCal `goto`.** The workaround is `while` and `if` over a phase attribute.
-10. **`ASSUME` on constants.** It needs value constants first.
+I2 read every `native` and `translated` citation of I1 against the files. These were wrong and are corrected in `tla-inventory.tsv`.
 
-Lower value: `<<A>>_v` outside `WF`, `ACTION_CONSTRAINT`, `VIEW`, real-time bounds (an attribute `now` and an invariant express them) and TLC `Print`/`Assert`.
+- `Len, Append, Head, Tail, \o`: `Translator.java:725` is string length. The sequence size is at `:831`.
+- `Cardinality`: `Translator.java:725` should be `:831`.
+- `INVARIANT`: `Ops.java:46` should be `Ops.java:448`.
+- `PROPERTY`: `Ops.java:450` is only `Refines`. The property operators are at `:449` and `:450`.
+- `integer range a..b`: `StandardOperationsNumber.java:580` is `div`. The range is `OCLBase.gpart:519`.
+- `primed variable`: `Ops.java:290` should be `Ops.java:640` and `:674`.
+- `Bags`: `Translator.java:269` should be `:270`.
+- `PlusCal fair process`: `Ops.java:203` should be `:206`.
+
+Three citations are loose but kept: `Ops.java:313` (a javadoc line), `Ops.java:186` and `Split.java:31`. The check was a reading, so `probe.sh` does not repeat it.
+
+## Constructs refused or with no form, by modeling value
+
+The order is a judgment [inferred]. It ranks how often a TLA+ spec needs the construct and whether a workaround exists. USE can write rows 5 to 8 and the translator refuses them. USE cannot write the others.
+
+1. **Function construction `[x \in S |-> e]`** (no-form). A function over objects is an attribute. A function over values, such as `pc[self]` or `msgs[p]`, has no type in USE.
+2. **PlusCal `either`/`or`** (no-form). A step today is a function of the state, so USE cannot write a choice between actions.
+3. **PlusCal `with x \in S`** (no-form). SOIL `for` is deterministic, and the translator refuses it on a set.
+4. **PlusCal `await`/`when`** (no-form). A `pre` guards entry only, so a process cannot block mid-body.
+5. **Records and record sets** (refused: Tuple type). Records are the usual TLA+ message and state shape.
+6. **`CHOOSE x \in S` over a set** (refused: `any` on an unordered collection).
+7. **`Tail`, `SubSeq` and `\o`** (refused: `subSequence` and `union` on a sequence). `Append` and `Head` work.
+8. **Procedure calls and macros** (refused: an operation call statement).
+9. **Function set `[S -> T]`** (no-form). `\E f \in [S -> T]` has no form.
+10. **`ENABLED`** (no-form). The precondition of an operation decides it, but no OCL expression asks it.
+
+Lower value: `SUBSET`, `UNION`, Cartesian product, `SortSeq`, Bags, `^`, `:>` and `@@`, PlusCal `assert` and `goto`, `ASSUME`, `<<A>>_v` outside `WF`, `ACTION_CONSTRAINT`, `VIEW`, `CHECK_DEADLOCK` (fixed to `FALSE`), real-time bounds (an attribute `now` and an invariant express them) and TLC `Print` and `Assert`.
 
 ## Smallest grammar change per native extension
 

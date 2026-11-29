@@ -1,0 +1,20 @@
+-- Probe: bound and init annotations.
+@tla(domain_Integer="1", bound_Integer="0 1 2", init="Counter::setup")
+model AnnProbe2
+
+@tla(objects="2", step="new", symmetry="true")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  setup()
+  begin
+    self.n := 1
+  end
+
+  @tla(step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+end
