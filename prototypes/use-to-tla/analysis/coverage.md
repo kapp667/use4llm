@@ -22,16 +22,9 @@ The rules are strict.
 
 ## The score
 
-A `yes` is worth 1 and a `partial` is worth 0.5. Four columns for 14 notions give 56 points. The current score is 25.0 of 56. Per column:
+A `yes` is worth 1 and a `partial` is worth 0.5. Four columns for 14 notions give 56 points. `coverage.py` prints the current score and the count per column; this note does not copy them, so it cannot go stale. The matrix scored 25.0 of 56 when it was first written, before unit D4b.
 
-| Column | yes | partial | no |
-|---|---|---|---|
-| `written_in_use` | 3 | 1 | 10 |
-| `generated_in_tla` | 4 | 7 | 3 |
-| `checked_by_tlc` | 6 | 5 | 3 |
-| `judged_by_independent_probe` | 2 | 7 | 5 |
-
-The pattern is clear. The translator and TLC reach far, but the model rarely says what the spec needs. Ten notions have no form in the model. Some live in the settings file, which USE does not read, and others exist nowhere. Only notions 4 (labels) and 12 (invariants, with `@tla(at="quiescent")`) are written in USE. Notion 13 is left at `no` until unit D4b lands.
+The pattern is clear. The translator and TLC reach far, but the model rarely says what the spec needs. Ten notions have no form in the model. Some live in the settings file, which USE does not read, and others exist nowhere. Only notions 4 (labels) and 12 (invariants, with `@tla(at="quiescent")`) are written in USE. Notion 13 is partial since unit D4b: the refinement switch is a settings line, not part of the model.
 
 ## The three cheapest notions to close next
 
