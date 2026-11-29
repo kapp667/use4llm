@@ -35,5 +35,6 @@ Each feature file starts with an H1 title and one paragraph about the behavior t
 ## Features
 
 - [Label statement](./label.md) covers `label L: stmt` in operations and in the shell, its refusals and `info model`. Journeys: `label`, `label-duplicate`.
+- [Assert statement](./assert.md) covers `assert cond [, 'msg']` in operations and in the shell, its error texts, the undo of the whole command and `info model`. Journeys: `assert`, `assert-label`.
 - [Load a model and check invariants](./load-and-check.md) covers model loading, load errors and `check`. No journey yet.
 - [SOIL statements and operation calls](./soil-operations.md) covers `!` statements, `?` queries, operation calls with preconditions and postconditions, and `openter` with `opexit`. No journey yet.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Read-only check that this checkout is worth driving: Java 21 or later, a built use-gui.jar newer than
-# every source, a USE home with etc/use.properties, and a jar that knows the label statement.
+# every source, a USE home with etc/use.properties, a jar that knows the label statement and a jar that knows the assert statement.
 # Usage: doctor.sh
 # Prints one line per check, then "doctor: worth driving" or "doctor: not worth driving" (exit 1).
 # USE_HOME: as for drive.sh. It writes only to a temporary folder that it removes.
@@ -30,6 +30,9 @@ if [ -f "$jar" ]; then
 	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
 	if printf '%s\n' "$out" | grep -q '^USE version 7\.5\.0'; then ok "USE 7.5.0 starts"; else no "USE did not start: $(printf '%s\n' "$out" | grep -v '^Picked up' | sed -n 1p)"; fi
 	if printf '%s\n' "$out" | grep -q '^ *label write:$'; then ok "info model prints labels"; else no "the jar does not know the label statement"; fi
+	cp "$here/../journeys/assert/model.use" "$tmp/model.use"
+	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
+	if printf '%s\n' "$out" | grep -q "^ *assert (self.n < 0), 'n must be negative';$"; then ok "info model prints asserts"; else no "the jar does not know the assert statement"; fi
 else
 	no "no use-gui/target/use-gui.jar; build first"
 fi

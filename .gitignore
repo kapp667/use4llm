@@ -130,3 +130,4 @@ use-gui/*_results.csv
 !.claude/skills/privacy-guard/
 !.claude/skills/verify-use/
 !.claude/skills/verify-label-transparency/
+!.claude/skills/verify-assert-transparency/

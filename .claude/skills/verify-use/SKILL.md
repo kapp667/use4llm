@@ -1,6 +1,6 @@
 ---
 name: verify-use
-description: Drive the real USE shell built from this checkout (use-gui.jar with -nogui) on a model and a command file, and judge the whole transcript against a reviewed expectation. Use when a change touches use-core or use-gui and a unit test is not enough proof, or when asked to confirm what the shell prints for a SOIL statement, an operation call, a label, check or info model.
+description: Drive the real USE shell built from this checkout (use-gui.jar with -nogui) on a model and a command file, and judge the whole transcript against a reviewed expectation. Use when a change touches use-core or use-gui and a unit test is not enough proof, or when asked to confirm what the shell prints for a SOIL statement, an operation call, a label, an assert, check or info model.
 ---
 
 # Verify the USE shell
@@ -25,7 +25,7 @@ Do not use `bin/use` from the release. It has CRLF line endings and fails on Lin
 
 ## Doctor
 
-`.claude/skills/verify-use/scripts/doctor.sh` is read-only and takes a few seconds. Run it before the first drive and whenever a result looks odd. It checks Java 21 or later, `etc/use.properties` under `USE_HOME`, a jar newer than every file under `use-core/src/main` and `use-gui/src/main`, that the jar starts as USE 7.5.0, and that `info model` prints the labels of the label journey's model. A stale jar is the most common false result. Rebuild on any `FAIL` line.
+`.claude/skills/verify-use/scripts/doctor.sh` is read-only and takes a few seconds. Run it before the first drive and whenever a result looks odd. It checks Java 21 or later, `etc/use.properties` under `USE_HOME`, a jar newer than every file under `use-core/src/main` and `use-gui/src/main`, that the jar starts as USE 7.5.0, that `info model` prints the labels of the label journey's model and that it prints the assert of the assert journey's model. A stale jar is the most common false result. Rebuild on any `FAIL` line.
 
 ## Drive
 
@@ -79,7 +79,7 @@ The helpers are in `.claude/skills/verify-use/scripts/`. All are executable, and
 - `drive.sh <journey dir> <evidence dir>` runs and judges one journey.
 - `prove.sh <evidence root>` runs every journey and the control.
 
-`ci/journeys/run-all.sh` runs the repository's own end-to-end journeys, which check required and forbidden lines. This skill checks the whole transcript of one journey at a time.
+`verify-assert-transparency` checks the promise of `assert` over generated models. `ci/journeys/run-all.sh` runs the repository's own end-to-end journeys, which check required and forbidden lines. This skill checks the whole transcript of one journey at a time.
 
 ## Isolation
 
@@ -87,4 +87,4 @@ Two drives can run side by side, because each one has its own `<evidence>/<name>
 
 ## Not covered yet
 
-Only the label statement has journeys. The other features in `features/` describe what to drive but have no journey yet. Write one when a change touches them, and add it to the index. The GUI, the `gen` generator commands and plugins have no feature file.
+Only the label statement and the assert statement have journeys. The other features in `features/` describe what to drive but have no journey yet. Write one when a change touches them, and add it to the index. The GUI, the `gen` generator commands and plugins have no feature file.
