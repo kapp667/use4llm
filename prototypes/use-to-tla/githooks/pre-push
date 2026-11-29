@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Refuse any push from the prototype branch to develop or main. The prototype must never
+# reach the default branch; only the owner decides what happens to it (PR #43).
+# Activate it in a checkout of this branch:
+#   git config extensions.worktreeConfig true
+#   git config --worktree core.hooksPath prototypes/use-to-tla/githooks
+set -euo pipefail
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$remote_ref" in
+		refs/heads/develop | refs/heads/main | refs/heads/master)
+			echo "pre-push: refused, the prototype branch never pushes to ${remote_ref#refs/heads/} ($local_ref)" >&2
+			status=1
+			;;
+	esac
+done
+exit "$status"

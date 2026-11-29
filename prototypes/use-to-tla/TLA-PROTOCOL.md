@@ -2,6 +2,17 @@
 
 This plan finds out how far USE, its language and its checker, can be transformed to accept everything TLA+ needs, so that a TLA+ model derives from a USE model. Tick each box with its evidence. Record each decision as a row in `tla-protocol-log.tsv`. An agent that picks up the work reads both files first.
 
+## Push guard
+
+`githooks/pre-push` refuses any push to `develop`, `main` or `master`. Activate it in every checkout of this branch before the first push:
+
+```
+git config extensions.worktreeConfig true
+git config --worktree core.hooksPath prototypes/use-to-tla/githooks
+```
+
+A dry-run push to `develop` is refused, and one to this branch goes through (measured).
+
 ## Goal
 
 USE is what we transform. The current USE and the ModelValidator are not the reference.
@@ -91,9 +102,31 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 - [x] The cited facts in USE's source and the translator rechecked
 - [x] Phase D designed: build the grammar change and the `Split` stage, then 7 pass criteria in `analysis/notation.md`
 
-## Phase D: build the notation and the `Split` stage, waiting for the owner
+## Phase D: build the notation and the `Split` stage, in progress
 
-It changes the fork of USE itself, in the use4llm repository.
+It changes the fork of USE itself, in the use4llm repository. Each unit goes to its own agent, and the lead checks it before giving out the next. Criteria numbers refer to `analysis/notation.md`.
+
+A unit that changes USE follows the `use-mode` skill of use4llm-plugins and its `*-use` briefs, with three agents:
+
+1. A spec writer, on Opus, measures today's behavior and writes numbered claims a test can check. It writes no code.
+2. A test writer, on Sonnet, works from the spec alone. It commits failing tests, shown failing for the stated reason, and writes hidden end-to-end checks that it does not commit.
+3. An implementer, on Haiku, gets the spec and the tests, never the hidden checks. It changes production code only, and never edits a test.
+
+The lead then runs the hidden checks on the implementer's worktree and reads the diff.
+
+A change to USE also goes down to the verification skills, with no drop in quality, so that it can be reused later:
+
+- `create-verification-skill`: use4llm gets a `verify-use` skill that drives the real USE shell, with a feature map that includes the `label` statement. It is proved end to end before it counts.
+- `create-formal-verification-skill`: USE's promise for the label, that a labelled operation ends in the same state as the same operation without labels, gets a check over generated inputs, with a coverage record and a sync commit. It must be shown failing on a broken variant.
+
+Scope, set by the owner. This work changes USE and the prototype only. It does not maintain the other plugins: Filmstrip is not convincing, and the TLA+ work may replace it. The prototype stays light. Units D2 to D4 change the prototype's translator and go to one agent each, checked by the lead against the phase B and phase C numbers.
+
+A first D1 attempt gave tests and code to one agent. It was stopped, and its commit is set aside, unused.
+
+- [ ] D1. The `label` statement in the fork: grammar, AST node, `MLabelledStatement`, a test, and a runnable USE. Criteria 1 and 2
+- [ ] D2. The `Split` stage on straight-line bodies and `calls C::o N`. The labelled `birth` matches phase B's target. Criteria 3, 4 and 5
+- [ ] D3. Loops, `if` across a split, postconditions with `@pre`, and `reuse`, on `incBy`. Criterion 6
+- [ ] D4. Quiescent invariants and the refinement property. Criterion 7
 
 ## Measurements so far
 
