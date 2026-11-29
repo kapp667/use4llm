@@ -114,12 +114,13 @@ Each USE unit has four boxes besides its own:
 - [ ] Owner review before merge.
 
 ### U1 SUBSET
-- [ ] Depends on: none. Cost $4 to $8 [inferred].
-- [ ] Files: one standard operation in `StandardOperationsCollection.java`, one translator line.
-- [ ] Change: `s->powerset()` evaluates and translates to `SUBSET s`.
-- [ ] Result: `Set{1,2}->powerset()` prints `Set{Set{},Set{1},Set{2},Set{1,2}}` in the shell.
-- [ ] Verify: probe `noform:powerset` flips. The `verify-use` predicate is the printed set above. Judge: `\E s \in SUBSET S` in TLC equals `exists` over `powerset()`. Broken variant: a missing empty set fails.
-- [ ] Row: `SUBSET`. Closes both sides. Complete 64 to 65.
+- [x] Depends on: none. Cost $4 to $8 [inferred].
+- [x] Files: one standard operation in `StandardOperationsSet.java` (fork merge a8b1021), one translator case in `Translator.java`.
+- [x] Change: `s->powerset()` evaluates and translates to `SUBSET s`.
+- [x] Result: `Set{1,2}->powerset()` prints `Set{Set{},Set{1},Set{2},Set{1,2}}` in the shell. Evidence: `run-u1.sh` step 1.
+- [x] Verify: probe `noform:powerset` is replaced by `probes/powerset.use` (`powerset:count`) and flips to generated. Judge: `phase-s/u1/Judge.tla` holds 16 assumptions, among them `\E s \in SUBSET S` and `Cardinality(SUBSET S) = 2^Cardinality(S)`, and fails on a wrong value. Broken variant `SUBSET s \ {{}}`, patched in a copy of the source in the out dir, violates `Inv_C_hasEmpty`.
+- [x] Row: `SUBSET`. Closes both sides. Complete goes from 66 to 67 of 81 (`tla-inventory/coverage.py`).
+- [x] Evidence. `phase-s/run-u1.sh` exits 0, and `ci/tla-ci.sh` runs it as step `u1`. USE holds the 16 invariants of `phase-s/u1/u1.use`. The generated spec has no refusal, and SANY and TLC accept it. The limit: USE refuses a receiver of more than 16 elements. The translator writes `IF Cardinality(s) > 16 THEN Assert(FALSE, msg) ELSE SUBSET s`, so TLC stops with an Assert and gives no verdict on a receiver USE refuses (`phase-s/u1/limit.use`, 17 elements). A receiver of exactly 16 elements gives 65536 in USE and TLC.
 
 ### U2 Constants and assume
 - [ ] Depends on: none. Cost $8 to $15 [inferred].

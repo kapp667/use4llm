@@ -865,6 +865,11 @@ final class Translator {
 			if (k == K.SET && k1 == K.SET)
 				return strict(a, env, n -> "(" + n[0] + " \\ " + n[1] + ") \\cup (" + n[1] + " \\ " + n[0] + ")");
 			throw new Refusal("symmetricDifference on " + k, e.toString());
+		case "powerset": // Set(Set(T)); USE refuses more than 16 elements, so TLC stops with an Assert instead of a verdict
+			if (k == K.SET && a.length == 1)
+				return strict(a, env, n -> "IF Cardinality(" + n[0] + ") > 16 THEN Assert(FALSE, \"powerset() of a set with more than 16 elements: USE refuses it\") ELSE SUBSET "
+						+ n[0]);
+			break;
 		case "product": // Set(Tuple(first, second)): USE's tuples are records, so [first : A, second : B], not A \X B
 			if (a.length == 2 && isColl(k1))
 				return strict(a, env, n -> "[first : " + elems(k, n[0]) + ", second : " + elems(k1, n[1]) + "]");
