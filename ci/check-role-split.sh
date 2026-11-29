@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Enforce the role split of use-mode: one agent never writes both the tests and the code of a change.
+# For each non-merge commit in <base>..<head>, fail when it changes both
+#   production code (*/src/main/**) and tests (*/src/test/**, */src/it/**).
+# A commit may carry the trailer
+#   Role-split-exception: <reason>; expires YYYY-MM-DD; approved-by: <owner login>
+# which is honoured only while today (UTC) is before the expiry date.
+# Also fail when a commit flips the line endings (CRLF <-> LF) of a file it modifies.
+# Usage: ci/check-role-split.sh [base] [head]   (defaults: origin/develop and HEAD)
+# Prints one PASS or FAIL line per commit, then ROLE SPLIT OK, or exits 1.
+set -uo pipefail
+
+case "${1:-}" in -h|--help) sed -n '2,10p' "$0"; exit 0 ;; esac
+base="${1:-origin/develop}"; head="${2:-HEAD}"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
+git rev-parse --verify -q "$head^{commit}" >/dev/null || { echo "unknown head: $head" >&2; exit 2; }
+
+prod_re='(^|/)src/main/'
+test_re='(^|/)src/(test|it)/'
+today="$(date -u +%F)"
+bad=0
+
+cr_count() { git cat-file blob "$1" | tr -cd '\r' | wc -c; }
+is_binary() { [ "$(git cat-file blob "$1" | wc -c)" != "$(git cat-file blob "$1" | tr -d '\000' | wc -c)" ]; }
+
+for c in $(git rev-list --reverse --no-merges "$base..$head"); do
+	short="$(git rev-parse --short "$c")"
+	subject="$(git show -s --format=%s "$c")"
+	files="$(git diff-tree -r --no-commit-id --name-only --root "$c")"
+	prod="$(printf '%s\n' "$files" | grep -E "$prod_re" || true)"
+	tests="$(printf '%s\n' "$files" | grep -E "$test_re" || true)"
+	problems=()
+
+	if [ -n "$prod" ] && [ -n "$tests" ]; then
+		exception="$(git show -s --format=%B "$c" | git interpret-trailers --parse | sed -n 's/^Role-split-exception:[[:space:]]*//p' | head -n1)"
+		allowed=0
+		if [ -n "$exception" ]; then
+			expiry="$(printf '%s' "$exception" | sed -nE 's/.*expires[[:space:]]+([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')"
+			approver="$(printf '%s' "$exception" | sed -nE 's/.*approved-by:[[:space:]]*([^[:space:];]+).*/\1/p')"
+			if [ -z "$expiry" ] || [ -z "$approver" ]; then
+				problems+=("its Role-split-exception trailer is malformed (needs: <reason>; expires YYYY-MM-DD; approved-by: <owner login>)")
+			elif [[ ! "$today" < "$expiry" ]]; then
+				problems+=("its Role-split-exception trailer expired on $expiry")
+			else
+				allowed=1
+			fi
+		fi
+		if [ "$allowed" = 0 ]; then
+			problems+=("it changes both production code and tests; split it into a test commit by the test writer and a code commit by the implementer (use-mode, One bug, three roles)
+    production files:
+$(printf '%s\n' "$prod" | sed 's/^/      /')
+    test files:
+$(printf '%s\n' "$tests" | sed 's/^/      /')")
+		fi
+	fi
+
+	# Line endings: a modified file whose old and new blobs differ in having CR.
+	while read -r _ _ old new status path; do
+		[ "$status" = M ] || continue
+		is_binary "$old" && continue
+		is_binary "$new" && continue
+		o="$(cr_count "$old")"; n="$(cr_count "$new")"
+		if { [ "$o" -gt 0 ] && [ "$n" -eq 0 ]; } || { [ "$o" -eq 0 ] && [ "$n" -gt 0 ]; }; then
+			problems+=("it flips the line endings of $path ($([ "$o" -gt 0 ] && echo CRLF to LF || echo LF to CRLF))")
+		fi
+	done < <(git diff-tree -r --no-commit-id --no-abbrev "$c")
+
+	if [ "${#problems[@]}" -eq 0 ]; then
+		echo "PASS $short $subject"
+	else
+		bad=1
+		echo "FAIL $short $subject"
+		for p in "${problems[@]}"; do echo "  $p"; done
+	fi
+done
+
+[ "$bad" = 0 ] || exit 1
+echo "ROLE SPLIT OK"

@@ -16,6 +16,9 @@ jobs:
       run: bash ci/check-shared.sh
     - name: Check commit and file hygiene
       run: bash ci/hygiene.sh "origin/develop..HEAD"
+    - name: Check the role split of each commit (TLA+ only)
+      if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
+      run: bash ci/check-role-split.sh origin/develop HEAD
   build:
     runs-on: ubuntu-latest
     steps:

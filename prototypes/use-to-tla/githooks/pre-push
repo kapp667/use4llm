@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Refuse any push from the TLA+ branch to develop, main or master. The TLA+ work stays off the
+# Refuse any push of a commit that breaks the role split (ci/check-role-split.sh), and any push from
+# the TLA+ branch to develop, main or master. The TLA+ work stays off the
 # default branch until the hypothesis is proved and it becomes a plugin; then the owner merges it
 # and lifts this guard. Updates go the other way: merge develop into TLA+, never rebase.
 # The same hook lives on the TLA+ branch of kapp667/use4llm and of kapp667/use4llm-plugins.
@@ -9,7 +10,17 @@
 set -euo pipefail
 
 status=0
+root="$(git rev-parse --show-toplevel)"
+zero=0000000000000000000000000000000000000000
 while read -r local_ref local_sha remote_ref remote_sha; do
+	if [ "$local_sha" != "$zero" ]; then
+		range_base="$remote_sha"
+		[ "$remote_sha" = "$zero" ] && range_base=origin/develop
+		if ! bash "$root/ci/check-role-split.sh" "$range_base" "$local_sha" >&2; then
+			echo "pre-push: refused, $local_ref breaks the role split" >&2
+			status=1
+		fi
+	fi
 	case "$remote_ref" in
 		refs/heads/develop | refs/heads/main | refs/heads/master)
 			echo "pre-push: refused, the TLA+ branch never pushes to ${remote_ref#refs/heads/} ($local_ref)" >&2
