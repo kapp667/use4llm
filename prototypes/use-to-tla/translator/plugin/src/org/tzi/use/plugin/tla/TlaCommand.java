@@ -78,7 +78,7 @@ public class TlaCommand implements IPluginShellCmdDelegate {
 		try {
 			run(cmd.getSession().system(), dir, k, seed, out);
 		} catch (IOException ex) {
-			out.println("tla: " + ex.getMessage());
+			out.println("tla: " + io(ex));
 		}
 	}
 
@@ -353,6 +353,14 @@ public class TlaCommand implements IPluginShellCmdDelegate {
 		for (int i : ok) cfg.append("INVARIANT MCInv_").append(i).append('\n');
 		write(dir, "UseMCSym.tla", m.toString());
 		write(dir, "UseMCSym.cfg", cfg.toString());
+	}
+
+	/**
+	 * The message of an I/O failure. A java.nio exception's own message is only the path it
+	 * failed on, which printed alone reads as a success.
+	 */
+	static String io(IOException ex) {
+		return ex instanceof java.nio.file.NoSuchFileException ? "no such file " + ex.getMessage() : ex.toString();
 	}
 
 	/** The fixed prelude of every translated module. */

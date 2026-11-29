@@ -8,8 +8,10 @@ import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import org.tzi.use.config.Options;
 import org.tzi.use.main.shell.runtime.IPluginShellCmd;
 import org.tzi.use.parser.use.USECompiler;
 import org.tzi.use.uml.mm.MAttribute;
@@ -49,7 +51,7 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			Settings given = set;
 			dir.mkdirs();
 			String split = "";
-			Split.Result sp = Split.run(model, Files.readString(Paths.get(model.filename())), set);
+			Split.Result sp = Split.run(model, Files.readString(source(model)), set);
 			if (sp != null) {
 				String base = new File(model.filename()).getName().replaceFirst("\\.use$", "") + ".segments";
 				File f = new File(dir, base + ".use");
@@ -104,9 +106,25 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			TlaCommand.write(dir, "types.tsv", ops.types());
 			out.println("tlaops: " + split + ok + " operations translated, " + no + " refused, " + ops.checks.size() + " checks" + refines + ", written to " + dir
 					+ (Ops.MUTANT.isEmpty() ? "" : ", mutant " + Ops.MUTANT + " applied " + ops.mutated + " times"));
-		} catch (IOException | IllegalArgumentException ex) {
+		} catch (IOException ex) {
+			out.println("tlaops: " + TlaCommand.io(ex));
+		} catch (IllegalArgumentException ex) {
 			out.println("tlaops: " + ex.getMessage());
 		}
+	}
+
+	/**
+	 * The file the loaded model was compiled from. MModel.filename() holds the name the model was
+	 * compiled under: the path given to "open", or only the file name for a model given on USE's
+	 * command line, whose path is then Options.specFilename.
+	 */
+	static Path source(MModel model) {
+		Path p = Paths.get(model.filename());
+		if (!Files.isRegularFile(p) && Options.specFilename != null && Paths.get(Options.specFilename).getFileName().equals(p.getFileName()))
+			p = Paths.get(Options.specFilename);
+		if (!Files.isRegularFile(p))
+			throw new IllegalArgumentException("cannot find the source file of the loaded model, " + model.filename() + ", from " + Paths.get("").toAbsolutePath());
+		return p;
 	}
 
 	/**

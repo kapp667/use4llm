@@ -59,7 +59,7 @@ public class InfoTlaCommand implements IPluginShellCmdDelegate {
 		try {
 			Files.write(Paths.get(w[0]), (line + "\n").getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 		} catch (IOException ex) {
-			out.println("infotla: " + ex.getMessage());
+			out.println("infotla: " + TlaCommand.io(ex));
 		}
 	}
 
