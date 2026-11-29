@@ -802,6 +802,7 @@ final class Ops {
 		if (refused.containsKey(op)) throw refused.get(op);
 		String n = id(op.cls().name() + "_" + op.name());
 		Translator.Unit u = tr.begin();
+		active.push(op);
 		try {
 			if (!op.hasStatement())
 				throw new Translator.Refusal(op.hasExpression() ? "call of a query operation as a step" : "operation without body (pre/post only)", qn(op));
@@ -840,6 +841,7 @@ final class Ops {
 			refused.put(op, r);
 			throw r;
 		} finally {
+			active.pop();
 			tr.end();
 		}
 	}
@@ -1056,11 +1058,71 @@ final class Ops {
 					: "for over a sequence", s.toString());
 		}
 		if (s instanceof MWhileStatement) throw new Translator.Refusal("while loop (unbounded)", s.toString());
-		if (s instanceof MObjectOperationCallStatement) throw new Translator.Refusal("operation call statement in a body", s.toString());
+		if (s instanceof MObjectOperationCallStatement cs) return inlineCall(cs, c, read, env, ind);
 		if (s instanceof MObjectDestructionStatement) throw new Translator.Refusal("destroy in a body", s.toString());
 		if (s instanceof MNewLinkObjectStatement) throw new Translator.Refusal("new link object in a body", s.toString());
 		if (s instanceof MLibraryOperationCallStatement) throw new Translator.Refusal("library operation call (ReadLine, WriteLine...)", s.toString());
 		throw new Translator.Refusal("statement " + s.getClass().getSimpleName(), s.toString());
+	}
+
+	/** The operations being translated, innermost first: a call back into one is a recursion. */
+	private final java.util.ArrayDeque<MOperation> active = new java.util.ArrayDeque<>();
+
+	/** Whether statement s holds a label anywhere (a PlusCal procedure, not a macro). */
+	private static boolean labelled(MStatement s) {
+		if (s instanceof MLabelledStatement) return true;
+		if (s instanceof MSequenceStatement) {
+			for (MStatement x : ((MSequenceStatement) s).getStatements()) if (labelled(x)) return true;
+			return false;
+		}
+		if (s instanceof MBlockStatement) return labelled(((MBlockStatement) s).getBody());
+		if (s instanceof MConditionalExecutionStatement)
+			return labelled(((MConditionalExecutionStatement) s).getThenStatement()) || labelled(((MConditionalExecutionStatement) s).getElseStatement());
+		if (s instanceof MWhileStatement) return labelled(((MWhileStatement) s).getBody());
+		if (s instanceof MIterationStatement) return labelled(((MIterationStatement) s).getBody());
+		return false;
+	}
+
+	/**
+	 * A call statement to an unlabelled operation, as a PlusCal macro: the callee's statements run
+	 * on a fresh frame (self, parameters, locals) inside the caller's step, on the caller's state.
+	 * The callee's preconditions hold or the call fails, as USE rolls the call back. Refused: a
+	 * callee with a label, a result, a postcondition, an override or a recursion.
+	 */
+	private String inlineCall(MObjectOperationCallStatement cs, String c, String read, Map<String, String> env, String ind) {
+		MOperation callee = cs.getOperation();
+		String what = qn(callee);
+		if (!callee.hasStatement()) throw new Translator.Refusal("call of an operation without a SOIL body in a body", what);
+		if (!(callee.cls() instanceof MClass oc)) throw new Translator.Refusal("operation of a non-class", what);
+		if (labelled(callee.getStatement())) throw new Translator.Refusal("call of an operation with labels (a PlusCal procedure) in a body", what);
+		if (callee.hasResultType()) throw new Translator.Refusal("call statement of an operation with a result in a body", what);
+		if (!callee.postConditions().isEmpty()) throw new Translator.Refusal("call of an operation with a postcondition in a body", what);
+		if (active.contains(callee)) throw new Translator.Refusal("recursive call in a body", what);
+		for (MClass k : concrete(oc))
+			if (k.operation(callee.name(), true) != callee) throw new Translator.Refusal("call of an operation a subclass overrides in a body", what + " in " + k.name());
+		operation(callee);
+		String n = done.get(callee);
+		Set<String> vars = variables(callee);
+		List<String> ps = callee.paramNames();
+		String o = fresh("o");
+		StringBuilder lets = new StringBuilder("LET " + o + " == " + expr(cs.getObject(), read, null, env) + " IN");
+		List<String> args = new ArrayList<>();
+		for (int i = 0; i < ps.size(); i++) {
+			String a = fresh("a");
+			lets.append(" LET ").append(a).append(" == ").append(expr(cs.getArguments()[i], read, null, env)).append(" IN");
+			args.add(a);
+		}
+		StringBuilder frame = new StringBuilder("[s |-> " + c + ".s");
+		for (String v : vars) {
+			int i = ps.indexOf(v);
+			frame.append(", v_").append(v).append(" |-> ").append(v.equals("self") ? o : i >= 0 ? args.get(i) : "Undef");
+		}
+		frame.append("]");
+		String sig = "(" + c + ".s, " + o + String.join("", args.stream().map(a -> ", " + a).toList()) + ")";
+		String ci = fresh("c"), r = fresh("c");
+		return ind + lets + " IF " + o + " = Undef THEN Fail ELSE\n" + ind + "IF ~Pre_" + n + sig + " THEN Fail ELSE\n"
+				+ ind + "LET " + ci + " == " + frame + " IN\n" + ind + "LET " + r + " ==\n" + stmt(callee.getStatement(), ci, vars, ind + "  ") + "\n"
+				+ ind + "IN IF " + r + " = Fail THEN Fail ELSE [" + c + " EXCEPT !.s = " + r + ".s]";
 	}
 
 	/** Whether statement s reads the state through an expression of its own (stale-read changes those). */

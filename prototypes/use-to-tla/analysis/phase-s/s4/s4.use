@@ -1,0 +1,30 @@
+-- Phase S, unit S4: a call to an unlabelled operation inside a step, run as a PlusCal macro is.
+-- `run` calls helper(1, 2) and then reads what helper wrote. USE decides the invariant; the
+-- hand-written Judge.tla is a PlusCal algorithm with a macro and the same call.
+@tla(invariants="every-state")
+model S4
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  m : Integer init: 0
+  k : Integer init: 0
+operations
+  helper(a : Integer, b : Integer)
+  begin
+    self.n := a;
+    self.m := b
+  end
+
+  @tla(step="call")
+  run()
+  begin
+    self.helper(1, 2);
+    self.k := self.n + self.m
+  end
+end
+
+constraints
+context C
+  inv afterRun: self.k = 0 or (self.n = 1 and self.m = 2 and self.k = 3)
