@@ -2,15 +2,23 @@ package org.tzi.use.plugin.tla;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
+
+import org.tzi.use.parser.SemanticException;
+import org.tzi.use.parser.Symtable;
+import org.tzi.use.parser.ocl.OCLCompiler;
 import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.mm.MOperation;
+import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.sys.soil.MBlockStatement;
 import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
@@ -31,9 +39,11 @@ import org.tzi.use.uml.sys.soil.MWhileStatement;
  * The rewrite works on the model's text: everything but the labelled operations is copied byte
  * for byte, and each segment keeps the author's text of its statements, with the names of the
  * receiver, the parameters and the locals replaced. The compiled model decides which operations
- * hold a label and checks the text's reading of each body. Only straight-line bodies are
- * handled: a label must prefix a statement of the body's top-level sequence, and the body holds
- * no while loop.
+ * hold a label and checks the text's reading of each body. A label may prefix a statement of
+ * the body, of a branch of an if, or of a while body (rule 4 of the notation): a labelled while
+ * becomes a segment that tests its condition, and an if whose branches hold a label ends its
+ * segment in each branch. A postcondition's e@pre reads a field pre_i, which the entry step
+ * stores. A label inside a for or a nested block with declarations is refused.
  */
 final class Split {
 
@@ -46,16 +56,48 @@ final class Split {
 		}
 	}
 
-	sealed interface Exit permits Goto, Done {}
+	/** A statement of a body as the text reads it, with its tokens from..to inclusive. */
+	sealed interface Node permits Plain, Lab, If, While {
+		int from();
 
-	record Goto(String label) implements Exit {}
+		int to();
+	}
 
-	record Done() implements Exit {}
+	/** A statement that holds no label, copied as text. */
+	record Plain(int from, int to) implements Node {}
 
-	/** A top-level statement of a body, as token indices, first and last inclusive. */
-	record Stmt(String label, int from, int to) {}
+	record Lab(String name, Node stmt, int from, int to) implements Node {}
 
-	record Segment(String label, boolean entry, List<Stmt> stmts, Exit exit) {}
+	/** if c then A else B end, with c the tokens cFrom..cTo. */
+	record If(int cFrom, int cTo, List<Node> then, List<Node> els, int from, int to) implements Node {}
+
+	/** while c do A end, with c the tokens cFrom..cTo. */
+	record While(int cFrom, int cTo, List<Node> body, int from, int to) implements Node {}
+
+	/** The code of a segment: a statement's text, a branch on a condition's text, or a jump that sets pc. */
+	sealed interface Code permits Text, Branch, Jump {}
+
+	record Text(int from, int to) implements Code {}
+
+	record Branch(int cFrom, int cTo, List<Code> then, List<Code> els) implements Code {}
+
+	record Jump(String label) implements Code {}
+
+	record Segment(String label, boolean entry, List<Code> body) {
+		boolean exitsDone() {
+			return exitsDone(body);
+		}
+
+		private static boolean exitsDone(List<Code> code) {
+			for (Code c : code)
+				if (c instanceof Jump j && j.label().equals(DONE) || c instanceof Branch b && (exitsDone(b.then()) || exitsDone(b.els())))
+					return true;
+			return false;
+		}
+	}
+
+	/** An e@pre of the postconditions: e is the tokens from..to, and the entry stores it in field. */
+	record AtPre(String field, String key, int from, int to) {}
 
 	record Field(String name, String type) {}
 
@@ -63,8 +105,8 @@ final class Split {
 	record Clause(boolean pre, String name, int from, int to) {}
 
 	/** A labelled operation: its call class, its segments, and the span of its declaration. */
-	record Labelled(MClass cls, MOperation op, String callClass, List<Field> fields, List<Segment> segments,
-			List<Clause> clauses, int from, int to, int classEnd) {
+	record Labelled(MClass cls, MOperation op, boolean reuse, String callClass, List<Field> fields, List<Segment> segments,
+			List<Clause> clauses, List<AtPre> atPres, int from, int to, int classEnd) {
 
 		String opName(Segment s) {
 			return op.name() + "_" + s.label();
@@ -74,6 +116,7 @@ final class Split {
 	record Result(String model, Settings settings, List<Labelled> ops) {}
 
 	static final String ENTRY = "entry";
+	static final String DONE = "done";
 
 	private static final Set<String> NOT_OPERAND = Set.of("and", "or", "xor", "not", "implies", "if", "then", "else",
 			"let", "in", "div", "mod");
@@ -94,12 +137,17 @@ final class Split {
 	static Result run(MModel model, String text, Settings in) {
 		Split sp = new Split(text);
 		Set<String> called = new HashSet<>();
-		for (Settings.Step st : in.steps) if (st.kind.equals("calls")) called.add(st.cls + "::" + st.op);
+		Set<String> reused = new HashSet<>();
+		for (Settings.Step st : in.steps)
+			if (st.kind.equals("calls")) {
+				called.add(st.cls + "::" + st.op);
+				if (st.reuse) reused.add(st.cls + "::" + st.op);
+			}
 		List<Labelled> ops = new ArrayList<>();
 		for (MClass c : model.classes())
 			for (MOperation op : c.operations())
 				if (op.cls() == c && op.hasStatement() && (hasLabel(op.getStatement()) || called.contains(c.name() + "::" + op.name())))
-					ops.add(sp.labelled(c, op));
+					ops.add(sp.labelled(model, c, op, reused.contains(c.name() + "::" + op.name())));
 		if (ops.isEmpty()) return null;
 		ops.sort(Comparator.comparingInt(Labelled::from));
 		return new Result(sp.model(ops), settings(in, ops), ops);
@@ -124,10 +172,28 @@ final class Split {
 		return l;
 	}
 
-	private static boolean hasWhile(MStatement s) {
-		if (s instanceof MWhileStatement) return true;
-		for (MStatement c : children(s)) if (hasWhile(c)) return true;
-		return false;
+	/** The labels of the compiled statement s, in text order. A label inside a for or a nested block with declarations is refused. */
+	private static void labels(MStatement s, List<String> out, MClass c, MOperation op) {
+		boolean nested = s instanceof MIterationStatement || s instanceof MBlockStatement b && !b.getVariableDeclarations().isEmpty();
+		if (nested && hasLabel(s)) throw refuse(c, op, "a label inside a for or a nested block with declarations is not handled");
+		if (s instanceof MLabelledStatement l) out.add(l.getName());
+		for (MStatement k : children(s)) labels(k, out, c, op);
+	}
+
+	private static void labels(Node n, List<String> out) {
+		if (n instanceof Lab l) {
+			out.add(l.name());
+			labels(l.stmt(), out);
+		} else if (n instanceof If f) {
+			for (Node k : f.then()) labels(k, out);
+			for (Node k : f.els()) labels(k, out);
+		} else if (n instanceof While w) for (Node k : w.body()) labels(k, out);
+	}
+
+	private static boolean hasLabel(Node n) {
+		List<String> l = new ArrayList<>();
+		labels(n, l);
+		return !l.isEmpty();
 	}
 
 	private static IllegalArgumentException refuse(MClass c, MOperation op, String why) {
@@ -136,7 +202,7 @@ final class Split {
 
 	// ---------------------------------------------------------------- reading one operation
 
-	private Labelled labelled(MClass c, MOperation op) {
+	private Labelled labelled(MModel model, MClass c, MOperation op, boolean reuse) {
 		MStatement body = op.getStatement();
 		List<VarDecl> locals = new ArrayList<>();
 		if (body instanceof MBlockStatement b) {
@@ -145,13 +211,7 @@ final class Split {
 		}
 		List<MStatement> top = body instanceof MSequenceStatement q ? q.getStatements() : List.of(body);
 		List<String> modelLabels = new ArrayList<>();
-		for (MStatement s : top) {
-			MStatement inner = s instanceof MLabelledStatement l ? l.getStatement() : s;
-			if (hasLabel(inner)) throw refuse(c, op, "a label inside an if, a for or a nested block is not handled yet:"
-					+ " only a statement of the body's top-level sequence may carry a label");
-			if (s instanceof MLabelledStatement l) modelLabels.add(l.getName());
-		}
-		if (hasWhile(body)) throw refuse(c, op, "a while loop in a labelled body is not handled yet");
+		labels(body, modelLabels, c, op);
 
 		int[] cls = classSpan(c);
 		int name = -1;
@@ -164,20 +224,12 @@ final class Split {
 		while (!toks.get(begin).is("begin")) begin++;
 		int end = close(begin);
 
-		List<Stmt> stmts = new ArrayList<>();
-		int i = begin + 1;
-		while (i < end) {
-			int j = i;
-			int depth = 0;
-			while (j < end && !(depth == 0 && toks.get(j).is(";"))) depth += delta(toks.get(j++));
-			if (toks.get(i).is("declare")) {
-				// the locals and their types come from the compiled body
-			} else if (toks.get(i).is("label") && toks.get(i + 2).is(":")) stmts.add(new Stmt(toks.get(i + 1).text(), i + 3, j - 1));
-			else stmts.add(new Stmt(null, i, j - 1));
-			i = j + 1;
-		}
-		List<String> textLabels = stmts.stream().filter(s -> s.label() != null).map(Stmt::label).toList();
-		if (stmts.size() != top.size() || !textLabels.equals(modelLabels))
+		int[] stop = new int[1];
+		List<Node> stmts = new ArrayList<>(seq(begin + 1, stop));
+		if (!stmts.isEmpty() && toks.get(stmts.get(0).from()).is("declare")) stmts.remove(0);
+		List<String> textLabels = new ArrayList<>();
+		for (Node n : stmts) labels(n, textLabels);
+		if (stop[0] != end || stmts.size() != top.size() || !textLabels.equals(modelLabels))
 			throw refuse(c, op, "the text of the body does not read as the compiled body");
 
 		List<Clause> clauses = new ArrayList<>();
@@ -193,38 +245,159 @@ final class Split {
 			k = f;
 		}
 
-		List<Segment> segs = new ArrayList<>();
-		String label = stmts.get(0).label() != null ? stmts.get(0).label() : ENTRY;
-		List<Stmt> cur = new ArrayList<>();
-		for (Stmt s : stmts) {
-			if (s.label() != null && !cur.isEmpty()) {
-				segs.add(new Segment(label, segs.isEmpty(), cur, new Goto(s.label())));
-				cur = new ArrayList<>();
-			}
-			if (s.label() != null) label = s.label();
-			cur.add(s);
-		}
-		segs.add(new Segment(label, segs.isEmpty(), cur, new Done()));
-		List<String> seen = new ArrayList<>();
-		for (Segment s : segs) {
-			if (s.label().equals("done") || seen.contains(s.label())) throw refuse(c, op, "the label " + s.label() + " is reserved or used twice");
-			seen.add(s.label());
-		}
+		Map<String, List<Code>> segs = new LinkedHashMap<>();
+		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb ? lb.name() : ENTRY;
+		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
+		List<Code> code = segments(stmts, DONE, segs, c, op);
+		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
+		List<Segment> segments = new ArrayList<>();
+		for (Map.Entry<String, List<Code>> e : segs.entrySet()) segments.add(new Segment(e.getKey(), e.getKey().equals(entry), e.getValue()));
+
+		List<AtPre> atPres = new ArrayList<>();
+		for (Clause cl : clauses)
+			for (int t = cl.from(); t <= cl.to(); t++)
+				if (toks.get(t).is("@") && toks.get(t + 1).is("pre")) {
+					if (cl.pre()) throw refuse(c, op, "a precondition reads @pre");
+					int st = chainStart(t - 1, c, op);
+					String key = text.substring(toks.get(st).start(), toks.get(t - 1).end());
+					if (atPres.stream().noneMatch(a -> a.key().equals(key)))
+						atPres.add(new AtPre("pre_" + (atPres.size() + 1), key, st, t - 1));
+				}
 
 		List<Field> fields = new ArrayList<>(List.of(new Field("pc", "String"), new Field("target", c.name())));
 		for (VarDecl d : op.paramList()) fields.add(new Field(d.name(), d.type().toString()));
 		for (VarDecl d : locals) fields.add(new Field(d.name(), d.type().toString()));
 		if (op.hasResultType()) fields.add(new Field("result", op.resultType().toString()));
+		for (AtPre a : atPres) fields.add(new Field(a.field(), typeOf(model, c, op, a.key())));
 		List<String> names = new ArrayList<>();
 		for (Field f : fields) {
-			if (names.contains(f.name())) throw refuse(c, op, "the name " + f.name() + " is used twice among pc, target, the parameters and the locals");
+			if (names.contains(f.name())) throw refuse(c, op, "the name " + f.name() + " is used twice among pc, target, the parameters, the locals and the @pre fields");
 			names.add(f.name());
 		}
-		for (Clause cl : clauses)
-			for (int t = cl.from(); t <= cl.to(); t++)
-				if (toks.get(t).is("@")) throw refuse(c, op, "a postcondition with @pre is not handled yet");
 		String call = c.name() + Character.toUpperCase(op.name().charAt(0)) + op.name().substring(1) + "Call";
-		return new Labelled(c, op, call, fields, segs, clauses, from, clauses.isEmpty() ? end : clauses.get(clauses.size() - 1).to(), cls[1]);
+		return new Labelled(c, op, reuse, call, fields, segments, clauses, atPres, from,
+				clauses.isEmpty() ? end : clauses.get(clauses.size() - 1).to(), cls[1]);
+	}
+
+	/**
+	 * Rule 4: the code of the statements l followed by a jump to k. A labelled statement starts a
+	 * segment of its own, which segs receives in text order, and the code jumps to it.
+	 */
+	private List<Code> segments(List<Node> l, String k, Map<String, List<Code>> segs, MClass c, MOperation op) {
+		if (l.isEmpty()) return List.of(new Jump(k));
+		Node h = l.get(0);
+		List<Node> rest = l.subList(1, l.size());
+		if (h instanceof Lab lb) {
+			if (lb.name().equals(DONE) || segs.containsKey(lb.name())) throw refuse(c, op, "the label " + lb.name() + " is reserved or used twice");
+			segs.put(lb.name(), null);
+			List<Code> code;
+			if (lb.stmt() instanceof While w)
+				code = List.of(new Branch(w.cFrom(), w.cTo(), segments(w.body(), lb.name(), segs, c, op), segments(rest, k, segs, c, op)));
+			else {
+				List<Node> s = new ArrayList<>(List.of(lb.stmt()));
+				s.addAll(rest);
+				code = segments(s, k, segs, c, op);
+			}
+			segs.put(lb.name(), code);
+			return List.of(new Jump(lb.name()));
+		}
+		if (h instanceof While && hasLabel(h)) throw refuse(c, op, "a while whose body holds a label must carry a label itself");
+		if (h instanceof If f && hasLabel(f)) {
+			if (!rest.isEmpty() && !(rest.get(0) instanceof Lab))
+				throw refuse(c, op, "a statement after an if whose branches hold a label must carry a label");
+			String next = rest.isEmpty() ? k : ((Lab) rest.get(0)).name();
+			Code b = new Branch(f.cFrom(), f.cTo(), segments(f.then(), next, segs, c, op), segments(f.els(), next, segs, c, op));
+			segments(rest, k, segs, c, op); // its segments; its code is the jump to next that both branches end with
+			return List.of(b);
+		}
+		List<Code> out = new ArrayList<>(List.of(new Text(h.from(), h.to())));
+		out.addAll(segments(rest, k, segs, c, op));
+		return out;
+	}
+
+	/** The statements of a sequence from token i to a depth-0 end or else, whose index stop receives. */
+	private List<Node> seq(int i, int[] stop) {
+		List<Node> l = new ArrayList<>();
+		while (!endsSeq(i)) {
+			Node n = stmt(i);
+			l.add(n);
+			i = n.to() + 1;
+			if (!toks.get(i).is(";")) break;
+			i++;
+		}
+		stop[0] = i;
+		return l;
+	}
+
+	private boolean endsSeq(int i) {
+		return i >= toks.size() - 1 || toks.get(i).is("end") || toks.get(i).is("else");
+	}
+
+	private Node stmt(int i) {
+		if (toks.get(i).is("label") && toks.get(i + 1).kind() == Kind.IDENT && toks.get(i + 2).is(":")) {
+			Node s = stmt(i + 3);
+			return new Lab(toks.get(i + 1).text(), s, i, s.to());
+		}
+		int[] stop = new int[1];
+		if (toks.get(i).is("if")) {
+			int then = until(i + 1, "then");
+			List<Node> a = seq(then + 1, stop);
+			List<Node> b = List.of();
+			if (toks.get(stop[0]).is("else")) b = seq(stop[0] + 1, stop);
+			return new If(i + 1, then - 1, a, b, i, stop[0]);
+		}
+		if (toks.get(i).is("while")) {
+			int d = until(i + 1, "do");
+			List<Node> a = seq(d + 1, stop);
+			return new While(i + 1, d - 1, a, i, stop[0]);
+		}
+		int j = i;
+		int depth = 0;
+		while (j < toks.size() - 1 && !(depth == 0 && (toks.get(j).is(";") || toks.get(j).is("end") || toks.get(j).is("else"))))
+			depth += delta(toks.get(j++));
+		return new Plain(i, j - 1);
+	}
+
+	/** The index of the first depth-0 token w from i on. */
+	private int until(int i, String w) {
+		int depth = 0;
+		while (!(depth == 0 && toks.get(i).is(w))) {
+			if (i >= toks.size() - 1) throw new IllegalArgumentException("split: no " + w + " after offset " + toks.get(i).start());
+			depth += delta(toks.get(i++));
+		}
+		return i;
+	}
+
+	/** The first token of the property chain e that ends at token i, as in e@pre. */
+	private int chainStart(int i, MClass c, MOperation op) {
+		while (true) {
+			if (toks.get(i).is(")")) {
+				int depth = 0;
+				do {
+					if (toks.get(i).is(")")) depth++;
+					else if (toks.get(i).is("(")) depth--;
+					i--;
+				} while (depth > 0);
+			}
+			if (toks.get(i).kind() != Kind.IDENT) throw refuse(c, op, "the expression before @pre at offset " + toks.get(i).start() + " is not a property chain");
+			if (!isAccess(toks.get(i - 1))) return i;
+			i -= 2;
+		}
+	}
+
+	/** The type of e in the context of op: self and the parameters. */
+	private static String typeOf(MModel model, MClass c, MOperation op, String e) {
+		Symtable st = new Symtable();
+		try {
+			st.add("self", c, null);
+			for (VarDecl d : op.paramList()) st.add(d.name(), d.type(), null);
+		} catch (SemanticException x) {
+			throw refuse(c, op, x.getMessage());
+		}
+		StringWriter err = new StringWriter();
+		Expression x = OCLCompiler.compileExpression(model, e, "@pre", new PrintWriter(err), st);
+		if (x == null) throw refuse(c, op, "the expression " + e + " before @pre does not compile: " + err.toString().trim());
+		return x.type().toString();
 	}
 
 	/** The token indices of the class header's name and of the class's closing end. */
@@ -274,7 +447,8 @@ final class Split {
 	/** Whether token f no longer belongs to the expression of a pre- or postcondition. */
 	private boolean endsClause(int f) {
 		Tok t = toks.get(f);
-		if (t.is("pre") || t.is("post") || t.is("end") || t.is("constraints") || t.is("statemachines") || t.is("@")) return true;
+		if (t.is("pre") && !toks.get(f - 1).is("@") || t.is("post") || t.is("end") || t.is("constraints") || t.is("statemachines")
+				|| t.is("@") && !toks.get(f + 1).is("pre")) return true;
 		if (t.kind() != Kind.IDENT || !toks.get(f + 1).is("(")) return false;
 		Tok p = toks.get(f - 1);
 		boolean operand = p.kind() == Kind.STRING || p.kind() == Kind.NUMBER || p.is(")") || p.is("]") || p.is("}")
@@ -328,21 +502,34 @@ final class Split {
 			if (s.entry()) {
 				body.add("self.target := target");
 				for (VarDecl d : l.op().paramList()) body.add("self." + d.name() + " := " + d.name());
+				for (AtPre a : l.atPres()) body.add("self." + a.field() + " := " + rewrite(l, a.from(), a.to(), ren, "    "));
+				if (l.reuse()) // a reused record starts with its locals undefined, as a fresh call does
+					for (Field f : l.fields().subList(2 + l.op().paramList().size(), l.fields().size() - l.atPres().size()))
+						body.add("self." + f.name() + " := null");
 			}
-			for (Stmt st : s.stmts()) body.add(rewrite(l, st.from(), st.to(), ren, "    "));
-			body.add("self.pc := '" + (s.exit() instanceof Goto g ? g.label() : "done") + "'");
+			body.add(code(l, s.body(), ren, "    "));
 			b.append("    ").append(String.join(";\n    ", body)).append("\n  end\n");
 			if (s.entry()) {
-				b.append("  pre fresh: self.pc.isUndefined()\n  pre target: target.isDefined()\n");
+				b.append("  pre fresh: self.pc.isUndefined()").append(l.reuse() ? " or self.pc = '" + DONE + "'" : "")
+						.append("\n  pre target: target.isDefined()\n");
 				for (Clause c : l.clauses())
 					if (c.pre()) b.append("  pre").append(c.name() == null ? "" : " " + c.name()).append(": ")
 							.append(rewrite(l, c.from(), c.to(), ren, "  ")).append('\n');
 			} else b.append("  pre at").append(Character.toUpperCase(s.label().charAt(0))).append(s.label().substring(1))
 					.append(": self.pc = '").append(s.label()).append("'\n");
-			if (s.exit() instanceof Done)
+			if (s.exitsDone()) {
+				Map<Integer, AtPre> atPre = new HashMap<>(); // each e@pre of the clauses, by the first token of e
 				for (Clause c : l.clauses())
-					if (!c.pre()) b.append("  post").append(c.name() == null ? "" : " " + c.name()).append(": self.pc = 'done' implies (")
-							.append(rewrite(l, c.from(), c.to(), renames(l, false), "  ")).append(")\n");
+					for (int t = c.from(); t <= c.to(); t++)
+						if (toks.get(t).is("@") && toks.get(t + 1).is("pre")) {
+							int st = chainStart(t - 1, l.cls(), l.op());
+							String key = text.substring(toks.get(st).start(), toks.get(t - 1).end());
+							atPre.put(st, l.atPres().stream().filter(a -> a.key().equals(key)).findFirst().orElseThrow());
+						}
+				for (Clause c : l.clauses())
+					if (!c.pre()) b.append("  post").append(c.name() == null ? "" : " " + c.name()).append(": self.pc = '" + DONE + "' implies (")
+							.append(rewrite(l, c.from(), c.to(), renames(l, false), "  ", atPre)).append(")\n");
+			}
 		}
 		return b.append("end\n").toString();
 	}
@@ -359,13 +546,41 @@ final class Split {
 		return m;
 	}
 
-	/** The source text of tokens from..to with the names replaced, its later lines re-indented to ind. */
+	/** The code of a segment, its statements separated by ;, its later lines indented to ind. */
+	private String code(Labelled l, List<Code> code, Map<String, String> ren, String ind) {
+		List<String> out = new ArrayList<>();
+		for (Code c : code) {
+			if (c instanceof Text t) out.add(rewrite(l, t.from(), t.to(), ren, ind));
+			else if (c instanceof Jump j) out.add("self.pc := '" + j.label() + "'");
+			else if (c instanceof Branch b) {
+				String in = ind + "  ";
+				out.add("if " + rewrite(l, b.cFrom(), b.cTo(), ren, ind) + " then\n" + in + code(l, b.then(), ren, in) + "\n" + ind + "else\n"
+						+ in + code(l, b.els(), ren, in) + "\n" + ind + "end");
+			}
+		}
+		return String.join(";\n" + ind, out);
+	}
+
 	private String rewrite(Labelled l, int from, int to, Map<String, String> ren, String ind) {
+		return rewrite(l, from, to, ren, ind, Map.of());
+	}
+
+	/**
+	 * The source text of tokens from..to with the names replaced and each e@pre, keyed by the
+	 * first token of e, replaced by its field. Its later lines are re-indented to ind.
+	 */
+	private String rewrite(Labelled l, int from, int to, Map<String, String> ren, String ind, Map<Integer, AtPre> atPre) {
 		StringBuilder b = new StringBuilder();
 		Set<String> params = Set.copyOf(l.op().paramNames());
 		for (int i = from; i <= to; i++) {
 			Tok t = toks.get(i);
 			if (i > from) b.append(text, toks.get(i - 1).end(), t.start());
+			AtPre a = atPre.get(i);
+			if (a != null) {
+				b.append("self.").append(a.field());
+				i = a.to() + 2; // past e, @ and pre
+				continue;
+			}
 			boolean name = t.kind() == Kind.IDENT && !isAccess(toks.get(i - 1)) && !toks.get(i - 1).is("@");
 			String key = t.text();
 			if (name && (ren.containsKey(key) || params.contains(key))) {
@@ -422,9 +637,10 @@ final class Split {
 			if (l == null) throw new IllegalArgumentException("split: " + st + " names no operation with a SOIL body");
 			out.objects.put(l.callClass(), st.count);
 			out.domains.putIfAbsent(l.cls().name(), new ArrayList<>(List.of("objects")));
-			for (Segment s : l.segments())
-				out.steps.add(s.entry() ? new Settings.Step("new-call", l.callClass(), l.opName(s))
-						: new Settings.Step("call", l.callClass(), l.opName(s)));
+			for (Segment s : l.segments()) {
+				if (s.entry()) out.steps.add(new Settings.Step("new-call", l.callClass(), l.opName(s)));
+				if (!s.entry() || l.reuse()) out.steps.add(new Settings.Step("call", l.callClass(), l.opName(s)));
+			}
 		}
 		for (Labelled l : ops) {
 			String q = l.cls().name() + "::" + l.op().name();

@@ -1,4 +1,4 @@
-# Phase D, unit D2: the Split stage on straight-line bodies
+# Phase D, units D2 and D3: the Split stage
 
 Unit D2 builds `Split`, the translator stage that rewrites a labelled operation into the segment form of phase B. It handles straight-line bodies only. A `while` loop, or a label inside an `if`, a `for` or a nested block, is unit D3, and `Split` refuses it. This note records criteria 3, 4 and 5 of `notation.md`. Labels follow `TLA-HYPOTHESIS.md`: measured, read, inferred.
 
@@ -99,3 +99,83 @@ tlaops: split refused Register::bump: a label inside an if, a for or a nested bl
 
 - Postconditions. Without `@pre`, `Split` writes them on the last segment as `self.pc = 'done' implies (...)`, but no probe has one. With `@pre`, they are refused.
 - Loops, labels inside an `if`, `reuse` and the refinement check. These are units D3 and later, criteria 6 and 7.
+
+## Unit D3: loops, ifs, @pre and reuse
+
+Unit D3 extends `Split` to the rest of rule 4 of candidate 1, and to rules 8 and 9. A label may now prefix a statement inside a `while` body or a branch of an `if`. A postcondition may read `e@pre`. A `calls` line may end with `reuse`. `analysis/phase-d/run-d3.sh <out dir>` reruns every number below from scratch, with the same variables as `run-d2.sh`. It runs `run-d2.sh` first and uses the USE home and translator that script builds. The probes are `incby.use`, `bump.use` and their settings in `analysis/phase-d/`.
+
+### Verdict
+
+| Criterion | Outcome |
+|---|---|
+| 1. `incBy` with two locals and a loop across a split, `calls Register::incBy 2`, `k` in {1, 2}, translates with 0 refusals. TLC reports `added` violated, and the trace replays in USE | Holds. The trace has 9 states. The replay agrees on 11 of 11 states and 1 of 1 verdicts |
+| 2. An `if` across a split translates, and its trace replays | Holds. `bump` violates its invariant in a 6-state trace. The replay agrees on 8 of 8 states and 5 of 5 verdicts |
+| 3. With N = 1 and `reuse`, a second call starts after the first reaches `done` | Holds. The trace runs `bump_entry` again on the record whose `pc` is `done`. The replay agrees on 7 of 7 states and 5 of 5 verdicts. Without `reuse`, TLC finds no violation in 4 states |
+| 4. `run-d2.sh` still passes unchanged | Holds for every D2 number. Its last two lines changed, because D3 translates the two bodies that D2 refused |
+
+### How Split reads a body now
+
+`Split` reads the body's text into a tree of statements: a labelled statement, an `if` with its two branches, a `while` with its body, and a plain statement that holds no label (read, `Split.seq` and `Split.stmt`). `Split.segments` applies rule 4 to the tree with a continuation label. A labelled statement starts a segment, and the code before it ends with `self.pc := '<label>'`. A labelled `while` becomes a segment that tests the loop condition. Its `then` branch runs the loop body with the loop's own label as the continuation. Its `else` branch runs the statements after the loop. An `if` whose branches hold a label sets `pc` in each branch. The value is the label of the next statement, or the continuation when the `if` ends its sequence.
+
+`Split` still checks its reading against the compiled body. The top-level statement count and the labels, in text order, must match (read, `Split.labelled`).
+
+### Criterion 1: incBy
+
+Holds (measured). `incby.use` is the `incBy` of candidate 1, section 1, with `n : Integer init: 0`. Without an initial value, `n` stays undefined, and `undefined + 1` is undefined, so no step changes `n`. `incby.settings` gives `Integer` the domain 1 and 2 and calls `incBy` through 2 records.
+
+```
+tlaops: 1 labelled operations split into incby/incby.segments.use, 3 operations translated, 0 refused, 1 checks, written to incby
+```
+
+The call class `RegisterIncByCall` has the fields `pc`, `target`, `k`, `i`, `t` and `pre_1`. `incBy_init` stores `self.pre_1 := target.n` and sets `i`. `incBy_loop` tests `self.i < self.k`, and it carries `post added: self.pc = 'done' implies (self.target.n = self.pre_1 + self.k)`. Only `incBy_loop` can set `pc` to `done`, so the postcondition goes on that segment alone (rule 8). `incBy_write` writes `n`, increments `i` and jumps back to `loop`.
+
+TLC reports `Post_RegisterIncByCall_incBy_loop_added` violated, with 200 distinct states and a 9-state trace. Both calls have `k = 1`. Call 1 writes `n = 1`. Call 2 then reads 1 and writes 2. Call 1 exits its loop, and `n = 2` differs from `pre_1 + k = 1`. No update is lost. The postcondition fails because another call changed `n` while call 1 was running, and `added` assumes that no other call interferes.
+
+```
+run    steps  states_compared  states_equal  use_errors  tlc_end                                             use_end     verdicts_compared  verdicts_agree  result
+incby  8      11               11            0           postcondition RegisterIncByCall::incBy_loop::added  post added  1                  1               agree
+```
+
+The replay compares 11 states. These are the 9 trace states, plus the state after each of the 2 `new+call` steps creates its record and before the body runs (read, `replay.py`). The model has no invariant, so the only verdict is the postcondition on the last step.
+
+### Criterion 2: an if across a split
+
+Holds (measured). `bump.use` is the `bump` that D2 refused, with `n : Integer init: 0` and the invariant `atMostOne: self.n <= 1`. `bump_entry` ends with `if k > 0 then self.pc := 'write' else self.pc := 'done' end`. The `if` ends the body, so its empty `else` jumps to `done`. Under `calls Register::bump 2`, TLC reports `atMostOne` violated after 15 distinct states, with a 6-state trace. The two calls run one after the other, and `n` reaches 2. The replay compares the 6 trace states and the 2 states after a `new+call` step, and all 8 are equal. It agrees on 5 of 5 verdicts, one `atMostOne` check after each step.
+
+### Criterion 3: reuse
+
+Holds (measured). `calls Register::bump 1 reuse` gives a pool of one record and three steps: `new ... call bump_entry`, `call bump_entry` and `call bump_write`. The entry's guard is `pre fresh: self.pc.isUndefined() or self.pc = 'done'`, and the entry sets the local `t` to `null` before the body. The trace steps are:
+
+```
+state 3: new+call O_RegisterBumpCall1 RegisterBumpCall::bump_entry(O_Register1, 1), pc "write"
+state 4: call O_RegisterBumpCall1 RegisterBumpCall::bump_write(), pc "done"
+state 5: call O_RegisterBumpCall1 RegisterBumpCall::bump_entry(O_Register1, 1), pc "write"
+state 6: call O_RegisterBumpCall1 RegisterBumpCall::bump_write(), pc "done"
+```
+
+The one record starts a second call at state 5, after it reached `done` at state 4. `atMostOne` fails at state 6. TLC explores 6 distinct states, and the replay agrees on 7 of 7 states and 5 of 5 verdicts. The control, `calls Register::bump 1` without `reuse`, finds no violation in 4 distinct states, because one record runs one call.
+
+In `bump`, the entry sets `self.t := null` and then `self.t := target.n`. The first assignment has no effect here. Rule 9 resets every local, because a local that the body assigns on some paths only would otherwise keep the value of the previous call (inferred).
+
+### Criterion 4: run-d2.sh
+
+Holds (measured). `run-d2.sh` exits 0, and every number of its criteria 3, 4 and 5 is unchanged. These are the 3 lines that differ from `birth-target.use`, 208 and 257 distinct states, 7 trace states, a replay of 9 of 9 states and 6 of 6 verdicts, 45 states without the label, a 187-byte verbatim copy, and 6 identical files. Its last section now prints `0 refused` for `refuse-while.use` and `refuse-if.use`, where D2 printed two refusals.
+
+### What Split still refuses
+
+`Split` refuses the following with a message, and then translates nothing (read, `Split.labelled`, `Split.segments` and `Split.rewrite`):
+
+- A label inside a `for` body, or inside a nested block that declares variables.
+- A `while` whose body holds a label, when the `while` carries no label itself.
+- A statement after an `if` whose branches hold a label, when that statement carries no label.
+- `@pre` in a precondition, or `@pre` after an expression that is not a property chain such as `self.n` or `self.items->size()`.
+- A body that assigns a parameter, a name bound again inside the body, or a name used twice among `pc`, `target`, the parameters, the locals and the `pre_i` fields.
+- `contract`, `invariants after` or `skip` for a labelled operation.
+
+No probe covers these refusals.
+
+### What this unit does not test
+
+- A label on the first statement of a loop body, nested loops, and an `if` with labels in both branches. Rule 4 covers them, but no probe runs them.
+- Two different `e@pre` expressions, or one `e@pre` read twice. `Split` gives each distinct text one field.
+- The refinement check, criterion 7.

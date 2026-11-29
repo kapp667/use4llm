@@ -33,8 +33,9 @@ import org.tzi.use.uml.mm.MOperation;
  *   step new C                   create an object of C, nothing else
  *   step call C::op              call op on an existing object of C or of a subclass
  *   step new C call op           create an object of C and call op on it, in one step
- *   calls C::o n                 a labelled operation o, run as n calls whose segments interleave
- *                                (Split rewrites it into a call class CoCall and its steps)
+ *   calls C::o n [reuse]         a labelled operation o, run as n calls whose segments interleave
+ *                                (Split rewrites it into a call class CoCall and its steps); with
+ *                                reuse, a record whose call is done may start another call
  *   contract C::op               translate the preconditions and postconditions of op, with or
  *                                without a body, for a trace that enters and exits it (openter,
  *                                opexit); no step of Next runs it
@@ -54,16 +55,18 @@ final class Settings {
 		final String cls;
 		final String op;
 		final int count; // calls only: the number of call records
+		final boolean reuse; // calls only: a done record may start another call
 
 		Step(String kind, String cls, String op) {
-			this(kind, cls, op, 0);
+			this(kind, cls, op, 0, false);
 		}
 
-		Step(String kind, String cls, String op, int count) {
+		Step(String kind, String cls, String op, int count, boolean reuse) {
 			this.kind = kind;
 			this.cls = cls;
 			this.op = op;
 			this.count = count;
+			this.reuse = reuse;
 		}
 
 		@Override
@@ -71,7 +74,7 @@ final class Settings {
 			switch (kind) {
 			case "new": return "step new " + cls;
 			case "call": return "step call " + cls + "::" + op;
-			case "calls": return "calls " + cls + "::" + op + " " + count;
+			case "calls": return "calls " + cls + "::" + op + " " + count + (reuse ? " reuse" : "");
 			default: return "step new " + cls + " call " + op;
 			}
 		}
@@ -158,10 +161,10 @@ final class Settings {
 			else throw new IllegalArgumentException("step new C | step call C::op | step new C call op");
 			return;
 		case "calls":
-			need(w, 3, 3);
-			if (!w.get(1).contains("::")) throw new IllegalArgumentException("calls C::op n");
+			need(w, 3, 4);
+			if (!w.get(1).contains("::") || w.size() == 4 && !w.get(3).equals("reuse")) throw new IllegalArgumentException("calls C::op n [reuse]");
 			String[] c = w.get(1).split("::");
-			steps.add(new Step("calls", c[0], c[1], Integer.parseInt(w.get(2))));
+			steps.add(new Step("calls", c[0], c[1], Integer.parseInt(w.get(2)), w.size() == 4));
 			return;
 		case "contract":
 			need(w, 2, 2);
