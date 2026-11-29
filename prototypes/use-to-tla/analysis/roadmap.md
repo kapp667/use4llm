@@ -92,12 +92,12 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [ ] Rows: `ACTION_CONSTRAINT`, `CHECK_DEADLOCK`, `VIEW`, `<<A>>_v`. TLC judges all four, so an annotation closes the TLA+ side and no USE side is needed. Complete 59 to 63.
 
 ### S6 Real-time bound probe
-- [ ] Depends on: none. Cost $1 to $1.5.
-- [ ] Files: a new probe under `tla-inventory/probes/` and the TSV row. No translator change.
-- [ ] Change: an attribute `now : Integer`, an operation `tick` and the invariant `now <= 3`, which stand for `RTnow` and `RTBound`.
-- [ ] Result: the row's `tla_today` becomes `generated`.
-- [ ] Verify: the TLC verdict on the probe equals the USE verdict. Broken variant: a bound of 2 gives a violation in both.
-- [ ] Row: `real-time bounds`. TLC judges it, so only the TLA+ side. Complete 63 to 64.
+- [x] Depends on: none. Cost $1 to $1.5.
+- [x] Files: a new probe under `tla-inventory/probes/` and the TSV row. No translator change. Done: `probes/clock.use`, `phase-s/run-s6.sh`, `phase-s/s6/Judge.tla`.
+- [x] Change: an attribute `now : Integer`, an operation `tick` and the invariant `now <= 3`, which stand for `RTnow` and `RTBound`.
+- [x] Result: the row's `tla_today` becomes `generated`. Probe `clock:tick` translates 1 operation with 0 refusals, SANY and TLC accept the spec.
+- [x] Verify: the TLC verdict on the probe equals the USE verdict. Broken variant: a bound of 2 gives a violation in both. `run-s6.sh` exits 0. Bound 3 holds in USE, in the generated spec and in the judge. Bound 2 fails in all three.
+- [x] Row: `real-time bounds`. TLC judges it, so only the TLA+ side. Complete 63 to 64.
 
 ## USE units (review-gated)
 

@@ -1,0 +1,20 @@
+-- Probe: a real-time bound written as a clock attribute, a tick operation and an invariant.
+-- now stands for RTnow, tick for the advance of time, and the invariant for RTBound.
+@tla(domain_Integer="0..4", invariants="every-state")
+model ClockProbe
+
+@tla(objects="1", step="new")
+class Clock
+attributes
+  now : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.now := self.now + 1
+  end
+  pre below: self.now < 3
+end
+
+constraints
+context Clock inv deadline: self.now <= 3
