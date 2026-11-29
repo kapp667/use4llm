@@ -32,7 +32,8 @@ cd "$out"
 echo "== model probes: tlaops, SANY, TLC"
 for f in "$here"/probes/*.use; do
   p="$(basename "$f" .use)"; mkdir -p "work/$p"; cp "$f" "work/$p/$p.use"
-  printf 'tlaops model %s\nexit\n' "$out/gen/$p" >"work/$p/gen.cmd"
+  # probes/<p>.pre holds shell commands to run first, for example the constants line of a model with constants.
+  { [ -f "$here/probes/$p.pre" ] && cat "$here/probes/$p.pre"; printf 'tlaops model %s\nexit\n' "$out/gen/$p"; } >"work/$p/gen.cmd"
   (cd "work/$p" && usecmd "$p.use" gen.cmd) >"work/$p/use.txt"
   grep 'tlaops:' "work/$p/use.txt" | sed "s|$out/||g" >"work/$p/msg.txt" || true
   echo "  $p: $(head -1 "work/$p/msg.txt" | cut -c1-150)"

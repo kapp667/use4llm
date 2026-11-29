@@ -123,12 +123,13 @@ Each USE unit has four boxes besides its own:
 - [x] Evidence. `phase-s/run-u1.sh` exits 0, and `ci/tla-ci.sh` runs it as step `u1`. USE holds the 16 invariants of `phase-s/u1/u1.use`. The generated spec has no refusal, and SANY and TLC accept it. The limit: USE refuses a receiver of more than 16 elements. The translator writes `IF Cardinality(s) > 16 THEN Assert(FALSE, msg) ELSE SUBSET s`, so TLC stops with an Assert and gives no verdict on a receiver USE refuses (`phase-s/u1/limit.use`, 17 elements). A receiver of exactly 16 elements gives 65536 in USE and TLC.
 
 ### U2 Constants and assume
-- [ ] Depends on: none. Cost $8 to $15 [inferred].
-- [ ] Files: `USEBase.gpart`, metamodel, evaluator, translator.
-- [ ] Change: `constants N : Integer assume N > 0` after `model M`, with the values given at load time.
-- [ ] Result: the spec has `CONSTANT N` and `ASSUME N > 0`, and the cfg sets `N`.
-- [ ] Verify: probes `noform:constants`, `noform:assume`, `query:new C` flip. The `verify-use` predicate is that loading with `N = 0` is refused with the assume text. Judge: a model constant in an invariant, where TLC with N=2 and N=3 agrees with USE run with the same N. A false assumption stops SANY and TLC. Broken variant: dropping `ASSUME` accepts `N = 0` and fails.
-- [ ] Rows: `CONSTANT declaration` and `ASSUME on constants`. Closes both sides. Complete 65 to 67.
+- [x] Depends on: none. Cost $8 to $15 [inferred].
+- [x] Files: `USEBase.gpart`, metamodel, evaluator, translator.
+- [x] Change: `constants N : Integer assume N > 0` after `model M`, with the values given at load time.
+- [x] Result: the spec has `CONSTANT N` and `ASSUME N > 0`, and the cfg sets `N`.
+- [x] Verify: probes `noform:constants`, `noform:assume`, `query:new C` flip. The `verify-use` predicate is that loading with `N = 0` is refused with the assume text. Judge: a model constant in an invariant, where TLC with N=2 and N=3 agrees with USE run with the same N. A false assumption stops SANY and TLC. Broken variant: dropping `ASSUME` accepts `N = 0` and fails.
+- [x] Rows: `CONSTANT declaration` and `ASSUME on constants`. Closes both sides. Complete 65 to 67.
+- [x] U2 evidence: `phase-s/run-u2.sh` exits 0 on the USE fork at commit ff6687d. `tlaops` writes `CONSTANTS N, K` and one `ASSUME Name == expr = TRUE` per assume. The cfg gets `CONSTANT N = 3` and `CONSTANT K = {1, 2}`. The values come from the `constants` command of the same shell session. `tlaops` reads them from the loaded system, so USE and TLC read the same values and the spec stays generated. With no values `tlaops` refuses with a message and writes nothing. Judge `phase-s/u2/Judge.tla` is hand-written TLA+ with CONSTANT and ASSUME. With N=3 every assume holds. USE `check` is OK after each tick, and TLC finds no error in the generated spec and in the judge. With N=4 USE fails the invariant at n=3, TLC violates it at n=3 in both specs, and the spec text is the same for both values. N=0, and K=Set{1,5} with N=2, break `Positive` and `InRange`. USE refuses `constants` naming the assume. TLC reports the assumption false at its ASSUME line before it explores a state, in the generated spec and in the judge. A mutant that drops the ASSUME, patched in a copy of the source, makes TLC miss the false assumption, so it fails the judge. Probes `constants:N` and `constants:Positive` replace `noform:constants` and `noform:assume`. `probe.sh` runs `probes/<p>.pre` before `tlaops`. Complete 67 to 69.
 
 ### U3 Assert and goto
 - [ ] Depends on: none. Cost $8 to $15 [inferred].

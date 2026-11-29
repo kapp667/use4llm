@@ -90,6 +90,59 @@ final class Ops {
 		tr.live = true;
 	}
 
+	/** The values of the model constants, from the shell's constants command. */
+	java.util.Map<String, org.tzi.use.uml.ocl.value.Value> constantValues = java.util.Map.of();
+
+	/**
+	 * CONSTANT and ASSUME for the model's constants and assumptions, and the cfg lines that give the
+	 * values (cfgConstants). The values are those the shell's constants command gave, so the spec,
+	 * the cfg and USE's own run read the same N. A model with constants and no values is refused.
+	 */
+	private String modelConstants() {
+		if (model.constants().isEmpty()) return "";
+		List<String> names = new ArrayList<>(model.constants().keySet());
+		for (String n : names)
+			if (!n.matches("[A-Z][A-Za-z0-9]*"))
+				throw new IllegalArgumentException("model constant " + n + ": a TLA+ constant needs a name of letters and digits that starts with an upper-case letter, so it cannot clash with a generated name");
+		if (!constantValues.keySet().containsAll(names))
+			throw new IllegalArgumentException("the model constants " + String.join(", ", names) + " have no values: give them with the constants command before tlaops");
+		StringBuilder b = new StringBuilder("\\* The model constants, valued in the cfg by the constants command.\nCONSTANTS " + String.join(", ", names) + "\n");
+		for (String n : names) {
+			cfgConstants.append("CONSTANT ").append(n).append(" = ").append(cfgValue(n, constantValues.get(n))).append('\n');
+			report.add(row("constant", n, "translated", model.constantType(n).toString(), ""));
+		}
+		for (Map.Entry<String, org.tzi.use.uml.ocl.expr.Expression> a : model.assumptions().entrySet()) {
+			tr.begin();
+			try {
+				b.append("ASSUME ").append(id(a.getKey())).append(" == ").append(tr.tr(a.getValue(), new HashMap<>())).append(" = TRUE\n");
+				report.add(row("assume", a.getKey(), "translated", "", ""));
+			} catch (Translator.Refusal r) {
+				throw new IllegalArgumentException("assumption " + a.getKey() + " cannot be translated (" + r.construct + "): " + r.getMessage());
+			} finally {
+				tr.end();
+			}
+		}
+		return b.append('\n').toString();
+	}
+
+	private final StringBuilder cfgConstants = new StringBuilder();
+
+	/** A constant's value in the cfg: Integer, Boolean, String, or a Set of them. */
+	private static String cfgValue(String name, org.tzi.use.uml.ocl.value.Value v) {
+		if (v instanceof org.tzi.use.uml.ocl.value.IntegerValue) return Integer.toString(((org.tzi.use.uml.ocl.value.IntegerValue) v).value());
+		if (v instanceof org.tzi.use.uml.ocl.value.BooleanValue) return ((org.tzi.use.uml.ocl.value.BooleanValue) v).isTrue() ? "TRUE" : "FALSE";
+		if (v instanceof org.tzi.use.uml.ocl.value.StringValue) return Translator.quote(((org.tzi.use.uml.ocl.value.StringValue) v).value());
+		if (v instanceof org.tzi.use.uml.ocl.value.SetValue) {
+			List<String> l = new ArrayList<>();
+			for (org.tzi.use.uml.ocl.value.Value x : (org.tzi.use.uml.ocl.value.SetValue) v) {
+				if (x instanceof org.tzi.use.uml.ocl.value.SetValue) throw new IllegalArgumentException("model constant " + name + ": the cfg cannot hold a set of sets");
+				l.add(cfgValue(name, x));
+			}
+			return "{" + String.join(", ", l) + "}";
+		}
+		throw new IllegalArgumentException("model constant " + name + ": the cfg cannot hold a value of type " + v.type());
+	}
+
 	static String id(String s) {
 		return s.replaceAll("[^A-Za-z0-9_]", "_");
 	}
@@ -125,6 +178,7 @@ final class Ops {
 		m.append(TlaCommand.prelude()).append('\n');
 		m.append("\\* Fail: the call is rolled back (a failed precondition, or a statement USE refuses).\n");
 		m.append("\\* Unset: the result variable before the body assigns it.\nCONSTANTS Fail, Unset\n");
+		m.append(modelConstants());
 		if (!consts.isEmpty()) m.append("\\* The object pools, one per class (settings: objects).\nCONSTANTS ").append(String.join(", ", consts)).append('\n');
 		for (Map.Entry<MClass, List<String>> e : pools.entrySet())
 			m.append("Pool_").append(e.getKey().name()).append(" == {").append(String.join(", ", e.getValue())).append("}\n");
@@ -477,6 +531,7 @@ final class Ops {
 	private String cfg(List<String> consts, boolean bound) {
 		StringBuilder c = new StringBuilder("CONSTANT Undef = Undef\nCONSTANT Fail = Fail\nCONSTANT Unset = Unset\n");
 		for (String o : consts) c.append("CONSTANT ").append(o).append(" = ").append(o).append('\n');
+		c.append(cfgConstants);
 		c.append(fairness ? "SPECIFICATION Spec\n" : "INIT Init\nNEXT Next\n"); // INIT and NEXT would drop the fairness of Spec
 		for (String n : checks.keySet()) c.append("INVARIANT ").append(n).append('\n');
 		for (String n : props) c.append("PROPERTY ").append(n).append('\n');

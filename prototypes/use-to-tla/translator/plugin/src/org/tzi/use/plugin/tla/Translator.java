@@ -228,6 +228,10 @@ final class Translator {
 			if (v == null) throw new Refusal("free variable", n);
 			return v;
 		}
+		if (e instanceof ExpConstant) { // a model constant: a CONSTANT of the module, valued by the cfg
+			if (!live) throw new Refusal("model constant", ((ExpConstant) e).getName());
+			return ((ExpConstant) e).getName();
+		}
 		if (e instanceof ExpLet) {
 			ExpLet l = (ExpLet) e;
 			String v = fresh("let");

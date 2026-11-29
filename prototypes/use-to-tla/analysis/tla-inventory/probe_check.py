@@ -46,7 +46,7 @@ def main(out, inventory, probes):
 			continue
 		ops = parsed.setdefault(name, table(os.path.join(out, "gen", name, "ops.tsv"))
 			if os.path.exists(os.path.join(out, "gen", name, "ops.tsv")) else [])
-		hits = [o for o in ops if o["kind"] in ("operation", "step", "fairness", "property", "invariant")
+		hits = [o for o in ops if o["kind"] in ("operation", "step", "fairness", "property", "invariant", "constant", "assume")
 			and (o["name"].endswith("::" + op) or o["name"] == op or o["name"].endswith(" " + op))]
 		got = {o["status"] for o in hits}
 		want = "refused" if r["tla_today"] == "refused" else "translated"
