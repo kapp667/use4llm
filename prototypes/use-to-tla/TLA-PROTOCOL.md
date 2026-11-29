@@ -9,7 +9,7 @@ The TLA+ work lives on a branch named `TLA+` in each repository:
 - `TLA+` in kapp667/use4llm-plugins holds this protocol and the prototype translator. It started from `claude/brave-gauss-m0bmj8`, which stays untouched as an archive.
 - `TLA+` in kapp667/use4llm holds the changes to USE itself, starting with the `label` statement and its two verification skills.
 
-Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard.
+Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. A change to USE is built from `develop` so that it stays compatible, and it is merged only into `TLA+`.
 
 ## Push guard
 
