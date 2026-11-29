@@ -69,6 +69,9 @@ final class Ops {
 		return true;
 	}
 
+	/** The call record classes Split made: an invariant marked @tla(at="quiescent") holds when none is open. */
+	java.util.Collection<String> callClasses = List.of();
+
 	Ops(MModel model, Settings set) {
 		this.model = model;
 		this.set = set;
@@ -192,10 +195,16 @@ final class Ops {
 		StringBuilder inv = new StringBuilder();
 		List<MClassInvariant> invs = new ArrayList<>();
 		for (MClassInvariant i : model.getClassInvariantsIncludingImports()) if (i.isActive()) invs.add(i);
+		boolean quiescent = false;
 		for (MClassInvariant i : invs) {
 			String n = "Inv_" + id(i.cls().name() + "_" + i.name());
 			if (set.skip.contains(i.qualifiedName())) {
 				report.add(row("invariant", i.qualifiedName(), "skipped", "settings", ""));
+				continue;
+			}
+			String at = i.getAnnotationValue("tla", "at");
+			if (!at.isEmpty() && !at.equals("quiescent")) {
+				report.add(row("invariant", i.qualifiedName(), "refused", "@tla(at=\"" + at + "\")", "only at=\"quiescent\" is known"));
 				continue;
 			}
 			Translator.Unit u = tr.begin();
@@ -203,8 +212,18 @@ final class Ops {
 				tr.cur = "s";
 				tr.pre = null;
 				String body = tr.invariant(i);
-				inv.append("\\* ").append(i.qualifiedName()).append('\n').append(n).append("_value(s) == ").append(body).append('\n');
-				inv.append(n).append(" == ").append(mark).append(n).append("_value(st) = TRUE\n\n");
+				String check = n + "_value(st) = TRUE";
+				if (!at.isEmpty()) {
+					if (!quiescent) {
+						List<String> open = new ArrayList<>();
+						for (String c : callClasses) open.add("\\A o \\in DOMAIN st.att[\"" + c + "::pc\"] : st.att[\"" + c + "::pc\"][o] \\in {Undef, \"done\"}");
+						inv.append("\\* No call is open: every call record is idle or done.\nQuiescent == ").append(open.isEmpty() ? "TRUE" : String.join(" /\\ ", open)).append("\n\n");
+						quiescent = true;
+					}
+					check = "(Quiescent => " + check + ")";
+				}
+				inv.append("\\* ").append(i.qualifiedName()).append(at.isEmpty() ? "" : ", checked when no call is open").append('\n').append(n).append("_value(s) == ").append(body).append('\n');
+				inv.append(n).append(" == ").append(mark).append(check).append("\n\n");
 				checks.put(n, "invariant " + i.qualifiedName());
 				report.add(row("invariant", i.qualifiedName(), "translated", "", ""));
 			} catch (Translator.Refusal r) {

@@ -1,4 +1,4 @@
-# Phase D, units D2 and D3: the Split stage
+# Phase D, units D2, D3 and D4a: the Split stage
 
 Unit D2 builds `Split`, the translator stage that rewrites a labelled operation into the segment form of phase B. It handles straight-line bodies only. A `while` loop, or a label inside an `if`, a `for` or a nested block, is unit D3, and `Split` refuses it. This note records criteria 3, 4 and 5 of `notation.md`. Labels follow `TLA-HYPOTHESIS.md`: measured, read, inferred.
 
@@ -179,3 +179,32 @@ No probe covers these refusals.
 - A label on the first statement of a loop body, nested loops, and an `if` with labels in both branches. Rule 4 covers them, but no probe runs them.
 - Two different `e@pre` expressions, or one `e@pre` read twice. `Split` gives each distinct text one field.
 - The refinement check, criterion 7.
+
+## Unit D4a: invariants checked only when no call is open
+
+`analysis/phase-d/run-d4a.sh <out dir>` reruns every check below from scratch, and exits 0.
+
+### Verdict
+
+Holds (measured). An invariant marked `@tla(at="quiescent")` is checked only in states where every call record is idle or `done`. An invariant without the annotation is checked in every state, as before.
+
+### How it works
+
+USE's grammar already accepts an annotation set before `inv`, and `Split` copies the `constraints` section verbatim, so the annotation reaches the segment model. `TlaOpsCommand` gives `Ops` the call record classes that `Split` made. For a marked invariant, `Ops` writes one `Quiescent` operator, which is true when the `pc` of every call record is `Undef` or `"done"`. The check is then `Quiescent => Inv_..._value(st) = TRUE`. With no call record class, `Quiescent` is `TRUE`. Any other value of `at` refuses the invariant in `ops.tsv`.
+
+### The probe
+
+`transfer.use` moves `k` from `a` to `b`. It debits in one segment and credits in the next, so `total: self.a + self.b = 2` is broken between the two segments. `transfer.settings` calls `Bank::move 2`, with `k` in `{1}`. The script derives two variants. `plain.use` drops the annotation. `lost.use` credits nothing, so the call ends with the total broken.
+
+### Checks
+
+1. Without the annotation, TLC reports `Inv_Bank_total` violated after 3 distinct states. The trace has 3 states. In the last one, `a = 1`, `b = 0`, and the `pc` of the first record is `"credit"`, so a call is open.
+2. With the annotation, TLC finds no error in 14 distinct states.
+3. In the control `lost.use`, with the annotation, TLC still reports `Inv_Bank_total` violated, after 6 distinct states. The trace has 4 states. In the last one, `a = 1`, `b = 0`, the first record is `"done"` and the second is idle, so no call is open.
+4. The fork's USE loads the annotated model, and `check` prints `checking invariant (1) 'Bank::total': OK.` with no error.
+5. `run-d3.sh` exits 0 and prints the numbers of D2 and D3 unchanged. The 11 `UseOps.tla` files that `run-d3.sh` and `run-d2.sh` generate are byte for byte those of the D3 run before this change. That comparison was made once by hand, outside the script.
+
+### What this unit does not test
+
+- An unknown `at` value. `Ops` refuses it, but no probe runs it.
+- A marked invariant together with `invariants after` or `after-calls`, where the settings mark and `Quiescent` both apply.

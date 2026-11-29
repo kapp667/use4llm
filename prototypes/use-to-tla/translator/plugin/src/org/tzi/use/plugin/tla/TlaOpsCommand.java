@@ -57,6 +57,7 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			} else if (set.steps.stream().anyMatch(s -> s.kind.equals("calls")))
 				throw new IllegalArgumentException("a calls line names no operation with a SOIL body");
 			Ops ops = new Ops(model, set);
+			if (sp != null) ops.callClasses = sp.ops().stream().map(Split.Labelled::callClass).toList();
 			String m = ops.module(name);
 			TlaCommand.write(dir, name + ".tla", m);
 			TlaCommand.write(dir, name + ".cfg", ops.cfg);
