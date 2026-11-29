@@ -21,6 +21,12 @@ silence. Every verdict or answer is right, or an explicit ERROR. A WARN followed
 counts as silent. A SAT verdict is proved only when USE's `check` accepts the state. Open every
 brief, PR `## Why` and report with this goal.
 
+The forks exist to give an LLM formal verification in an agentic flow, where the USE model, the
+code and later model updates stay linked. For work that extends USE's language, such as the TLA+
+work, USE 7.5 and the ModelValidator are not the reference: the transformed USE is, with a
+hand-written probe in the target language as an independent judge. A derived artifact, such as a
+TLA+ spec, is generated from the USE model and never maintained by hand.
+
 ## You lead, agents do the work
 
 - Your tokens are for orchestration. You plan, cut the work into lots, write briefs, read the
@@ -31,7 +37,14 @@ brief, PR `## Why` and report with this goal.
 - Every agent prompt carries a `Budget: $N` line. Before a wave, estimate its cost from the
   measured cost of past agents in each role. When the budget left does not cover the wave, tell
   the user the calculation and ask for the amount. Within an envelope, spend it on the most
-  harmful bugs first, the ones that give a wrong verdict with no ERROR.
+  harmful bugs first, the ones that give a wrong verdict with no ERROR. Before a wave, say what
+  it adds to what is already known. A wave that would only repeat known results is not run.
+- Cut the work into small units, each with its own check, one agent per unit. You check each
+  unit before you give out the next. Code that is coupled still goes in small units: coupling
+  decides who writes the code, not where you check it. To restructure a running agent, let it
+  finish its current unit, commit and report.
+- Before you push an agent's commit, check that its diff has the expected size and that every
+  file kept its line endings.
 
 ## Brief an agent so it succeeds
 
@@ -76,6 +89,51 @@ from it, and a gap in it costs a failed implementation downstream.
 The implementer cannot see the journeys, so a fix that passes them was written for the issue,
 not for the checks.
 
+One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
+aside, show it to no later agent, and restart the lot at the spec writer on a fresh `develop`.
+A feature follows the same roles as a bug: the spec measures today's behavior and states the
+required behavior as claims.
+
+## Changes to USE itself
+
+A change to USE's grammar, metamodel or evaluator, or to anything else that comes from the
+fork's `develop`, follows every step above with no shortcut, so that it can be reused later. Use
+the `*-use` briefs. It then goes down to the verification skills:
+
+- pstack `create-verification-skill`, or `maintain-verification-skill` when the skill exists: a
+  skill that drives the real USE shell, with a feature map that covers the change, proved end
+  to end;
+- pstack `create-formal-verification-skill`, or `maintain-formal-verification-skill`: the
+  promise the change makes, checked over every case in a stated scope, shown failing on a broken
+  variant, with its coverage record and sync commit.
+
+### Upkeep loop
+
+Keep the verification skills true to the code at the smallest cost that still catches drift.
+The trigger is a change to the code a skill covers, not the calendar.
+
+- **Every push to `TLA+`.** CI runs `ci/skill-checks.sh` in the fork: `ci/verification-sync.sh`
+  compares each formal skill's covered files with its sync commit, then `verify-use`'s
+  `prove.sh` and the formal checks run. It costs no agent.
+- **A formal skill is STALE.** Run pstack `maintain-formal-verification-skill` on that skill
+  only. When the diff of its covered files leaves the model's steps unchanged, you do it
+  yourself: rerun, move the sync commit, write why (about $0.3). When the code changed shape,
+  give it to one agent (about $1).
+- **Each change to USE.** The unit's verification agent adds the feature file, the journey and
+  the formal check for the new code. That is part of the unit, not upkeep.
+- **verify-use gets a NOTE, or every third change to USE.** Run pstack
+  `maintain-verification-skill`: one Haiku source agent per feature file whose source changed
+  (about $0.03 each), then one Sonnet agent for the live pass and the doc fixes (about $0.6).
+  Do not run the live pass when no source agent found drift and every journey passes.
+- **Each owner correction.** Follow pstack `correct` in the same turn: fix it, add the rule to
+  the table at the end of this skill, and enforce it at the highest level that works when the
+  rule is already listed with nothing to enforce it. At the end of each unit, read the log's
+  new rows for a correction that happened twice.
+
+Prototype code that is not part of USE, such as a translator under `prototypes/`, may stay
+light: one agent per unit, checked by you against numbers already measured. On an experimental
+branch, do not maintain other plugins that the experiment may replace.
+
 ## Gates
 
 `ci/gate.sh` runs every gate and prints one PASS or FAIL line per gate: the JUnit suite, the
@@ -92,12 +150,70 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
   open one draft PR per wave, assigned to the repo owner, with the headings Why, Decision and
   reasons, What changed, Verification, Found, not fixed. Mark it ready and merge it once CI is
   green.
+- An experimental branch, such as `TLA+` in each repo, is the exception. It takes `develop` by a
+  merge, never a rebase, and nothing from it goes into `develop` until its hypothesis is proved
+  and its plugin is built. Its changes to USE are built from `develop` so that they stay
+  compatible, and they are merged only into the experimental branch. Every PR made during that
+  work, the session branch's included, targets the experimental branch, and its CI is judged
+  there. Do not open a PR from that work to `develop`, and do not ask the owner when to merge
+  it: the owner decides once the plugin exists.
 - Open an issue for each bug found and not fixed.
 - Privacy: no session links, no local paths and no personal data in commits, PRs, issues or
   files. AI mentions are fine. A commit message ends with a `Co-Authored-By: Claude <model>`
   line only. `.claude/hooks/privacy-gate.sh` checks each push and each GitHub post.
 
+## Decisions persist
+
+- Before you ask the owner anything, search this skill, `CLAUDE.md`, the session rules and the
+  work's protocol and log. When they answer it, apply the answer and do not ask.
+- When the owner has to repeat a decision, treat it as a bug: in the same turn, write the
+  decision where the next agent reads it (this skill, the protocol, the session rules) and log it.
+- A rule, gate or hook you fix applies in this session too, not from the next one.
+- Keep a handoff file and the protocol's checkboxes current, so the work survives a compaction.
+  Re-read both after one.
+- "go", "oui" and "je valide" approve the step you proposed. Carry it out to the end without
+  asking again. After a budget top-up, spend it on the goal the owner named; start a new phase
+  only when the owner says so.
+- Durable briefs, skills and scripts go in the repo. The owner's own mode-keeping setup (output
+  style, session rules, settings) stays local.
+
+## Scope of experimental work
+
+- During the TLA+ work, do not touch the ModelValidator and do not propose a role for it. The
+  owner decides what it takes on once the TLA+ plugin exists.
+- On the experimental branch, a push guard in each checkout refuses pushes to `develop`, `main`
+  and `master`. A showcase PR from it to `develop` is marked "do not merge" and is never merged.
+
 ## Talking to the user
 
 Answer in the user's language. Use short sentences and plain words. Lead with what changed for
 them, give each claim its evidence, and say what is left and what it costs.
+
+- When the owner states or changes a goal, restate it in your own words before you plan.
+- When the owner asks a question, answer it first, with evidence, before you start work. A
+  yes-or-no question gets yes or no in the first words.
+- When the owner asks whether a limit is real, say whether it is a real constraint or a
+  shortcut taken by an agent.
+
+- Everything committed is in idiomatic software-engineering English, whatever language the
+  conversation uses.
+- Label each claim: measured (run in this session), read (file and line), inferred, or from
+  memory. A committed result that was not rerun is read, not measured.
+- When two of your earlier claims conflict, give one answer and say which claim you withdraw.
+- Treat the user's directions as leads, not as a spec. Derive the method from the skills it
+  calls for. When the user names a skill, read it in full and apply it. Record what each
+  applied skill produced and changed, in the plan that the work keeps in the repo.
+
+## Rules and what enforces them
+
+When the owner corrects you, fix the mistake and add its rule here. A rule already listed with
+nothing to enforce it is a repeat: enforce it at the highest level in the same change.
+
+| Rule | Enforced by |
+| --- | --- |
+| Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The owner's local PreToolUse hook `tla-pr-target` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
+| One agent never writes both the tests and the code of a change to USE | `ci/check-role-split.sh` in the fork, run by the `pre-push` guard and by CI on `TLA+`; proved on a set-aside commit that mixed them |
+| An agent's commit keeps each file's line endings | The same script |
+| A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |
+| No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
+| Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | Nothing: a question in prose cannot be matched reliably. "Decisions persist" above is the rule |
