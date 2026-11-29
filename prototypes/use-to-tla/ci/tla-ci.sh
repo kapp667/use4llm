@@ -37,6 +37,7 @@ for n in 1 2 3 4 5 6; do
 	step "s$n" "$an/phase-s/run-s$n.sh" "$out/s$n"
 done
 step u3a "$an/phase-s/run-u3a.sh" "$out/u3a"
+step u1 "$an/phase-s/run-u1.sh" "$out/u1"
 step e3 "$an/phase-e/run-e3.sh" "$out/e3"
 step g1 "$an/phase-g/run-g1.sh" "$out/g1"
 
