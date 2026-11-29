@@ -1,0 +1,14 @@
+constants N = 2
+?N
+*-> 2 : Integer
+constants N = 4
+*Error: The constants already have values. Use `reset' to give new values.
+?N
+*-> 2 : Integer
+reset
+?N
+*Error: The model constants N have no values. Give them first with the command `constants'.
+constants N = 5
+?N
+*-> 5 : Integer
+exit

@@ -377,6 +377,10 @@ public abstract class ASTStatement extends AST {
 		Symtable newSymtable = new Symtable();
 		for (String name : freeVariables) {
 			if (!symbolTable.contains(name)) {
+				// a model constant is not a variable: OCL compiles it to ExpConstant
+				if (context.model() != null && context.model().constantType(name) != null) {
+					continue;
+				}
 				throw new CompilationFailedException(this, "Variable "
 						+ StringUtil.inQuotes(name) + " in expression "
 						+ StringUtil.inQuotes(expression.getStringRep())

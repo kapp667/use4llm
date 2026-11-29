@@ -1,0 +1,12 @@
+constants M = 1
+*Error: `M' is not a constant of the model.
+constants N = 2, K = 1, M = 1
+*Error: `M' is not a constant of the model.
+constants N = 2
+*Error: No value for constant `K'.
+?1
+*Error: The model constants N, K have no values. Give them first with the command `constants'.
+constants N = 2, K = 3
+?N + K
+*-> 5 : Integer
+exit

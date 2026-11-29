@@ -166,6 +166,62 @@ public final class MSystem {
 	 */
 	public void reset() {
 		init();
+		fConstantValues.clear();
+	}
+
+	/** Values of the model constants. Empty until {@link #setConstantValues(Map)} succeeds. */
+	private final Map<String, Value> fConstantValues = new HashMap<>();
+
+	public boolean hasConstantValues() {
+		return !fConstantValues.isEmpty();
+	}
+
+	/** @return the value of constant <code>name</code>, or <code>null</code> if it has none. */
+	public Value constantValue(String name) {
+		return fConstantValues.get(name);
+	}
+
+	/**
+	 * Gives every model constant its value, once, in the empty state, and
+	 * checks the assumptions. On any error no value is kept.
+	 */
+	public void setConstantValues(Map<String, Value> values) throws MSystemException {
+		Map<String, Type> decl = fModel.constants();
+		if (decl.isEmpty())
+			throw new MSystemException("The model declares no constants.");
+		if (!fConstantValues.isEmpty())
+			throw new MSystemException("The constants already have values. Use `reset' to give new values.");
+		if (!state().allObjects().isEmpty() || !state().allLinks().isEmpty())
+			throw new MSystemException("Constants can only be given values in the empty state.");
+		for (String name : values.keySet()) {
+			if (!decl.containsKey(name))
+				throw new MSystemException("`" + name + "' is not a constant of the model.");
+		}
+		for (Map.Entry<String, Type> c : decl.entrySet()) {
+			Value v = values.get(c.getKey());
+			if (v == null)
+				throw new MSystemException("No value for constant `" + c.getKey() + "'.");
+			if (v.isUndefined())
+				throw new MSystemException("The value of constant `" + c.getKey() + "' is undefined.");
+			if (!v.type().conformsTo(c.getValue()))
+				throw new MSystemException("The value of constant `" + c.getKey() + "' has type `" + v.type()
+						+ "', expected `" + c.getValue() + "'.");
+		}
+		fConstantValues.putAll(values);
+		for (Map.Entry<String, org.tzi.use.uml.ocl.expr.Expression> a : fModel.assumptions().entrySet()) {
+			Value r;
+			try {
+				r = new Evaluator().eval(a.getValue(), state(), new VarBindings());
+			} catch (RuntimeException ex) {
+				fConstantValues.clear();
+				throw new MSystemException("Assumption `" + a.getKey() + "' cannot be evaluated: " + ex.getMessage());
+			}
+			if (!(r instanceof BooleanValue b && b.isTrue())) {
+				fConstantValues.clear();
+				throw new MSystemException("Assumption `" + a.getKey() + "' is "
+						+ (r.isUndefined() ? "undefined" : "false") + ": " + a.getValue());
+			}
+		}
 	}
 
 	/**

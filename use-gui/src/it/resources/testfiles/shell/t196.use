@@ -1,0 +1,7 @@
+model t196
+
+constants
+  N : Integer
+assume Positive: N > 0
+
+class C end

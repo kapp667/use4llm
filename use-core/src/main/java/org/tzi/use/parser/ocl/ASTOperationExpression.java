@@ -198,6 +198,12 @@ public class ASTOperationExpression extends ASTExpression {
                 Type type = ctx.varTable().lookup(opname);
                 if (type != null )
                     res = new ExpVariable(opname, type);
+                // (7a) check for model constant
+                if (res == null && fModelQualifier == null && ctx.model() != null) {
+                    Type ct = ctx.model().constantType(opname);
+                    if (ct != null)
+                        res = new ExpConstant(opname, ct);
+                }
             }
 
             // do we have a context expression that is implicitly

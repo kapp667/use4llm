@@ -28,6 +28,12 @@ import org.tzi.use.uml.mm.*;
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
 import org.tzi.use.uml.ocl.type.EnumType;
 
+import org.tzi.use.parser.ocl.ASTExpression;
+import org.tzi.use.parser.ocl.ASTType;
+import org.tzi.use.uml.ocl.expr.Expression;
+import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.Type;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -68,6 +74,72 @@ public class ASTModel extends ASTAnnotatable {
 
     public void addImportStatement(ASTImportStatement imps) {
         this.importStatements.add(imps);
+    }
+
+    private record ConstantDecl(Token name, ASTType type) {}
+    private record AssumptionDecl(Token name, ASTExpression expr) {}
+    private final List<ConstantDecl> fConstants = new ArrayList<>();
+    private final List<AssumptionDecl> fAssumptions = new ArrayList<>();
+
+    public void addConstant(Token name, ASTType type) {
+        fConstants.add(new ConstantDecl(name, type));
+    }
+
+    public void addAssumption(Token name, ASTExpression expr) {
+        fAssumptions.add(new AssumptionDecl(name, expr));
+    }
+
+    private static boolean isConstantType(Type t) {
+        if (t.isTypeOfSet()) {
+            t = ((CollectionType) t).elemType();
+        }
+        return t.isTypeOfInteger() || t.isTypeOfBoolean() || t.isTypeOfString();
+    }
+
+    private void genConstants(Context ctx, MModel model) {
+        for (ConstantDecl c : fConstants) {
+            String name = c.name().getText();
+            try {
+                Type t = c.type().gen(ctx);
+                if (!isConstantType(t)) {
+                    throw new SemanticException(c.name(), "Constant `" + name + "' has type `" + t
+                            + "'. A constant has type Integer, Boolean, String, or a Set of one of them.");
+                }
+                if (model.constantType(name) != null) {
+                    throw new SemanticException(c.name(), "Constant `" + name + "' is already declared.");
+                }
+                model.addConstant(name, t);
+            } catch (SemanticException ex) {
+                ctx.reportError(ex);
+            }
+        }
+    }
+
+    private void genAssumptions(Context ctx, MModel model) {
+        for (ConstantDecl c : fConstants) {
+            String name = c.name().getText();
+            for (MClass cls : model.classes()) {
+                if (cls.attribute(name, true) != null || cls.navigableEnd(name) != null) {
+                    ctx.reportError(c.name(), "Constant `" + name + "' has the name of an attribute or role of class `"
+                            + cls.name() + "'.");
+                }
+            }
+        }
+        for (AssumptionDecl a : fAssumptions) {
+            String name = a.name().getText();
+            try {
+                Expression e = a.expr().gen(ctx);
+                if (!e.type().isTypeOfBoolean()) {
+                    throw new SemanticException(a.name(), "Assumption `" + name + "' has type `" + e.type()
+                            + "'. An assumption must be of type Boolean.");
+                }
+                if (!model.addAssumption(name, e)) {
+                    throw new SemanticException(a.name(), "Assumption `" + name + "' is already declared.");
+                }
+            } catch (SemanticException ex) {
+                ctx.reportError(ex);
+            }
+        }
     }
 
     public void addEnumTypeDef(ASTEnumTypeDefinition etd) {
@@ -170,6 +242,9 @@ public class ASTModel extends ASTAnnotatable {
                 ctx.reportError(fName, ex);
             }
         }
+
+        // (1a') add model constants. Their types are built-in types.
+        genConstants(ctx, model);
 
         // (1b) add empty data types to model
         Iterator<ASTDataType> dIt = fDataTypes.iterator();
@@ -373,6 +448,9 @@ public class ASTModel extends ASTAnnotatable {
         for (ASTConstraintDefinition c : fConstraints) {
             c.gen(ctx);
         }
+
+        // (5a') check constant names and generate assumptions
+        genAssumptions(ctx, model);
 
         // (5b) generate pre-/postconditions.
         for (ASTPrePost ppc : fPrePosts) {
