@@ -54,4 +54,11 @@ public interface MStatementVisitor {
 		s.getStatement().processWithVisitor(this);
 	}
 
+	/**
+	 * An assert statement changes no state, so by default a visitor skips it.
+	 * A visitor that cares about assertions overrides this method.
+	 */
+	default void visit(MAssertStatement s) throws Exception {
+	}
+	
 }

@@ -69,6 +69,7 @@ singleStat returns [ASTStatement n]
     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
   // handled in stat rule                 // ii.   (sequence)
   | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
+  | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
@@ -334,6 +335,23 @@ labelledStat returns [ASTLabelledStatement n]
   s = singleStat
 
   { $n = new ASTLabelledStatement($start, $name.getText(), $s.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// assert statement: assert cond or assert cond, 'message'
+// `assert` stays an ordinary identifier: the rule applies only when the
+// identifier `assert` is followed by an expression.
+////////////////////////////////////////////////////////////////////////////////
+keyAssert:
+  {input.LT(1).getText().equals("assert")}? IDENT ;
+
+assertStat returns [ASTAssertStatement n]
+:
+  keyAssert
+  cond = inSoilExpression
+  ( COMMA msg = STRING )?
+
+  { $n = new ASTAssertStatement($start, $cond.n, $msg); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////
