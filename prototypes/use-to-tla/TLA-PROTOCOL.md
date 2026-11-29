@@ -111,7 +111,7 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 - [x] The cited facts in USE's source and the translator rechecked
 - [x] Phase D designed: build the grammar change and the `Split` stage, then 7 pass criteria in `analysis/notation.md`
 
-## Phase D: build the notation and the `Split` stage, in progress
+## Phase D: build the notation and the `Split` stage, done
 
 It changes the fork of USE itself, in the use4llm repository. Each unit goes to its own agent, and the lead checks it before giving out the next. Criteria numbers refer to `analysis/notation.md`.
 
@@ -136,6 +136,25 @@ A first D1 attempt gave tests and code to one agent. It was stopped, and its com
 - [x] D2. The `Split` stage on straight-line bodies and `calls C::o N`. The labelled `birth` matches phase B's target. Criteria 3, 4 and 5. The lead's rerun of `analysis/phase-d/run-d2.sh`: 0 refusals. TLC finds the violation at depth 7, with 257 distinct states in the full graph, as in phase B. The replay agrees on 9 of 9 states and 6 of 6 verdicts. Without the label, no error in 45 states. Two runs give identical files. One difference from the target is left: the generated entry keeps `target.isDefined()` as its own precondition
 - [x] D3. Loops, `if` across a split, postconditions with `@pre`, and `reuse`, on `incBy`. Criterion 6. The lead's rerun of `analysis/phase-d/run-d3.sh`: TLC reports `incBy`'s `added` postcondition violated, and the replay agrees on 11 of 11 states. `bump`, with a label inside an `if`, replays 8 of 8 states. With `reuse`, one record starts a second call after the first reaches `done`. `run-d2.sh` still passes
 - [x] D4. Quiescent invariants and the refinement property. Criterion 7. D4a: the lead's rerun of `analysis/phase-d/run-d4a.sh` shows an invariant broken mid-call reported without `@tla(at="quiescent")` (3 states), no error with it (14 states), and a call that ends broken still reported; the fork loads the annotation unchanged. D4b: the lead's rerun of `run-d4b.sh` shows `Refines` violated for the racy `birth` (179 states, 6-state trace, replay 8 of 8), no error for the version that computes `free` in `write` (45 states), and a broken atomic spec caught. Limits: the counterexample is a race on the precondition `unborn`, not on `free`; the fixed `birth` is a single segment, so no call with two or more segments is yet shown refining
+
+## Phases E to G: a model that carries the whole spec, done
+
+The owner asked to move from the phase D proof of concept toward a USE model that carries all the information of a TLA+ spec. `analysis/coverage.tsv` measures it, one row per notion of `gaps.md`, from committed evidence only; `analysis/coverage.py` checks every evidence path and prints the score. Each unit went to one agent and was checked by the lead's rerun of its script.
+
+- [x] E0. The coverage matrix and its checker. A missing evidence path makes the checker fail (the lead's negative test). Score 25.0 of 56 at the start
+- [x] E1. Fairness and temporal properties as annotations: `fair="weak|strong"` on an operation, `property="always|eventually|infinitelyOften"` and `leadsTo="q"` on a Boolean query, never an `inv`, so USE's `check` answers do not change. The lead's rerun of `analysis/phase-e/run-e1.sh`: the generated spec and a hand-written spec give the same verdict in every case, with and without fairness, and on a control
+- [x] E2. The whole settings file as `@tla(...)` annotations on the element each directive is about; the file is optional. The lead's rerun of `run-e2.sh`: 13 model pairs give 28 byte-identical files, 3 of 3 conflicts refused, USE's transcripts unchanged on 10 models
+- [x] E3. `tlaops` no longer writes nothing in silence when USE runs from another folder, and `init="C::op"` derives `Init` from a SOIL operation. The lead's rerun of `run-e3.sh`: 1 initial state, equal to USE's run of the same operation, a control caught, 4 of 4 refusals with a message
+- [x] F1, F2. `Split` keeps the meaning of one call over 30 generated bodies with loops, labels in branches, nested loops and repeated `@pre`; a broken `Split` differs on 24 of 30. F2 fixed a crash on a repeated `e@pre`. The lead's rerun of `analysis/phase-f/split-check.sh`
+- [x] G1, G2. A locked transfer between two accounts, two callers, written once in USE with no settings file, judged by a hand-written PlusCal spec: the same 15 abstract states, the racy variant loses a debit in both and replays 10 of 10 states in USE, liveness fails in both without fairness. G2 fixed the one silent gap G1 found: `fair` on a labelled operation was dropped; it now gives per-caller fairness, as PlusCal's `fair process` does, and no part of the spec is patched by hand. The lead's rerun of `analysis/phase-g/run-g1.sh`
+
+## Proof-of-concept verdict
+
+The hypothesis holds for the scope measured: a transformed USE model can carry the information a TLA+ spec needs, the spec is generated from it, and each generated verdict is judged by an independent reference, a hand-written spec or a replay in USE.
+
+- One change to USE's language (the `label` statement, phase D1, with the three roles and both verification skills). Every other notion is an annotation that USE type-checks and ignores, so USE's own answers do not change.
+- What stays out of reach without more changes to USE's language: an `await` inside a body (today only a precondition at a call's entry is a guard), a choice statement for non-determinism inside a body, processes as a language construct rather than reused call records, and a frame for contract-only operations. `analysis/coverage.tsv` lists every partial cell with what is missing.
+- Known limits: fairness of the environment's own steps (`step new`) cannot be stated; the refinement check covers bodies that write objects in one segment only; the checks are bounded by TLC's finite pools and domains.
 
 ## Measurements so far
 
