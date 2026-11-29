@@ -9,7 +9,7 @@ The TLA+ work lives on a branch named `TLA+` in each repository:
 - `TLA+` in kapp667/use4llm-plugins holds this protocol and the prototype translator. It started from `claude/brave-gauss-m0bmj8`, which stays untouched as an archive.
 - `TLA+` in kapp667/use4llm holds the changes to USE itself, starting with the `label` statement and its two verification skills.
 
-Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. A change to USE is built from `develop` so that it stays compatible, and it is merged only into `TLA+`.
+Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. A change to USE is built from `develop` so that it stays compatible, and it is merged only into `TLA+`. The ModelValidator is not touched during this work: whatever part of the hypotheses it may take on is decided once the TLA+ plugin exists.
 
 ## Push guard
 
@@ -171,7 +171,7 @@ The owner widened the goal: a USE language that contains TLA+'s modeling subset,
 - Complete after phase 1: 64 of 81 (79%). Left: the 14 constructs USE's checker should evaluate and does not (constants and `assume`, `SUBSET`, function values and function sets, `assert`, `either`, `with`, `await`, `goto`, processes and `INSTANCE`), plus `ENABLED`, `CHOOSE` over a set and procedures. Each needs a change to USE with the three roles: units U1 to U9 of the roadmap
 - [x] Phase 2, U3a: the SOIL statement `assert cond [, 'msg']` in USE, built on the fork's `develop` with the three roles (spec on Opus with a tried diff, failing tests and hidden checks on Sonnet, code on Haiku from the spec and tests only), then merged into the fork's `TLA+`. A false or undefined assert fails like a navigation on an undefined object: an error, the call popped, the whole command undone. The lead reran the hidden checks, the use-core suite, the label transparency check, the new verify-use journeys and the new `verify-assert-transparency` check (100 seeds, 577 calls failing on an assert, two broken variants fail). The translator writes it as TLC `Assert`; `run-u3a.sh` shows USE, the generated spec and a PlusCal judge stop on the same call, and a translator that drops the assert misses it. Complete: 66 of 81
 - [ ] Phase 2, U3b: `goto`
-- Found on the way and not fixed: USE has no Integer power, so a bare `pow` is refused; a TLC run whose initial states are empty reports "No error has been found" (measured on a hand-written spec), which a ModelValidator satisfiability check before TLC would catch
+- Found on the way and not fixed: USE has no Integer power, so a bare `pow` is refused; a TLC run whose initial states are empty reports "No error has been found" (measured on a hand-written spec), a gap to weigh once the TLA+ plugin exists
 
 ## Measurements so far
 
