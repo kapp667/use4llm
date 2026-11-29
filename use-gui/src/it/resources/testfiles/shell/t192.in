@@ -1,0 +1,18 @@
+?N
+*Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+?1 + 1
+*Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+??1
+*Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+!create b : Account
+*Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+check
+*Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+info opstack
+*no active operations.
+constants N = 3, Names = Set{}, Debug = true
+?Account.allInstances()->size()
+*-> 0 : Integer
+?N
+*-> 3 : Integer
+exit
