@@ -403,6 +403,7 @@ final class Translator {
 
 	private String literal(ExpCollectionLiteral l, Map<String, String> env) {
 		K k = kind(l.type());
+		if (k == K.BAG) return bagLiteral(l, env);
 		if (k != K.SET && k != K.SEQ) throw new Refusal(k + " literal", l.toString());
 		List<String> parts = new ArrayList<>();
 		List<String> single = new ArrayList<>();
@@ -422,6 +423,23 @@ final class Translator {
 		if (!single.isEmpty() || parts.isEmpty())
 			parts.add(k == K.SET ? "{" + String.join(", ", single) + "}" : "<<" + String.join(", ", single) + ">>");
 		return "(" + String.join(k == K.SET ? " \\cup " : " \\o ", parts) + ")";
+	}
+
+	/** A Bag literal is the bag sum of one-element bags and of the bags of its ranges. */
+	private String bagLiteral(ExpCollectionLiteral l, Map<String, String> env) {
+		String res = "EmptyBag";
+		for (Expression x : l.getElemExpr()) {
+			String part;
+			if (x instanceof ExpRange) { // as in a Set literal, an undefined bound makes the range a single undefined element
+				ExpRange r = (ExpRange) x;
+				String a = fresh("a"), b = fresh("b");
+				part = "(LET " + a + " == " + tr(r.getStart(), env) + " " + b + " == " + tr(r.getEnd(), env) + " IN IF " + a
+						+ " = Undef \\/ " + b + " = Undef THEN (Undef :> 1) ELSE SetToBag(" + a + ".." + b + "))";
+			} else
+				part = "(" + tr(x, env) + " :> 1)";
+			res = "BagPlus(" + res + ", " + part + ")";
+		}
+		return res;
 	}
 
 	// ---------------------------------------------------------------- iterators
@@ -706,6 +724,15 @@ final class Translator {
 	private String stdOp(ExpStdOp e, Map<String, String> env) {
 		String op = e.opname();
 		Expression[] a = e.args();
+		if ((op.equals("floor") || op.equals("round")) && a.length == 1 && a[0] instanceof ExpStdOp
+				&& ((ExpStdOp) a[0]).opname().equals("pow") && ((ExpStdOp) a[0]).args().length == 2
+				&& ((ExpStdOp) a[0]).args()[0].type().isTypeOfInteger() && ((ExpStdOp) a[0]).args()[1].type().isTypeOfInteger()) {
+			// USE types pow as Real, which TLC lacks. floor and round of the power of two Integers is
+			// the Integer power when the exponent is not negative (exact as a double below 2^53, and
+			// TLC stops with an overflow above 2^31). A negative exponent stops TLC with an assertion.
+			return strict(((ExpStdOp) a[0]).args(), env, n -> "IF " + n[1] + " < 0 THEN Assert(FALSE, \"pow with a negative exponent\") ELSE IF "
+					+ n[1] + " = 0 THEN 1 ELSE " + n[0] + " ^ " + n[1]); // TLC: 0^0 is undefined, Math.pow(0, 0) is 1
+		}
 		K k0 = a.length > 0 ? kind(a[0].type()) : null;
 		K k1 = a.length > 1 ? kind(a[1].type()) : null;
 		switch (op) {
@@ -858,8 +885,14 @@ final class Translator {
 						+ "] ELSE Undef");
 			break;
 		case "flatten":
-			if (!isColl(kind(elemType(a[0].type()))))
+			K ki = kind(elemType(a[0].type()));
+			if (!isColl(ki))
 				return strict(a, env, n -> n[0]); // the elements are no collections: USE returns the collection itself
+			if (k == K.SET) { // an undefined element is skipped (SetValue.flatten)
+				String u = fresh("u");
+				return strict(a, env, n -> ki == K.SET ? "UNION (" + n[0] + " \\ {Undef})"
+						: "UNION {" + elems(ki, u) + " : " + u + " \\in " + n[0] + " \\ {Undef}}");
+			}
 			break;
 		case "first":
 			if (isSeq(k)) return strict(a, env, n -> "IF Len(" + n[0] + ") = 0 THEN Undef ELSE " + n[0] + "[1]");

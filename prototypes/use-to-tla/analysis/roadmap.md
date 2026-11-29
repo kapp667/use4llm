@@ -70,12 +70,14 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [x] Evidence. `phase-s/run-s2.sh` exits 0. USE holds the 17 invariants of `phase-s/s2/s2.use` in each of the 3 reachable states of a tuple-valued attribute stepped by `inc`. The generated spec has no refusal, and SANY and TLC accept it. TLC finds 4 distinct states, one more than `phase-s/s2/Judge.tla`, which has no creation step. The judge holds 7 assumptions and the invariant. A wrong record value and a wrong product size each fail the judge. The mutant is a patched copy of the source in the out dir that reverses the field names of a tuple literal. It violates `Inv_C_fieldHi`. `probe.sh` exits 0 with 91 rows agreeing, `coverage.py` and `probe_check.py` exit 0, and complete goes from 52 to 55 of 81. `run-e3.sh` and `run-g1.sh` exit 0, with 56 byte-identical files and none different. `product` writes the record set `[first : A, second : B]` and not `\X`, because USE's `Set(Tuple(first, second))` holds records and `\X` holds sequences. The judge relates the two. A tuple type with an unsupported part still refuses.
 
 ### S3 UNION, power and bags
-- [ ] Depends on: none. Cost $2 to $4.
-- [ ] Files: `translator/Translator.java` only. `^` may need a USE typing change, see Scope.
-- [ ] Change: emit `UNION` for `flatten`, `a^b` on Integer operands, a `Bag` literal, bag `union`, and `SubBag` and `(-)` where USE has an operation.
-- [ ] Result: `flatten` over a set of sets and `2^3` translate.
-- [ ] Verify: probes `expr:op_flatten`, `expr:op_arith_pow`, `expr:op_bag_union` flip. Judge: a hand-written spec that uses `UNION`, `^` and `Bags`. Broken variant: `UNION` replaced by `\union` fails.
-- [ ] Rows: `UNION (flatten)`, `natural arithmetic`, `Bags`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 55 to 58.
+- [x] Depends on: none. Cost $2 to $4.
+- [x] Files: `translator/Translator.java` only. `^` may need a USE typing change, see Scope.
+- [x] Change: emit `UNION` for `flatten`, `a^b` on Integer operands, a `Bag` literal, bag `union`, and `SubBag` and `(-)` where USE has an operation.
+- [x] Result: `flatten` over a set of sets and `2^3` translate.
+- [x] Verify: probes `expr:op_flatten`, `expr:op_arith_pow`, `expr:op_bag_union` flip. Judge: a hand-written spec that uses `UNION`, `^` and `Bags`. Broken variant: `UNION` replaced by `\union` fails.
+- [x] Rows: `UNION (flatten)`, `natural arithmetic`, `Bags`. Closes the TLA+ side of 3 rows, USE already evaluates them. Complete 55 to 58.
+- [x] Evidence. `phase-s/run-s3.sh` exits 0. USE holds the 27 invariants of `phase-s/s3/s3.use` in each of the 3 reachable states. The generated spec has no refusal, and SANY and TLC accept it. TLC finds 4 distinct states, one more than `phase-s/s3/Judge.tla`, which has no creation step. The judge uses `UNION`, `^` and the Bags module. A wrong power and a wrong bag count each fail it. Two mutants, built from patched copies of the source in the out dir, fail the generated spec. `flatten` as a plain union violates `Inv_C_flatEmpty`. The power as a product violates `Inv_C_powFloor`. `probe.sh` exits 0 with 91 rows agreeing, `coverage.py` and `probe_check.py` exit 0, and complete goes from 56 to 59 of 81. S6 had already moved it from 55 to 56.
+- [x] Scope as built. `flatten` on a Set of Sets, Sequences or Bags is `UNION`, and it skips an undefined element. A Bag literal, ranges included, is a `BagPlus` sum of one-element bags. Bag `union` already translated. USE has no `^` operator, and `pow` is typed Real, so a bare `pow` stays refused. `floor` and `round` of the `pow` of two Integers translate as the Integer power, with no change to USE. `0^0` is 1 as in USE, because TLC rejects it. A negative exponent stops TLC with an `Assert`, so it is not silent. USE has no `SubBag` or `(-)` operation, so the translator emits none. `flatten` on a Bag or a Sequence of collections still refuses.
 
 ### S4 Macro as an inlined call
 - [ ] Depends on: none. Cost $1.1 to $2.
