@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Refuse any push from the TLA+ branch to develop, main or master. The TLA+ work stays off the
+# default branch until the hypothesis is proved and it becomes a plugin; then the owner merges it
+# and lifts this guard. Updates go the other way: merge develop into TLA+, never rebase.
+# The same hook lives on the TLA+ branch of kapp667/use4llm and of kapp667/use4llm-plugins.
+# Activate it in a checkout of this branch:
+#   git config extensions.worktreeConfig true
+#   git config --worktree core.hooksPath prototypes/use-to-tla/githooks
+set -euo pipefail
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$remote_ref" in
+		refs/heads/develop | refs/heads/main | refs/heads/master)
+			echo "pre-push: refused, the TLA+ branch never pushes to ${remote_ref#refs/heads/} ($local_ref)" >&2
+			status=1
+			;;
+	esac
+done
+exit "$status"
