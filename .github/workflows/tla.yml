@@ -5,9 +5,9 @@ name: TLA
 # parsed by SANY and model-checked by TLC. Fails on the first failing step.
 on:
   push:
-    branches: ['TLA+']
+    branches: ['TLA\+']
   pull_request:
-    branches: ['TLA+']
+    branches: ['TLA\+']
   workflow_dispatch:
 
 permissions:
