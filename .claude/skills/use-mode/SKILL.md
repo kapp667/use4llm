@@ -180,3 +180,16 @@ them, give each claim its evidence, and say what is left and what it costs.
 - Treat the user's directions as leads, not as a spec. Derive the method from the skills it
   calls for. When the user names a skill, read it in full and apply it. Record what each
   applied skill produced and changed, in the plan that the work keeps in the repo.
+
+## Rules and what enforces them
+
+When the owner corrects you, fix the mistake and add its rule here. A rule already listed with
+nothing to enforce it is a repeat: enforce it at the highest level in the same change.
+
+| Rule | Enforced by |
+| --- | --- |
+| Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The owner's local PreToolUse hook `tla-pr-target` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
+| One agent never writes both the tests and the code of a change to USE | `ci/check-role-split.sh` in the fork, run by the `pre-push` guard and by CI on `TLA+`; proved on a set-aside commit that mixed them |
+| An agent's commit keeps each file's line endings | The same script |
+| No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
+| Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | Nothing: a question in prose cannot be matched reliably. "Decisions persist" above is the rule |
