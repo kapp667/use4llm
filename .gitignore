@@ -22,7 +22,6 @@ Thumbs.db
 # Claude Code: ignore everything under .claude/, then allow each shared path by name
 .claude/*
 !.claude/settings.json
-!.claude/output-styles/
 !.claude/hooks/
 !.claude/skills/
 .claude/skills/*

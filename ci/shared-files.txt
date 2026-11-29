@@ -4,6 +4,5 @@ ci/shared-files.txt
 ci/check-shared.sh
 ci/hygiene.sh
 .claude/settings.json
-.claude/output-styles/use-mode.md
 .claude/hooks/privacy-gate.sh
 .claude/skills/privacy-guard/SKILL.md
