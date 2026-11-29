@@ -139,10 +139,38 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
   files. AI mentions are fine. A commit message ends with a `Co-Authored-By: Claude <model>`
   line only. `.claude/hooks/privacy-gate.sh` checks each push and each GitHub post.
 
+## Decisions persist
+
+- Before you ask the owner anything, search this skill, `CLAUDE.md`, the session rules and the
+  work's protocol and log. When they answer it, apply the answer and do not ask.
+- When the owner has to repeat a decision, treat it as a bug: in the same turn, write the
+  decision where the next agent reads it (this skill, the protocol, the session rules) and log it.
+- A rule, gate or hook you fix applies in this session too, not from the next one.
+- Keep a handoff file and the protocol's checkboxes current, so the work survives a compaction.
+  Re-read both after one.
+- "go", "oui" and "je valide" approve the step you proposed. Carry it out to the end without
+  asking again. After a budget top-up, spend it on the goal the owner named; start a new phase
+  only when the owner says so.
+- Durable briefs, skills and scripts go in the repo. The owner's own mode-keeping setup (output
+  style, session rules, settings) stays local.
+
+## Scope of experimental work
+
+- During the TLA+ work, do not touch the ModelValidator and do not propose a role for it. The
+  owner decides what it takes on once the TLA+ plugin exists.
+- On the experimental branch, a push guard in each checkout refuses pushes to `develop`, `main`
+  and `master`. A showcase PR from it to `develop` is marked "do not merge" and is never merged.
+
 ## Talking to the user
 
 Answer in the user's language. Use short sentences and plain words. Lead with what changed for
 them, give each claim its evidence, and say what is left and what it costs.
+
+- When the owner states or changes a goal, restate it in your own words before you plan.
+- When the owner asks a question, answer it first, with evidence, before you start work. A
+  yes-or-no question gets yes or no in the first words.
+- When the owner asks whether a limit is real, say whether it is a real constraint or a
+  shortcut taken by an agent.
 
 - Everything committed is in idiomatic software-engineering English, whatever language the
   conversation uses.
