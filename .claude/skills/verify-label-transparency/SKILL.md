@@ -97,7 +97,7 @@ On a scratch copy of the code at the sync commit, these breaks of `MLabelledStat
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java` | `execute` |
 | `use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java` | `addLabel` |
 
-Sync commit: `0a0a4dd0e01364d0b18a950c3ffc43a693e6f6a1`.
+Sync commit: `449f4e002a2d8b6ff58cf9a7ff23a0d1e4b4b0c8`. Since 0a0a4dd the covered grammar gained the separate `assert` alternative (8bff234, merged in 1933996); `MLabelledStatement` and `ASTLabelledStatement` did not change, so the generator still describes the code. A labelled `assert` is not generated here; `verify-use` journey `assert-label` covers it.
 
 To see whether the covered code changed since then, run this command.
 

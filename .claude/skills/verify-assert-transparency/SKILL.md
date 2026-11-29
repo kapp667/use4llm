@@ -104,7 +104,7 @@ On a scratch copy of the code at the sync commit, each break of `MAssertStatemen
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java` | `visit(MAssertStatement)` |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | the private `execute` that undoes a statement on `EvaluationFailedException` |
 
-Sync commit: `1933996601e0030a756977f356cd745d13522870`.
+Sync commit: `449f4e002a2d8b6ff58cf9a7ff23a0d1e4b4b0c8`. No covered file changed after 1933996.
 
 To see whether the covered code changed since then, run this command.
 
