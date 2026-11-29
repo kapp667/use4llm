@@ -67,6 +67,7 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			} else if (set.steps.stream().anyMatch(s -> s.kind.equals("calls")))
 				throw new IllegalArgumentException("a calls line names no operation with a SOIL body");
 			Ops ops = new Ops(model, set);
+			ops.constantValues = constantValues(cmd);
 			if (sp != null) ops.callClasses = sp.ops().stream().map(Split.Labelled::callClass).toList();
 			if (sp != null) ops.calledOps = sp.ops().stream().collect(java.util.stream.Collectors.toMap(Split.Labelled::callClass, Split.Labelled::op));
 			String refines = "";
@@ -79,6 +80,7 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 				Settings abs = Settings.parse(given.text().lines().toList(), "settings");
 				abs.steps.replaceAll(st -> st.kind.equals("calls") ? new Settings.Step("call", st.cls, st.op) : st);
 				Ops atomic = new Ops(source, abs);
+				atomic.constantValues = ops.constantValues;
 				atomic.atomic = true;
 				String am = atomic.module(name + "Atomic");
 				for (String[] row : atomic.report)
@@ -112,6 +114,14 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 		} catch (IllegalArgumentException ex) {
 			out.println("tlaops: " + ex.getMessage());
 		}
+	}
+
+	/** The values the shell's constants command gave; empty until it succeeds. */
+	private static java.util.Map<String, org.tzi.use.uml.ocl.value.Value> constantValues(IPluginShellCmd cmd) {
+		java.util.Map<String, org.tzi.use.uml.ocl.value.Value> m = new java.util.HashMap<>();
+		org.tzi.use.uml.sys.MSystem sys = cmd.getSession().system();
+		for (String n : sys.model().constants().keySet()) if (sys.constantValue(n) != null) m.put(n, sys.constantValue(n));
+		return m;
 	}
 
 	/**
