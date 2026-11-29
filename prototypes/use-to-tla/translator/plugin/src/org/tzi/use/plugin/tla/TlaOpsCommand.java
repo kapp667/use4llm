@@ -21,8 +21,10 @@ import org.tzi.use.uml.sys.soil.*;
 import org.tzi.use.util.Log;
 
 /**
- * Shell command "tlaops (settings file | default) outdir [module]": translates the loaded model's
- * operations under the settings into outdir/module.tla and .cfg (module defaults to UseOps), and
+ * Shell command "tlaops (settings file | model | default) outdir [module]": translates the loaded
+ * model's operations under the settings into outdir/module.tla and .cfg (module defaults to
+ * UseOps). The settings are the file merged with the model's @tla annotations, or with model the
+ * annotations alone, or with default Settings.defaults(). It
  * writes ops.tsv (what was translated or refused, and why), checks.tsv (TLC invariant -> what it
  * checks), types.tsv (the pools and the types of the state's values and of the operations'
  * parameters, which a trace tool reads) and settings.txt (the settings used).
@@ -34,14 +36,15 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 		PrintStream out = Log.out();
 		String[] args = cmd.getCmdArguments().trim().split("\\s+");
 		if (args.length < 2 || !cmd.getSession().hasSystem()) {
-			out.println("Usage: tlaops (settings file | default) outdir [module], with a model loaded");
+			out.println("Usage: tlaops (settings file | model | default) outdir [module], with a model loaded");
 			return;
 		}
 		String name = args.length > 2 ? args[2] : "UseOps";
 		File dir = new File(args[1]);
 		try {
-			Settings set = args[0].equals("default") ? Settings.defaults(cmd.getSession().system().model()) : Settings.read(Paths.get(args[0]));
 			MModel model = cmd.getSession().system().model();
+			Settings set = args[0].equals("default") ? Settings.defaults(model)
+					: Settings.merge(args[0].equals("model") ? new Settings() : Settings.read(Paths.get(args[0])), Settings.annotations(model));
 			MModel source = model;
 			Settings given = set;
 			dir.mkdirs();

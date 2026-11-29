@@ -69,3 +69,66 @@ Check 6 runs `run-d4b.sh`, which runs `run-d4a.sh`, `run-d3.sh` and `run-d2.sh`.
 - **Refinement.** The atomic spec of `refines atomic` has no fairness, so `Refines` checks safety only.
 - **Symmetry and bound.** TLC's liveness checking is not sound under symmetry reduction or a state constraint, so `tlaops` refuses properties in both cases.
 - **USE's checker.** USE judges no temporal property and no fairness. TLC is the only judge (inferred, as `gaps.md` says).
+
+## Unit E2: the environment, bounds and constants in the USE model
+
+Before E2, the environment of `tlaops` lived in a settings file that USE does not read: pools, argument domains, steps, labelled calls, contracts, invariant timing, skips, bounds, symmetry and `refines atomic`. Each directive of that file is now also one key of a `@tla(...)` annotation in the model. `tlaops model <out dir>` translates a model with no settings file. `Settings.annotations()` turns the keys into the same directive lines that the file parser reads, so both forms have one parser and one meaning.
+
+### Each directive goes on the element it is about
+
+USE keeps one annotation per name on an element (`Annotatable` keeps a map keyed by name), so several keys share one `@tla(...)`. A value is the rest of the directive line as the settings file writes it. USE accepts `@tla` on the model, an enumeration, a class, an attribute, an operation, an invariant, a precondition or postcondition, an association and an association end (read: `USEBase.gpart`, rules `model` to `prePostClause`).
+
+| Settings directive | Annotation | Element |
+|---|---|---|
+| `objects C n` | `objects="n"` | class `C` |
+| `domain C objects undefined` | `domain="objects undefined"` | class `C` |
+| `domain E #a #b` | `domain="#a #b"` | enumeration `E` |
+| `domain T v...`, `T` a built-in type | `domain_T="v..."` | model |
+| `param C::op p v...` | `param_p="v..."` | operation `op` |
+| `step new C` | `step="new"` | class `C` |
+| `step call C::op` | `step="call"` | operation `op` |
+| `step new C call op` | `step="new call"` | operation `op` of `C` |
+| `calls C::op n [reuse]` | `calls="n"` or `calls="n reuse"` | operation `op` |
+| `contract C::op` | `contract="true"` | operation `op` |
+| `invariants every-state`, `after-calls` or `after C::op...` | `invariants="..."` | model |
+| `skip C::inv` | `skip="true"` | invariant `inv` |
+| `skip C::op::post` | `skip="true"` | postcondition `post` |
+| `skip Assoc::end` | `skip="true"` | association end `end` |
+| `bound T v...` | `bound_T="v..."` | model |
+| `symmetry` | `symmetry="true"` | every class that has a pool |
+| `refines atomic` | `refines="atomic"` | model |
+
+Three directives go on the model, and each has a reason:
+
+- **Domains and bounds of a built-in type.** `Integer`, `String`, `Real` and `Boolean` have no element in the model, so the key names the type. A `domain_T` or `bound_T` key that names a class or an enumeration is refused, because that type has its own element.
+- **Bounds are per type, not per attribute.** `bound T` constrains every attribute of type `T` (read: `Ops.bound()`). A key on one attribute would read as a bound on that attribute alone. `tlaops` therefore refuses any `@tla` key on an attribute and names the model form in its message.
+- **Invariant timing and `refines atomic`.** Both apply to the whole spec.
+
+`symmetry` in the settings file covers every pool at once. On a class it says that the class's pool is symmetric. The translator has one switch for all pools, so it refuses the annotation unless every class that has a pool carries it.
+
+Steps keep the order of the file. Classes come by name, the class's own `step="new"` first, then its operations in declaration order (`getPositionInModel`). That order gives the same `Next` disjuncts as each probe's settings file.
+
+### The file and the annotations together
+
+`tlaops <settings file> <out dir>` merges the file with the model's annotations (`Settings.merge`). A directive that both give must say the same. Any difference is refused with a message that names the directive and both values, and no spec is written. Directives that only one side gives are kept. The file's steps come first. A model with no environment annotations gives the file's settings unchanged, so its output is byte-identical to before. `tlaops default` ignores the annotations, as before.
+
+An unknown key on an element that the reader owns (model, enumeration, class, attribute, precondition, postcondition, invariant, association, association end) is refused. An operation's keys `fair`, `property` and `leadsTo` stay with E1's reader in `Ops`, which skips the environment keys.
+
+### Results
+
+All numbers are measured by `run-e2.sh`.
+
+| Check | Result |
+|---|---|
+| 1. Each annotated model alone, against its original model with its settings file | 13 pairs, 28 files byte-identical (`UseOps.tla`, `UseOps.cfg`, and `UseOpsAtomic.tla` for 2 pairs), 0 differ |
+| 2. The file and the annotations together | Agreeing file and annotations give the settings version. 3 conflicts (`objects`, `calls`, `invariants`) are refused with a message, and no spec is written |
+| 3. The fork's USE on each annotated model and on the same model with its `@tla` lines removed | 10 models, `check` transcripts identical, with times masked |
+| 4. `run-e1.sh` | Exit 0, with the numbers of E1 unchanged: 26 files byte-identical to 472836e, 7 refused rows, 4 distinct states on both specs |
+
+The 13 pairs are `birth-labelled`, `refines` on `birth-labelled` and on `birth-fixed`, `bump`, `bump-once`, `bump-reuse`, `incby`, `transfer`, `copy`, `refuse-if`, `counter`, and two on `civstat.use` of USE 7.5.0. The annotated copies are in `phase-e/e2/`, written by `e2/annotate.py`. `run-e2.sh` annotates `civstat.use` from the USE release with the same script. `civstat` replaces `ops-probe/settings/civstat.settings`. `civstat-sym` replaces `e2/civstat-sym.settings`, which uses every directive form of the table: 5 persons under symmetry, a bound, an enumeration domain, a parameter domain, a contract, `invariants after`, and skips of an invariant, a postcondition and a multiplicity.
+
+### Limits
+
+- `step new C call op` on an annotation takes `C` as the class that declares `op`. A settings line that creates a subclass and calls an inherited operation has no annotation form yet.
+- An operation takes one `step` value, so one operation cannot carry both `step="call"` and `step="new call"`. No probe does this.
+- `tlaops` reads the annotations of the model it loads. The segment model that `Split` writes keeps the class annotations and drops those of a labelled operation, but `tlaops` reads only the original model, before the split.

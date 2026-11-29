@@ -305,13 +305,14 @@ final class Ops {
 				Map<String, String> vs = new TreeMap<>(op.getAnnotation("tla").getValues());
 				for (Map.Entry<String, String> kv : vs.entrySet()) {
 					String k = kv.getKey(), v = kv.getValue(), what = "@tla(" + k + "=\"" + v + "\")";
+					if (Settings.environmentKey(k)) continue; // Settings.annotations() read it
 					try {
 						if (k.equals("fair")) {
 							if (!v.equals("weak") && !v.equals("strong")) throw new Translator.Refusal(what, "fair is weak or strong");
 							if (!fairOps.contains(op)) throw new Translator.Refusal(what, "no translated step of the settings calls this operation");
 							continue;
 						}
-						if (!k.equals("property") && !k.equals("leadsTo")) throw new Translator.Refusal(what, "unknown key: the keys of an operation are fair, property and leadsTo");
+						if (!k.equals("property") && !k.equals("leadsTo")) throw new Translator.Refusal(what, "unknown key: the keys of an operation are fair, property, leadsTo, step, calls, contract and param_p");
 						if (k.equals("property") && !List.of("always", "eventually", "infinitelyOften").contains(v))
 							throw new Translator.Refusal(what, "property is always, eventually or infinitelyOften");
 						String q = stateQuery(c, op, what);

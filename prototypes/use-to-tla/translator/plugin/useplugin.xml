@@ -10,7 +10,7 @@
 		</command>
 		<command shellcmd="tlaops"
 			label="tlaops"
-			help="Usage: tlaops (settings file | default) 'outdir' [module]; translates the operations of the model under the settings into a TLA+ specification for TLC."
+			help="Usage: tlaops (settings file | model | default) 'outdir' [module]; translates the operations of the model under the settings file, the model's @tla annotations, or both, into a TLA+ specification for TLC."
 			class="org.tzi.use.plugin.tla.TlaOpsCommand"
 			id="org.tzi.use.plugin.tla.TlaOpsCommand">
 		</command>
