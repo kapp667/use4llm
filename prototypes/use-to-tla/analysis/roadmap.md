@@ -80,12 +80,13 @@ Every unit uses the transformed USE as reference. A hand-written TLA+ or PlusCal
 - [x] Scope as built. `flatten` on a Set of Sets, Sequences or Bags is `UNION`, and it skips an undefined element. A Bag literal, ranges included, is a `BagPlus` sum of one-element bags. Bag `union` already translated. USE has no `^` operator, and `pow` is typed Real, so a bare `pow` stays refused. `floor` and `round` of the `pow` of two Integers translate as the Integer power, with no change to USE. `0^0` is 1 as in USE, because TLC rejects it. A negative exponent stops TLC with an `Assert`, so it is not silent. USE has no `SubBag` or `(-)` operation, so the translator emits none. `flatten` on a Bag or a Sequence of collections still refuses.
 
 ### S4 Macro as an inlined call
-- [ ] Depends on: none. Cost $1.1 to $2.
-- [ ] Files: `translator/Ops.java` only. `Ops.java:1059` refuses the call statement today.
-- [ ] Change: inline an unlabelled callee at the call site, for `self.helper(1);` where `helper` has no `label`.
-- [ ] Result: the call translates as the callee's assignments inside the caller's step.
-- [ ] Verify: probe `soil:op_call_unlabelled` flips. Judge: a PlusCal probe with a `macro` and the same call. TLC state counts are equal. Broken variant: an inlined argument order swap fails.
-- [ ] Row: `PlusCal macro`. Closes the TLA+ side, USE already evaluates it. Complete 58 to 59.
+- [x] Depends on: none. Cost $1.1 to $2.
+- [x] Files: `translator/Ops.java` only. `Ops.java:1059` refuses the call statement today.
+- [x] Change: inline an unlabelled callee at the call site, for `self.helper(1);` where `helper` has no `label`.
+- [x] Result: the call translates as the callee's assignments inside the caller's step.
+- [x] Verify: probe `soil:op_call_unlabelled` flips. Judge: a PlusCal probe with a `macro` and the same call. TLC state counts are equal. Broken variant: an inlined argument order swap fails.
+- [x] Row: `PlusCal macro`. Closes the TLA+ side, USE already evaluates it. Complete 52 to 53 on this branch (58 to 59 once S2 and S3 have landed).
+- [x] Evidence. `phase-s/run-s4.sh` exits 0. USE holds the invariant of `phase-s/s4/s4.use` after the call, with n = 1, m = 2, k = 3. The generated spec has no refusal, and SANY and TLC accept it. It reaches 3 states through a view on the objects and (n, m, k), and `phase-s/s4/Judge.tla` (a PlusCal algorithm with a `macro`, translated by `pcal.trans`) reaches the same 3. The judge fails on a wrong value (`k := 4`). The mutant (a patched copy of `Ops.java` that passes the arguments in reverse order) violates `Inv_C_afterRun`. The translator refuses a callee with a label, a result, a postcondition, an override or a recursion, with a message; the new probe `soil:op_call_recursive` keeps the row `PlusCal procedure/call/return` refused. `probe.sh` exits 0 with 91 rows agreeing, `coverage.py` and `probe_check.py` exit 0, and complete goes from 52 to 53 of 81. `run-e3.sh` exits 0 with 56 byte-identical files and `run-g1.sh` exits 0.
 
 ### S5 Configuration and action annotations
 - [ ] Depends on: none. Cost $1.5 to $3.

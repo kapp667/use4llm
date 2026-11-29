@@ -68,6 +68,17 @@ operations
     end
   end
 
+  callee_rec()
+  begin
+    if self.n < 1 then self.callee_rec() end
+  end
+
+  @tla(step="call")
+  op_call_recursive()
+  begin
+    self.callee_rec()
+  end
+
   @tla(step="call")
   op_call_unlabelled()
   begin
