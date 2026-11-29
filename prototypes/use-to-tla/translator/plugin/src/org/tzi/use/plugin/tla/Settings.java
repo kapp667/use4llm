@@ -59,6 +59,10 @@ import org.tzi.use.uml.ocl.type.EnumType;
  *                                implements it
  *   init C::op                   the initial state is the state after "new C" and then C::op on
  *                                that object, on the empty state; op takes no parameter
+ *   actionconstraint <TLA+>      TLC's ACTION_CONSTRAINT: a TLA+ expression over st and st', the rest
+ *                                of the line as written (it may use # and quotes)
+ *   view <TLA+>                  TLC's VIEW: a TLA+ expression over st and last, the rest of the line
+ *   checkdeadlock                TLC reports a state with no successor (the default does not)
  *
  * The model can say each directive itself, as one key of a @tla(...) annotation on the element
  * the directive is about (annotations(), and the table in analysis/phase-e.md, unit E2). The file
@@ -109,6 +113,9 @@ final class Settings {
 	boolean symmetry = false;
 	boolean refines = false;
 	String init = null; // C::op, or null for the empty initial state
+	String actionConstraint = null; // a TLA+ expression, or null for none
+	String view = null; // a TLA+ expression, or null for none
+	boolean checkDeadlock = false;
 
 	static Settings read(Path file) throws IOException {
 		return parse(Files.readAllLines(file, StandardCharsets.UTF_8), file.toString());
@@ -122,6 +129,7 @@ final class Settings {
 			List<String> w = words(raw);
 			if (w.isEmpty()) continue;
 			try {
+				if (s.raw(raw)) continue;
 				s.directive(w);
 			} catch (RuntimeException ex) {
 				throw new IllegalArgumentException(file + ":" + n + ": " + ex.getMessage());
@@ -152,6 +160,20 @@ final class Settings {
 			i = j;
 		}
 		return w;
+	}
+
+	/** The directives whose value is TLA+ text: the rest of the line, not words. */
+	private boolean raw(String line) {
+		String t = line.strip();
+		for (String d : new String[] { "actionconstraint", "view" }) {
+			if (!t.equals(d) && !t.startsWith(d + " ") && !t.startsWith(d + "\t")) continue;
+			String v = t.substring(d.length()).strip();
+			if (v.isEmpty()) throw new IllegalArgumentException(d + " takes a TLA+ expression");
+			if (d.equals("view")) view = v;
+			else actionConstraint = v;
+			return true;
+		}
+		return false;
 	}
 
 	private void directive(List<String> w) {
@@ -215,6 +237,10 @@ final class Settings {
 			if (!w.get(1).contains("::")) throw new IllegalArgumentException("init C::op");
 			init = w.get(1);
 			return;
+		case "checkdeadlock":
+			need(w, 1, 1);
+			checkDeadlock = true;
+			return;
 		case "refines":
 			if (w.size() != 2 || !w.get(1).equals("atomic")) throw new IllegalArgumentException("refines atomic");
 			refines = true;
@@ -234,7 +260,7 @@ final class Settings {
 
 	private void add(String where, String line) {
 		try {
-			directive(words(line));
+			if (!raw(line)) directive(words(line));
 		} catch (RuntimeException ex) {
 			throw new IllegalArgumentException(where + ": " + ex.getMessage());
 		}
@@ -271,7 +297,13 @@ final class Settings {
 					throw new IllegalArgumentException(mw + ": @tla(" + k + ") names " + t + ", which has its own element: write @tla(domain=...) on " + t);
 				s.add(mw, d + " " + t + " " + v);
 			} else if (k.equals("invariants") || k.equals("refines") || k.equals("init")) s.add(mw, k + " " + v);
-			else throw unknown(mw, k, "domain_T, bound_T, invariants, refines and init");
+			else if (k.equals("actionConstraint") || k.equals("view")) {
+				if (v.isBlank() || v.contains("\n")) throw new IllegalArgumentException(mw + ": @tla(" + k + ") takes one line of TLA+");
+				s.add(mw, k.toLowerCase() + " " + v.replaceAll("\\\\([\"\\\\])", "$1")); // USE keeps the escapes \" and \\ of an annotation value
+			} else if (k.equals("checkDeadlock")) {
+				flag(mw, k, v);
+				s.checkDeadlock = true;
+			} else throw unknown(mw, k, "domain_T, bound_T, invariants, refines, init, actionConstraint, view and checkDeadlock");
 		}
 		List<EnumType> enums = new ArrayList<>(model.enumTypes());
 		enums.sort((a, b) -> a.name().compareTo(b.name()));
@@ -372,6 +404,15 @@ final class Settings {
 		}
 		s.symmetry |= model.symmetry;
 		s.refines |= model.refines;
+		s.checkDeadlock |= model.checkDeadlock;
+		if (model.actionConstraint != null) {
+			if (file.actionConstraint != null && !file.actionConstraint.equals(model.actionConstraint)) throw conflict("actionconstraint", file.actionConstraint, model.actionConstraint);
+			s.actionConstraint = model.actionConstraint;
+		}
+		if (model.view != null) {
+			if (file.view != null && !file.view.equals(model.view)) throw conflict("view", file.view, model.view);
+			s.view = model.view;
+		}
 		if (model.init != null) {
 			if (s.init != null && !s.init.equals(model.init)) throw conflict("init", s.init, model.init);
 			s.init = model.init;
@@ -454,6 +495,9 @@ final class Settings {
 		if (symmetry) sb.append("symmetry\n");
 		if (refines) sb.append("refines atomic\n");
 		if (init != null) sb.append("init ").append(init).append('\n');
+		if (actionConstraint != null) sb.append("actionconstraint ").append(actionConstraint).append('\n');
+		if (view != null) sb.append("view ").append(view).append('\n');
+		if (checkDeadlock) sb.append("checkdeadlock\n");
 		return sb.toString();
 	}
 }

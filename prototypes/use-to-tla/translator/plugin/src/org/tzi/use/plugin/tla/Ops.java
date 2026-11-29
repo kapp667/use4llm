@@ -186,6 +186,7 @@ final class Ops {
 				report.add(row("step", s.toString().substring(5), "translated", "", ""));
 				if (calledOps.containsKey(s.cls) && a.length > 2) perRecord.computeIfAbsent(s.cls, k -> new ArrayList<>()).add(a[2]);
 				MOperation fop = s.op == null ? null : model.getClass(s.cls).operation(s.op, true);
+				if (fop != null) stepsOf.computeIfAbsent(fop, k -> new ArrayList<>()).add(a[1]);
 				String f = fop == null ? "" : fop.getAnnotationValue("tla", "fair");
 				if (f.equals("weak") || f.equals("strong")) {
 					fair.add((f.equals("weak") ? "WF_vars(" : "SF_vars(") + a[1] + ")");
@@ -297,16 +298,36 @@ final class Ops {
 		if (bound != null) m.append("\\* Settings: bound. States beyond it are not explored.\nBound == ").append(bound).append("\n\n");
 		if (set.symmetry && !pools.isEmpty())
 			m.append("Sym == ").append(String.join(" \\cup ", perms())).append("\n\n");
+		boolean live = !props.isEmpty() || refines != null;
+		useAction = configKey(m, "action_constraint", "actionConstraint", "ActionConstraint", set.actionConstraint, live);
+		useView = configKey(m, "view", "view", "View", set.view, live);
+		if (set.checkDeadlock) report.add(row("property", "check_deadlock", "translated", "@tla(checkDeadlock=\"true\")", "CHECK_DEADLOCK TRUE"));
 		m.append("====\n");
 		cfg = cfg(consts, bound != null);
 		return m.toString();
 	}
 
 	String cfg;
+	private boolean useAction, useView;
+
+	/** An ACTION_CONSTRAINT or VIEW: its operator, unless TLC's liveness check would be unsound with it. */
+	private boolean configKey(StringBuilder m, String name, String key, String op, String expr, boolean live) {
+		if (expr == null) return false;
+		String what = "@tla(" + key + "=\"" + expr + "\")";
+		if (live) {
+			report.add(row("property", name, "refused", what, "settings: " + key + " is unsound for liveness in TLC, and the model has a property or refines atomic"));
+			return false;
+		}
+		m.append("\\* ").append(what).append(", the TLA+ text as written\n").append(op).append(" == ").append(expr).append("\n\n");
+		report.add(row("property", name, "translated", what, name.toUpperCase() + " " + op));
+		return true;
+	}
 
 	/** The temporal properties, PROPERTY operators of the cfg. */
 	private final List<String> props = new ArrayList<>();
 	private boolean fairness;
+	/** The translated steps of each operation, for the angle form of @tla(angle="true"). */
+	private final Map<MOperation, List<String>> stepsOf = new java.util.HashMap<>();
 
 	/**
 	 * The @tla annotations of the operations other than fair on a step: a Boolean query operation
@@ -333,7 +354,19 @@ final class Ops {
 							if (!fairOps.contains(op)) throw new Translator.Refusal(what, "no translated step of the settings calls this operation");
 							continue;
 						}
-						if (!k.equals("property") && !k.equals("leadsTo")) throw new Translator.Refusal(what, "unknown key: the keys of an operation are fair, property, leadsTo, step, calls, contract and param_p");
+						if (k.equals("angle")) {
+							if (!v.equals("true")) throw new Translator.Refusal(what, "angle takes the value \"true\"");
+							if (calledOps.containsValue(op)) throw new Translator.Refusal(what, "angle on a labelled operation is not translated");
+							if (!stepsOf.containsKey(op)) throw new Translator.Refusal(what, "no translated step of the settings calls this operation");
+							if (set.symmetry || bound() != null) throw new Translator.Refusal(what, "settings: symmetry and bound are unsound for liveness in TLC");
+							String n = id("Prop_" + c.name() + "_" + op.name() + "_angle");
+							b.append("\\* ").append(qn(op)).append(", ").append(what).append(": a step of the operation that changes the variables happens infinitely often\n")
+									.append(n).append(" == []<><<(").append(String.join(" \\/ ", stepsOf.get(op))).append(")>>_st\n\n");
+							props.add(n);
+							report.add(row("fairness", qn(op), "translated", what, "[]<><<A>>_st"));
+							continue;
+						}
+						if (!k.equals("property") && !k.equals("leadsTo")) throw new Translator.Refusal(what, "unknown key: the keys of an operation are fair, property, leadsTo, angle, step, calls, contract and param_p");
 						if (k.equals("property") && !List.of("always", "eventually", "infinitelyOften").contains(v))
 							throw new Translator.Refusal(what, "property is always, eventually or infinitelyOften");
 						String q = stateQuery(c, op, what);
@@ -450,7 +483,9 @@ final class Ops {
 		if (refines != null) c.append("PROPERTY Refines\n");
 		if (bound) c.append("CONSTRAINT Bound\n");
 		if (set.symmetry && !pools.isEmpty()) c.append("SYMMETRY Sym\n");
-		c.append("CHECK_DEADLOCK FALSE\n");
+		if (useAction) c.append("ACTION_CONSTRAINT ActionConstraint\n");
+		if (useView) c.append("VIEW View\n");
+		c.append(set.checkDeadlock ? "CHECK_DEADLOCK TRUE\n" : "CHECK_DEADLOCK FALSE\n");
 		return c.toString();
 	}
 
