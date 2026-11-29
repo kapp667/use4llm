@@ -123,7 +123,7 @@ Scope, set by the owner. This work changes USE and the prototype only. It does n
 
 A first D1 attempt gave tests and code to one agent. It was stopped, and its commit is set aside, unused.
 
-- [ ] D1. The `label` statement in the fork: grammar, AST node, `MLabelledStatement`, a test, and a runnable USE. Criteria 1 and 2
+- [x] D1. The `label` statement in the fork: grammar, AST node, `MLabelledStatement`, a test, and a runnable USE. Criteria 1 and 2. In use4llm#25, with the three roles. The lead's run of the 9 hidden checks gives ALL PASS. The `verify-use` skill proves itself with a control that must fail. `verify-label-transparency` passes on 30 seeds in the lead's run, and fails on two broken variants of `MLabelledStatement.execute`
 - [ ] D2. The `Split` stage on straight-line bodies and `calls C::o N`. The labelled `birth` matches phase B's target. Criteria 3, 4 and 5
 - [ ] D3. Loops, `if` across a split, postconditions with `@pre`, and `reuse`, on `incBy`. Criterion 6
 - [ ] D4. Quiescent invariants and the refinement property. Criterion 7
