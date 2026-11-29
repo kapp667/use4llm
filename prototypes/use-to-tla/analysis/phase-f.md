@@ -37,13 +37,13 @@ Measured with `split-check.sh <out> 30`, in about 3 minutes:
 | Run | agree | differ | refused |
 |---|---|---|---|
 | `Split` of this checkout | 30 | 0 | 0 |
-| Control, a broken `Split` | 7 | 23 | 0 |
+| Control, a broken `Split` | 6 | 24 | 0 |
 
-The 30 seeds carry 145 labels and give 2 to 12 segments each. 19 seeds have a labelled `while`, 7 an unlabelled `while`, and 12 a nested `while`. 16 seeds have a label in a `then` or `else` branch, and 10 have a label on the first statement of a loop body. 18 seeds read two or more `@pre` values, and 14 seeds have a failing postcondition. Each failing postcondition fails in both models. The control's `differ` rows show a `pc` that never reaches `done`, a wrong attribute value, or a postcondition that fails in one model only.
+The 30 seeds carry 167 labels and give 2 to 12 segments each. 13 seeds read the same `self.v@pre` in two postconditions, and 18 seeds have a failing postcondition. Each failing postcondition fails in both models. The control's `differ` rows show a `pc` that never reaches `done`, a wrong attribute value, or a postcondition that fails in one model only.
 
-## A bug in Split, not fixed here
+## A bug in Split, fixed
 
-`Split` runs out of heap when two postconditions read the same `e@pre` text. `phase-d.md` says that `Split` gives each distinct text one field, so the notes treat this case as handled. `split_check.py <USE home> <out> 8 repeat-pre` lets two postconditions read the same `@pre`. Seeds 2, 6 and 8 then end with `java.lang.OutOfMemoryError` in `Split.rewrite`, and no segment model is written (measured). `incby.use` of phase D with a second postcondition `post again: self.n >= self.n@pre` fails the same way (measured). By default, the generator lets each `self.v@pre` appear in one postcondition at most.
+`Split` ran out of heap when two postconditions read the same `e@pre` text, although `phase-d.md` says that `Split` gives each distinct text one field. `Split.rewrite` skipped past a repeated `e@pre` with the token range of the first occurrence, so the token index moved backwards and the loop never ended. It now skips by the length of that range. The generator of `split_check.py` lets postconditions read the same `@pre`, and 13 of the 30 seeds do (measured). `incby.use` of phase D with a second postcondition `post again: self.n >= self.n@pre` now splits into one field `pre_1` that both postconditions read (measured).
 
 ## What the generator does not cover
 
