@@ -1,0 +1,7 @@
+model t195
+
+constants
+  N : Integer
+  K : Integer
+
+class C end

@@ -16,6 +16,9 @@ jobs:
       run: bash ci/check-shared.sh
     - name: Check commit and file hygiene
       run: bash ci/hygiene.sh "origin/develop..HEAD"
+    - name: Check the role split of each commit (TLA+ only)
+      if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
+      run: bash ci/check-role-split.sh origin/develop HEAD
   build:
     runs-on: ubuntu-latest
     steps:
@@ -78,3 +81,29 @@ jobs:
           gh release create latest-develop --prerelease --target "$GITHUB_SHA" --title "Latest develop build" --notes "$notes"
         fi
         gh release upload latest-develop package/*.zip --clobber
+
+  # Keeps the verification skills honest: a mechanical sync check, then every skill check on the built jar.
+  skill-checks:
+    if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        java-version: '21'
+        distribution: 'adopt'
+        cache: maven
+    - name: Build use-gui.jar
+      run: mvn --batch-mode -pl use-core,use-gui -am package -DskipTests
+    - name: Fetch USE 7.5.0
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release download v7.5.0 --repo useocl/use --pattern use-7.5.0-use-bin.zip
+        echo "9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10  use-7.5.0-use-bin.zip" | sha256sum --check
+        unzip -q use-7.5.0-use-bin.zip -d use-home
+    - name: Run the skill checks
+      run: bash ci/skill-checks.sh "$PWD/use-home/use-7.5.0"

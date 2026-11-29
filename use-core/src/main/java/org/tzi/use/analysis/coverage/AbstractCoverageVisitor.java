@@ -281,6 +281,10 @@ public abstract class AbstractCoverageVisitor implements ExpressionVisitor {
 	}
 
 	@Override
+	public void visitConstant(org.tzi.use.uml.ocl.expr.ExpConstant exp) {
+	}
+
+	@Override
 	public void visitVariable(ExpVariable exp) {
 		if (exp.type().isTypeOfClass()) {
 			addClassCoverage((MClass) exp.type());

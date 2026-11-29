@@ -67,10 +67,33 @@ model returns [ASTModel n]
           )*  
         )
       | e=enumTypeDefinition { $n.addEnumTypeDef($e.n); }
+      | constantOrAssumption[$n]
     )*
     EOF
     ;
     
+/* ------------------------------------
+  constantsDefinition ::= "constants" { id ":" type [ ";" ] }
+  assumption ::= "assume" id ":" expression
+*/
+constantsDefinition[ASTModel model]
+:
+    keyConstants
+    ( name=IDENT COLON t=type ( SEMI )? { $model.addConstant($name, $t.n); } )*
+    ;
+
+assumption[ASTModel model]
+:
+    keyAssume name=IDENT COLON e=expression { $model.addAssumption($name, $e.n); }
+    ;
+
+constantOrAssumption[ASTModel model]
+:
+    (   constantsDefinition[$model]
+      | assumption[$model]
+    )
+    ;
+
 /* ------------------------------------
   enumTypeDefinition ::= 
     "enum" id "{" idList "}" [ ";" ]
@@ -568,6 +591,12 @@ keyAggregation:
   
 keyDataType:
   {input.LT(1).getText().equals("dataType")}? IDENT ;
+
+keyConstants:
+  {input.LT(1).getText().equals("constants")}? IDENT ;
+
+keyAssume:
+  {input.LT(1).getText().equals("assume")}? IDENT ;
 
 keyClass:
   {input.LT(1).getText().equals("class")}? IDENT ;

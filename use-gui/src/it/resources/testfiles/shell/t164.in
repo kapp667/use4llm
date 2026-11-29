@@ -1,0 +1,6 @@
+!r := new Register
+!r.n := 0
+!r.incBy(1)
+?r.n
+*-> 1 : Integer
+exit

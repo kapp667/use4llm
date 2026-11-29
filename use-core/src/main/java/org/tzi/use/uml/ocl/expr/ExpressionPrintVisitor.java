@@ -503,6 +503,11 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 	}
 
 	@Override
+	public void visitConstant(ExpConstant exp) {
+		writer.write(exp.getName());
+	}
+
+	@Override
 	public void visitVariable(ExpVariable exp) {
 		writer.write(variable(exp.getVarname(), exp));
 		atPre(exp);

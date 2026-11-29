@@ -1,0 +1,10 @@
+model t191
+
+constants
+  N : Integer
+
+class Account
+operations
+  shadow(N : Integer) : Integer = N
+  plain() : Integer = N
+end

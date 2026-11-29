@@ -1,0 +1,5 @@
+model Broken
+
+class Account
+attributes
+  balance : Integer

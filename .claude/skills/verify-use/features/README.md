@@ -1,0 +1,42 @@
+# USE shell verification map
+
+This folder is the maintained source for verifying what the USE shell prints. Read this index before you drive USE. Then use the matching feature file as the recipe.
+
+## Baseline preconditions
+
+- Build `use-gui/target/use-gui.jar` from this checkout, as `SKILL.md` describes in `Launch`.
+- Set `USE_HOME` to a USE 7.5.0 release, or let `ci/journeys/use-home.sh` fetch one.
+- Run `.claude/skills/verify-use/scripts/doctor.sh` and require `doctor: worth driving`.
+
+## Driving conventions
+
+- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt` and an optional `exit-status`.
+- Run it with `.claude/skills/verify-use/scripts/drive.sh <journey dir> <evidence>/<name>`.
+- End every command file with `exit`.
+- Follow every `!` statement whose effect matters with a `?` query.
+- Write `expected.txt` only from a transcript that you checked line by line against the model.
+
+## Proof and skip reporting
+
+- A proof is a `PASS` in `<evidence>/<name>/verdict`, reported with the evidence path.
+- A refusal proof shows the error line and an unchanged value after it.
+- A model that does not load must show its error and exit status `1`.
+- Report a feature without a journey as not verified. Do not report it as verified through another feature's journey.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph about the behavior that the user sees. It then has exactly four H2 sections in this order.
+
+1. `Sub-features` lists short IDs with one line for each behavior.
+2. `How to get to it (user POV)` lists every entry point.
+3. `Driving it with drive.sh` starts with `Preconditions:` and pairs each action with an exact command and an observable result.
+4. `Gotchas` lists traps that can waste or invalidate a run.
+
+## Features
+
+- [Label statement](./label.md) covers `label L: stmt` in operations and in the shell, its refusals and `info model`. Journeys: `label`, `label-duplicate`.
+- [Assert statement](./assert.md) covers `assert cond [, 'msg']` in operations and in the shell, its error texts, the undo of the whole command and `info model`. Journeys: `assert`, `assert-label`, `assert-nonbool`.
+- [Load a model and check invariants](./load-and-check.md) covers model loading, load errors and `check`. Journeys: `check`, `load-error`.
+- [SOIL statements and operation calls](./soil-operations.md) covers `!` statements, `?` queries, operation calls with preconditions and postconditions, and `openter` with `opexit`. Journeys: `soil-ops`.
+- [Powerset operation](./powerset.md) covers `Set(T)->powerset()`, its values, its refusal for other collections, the 16-element limit and the free name `powerset`. Journeys: `powerset`. The formal check is `verify-powerset`.
+- [Model constants and assume](./constants.md) covers `constants` and `assume` in a model, the shell command `constants`, the refusal of other commands before it, a false assume, an assignment to a constant and `reset`. Journeys: `constants`, `constants-none`. The formal check is `verify-constants`.

@@ -1,0 +1,13 @@
+constants N = 3
+!create a : Account
+?a.shadow(7)
+*-> 7 : Integer
+?a.plain()
+*-> 3 : Integer
+?let N = 9 in N
+*-> 9 : Integer
+?Set{1, 2}->collect(N | N + 1)
+*-> Bag{2,3} : Bag(Integer)
+?N
+*-> 3 : Integer
+exit
