@@ -57,6 +57,8 @@ import org.tzi.use.uml.ocl.type.EnumType;
  *   refines atomic               also write the atomic spec of the model (every label ignored,
  *                                each call one step) and a property Refines: the split spec
  *                                implements it
+ *   init C::op                   the initial state is the state after "new C" and then C::op on
+ *                                that object, on the empty state; op takes no parameter
  *
  * The model can say each directive itself, as one key of a @tla(...) annotation on the element
  * the directive is about (annotations(), and the table in analysis/phase-e.md, unit E2). The file
@@ -106,6 +108,7 @@ final class Settings {
 	final Map<String, List<String>> bounds = new TreeMap<>();
 	boolean symmetry = false;
 	boolean refines = false;
+	String init = null; // C::op, or null for the empty initial state
 
 	static Settings read(Path file) throws IOException {
 		return parse(Files.readAllLines(file, StandardCharsets.UTF_8), file.toString());
@@ -207,6 +210,11 @@ final class Settings {
 			need(w, 1, 1);
 			symmetry = true;
 			return;
+		case "init":
+			need(w, 2, 2);
+			if (!w.get(1).contains("::")) throw new IllegalArgumentException("init C::op");
+			init = w.get(1);
+			return;
 		case "refines":
 			if (w.size() != 2 || !w.get(1).equals("atomic")) throw new IllegalArgumentException("refines atomic");
 			refines = true;
@@ -247,7 +255,7 @@ final class Settings {
 	/**
 	 * The directives the model's @tla annotations give, each on the element it is about. Model:
 	 * domain_T and bound_T for a type with no element of its own (Integer, String, Real, Boolean),
-	 * invariants, refines. Class: objects, domain, step="new", symmetry="true". Enumeration: domain.
+	 * invariants, refines, init. Class: objects, domain, step="new", symmetry="true". Enumeration: domain.
 	 * Operation: step="call" or "new call", calls="n [reuse]", contract="true", param_p.
 	 * Invariant, postcondition and association end: skip="true". Steps come in the order of the
 	 * classes by name, the class's own step first, then its operations in declaration order.
@@ -262,8 +270,8 @@ final class Settings {
 				if (model.getClass(t) != null || model.enumType(t) != null)
 					throw new IllegalArgumentException(mw + ": @tla(" + k + ") names " + t + ", which has its own element: write @tla(domain=...) on " + t);
 				s.add(mw, d + " " + t + " " + v);
-			} else if (k.equals("invariants") || k.equals("refines")) s.add(mw, k + " " + v);
-			else throw unknown(mw, k, "domain_T, bound_T, invariants and refines");
+			} else if (k.equals("invariants") || k.equals("refines") || k.equals("init")) s.add(mw, k + " " + v);
+			else throw unknown(mw, k, "domain_T, bound_T, invariants, refines and init");
 		}
 		List<EnumType> enums = new ArrayList<>(model.enumTypes());
 		enums.sort((a, b) -> a.name().compareTo(b.name()));
@@ -364,6 +372,10 @@ final class Settings {
 		}
 		s.symmetry |= model.symmetry;
 		s.refines |= model.refines;
+		if (model.init != null) {
+			if (s.init != null && !s.init.equals(model.init)) throw conflict("init", s.init, model.init);
+			s.init = model.init;
+		}
 		if (!model.symmetric.isEmpty())
 			for (Map.Entry<String, Integer> e : s.objects.entrySet())
 				if (e.getValue() > 0 && !model.symmetric.contains(e.getKey()))
@@ -441,6 +453,7 @@ final class Settings {
 			sb.append("bound ").append(e.getKey()).append(' ').append(String.join(" ", e.getValue())).append('\n');
 		if (symmetry) sb.append("symmetry\n");
 		if (refines) sb.append("refines atomic\n");
+		if (init != null) sb.append("init ").append(init).append('\n');
 		return sb.toString();
 	}
 }

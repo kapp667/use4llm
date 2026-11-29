@@ -132,3 +132,58 @@ The 13 pairs are `birth-labelled`, `refines` on `birth-labelled` and on `birth-f
 - `step new C call op` on an annotation takes `C` as the class that declares `op`. A settings line that creates a subclass and calls an inherited operation has no annotation form yet.
 - An operation takes one `step` value, so one operation cannot carry both `step="call"` and `step="new call"`. No probe does this.
 - `tlaops` reads the annotations of the model it loads. The segment model that `Split` writes keeps the class annotations and drops those of a labelled operation, but `tlaops` reads only the original model, before the split.
+
+## Unit E3: no silent run, and the initial state in the USE model
+
+### Part 1: tlaops wrote no spec and printed only a file name
+
+When USE starts in one folder and loads `incby.use` by a path from another folder, `tlaops <settings> <out dir>` printed `tlaops: incby.use` and wrote no spec. The root cause is in `TlaOpsCommand.performCommand`, which read the model source with `Files.readString(Paths.get(model.filename()))`. For a model on USE's command line, `MainSwing` compiles the model under its bare file name, so the read resolved against the JVM's working folder and threw `NoSuchFileException`. The message of a `java.nio` exception is only the path, and the `catch` printed that message alone.
+
+The run with a one-line settings file from the model's own folder writes the spec. The symptom needs the other folder, not the minimal file.
+
+- `TlaOpsCommand.source()` reads the bare name when it exists. Otherwise it reads `Options.specFilename` when that path has the same file name. When neither path exists, `tlaops` refuses with a message that names the file and the folder.
+- `TlaCommand.io()` gives the message of every I/O failure of `tla`, `infotla` and `tlaops`. A missing file reads `no such file <path>`.
+- `no-silence.sh` replays five runs. Three must write a spec: from the model's folder, from another folder and with an absolute model path. Two must refuse with a message: a missing settings file, and the model given as the settings file. The translator at 151cc6c fails the second run.
+
+### Part 2: the notation
+
+`@tla(init="C::op")` on the model, or `init C::op` in a settings file, names an operation with a SOIL body and no parameters. The initial state is the state after `new C` on the empty state and then `C::op` on that object. Both forms merge like the other directives, and a file and a model that name different operations are refused.
+
+```
+@tla(init="World::setup", invariants="every-state")
+model InitProbe
+```
+
+`Ops.initState()` derives `Init` by the same statement translation as a step's body. The spec keeps `Init == st = InitState`, and `InitState` becomes:
+
+```
+EmptyState == [objs |-> {}, cls |-> ClassOf, att |-> ..., lnk |-> ...]
+InitObj == CHOOSE x \in Pool_World : TRUE
+InitRun == Run_World_setup(New_World(EmptyState, InitObj), InitObj)
+ASSUME InitRun # Fail
+InitState == InitRun.s
+```
+
+The translator derives the state as TLA+ and does not run the body in USE. A run in USE would give one state, but it would be a second evaluator beside the one that the actions use, and the two could disagree. Translated, the body is judged by TLC the way every step is. `new` in a body picks its object with `CHOOSE`, and `InitObj` is a fixed member of the pool, so `Init` has one state. The objects of the initial state hold pool members, so the pools still bound what `new` steps can add. A body that fails, by a false precondition or a statement that USE refuses, makes the `ASSUME` false, and TLC stops with an error. What the translator cannot translate is refused with a message, and no spec is written. A model without `init` keeps the name `InitState` for the empty state, so its output is unchanged.
+
+### Results
+
+All numbers are measured by `run-e3.sh`.
+
+| Check | Result |
+|---|---|
+| 1. `e3/init.use`: `World::setup` creates a person and an account, sets their attributes and links them | TLC computes 1 initial state. `InitCheck` finds it equal to USE's state: 0 false assumptions. The control with a changed balance makes 1 assumption false. 2 distinct states in all, since one `step new Account` can add the second account of the pool |
+| 2. The same body with a negative balance, under `inv notNegative` | USE's `check` reports `notNegative` FAILED. TLC reports `Inv_Account_notNegative is violated by the initial state`, with a trace of 1 state |
+| 3. An init that the translator cannot handle | 4 of 4 refused with a message, and no spec: `new` with an object name, an init operation with a parameter, a class without a pool, and an operation that does not exist |
+| Settings form | `init World::setup` in a file, on the model without the key, gives a byte-identical `UseOps.tla` and `UseOps.cfg`. A file that names `World::build` is refused: `disagree on init` |
+| USE's answers | The fork's `check` and `info state` after `World::setup` print the same 25 lines on `init.use` and on the model with its `@tla` lines removed, with times masked |
+| 4. Models without `init` | 56 files byte-identical between the translator at 151cc6c and this one, 0 differ: the 13 E2 pairs, in the annotation form and the settings form. `run-e2.sh` exits 0 with 28 files byte-identical and 3 of 3 conflicts refused. `split-check.sh` with 30 seeds exits 0: 6 seeds agree, 24 differ for a listed reason, 0 unexplained |
+
+Check 1 compares the states in TLC. `run-e3.sh` turns USE's state after `!create w : World` and `!w.setup()`, as `infotla` prints it, into a TLA+ value. The module `InitCheck` extends the spec and asserts that the value equals `InitState`: objects, classes, attributes and links. USE names objects differently, so each USE object maps to the one object of its class in `InitState`. The script asserts that each class has one object on both sides. A control module with the balance changed to 8 makes an assumption false, so the comparison can fail.
+
+### Limits
+
+- The object that runs the init operation stays in the state and takes a member of its class's pool. In the probe, that is one `World`.
+- USE itself has no initial state. In USE, the same state needs `!create w : World` and `!w.setup()`, as `run-e3.sh` runs them. The annotation does not change what USE prints.
+- The check 1 comparison maps objects by class, so it needs one object per class. A probe with two objects of one class would need a search over bijections.
+- No probe puts `init` on a labelled operation, or uses `init` together with `refines atomic`.

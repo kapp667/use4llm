@@ -151,7 +151,7 @@ final class Ops {
 					.append(" |-> Undef]");
 		StringBuilder lnk = new StringBuilder();
 		for (String a : assocs.keySet()) lnk.append(lnk.length() == 0 ? "" : " @@ ").append(q(a)).append(" :> {}");
-		m.append("InitState == [objs |-> {}, cls |-> ClassOf, att |-> ").append(att.length() == 0 ? "[x \\in {} |-> 0]" : "(" + att + ")")
+		m.append(set.init == null ? "InitState" : "EmptyState").append(" == [objs |-> {}, cls |-> ClassOf, att |-> ").append(att.length() == 0 ? "[x \\in {} |-> 0]" : "(" + att + ")")
 				.append(", lnk |-> ").append(lnk.length() == 0 ? "[x \\in {} |-> {}]" : "(" + lnk + ")").append("]\n\n");
 
 		// Creation, with init expressions, and the value domains.
@@ -163,6 +163,8 @@ final class Ops {
 				refusedNew.put(c, r);
 			}
 		}
+
+		String init = set.init == null ? "" : initState(set.init);
 
 		// Steps.
 		List<String> next = new ArrayList<>();
@@ -263,7 +265,7 @@ final class Ops {
 
 		m.append(tr.opDefs.isEmpty() ? "" : "\\* Query operations.\n");
 		for (String d : tr.opDefs.values()) m.append(d).append('\n');
-		m.append(creation).append(defs);
+		m.append(creation).append(defs).append(init);
 		m.append(atomic ? "VARIABLES st\nvars == <<st>>\n\n" : "VARIABLES st, last\nvars == <<st, last>>\n\n");
 		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
 		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
@@ -577,6 +579,33 @@ final class Ops {
 			tr.end();
 		}
 		return b.append("  ").append(prev).append("\n\n").toString();
+	}
+
+	/**
+	 * InitState for "init C::op": a new C on the empty state, then C::op on it, by the same
+	 * translation as a step's body. The object is a fixed member of C's pool, so Init has one
+	 * state. An ASSUME makes TLC stop when the body fails (a false precondition, or a statement
+	 * USE refuses). Anything the translator cannot translate is refused, and no spec is written.
+	 */
+	private String initState(String init) {
+		String cn = init.substring(0, init.indexOf("::")), on = init.substring(init.indexOf("::") + 2);
+		try {
+			MClass c = model.getClass(cn);
+			if (c == null) throw new Translator.Refusal("no class", cn);
+			if (!pools.containsKey(c)) throw new Translator.Refusal("class without objects", cn + ": init creates one " + cn + " and runs " + on + " on it");
+			if (refusedNew.containsKey(c)) throw refusedNew.get(c);
+			MOperation op = c.operation(on, true);
+			if (op == null) throw new Translator.Refusal("no operation", init);
+			if (!op.paramList().isEmpty()) throw new Translator.Refusal("init operation with parameters", qn(op));
+			operation(op);
+			return "\\* The initial state (settings: init " + init + "): a new " + cn + ", then " + qn(op) + " on it.\n"
+					+ "InitObj == CHOOSE x \\in Pool_" + cn + " : TRUE\n"
+					+ "InitRun == Run_" + done.get(op) + "(New_" + cn + "(EmptyState, InitObj), InitObj)\n"
+					+ "ASSUME InitRun # Fail\n"
+					+ "InitState == InitRun.s\n\n";
+		} catch (Translator.Refusal r) {
+			throw new IllegalArgumentException("init " + init + " refused: " + r.getMessage());
+		}
 	}
 
 	// ---------------------------------------------------------------- steps
