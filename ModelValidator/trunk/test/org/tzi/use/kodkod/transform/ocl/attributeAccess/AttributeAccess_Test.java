@@ -340,4 +340,119 @@ public class AttributeAccess_Test extends OCLTest {
 		test("test42", ocl, expected);
 	}
 
+	@Test
+	public void attributeOfAnIfInADerivedAttribute() {
+		test("attributeOfAnIfInADerivedAttribute", "ada.employerName");
+	}
+
+	@Test
+	public void selectByAttributeOfAnIfInADerivedAttribute() {
+		test("selectByAttributeOfAnIfInADerivedAttribute", "Person.allInstances()->select(p | p.employerName = 'IBM')->size()");
+	}
+
+	@Test
+	public void derivedSetAttributeOfNullHasNoSize() {
+		test("derivedSetAttributeOfNullHasNoSize", "uf.numbers->size()");
+	}
+
+	@Test
+	public void derivedSetAttributeOfNullEqualsAnUndefinedSet() {
+		test("derivedSetAttributeOfNullEqualsAnUndefinedSet", "uf.numbers = ada.luckyNumbers");
+	}
+
+	@Test
+	public void derivedSetAttributeOfAnUndefinedObjectIsUndefined() {
+		test("derivedSetAttributeOfAnUndefinedObjectIsUndefined", "uf.person.employers");
+	}
+
+	@Test
+	public void derivedSetAttributeOfAnUndefinedObjectHasNoSize() {
+		test("derivedSetAttributeOfAnUndefinedObjectHasNoSize", "uf.person.employers->size()");
+	}
+
+	@Test
+	public void derivedIntegerAttributeOfAnUndefinedObjectIsUndefined() {
+		test("derivedIntegerAttributeOfAnUndefinedObjectIsUndefined", "uf.person.employerCount.isUndefined()");
+	}
+
+	@Test
+	public void derivedSetAttributeOfDefinedObjects() {
+		test("derivedSetAttributeOfDefinedObjects", "Person.allInstances()->select(p | p.employers->includes(ibm))->size()");
+	}
+
+	@Test
+	public void derivedBooleanAttributeOfAnUndefinedObjectIsUndefined() {
+		test("derivedBooleanAttributeOfAnUndefinedObjectIsUndefined", "uf.person.hasEmployer");
+	}
+
+	@Test
+	public void isUndefinedOfADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("isUndefinedOfADerivedBooleanAttributeOfAnUndefinedObject", "uf.person.hasEmployer.isUndefined()");
+	}
+
+	@Test
+	public void notOfADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("notOfADerivedBooleanAttributeOfAnUndefinedObject", "not uf.person.hasEmployer");
+	}
+
+	@Test
+	public void conditionOnADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("conditionOnADerivedBooleanAttributeOfAnUndefinedObject", "if uf.person.hasEmployer then 1 else 2 endif");
+	}
+
+	@Test
+	public void derivedBooleanAttributeOfAnUndefinedObjectOrTrue() {
+		test("derivedBooleanAttributeOfAnUndefinedObjectOrTrue", "uf.person.hasEmployer or true");
+	}
+
+	@Test
+	public void selectByADerivedBooleanAttribute() {
+		test("selectByADerivedBooleanAttribute", "Person.allInstances()->select(p | p.hasEmployer)->size()");
+	}
+
+	@Test
+	public void existsByADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("existsByADerivedBooleanAttributeOfAnUndefinedObject", "Person.allInstances()->exists(p | p.bestFriend.hasEmployer)");
+	}
+
+	@Test
+	public void existsByAnUndefinedDerivedBooleanAttribute() {
+		test("existsByAnUndefinedDerivedBooleanAttribute", "Person.allInstances()->exists(p | p.bestFriend.hasEmployer.isUndefined())");
+	}
+
+	@Test
+	public void forAllByADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("forAllByADerivedBooleanAttributeOfAnUndefinedObject", "Person.allInstances()->forAll(p | p.bestFriend.hasEmployer)");
+	}
+
+	@Test
+	public void forAllByNotADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("forAllByNotADerivedBooleanAttributeOfAnUndefinedObject", "Person.allInstances()->forAll(p | not p.bestFriend.hasEmployer)");
+	}
+
+	@Test
+	public void selectByADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("selectByADerivedBooleanAttributeOfAnUndefinedObject", "Person.allInstances()->select(p | p.bestFriend.hasEmployer)->size()");
+	}
+
+	@Test
+	public void selectByAnUndefinedDerivedBooleanAttribute() {
+		test("selectByAnUndefinedDerivedBooleanAttribute", "Person.allInstances()->select(p | p.bestFriend.hasEmployer.isUndefined())->size()");
+	}
+
+	@Test
+	public void selectBySomeUndefinedDerivedBooleanAttributes() {
+		test("selectBySomeUndefinedDerivedBooleanAttributes", "Person.allInstances()->select(p | (if p.hasEmployer then p.bestFriend else p endif).hasEmployer.isUndefined())->size()");
+	}
+
+	@Test
+	public void rejectByADerivedBooleanAttributeOfAnUndefinedObject() {
+		test("rejectByADerivedBooleanAttributeOfAnUndefinedObject", "Person.allInstances()->reject(p | p.bestFriend.hasEmployer)->size()");
+	}
+
+	@Test
+	public void rejectByAnUndefinedDerivedBooleanAttribute() {
+		test("rejectByAnUndefinedDerivedBooleanAttribute", "Person.allInstances()->reject(p | p.bestFriend.hasEmployer.isUndefined())->size()");
+	}
+
 }

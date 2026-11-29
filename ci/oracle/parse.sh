@@ -18,6 +18,10 @@ errors="$(grep -cE "${log}ERROR: " "$f" || true)"
 note="$(grep -m1 -E "${log}ERROR: " "$f" | clean || true)"
 if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
   verdict=TIMEOUT
+elif grep -qE "${log}ERROR: No verdict\." "$f"; then
+  # The validator refused every solution it found, so a SATISFIABLE line in the same output
+  # announced a state USE rejected: no verdict, whatever else the run logged.
+  verdict=ERROR
 elif grep -qE "${log}INFO: (TRIVIALLY_)?SATISFIABLE$" "$f"; then
   verdict=SAT
 elif grep -qE "${log}INFO: (TRIVIALLY_)?UNSATISFIABLE$" "$f"; then

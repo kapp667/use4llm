@@ -101,12 +101,6 @@ public final class LogMessages {
 
 	public static final String showSolutionIndexToSmall = "Please enter an index greater 0.";
 
-	public static final String queryEvaluatorNotFound = "No evaluator found. Make sure the evaluator feature is enabled and run a validation first.";
-	
-	public static final String queryEvaluationError = "The query can not be evaluated.";
-	
-	public static final String unsupportedQueryType = "The type of the transformed query is not supported.";
-
 	public static final String closureObjectMessage = "Closure is only available for collections with objects.";
 
 	public static final String closureCollectionMessage = "Source type is not a collection.";
@@ -117,6 +111,22 @@ public final class LogMessages {
 
 	public static String invTransformError(String name) {
 		return "Cannot transform invariant " + inQuotes(name) + ".";
+	}
+
+	/**
+	 * The error that replaces an unsatisfiable verdict when USE refused solutions of the translation.
+	 */
+	public static String notProvedError(String outcome, int refusals) {
+		return "No verdict. USE refused " + refusals + " solution(s) of the translation and the search found no other one."
+				+ " The translation and USE disagree on this model, so UNSATISFIABLE is not proved.";
+	}
+
+	/**
+	 * The error that ends a search in which USE refused the given number of solutions.
+	 */
+	public static String refusedLimitError(int limit) {
+		return "No verdict. USE refused " + limit + " solution(s) of the translation, the limit of refused solutions"
+				+ " in one search. The search stops here, so the model is neither SATISFIABLE nor UNSATISFIABLE for USE.";
 	}
 
 	public static String untransformedElementsError(List<String> errors) {
@@ -167,8 +177,23 @@ public final class LogMessages {
 		return "Cannot transform association " + inQuotes(association) + ": qualified association ends are not supported.";
 	}
 
+	public static String untransformedAttributeError(String expression, String attribute, String type) {
+		return "Cannot transform " + inQuotes(expression) + ": the transformation does not represent the values of the attribute "
+				+ inQuotes(attribute) + " of type " + inQuotes(type) + ".";
+	}
+
 	public static String collectionOfCollectionsError(String expression) {
 		return "Cannot transform " + inQuotes(expression) + ": collections of collections are not supported.";
+	}
+
+	public static String flattenOrderedSetError(String expression) {
+		return "Cannot transform " + inQuotes(expression)
+				+ ": USE fails to flatten an ordered set when one of its element collections is undefined, and an element of this ordered set may be undefined.";
+	}
+
+	public static String flattenCollectNestedOnCollectionError(String expression) {
+		return "Cannot transform " + inQuotes(expression) + ": its source has the type Collection, and USE's flatten() keeps an undefined collection of its result"
+				+ " for a Set or a Bag source but skips it for a Sequence or an OrderedSet source.";
 	}
 
 	public static String collectionDuplicatesError(String expression) {
@@ -176,13 +201,40 @@ public final class LogMessages {
 				+ ": its result depends on the duplicates of a collection that is not a set, which the transformation does not keep.";
 	}
 
+	public static String anyError(String expression) {
+		return "Cannot transform " + inQuotes(expression) + ": when several elements satisfy its body, USE returns"
+				+ " the first one its hash-based collection iterates, which the translation does not reproduce.";
+	}
+
 	public static String collectionOrderError(String expression) {
 		return "Cannot transform " + inQuotes(expression)
 				+ ": its result depends on the order of a collection that is not a set, which the transformation does not keep.";
 	}
 
+	public static String sortedByError(String expression) {
+		return "Cannot transform " + inQuotes(expression)
+				+ ": sortedBy returns an ordered collection, whose order the translation does not keep.";
+	}
+
+	public static String collectionTypeTestError(String expression) {
+		return "Cannot transform " + inQuotes(expression) + ": a type test whose source or target type is a collection depends"
+				+ " on the runtime type USE computes for a collection from its elements, which the translation does not reproduce.";
+	}
+
+	public static String objectReferenceError(String expression, String objectName) {
+		return "Cannot transform " + inQuotes(expression) + ": write it as the variable " + objectName + ", which is translated.";
+	}
+
+	public static String unsupportedExpressionError(String expression) {
+		return "Cannot transform " + inQuotes(expression) + ": the translation does not handle this kind of expression.";
+	}
+
 	public static String collectionComparisonError(String expression) {
 		return "Cannot transform " + inQuotes(expression) + ": only two sets can be compared.";
+	}
+
+	public static String stringOperationError(String expression) {
+		return "Cannot transform " + inQuotes(expression) + ": comparing (<, <=, >, >=) or concatenating (+) String values is not supported.";
 	}
 
 	public static String realValueError(String expression) {
@@ -215,6 +267,10 @@ public final class LogMessages {
 
 	public static String invIndepSyntaxError(String argument) {
 		return StringUtil.inQuotes(argument) + " does not have the correct syntax. Use " + inQuotes("class") + " - " + inQuotes("invariant") + ".";
+	}
+
+	public static String indepSolutionRefusedError(String invariantName) {
+		return invariantName + ": Cannot decide the independence: USE does not accept the object diagram of the solution.";
 	}
 
 	public static String unsupportedCollectionWarning(String collectionName) {
@@ -312,6 +368,16 @@ public final class LogMessages {
 		return "Cannot convert type " + name;
 	}
 
+	public static String nonTranslatedAttributeInfo(String clazz, String attribute, String typeName) {
+		return "Attribute " + clazz + "::" + attribute + " of type " + typeName
+				+ " is not translated by the model validator, so the solver does not search with it. Its value is kept in the object diagram.";
+	}
+
+	public static String nonTranslatedValueError(String object, String attribute) {
+		return "Cannot keep the value of " + object + "." + attribute
+				+ " in the object diagram: it refers to an object that is not in the diagram, or it is a tuple that holds an object.";
+	}
+
 	public static String noEnumTypeError(String name) {
 		return "No enum type " + name;
 	}
@@ -328,10 +394,6 @@ public final class LogMessages {
 		return "Searching solution with SatSolver " + inQuotes(satFactory) + " and bitwidth " + bitwidth + "...";
 	}
 
-	public static String libraryPathWarning(String defaultSatFactory, String exceptionMsg) {
-		return "Only default SatSolver " + inQuotes(defaultSatFactory) + " can be used! " + exceptionMsg;
-	}
-
 	public static String noClassInvariantError(String className, String invariantName) {
 		return "Class " + inQuotes(className) + " has no invariant " + inQuotes(invariantName);
 	}
@@ -340,22 +402,7 @@ public final class LogMessages {
 		return "Class " + inQuotes(className) + " does not exist";
 	}
 
-	public static String aggregationcyclefreenessInfo() {
-		String status = DefaultConfigurationValues.AGGREGATIONCYCLEFREENESS ? "on" : "off";
-		return "Only on and off are possible values of aggregationcyclefreeness! Using default " + inQuotes(status) + ".";
-	}
-
-	public static String forbiddensharingInfo() {
-		String status = DefaultConfigurationValues.FORBIDDENSHARING ? "on" : "off";
-		return "Only on and off are possible values of forbiddensharing! Using default " + inQuotes(status) + ".";
-	}
 	
-	public static String invariantConfigWarning(String state) {
-		return state + " is not possible for an invariant. Possible states for an invariant are "
-				+ inQuotes("active") + ", " + inQuotes("inactive") + " and "
-				+ inQuotes("negate") + ". Using default " + inQuotes("active") + ".";
-	}
-
 	public static String showSolution(int index) {
 		return "Show solution " + index;
 	}
@@ -366,6 +413,16 @@ public final class LogMessages {
 
 	public static String sizeConfigWarning(String name) {
 		return "The value for " + name + " is not a number! The default value will be used.";
+	}
+
+	public static String linksMaxBelowListedLinksError(String maxName, int max, int listedLinks) {
+		return maxName + " is " + max + ", but " + listedLinks + " links are listed. Set " + maxName
+				+ " to at least " + listedLinks + ", or to -1 for no max.";
+	}
+
+	public static String realStepConfigError(double step) {
+		return "The step " + step + " is not at least " + DefaultConfigurationValues.realStepMinimum
+				+ ", the precision of the Real values of the search space.";
 	}
 
 	public static String setSyntaxConfigError(String syntax) {
@@ -380,12 +437,18 @@ public final class LogMessages {
 	public static String unexpectedInvariantResult(IInvariant invariant) {
 		String message;
 		if(invariant.isNegated()){
-			message = "Negated invariant %s is not fulfilled in generated system state.";
+			message = "USE finds the negated invariant %s true in the object diagram of the solution.";
 		}
 		else {
-			message = "Invariant %s is not fulfilled in generated system state.";
+			message = "USE finds the invariant %s false in the object diagram of the solution.";
 		}
+		message += " The translation and USE disagree here, so the solution is not valid.";
 		return String.format(message, inQuotes(invariant.qualifiedName()));
+	}
+
+	public static String structureError(String report) {
+		return "USE finds a structure error in the object diagram of the solution. The translation and USE disagree here, so the solution is not valid. USE reports: "
+				+ report.trim().replaceAll("\\s+", " ");
 	}
 
 	public static String flagChangeInfo(IInvariant inv, boolean didDisable) {

@@ -1,0 +1,8 @@
+model M103
+
+class A
+attributes
+  n : Integer
+  x : OclAny
+  t : Tuple(k : Integer)
+end

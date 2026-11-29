@@ -25,6 +25,15 @@ jobs:
       JACOCO_CLI_SHA256: 594c01125b84864a7fc5a9efab19b71b7de36b27346863f6d7cd0cd45400ceb0
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
 
       - uses: actions/setup-java@v4
         with:
@@ -70,6 +79,30 @@ jobs:
       - name: Build plugins and run JUnit
         run: ci/build-and-test.sh "${RUNNER_TEMP}/use" "${RUNNER_TEMP}/junit" "${RUNNER_TEMP}/out" "${RUNNER_TEMP}/jacoco"
 
+      # Fails when the OCL translation gives another value than USE on an expression and state
+      # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
+      - name: Compare the OCL translation with USE
+        run: ci/translation-oracle/run.sh "${RUNNER_TEMP}/use" "${RUNNER_TEMP}/junit" "${RUNNER_TEMP}/translation-oracle"
+
+      # Fails when a journey of ci/journeys, driven in the real USE shell, gives another verdict
+      # or another text than its judge.args expects. See .claude/skills/verify-modelvalidator.
+      - name: Run the end-to-end journeys
+        env:
+          MV_CACHE: ${{ runner.temp }}
+        run: ci/run-journeys.sh . "${RUNNER_TEMP}/journeys" ci/journeys
+
+      - name: Upload the translation comparison
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: translation-oracle
+          path: |
+            ${{ runner.temp }}/translation-oracle/findings.txt
+            ${{ runner.temp }}/translation-oracle/expected.diff
+            ${{ runner.temp }}/translation-oracle/expected-not-compared.diff
+            ${{ runner.temp }}/translation-oracle/answers.tsv
+          if-no-files-found: ignore
+
       - name: Upload plugin jars
         if: success()
         uses: actions/upload-artifact@v4
@@ -87,3 +120,43 @@ jobs:
           name: coverage
           path: ${{ runner.temp }}/out/coverage
           if-no-files-found: ignore
+
+  # Keeps the jars of the last green build of develop at a stable public URL:
+  # https://github.com/<repo>/releases/download/latest-develop/<jar name>
+  publish-latest-develop:
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-jars
+          path: jars
+
+      - name: Publish to the latest-develop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          notes="Built from ${GITHUB_SHA} on develop."
+          if gh release view latest-develop >/dev/null 2>&1; then
+            gh release edit latest-develop --notes "$notes"
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/latest-develop" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh release create latest-develop --prerelease --target "$GITHUB_SHA" --title "Latest develop build" --notes "$notes"
+          fi
+          gh release upload latest-develop jars/*.jar --clobber
+
+      # The use4llm distribution downloads this jar when it builds. The secret is a
+      # fine-grained token with Contents: read and write on kapp667/use4llm.
+      - name: Rebuild the use4llm distribution with the new jar
+        env:
+          GH_TOKEN: ${{ secrets.USE4LLM_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The secret USE4LLM_DISPATCH_TOKEN is missing, so the use4llm distribution still ships the previous plugin jar."
+            exit 1
+          fi
+          gh api -X POST repos/kapp667/use4llm/dispatches -f event_type=plugin-published -f "client_payload[sha]=$GITHUB_SHA"

@@ -32,6 +32,7 @@ public class SetOperationGroup extends OCLOperationGroup {
 		operationsReturningSet.add("collectNested");
 		operationsReturningSet.add("minus");
 		operationsReturningSet.add("flatten");
+		operationsReturningSet.add("if_then_else");
 		operationsReturningSet.add("excluding");
 		operationsReturningSet.add("including");
 		operationsReturningSet.add("intersection");
@@ -56,28 +57,6 @@ public class SetOperationGroup extends OCLOperationGroup {
 		return false;
 	}
 
-	// As the core translation does not support nested collections, the
-	// result value of the any operation is object valued. In Kodkod the
-	// result is a singleton relation.
-
-	// When several integers fulfill the body formula (body), the translation
-	// returns the smallest, as USE does. For other elements the user has the
-	// responsibility to ensure that at most one element of the source
-	// collection (src) fulfills the body formula. Otherwise, the evaluation
-	// result may be corrupted => The translation returns the undefined value.
-
-	// OCL: srcExpr->any(var | bodyExpr) = srcExpr->select(var | bodyExpr)->any(true)
-
-	public final Expression any(Expression src, Formula body, Variable var) {
-		final Expression select = select(src, body, var);
-		return src.eq(undefined_Set).thenElse(undefined, select.one().thenElse(select,
-				select.some().and(select.in(Expression.INTS)).thenElse(min(select), undefined)));
-	}
-
-	public final Expression any(Expression src, Expression body, Variable var) {
-		return any(src, body.eq(booleanTrue), var);
-	}
-
 	// OCL: srcExpr->asSet()
 
 	public final Expression asSet(Expression src) {
@@ -86,9 +65,12 @@ public class SetOperationGroup extends OCLOperationGroup {
 
 	public Expression closure(Expression src, Expression src_type, Expression body, Variable var) {
 		final Variable y = Variable.unary("y");
+		// USE applies the body to null as well, and a body that is undefined adds null
+		final Expression elements = src_type.union(undefined);
+		final Expression step = body.eq(undefined_Set).thenElse(undefined, body);
 
-		final Expression generalClosure = y.in(body)
-				.comprehension(var.oneOf(src_type).and(y.oneOf(src_type)))
+		final Expression generalClosure = y.in(step)
+				.comprehension(var.oneOf(elements).and(y.oneOf(elements)))
 				.closure();
 		// closure in OCL 2.4 is defined as the reflexive transitive closure,
 		// therefore we add the src manually
@@ -200,6 +182,14 @@ public class SetOperationGroup extends OCLOperationGroup {
 		return forAll(src, body.eq(booleanTrue), vars);
 	}
 
+	public final Expression if_then_else(Expression cond, Expression l, Expression r) {
+		return cond.eq(undefined).thenElse(undefined_Set, cond.eq(booleanTrue).thenElse(l, r));
+	}
+
+	public final Expression if_then_else(Formula cond, Expression l, Expression r) {
+		return cond.thenElse(l, r);
+	}
+
 	// OCL: srcExpr->includes(argExpr)
 
 	public Formula includes(Expression src, Expression arg) {
@@ -241,11 +231,8 @@ public class SetOperationGroup extends OCLOperationGroup {
 
 	// OCL: srcExpr->isEmpty()
 
-	public final Expression isEmpty(Expression src, Boolean object_type_nav) {
-		if (object_type_nav)
-			return src.eq(undefined).thenElse(booleanTrue, booleanFalse);
-		else
-			return src.eq(undefined_Set).thenElse(undefined, src.no().thenElse(booleanTrue, booleanFalse));
+	public final Expression isEmpty(Expression src) {
+		return src.eq(undefined_Set).thenElse(undefined, src.no().thenElse(booleanTrue, booleanFalse));
 	}
 
 	// OCL: srcExpr->isUnique(v | bodyExpr)
@@ -286,11 +273,8 @@ public class SetOperationGroup extends OCLOperationGroup {
 
 	// OCL: srcExpr->notEmpty()
 
-	public final Expression notEmpty(Expression src, Boolean object_type_nav) {
-		if (object_type_nav)
-			return src.eq(undefined).thenElse(booleanFalse, booleanTrue);
-		else
-			return src.eq(undefined_Set).thenElse(undefined, src.some().thenElse(booleanTrue, booleanFalse));
+	public final Expression notEmpty(Expression src) {
+		return src.eq(undefined_Set).thenElse(undefined, src.some().thenElse(booleanTrue, booleanFalse));
 	}
 
 	public Expression oclAsType(Expression src, Expression cls) {
@@ -350,20 +334,21 @@ public class SetOperationGroup extends OCLOperationGroup {
 
 	public final Expression selectByKind(Expression src, Expression type){
 		// type must be the inheritance type
-		return src.intersection(type);
+		return elementsIn(src, type);
 	}
 	
 	public final Expression selectByType(Expression src, Expression type){
-		return src.intersection(type);
+		return elementsIn(src, type);
+	}
+
+	private Expression elementsIn(Expression src, Expression type) {
+		return src.eq(undefined_Set).thenElse(undefined_Set, src.intersection(type));
 	}
 	
 	// OCL: srcExpr->size()
 
-	public final Expression size(Expression src, Boolean object_type_nav) {
-		if (object_type_nav)
-			return src.eq(undefined).thenElse(IntConstant.constant(0).toExpression(), IntConstant.constant(1).toExpression());
-		else
-			return src.eq(undefined_Set).thenElse(undefined, src.count().toExpression());
+	public final Expression size(Expression src) {
+		return src.eq(undefined_Set).thenElse(undefined, src.count().toExpression());
 	}
 
 	// OCL: srcExpr->sum()

@@ -20,6 +20,7 @@ import org.tzi.kodkod.model.impl.DerivedAssociationEnd;
 import org.tzi.kodkod.model.impl.DerivedAssociationEnd.Parameter;
 import org.tzi.kodkod.model.impl.UnionAssociation;
 import org.tzi.kodkod.model.type.ObjectType;
+import org.tzi.kodkod.model.type.SetType;
 import org.tzi.kodkod.model.type.Type;
 import org.tzi.kodkod.model.type.TypeFactory;
 import org.tzi.use.graph.DirectedGraph;
@@ -64,7 +65,8 @@ public class ModelTransformator {
 		IModel model = factory.createModel(mModel.name(), factory, typeFactory);
 
 		try {
-			transformEnums(model, mModel.enumTypes());
+			// includes the enumerations the model imports: an attribute of an imported enumeration is translated like any other
+			transformEnums(model, mModel.getEnumTypesIncludingImports());
 
 			List<MAssociationClass> associationClasses = new ArrayList<MAssociationClass>(mModel.getAssociationClassesOnly());
 
@@ -148,17 +150,27 @@ public class ModelTransformator {
 		TypeConverter typeConverter = new TypeConverter(model);
 
 		for (MAttribute mAttribute : attributes) {
-			Type type = typeConverter.convert(mAttribute.type());
-			if (type != null) {
-				IAttribute attr;
-				if(mAttribute.isDerived()){
-					attr = factory.createDerivedAttribute(model, mAttribute.name(), type, clazz, mAttribute.getDeriveExpression());
-				} else {
-					attr = factory.createAttribute(model, mAttribute.name(), type, clazz);
+			if (mAttribute.isDerived()) {
+				Type type = typeConverter.convert(mAttribute.type());
+				if (type != null) {
+					IAttribute attr = factory.createDerivedAttribute(model, mAttribute.name(), type, clazz, mAttribute.getDeriveExpression());
+					clazz.addAttribute(attr);
 				}
+				continue;
+			}
+			// a type the translation does not hold is left out without an error; its value is kept in the object diagram
+			Type type = typeConverter.convertQuietly(mAttribute.type());
+			if (type != null && !type.isUndefined() && !holdsOclAny(type)) {
+				IAttribute attr = factory.createAttribute(model, mAttribute.name(), type, clazz);
 				clazz.addAttribute(attr);
+			} else {
+				LOG.info(LogMessages.nonTranslatedAttributeInfo(clazz.name(), mAttribute.name(), mAttribute.type().shortName()));
 			}
 		}
+	}
+
+	private static boolean holdsOclAny(Type type) {
+		return type.isAny() || type.isSet() && holdsOclAny(((SetType) type).elemType());
 	}
 
 	private void transformSimpleAssociations(IModel model, List<MAssociation> mAssociations) {

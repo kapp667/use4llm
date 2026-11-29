@@ -1,0 +1,7 @@
+model USet
+class C
+attributes
+  s : Set(Integer)
+constraints
+  inv undef: self.s->isUndefined()
+end

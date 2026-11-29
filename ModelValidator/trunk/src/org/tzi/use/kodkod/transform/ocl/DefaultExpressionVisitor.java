@@ -15,7 +15,6 @@ import org.tzi.kodkod.model.type.TypeLiterals;
 import org.tzi.kodkod.ocl.OCLMethodInvoker;
 import org.tzi.use.kodkod.transform.TransformationException;
 import org.tzi.use.kodkod.transform.TypeConverter;
-import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.ocl.expr.ExpAllInstances;
 import org.tzi.use.uml.ocl.expr.ExpAsType;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
@@ -70,7 +69,6 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	protected IModel model;
 	protected Map<String, Node> variables;
 	protected List<String> collectionVariables;
-	protected Map<String, IClass> variableClasses;
 	protected Map<String, Variable> replaceVariables;
 	
 	protected final Relation undefined;
@@ -78,16 +76,14 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 
 	protected Node object;
 	protected boolean set;
-	protected boolean object_type_nav;
 	protected Type sourceType;
 
 	private boolean collectionOfCollectionsAccepted = false;
 
-	public DefaultExpressionVisitor(IModel model, Map<String, Node> variables, Map<String, IClass> variableClasses,
-			Map<String, Variable> replaceVariables, List<String> collectionVariables) {
+	public DefaultExpressionVisitor(IModel model, Map<String, Node> variables, Map<String, Variable> replaceVariables,
+			List<String> collectionVariables) {
 		this.model = model;
 		this.variables = variables;
-		this.variableClasses = variableClasses;
 		this.replaceVariables = replaceVariables;
 		this.collectionVariables = collectionVariables;
 
@@ -95,7 +91,6 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		undefined_Set = model.typeFactory().undefinedSetType().relation();
 
 		set = false;
-		object_type_nav = false;
 	}
 
 	/**
@@ -121,20 +116,25 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	}
 	
 	/**
-	 * Returns <code>true</code>, if the result object is a navigation to an object end.
-	 * 
-	 * @return
-	 */
-	public boolean isObject_type_nav() {
-		return object_type_nav;
-	}
-
-	/**
 	 * Accepts a collection of collections as the expression this visitor
 	 * transforms.
 	 */
 	public void acceptCollectionOfCollections() {
 		collectionOfCollectionsAccepted = true;
+	}
+
+	/** An OclVoid expression such as null, where a collection is expected, is the undefined set. */
+	protected void processAs(org.tzi.use.uml.ocl.expr.Expression exp, Type type) {
+		if (exp.type().isTypeOfVoidType() && type.isKindOfCollection(VoidHandling.EXCLUDE_VOID)) {
+			translateToUndefinedSet();
+		} else {
+			exp.processWithVisitor(this);
+		}
+	}
+
+	private void translateToUndefinedSet() {
+		object = undefined_Set;
+		set = true;
 	}
 
 	@Override
@@ -164,6 +164,7 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	public void visitAsType(ExpAsType exp) {
 		super.visitAsType(exp);
 		refuseCollectionOfCollections(exp);
+		refuseTypeTestWithCollection(exp, exp.getSourceExpr(), exp.getTargetType());
 		refuseReal(exp);
 		try {
 			visitTypeOperation("oclAsType", exp.getSourceExpr(), exp.getTargetType(), true);
@@ -183,7 +184,6 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	@Override
 	public void visitBagLiteral(ExpBagLiteral exp) {
 		super.visitBagLiteral(exp);
-		LOG.warn(LogMessages.unsupportedCollectionWarning("bags"));
 		visitCollectionLiteral(exp, "bagLiteral");
 	}
 
@@ -245,72 +245,73 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		super.visitObjOp(exp);
 		refuseCollectionOfCollections(exp);
 		refuseReal(exp);
-		DefaultExpressionVisitor visitor = new OperationExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		DefaultExpressionVisitor visitor = new OperationExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.processWithVisitor(visitor);
 		object = visitor.getObject();
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 	}
 
 	@Override
 	public void visitLet(ExpLet exp) {
 		super.visitLet(exp);
 		refuseCollectionOfCollections(exp);
-		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
-		exp.getVarExpression().processWithVisitor(visitor);
+		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
+		visitor.processAs(exp.getVarExpression(), exp.getVarType());
 		Node varExpression = visitor.getObject();
 
 		variables.put(exp.getVarname(), varExpression);
-		
-		if(exp.getVarType().isTypeOfClass()){
-			variableClasses.put(exp.getVarname(), model.getClass(((MClass)exp.getVarType()).name()));
-		}
-		
+
 		if (visitor.isSet()) {
 			collectionVariables.add(exp.getVarname());
 		}
 
-		visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.getInExpression().processWithVisitor(visitor);
 		object = visitor.getObject();
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 
 		variables.remove(exp.getVarname());
-		variableClasses.remove(exp.getVarname());
 	}
 
 	@Override
 	public void visitIf(ExpIf exp) {
 		super.visitIf(exp);
 		refuseCollectionOfCollections(exp);
+		boolean collection = exp.type().isKindOfCollection(VoidHandling.EXCLUDE_VOID);
 
 		List<Object> arguments = new ArrayList<Object>();
 
-		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.getCondition().processWithVisitor(visitor);
 		arguments.add(visitor.getObject());
 
-		visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
-		exp.getThenExpression().processWithVisitor(visitor);
-		arguments.add(visitor.getObject());
+		arguments.add(branch(exp.getThenExpression(), exp.type()));
+		arguments.add(branch(exp.getElseExpression(), exp.type()));
 
-		visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
-		exp.getElseExpression().processWithVisitor(visitor);
-		arguments.add(visitor.getObject());
+		invokeMethod("if_then_else", arguments, collection);
+	}
 
-		invokeMethod("if_then_else", arguments, false);
+	private Object branch(org.tzi.use.uml.ocl.expr.Expression branch, Type type) {
+		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
+		visitor.processAs(branch, type);
+		if (type.isKindOfCollection(VoidHandling.EXCLUDE_VOID) && !visitor.isSet()) {
+			throw new TransformationException("Cannot transform " + StringUtil.inQuotes(branch.toString())
+					+ ": it is a branch of a collection-valued if but is not translated to a set.");
+		}
+		return visitor.getObject();
 	}
 
 	@Override
 	public void visitIsKindOf(ExpIsKindOf exp) {
 		super.visitIsKindOf(exp);
+		refuseTypeTestWithCollection(exp, exp.getSourceExpr(), exp.getTargetType());
 		visitTypeOperation("oclIsKindOf", exp.getSourceExpr(), exp.getTargetType(), true);
 	}
 
 	@Override
 	public void visitIsTypeOf(ExpIsTypeOf exp) {
 		super.visitIsTypeOf(exp);
+		refuseTypeTestWithCollection(exp, exp.getSourceExpr(), exp.getTargetType());
 		visitTypeOperation("oclIsTypeOf", exp.getSourceExpr(), exp.getTargetType(), false);
 	}
 
@@ -336,13 +337,13 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	public void visitObjAsSet(ExpObjAsSet exp) {
 		super.visitObjAsSet(exp);
 		visitVariableOperation(exp.getObjectExpression());
+		object = ((Expression) object).eq(undefined).thenElse(Expression.NONE, (Expression) object);
 		set = true;
 	}
 
 	@Override
 	public void visitOrderedSetLiteral(ExpOrderedSetLiteral exp) {
 		super.visitOrderedSetLiteral(exp);
-		LOG.warn(LogMessages.unsupportedCollectionWarning("orderedSets"));
 		visitCollectionLiteral(exp, "orderedSetLiteral");
 	}
 
@@ -350,11 +351,10 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	public void visitQuery(ExpQuery exp) {
 		super.visitQuery(exp);
 		refuseCollectionOfCollections(exp);
-		QueryExpressionVisitor visitor = new QueryExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		QueryExpressionVisitor visitor = new QueryExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.processWithVisitor(visitor);
 		object = visitor.getObject();
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 	}
 	
 	@Override
@@ -376,7 +376,6 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	@Override
 	public void visitSequenceLiteral(ExpSequenceLiteral exp) {
 		super.visitSequenceLiteral(exp);
-		LOG.warn(LogMessages.unsupportedCollectionWarning("sequences"));
 		visitCollectionLiteral(exp, "sequenceLiteral");
 	}
 
@@ -390,11 +389,10 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	public void visitStdOp(ExpStdOp exp) {
 		super.visitStdOp(exp);
 		refuseCollectionOfCollections(exp);
-		StandardOperationVisitor visitor = new StandardOperationVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		StandardOperationVisitor visitor = new StandardOperationVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.processWithVisitor(visitor);
 		object = visitor.getObject();
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 	}
 
 	@Override
@@ -415,7 +413,7 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		refuseCollectionOfCollections(exp);
 		refuseReal(exp);
 		if (exp.type().isKindOfCollection(VoidHandling.EXCLUDE_VOID)) {
-			object = undefined_Set;
+			translateToUndefinedSet();
 		} else {
 			object = undefined;
 		}
@@ -441,7 +439,7 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		
 		DefaultExpressionVisitor visitor;
 		for(org.tzi.use.uml.ocl.expr.Expression e : expToVisit){
-			visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+			visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 			e.processWithVisitor(visitor);
 			args.add(visitor.getObject());
 		}
@@ -475,12 +473,33 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		
 		DefaultExpressionVisitor visitor;
 		for (org.tzi.use.uml.ocl.expr.Expression expression : exp.getElemExpr()) {
-			visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
-			expression.processWithVisitor(visitor);
-			arguments.add(visitor.getObject());
+			visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
+			visitor.processAs(expression, ((CollectionType) exp.type()).elemType());
+			if (isCollectionOfCollections(exp.type()) && canBeUndefined(expression)) {
+				arguments.add(flattenedElement((Expression) visitor.getObject(), exp));
+			} else {
+				arguments.add(visitor.getObject());
+			}
 		}
 
 		invokeMethod(literal, arguments, false);
+	}
+
+	/**
+	 * USE's flatten() skips an undefined element of a Set or a Sequence, keeps it
+	 * as an undefined element of a Bag, and fails on one of an OrderedSet.
+	 */
+	protected Expression flattenedElement(Expression element, org.tzi.use.uml.ocl.expr.Expression flattenSource) {
+		Type type = flattenSource.type();
+		if (type.isTypeOfOrderedSet()) {
+			throw new TransformationException(LogMessages.flattenOrderedSetError(flattenSource.toString()));
+		}
+		Expression undefinedElement = type.isTypeOfBag() ? undefined : Expression.NONE;
+		return element.eq(undefined_Set).thenElse(undefinedElement, element);
+	}
+
+	private static boolean canBeUndefined(org.tzi.use.uml.ocl.expr.Expression expression) {
+		return !(expression instanceof ExpCollectionLiteral || expression instanceof ExpEmptyCollection);
 	}
 
 	/**
@@ -489,17 +508,26 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	 * @param exp
 	 */
 	private void visitVariableOperation(org.tzi.use.uml.ocl.expr.Expression exp) {
-		VariableOperationVisitor visitor = new VariableOperationVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		VariableOperationVisitor visitor = new VariableOperationVisitor(model, variables, replaceVariables, collectionVariables);
 		exp.processWithVisitor(visitor);
 		object = visitor.getObject();
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 		sourceType = visitor.getSourceType();
+	}
+
+	private void refuseTypeTestWithCollection(org.tzi.use.uml.ocl.expr.Expression typeTest, org.tzi.use.uml.ocl.expr.Expression source, Type targetType) {
+		if (isCollectionOfCollections(targetType)) {
+			throw new TransformationException(LogMessages.collectionOfCollectionsError(targetType.toString()));
+		}
+		refuseCollectionOfCollections(source);
+		if (source.type().isKindOfCollection(VoidHandling.EXCLUDE_VOID) || targetType.isKindOfCollection(VoidHandling.EXCLUDE_VOID)) {
+			throw new TransformationException(LogMessages.collectionTypeTestError(typeTest.toString()));
+		}
 	}
 
 	/**
 	 * Visit every kind of type operation.
-	 * 
+	 *
 	 * @param opName
 	 * @param sourceExpression
 	 * @param targetType
@@ -513,11 +541,10 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		}
 		List<Object> arguments = new ArrayList<Object>();
 
-		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, variableClasses, replaceVariables, collectionVariables);
+		DefaultExpressionVisitor visitor = new DefaultExpressionVisitor(model, variables, replaceVariables, collectionVariables);
 		sourceExpression.processWithVisitor(visitor);
 		arguments.add(visitor.getObject());
 		set = visitor.isSet();
-		object_type_nav = visitor.isObject_type_nav();
 
 		TypeConverter typeConverter = new TypeConverter(model);
 		org.tzi.kodkod.model.type.Type type = typeConverter.convert(targetType);
@@ -567,7 +594,7 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 		return type.isTypeOfReal();
 	}
 
-	private static boolean isCollectionOfCollections(Type type) {
+	protected static boolean isCollectionOfCollections(Type type) {
 		return type.isKindOfCollection(VoidHandling.EXCLUDE_VOID)
 				&& ((CollectionType) type).elemType().isKindOfCollection(VoidHandling.EXCLUDE_VOID);
 	}
@@ -593,7 +620,7 @@ public class DefaultExpressionVisitor extends SimpleExpressionVisitor {
 	 */
 	protected void invokeMethod(String opName, List<Object> arguments, boolean setOperation) {
 		OCLMethodInvoker invoker = new OCLMethodInvoker();
-		invoker.invoke(opName, arguments, setOperation, object_type_nav);
+		invoker.invoke(opName, arguments, setOperation);
 		object = invoker.getObject();
 		set = invoker.isSet();
 	}

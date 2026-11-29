@@ -1,0 +1,6 @@
+[default]
+B_min = 0
+B_max = 1
+A_min = 0
+A_max = 5
+Foo_bar = 3

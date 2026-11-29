@@ -1,5 +1,6 @@
 package org.tzi.kodkod.model.config.impl;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -65,6 +66,7 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 		TupleSet lower = tupleFactory.noneOf(2);
 
 		Type type = attribute.type();
+		Type elemType = type.isCollection() ? ((SetType) type).elemType() : type;
 		String object;
 		for (String[] specific : specificValues) {
 			object = specific[0];
@@ -73,16 +75,12 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 						&& !(specific[i].equals(TypeConstants.UNDEFINED) || specific[i].equals(TypeConstants.UNDEFINED_SET))) {
 					lower.add(tupleFactory.tuple(object, Integer.valueOf(specific[i])));
 				} 
-				else if(type.isObjectType() || type.isEnum()){
+				else if (elemType.isObjectType() || elemType.isEnum()) {
 					lower.add(tupleFactory.tuple(object, specific[i]));
 				}
 				
 				else {
-					if (type.isCollection()) {
-						type = ((SetType) type).elemType();
-					}
-
-					lower.add(tupleFactory.tuple(object, getValue(type, specific[i])));
+					lower.add(tupleFactory.tuple(object, getValue(elemType, specific[i])));
 				}
 			}
 			specified.add(tupleFactory.tuple(object));
@@ -94,7 +92,11 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 	protected String getValue(Type type, String value) {
 		if (type instanceof TypeAtoms && !type.isBoolean()) {
 			if (!(value.equals(TypeConstants.UNDEFINED) || value.equals(TypeConstants.UNDEFINED_SET))) {
-				value = ((TypeAtoms) type).name() + "_" + value;
+				if (type.isReal()) {
+					value = RealConfigurator.atomName(((TypeAtoms) type).name(), BigDecimal.valueOf(Double.parseDouble(value)));
+				} else {
+					value = ((TypeAtoms) type).name() + "_" + value;
+				}
 			}
 		}
 		return value;
@@ -167,7 +169,15 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 			upper = remaining_objectsUpper;
 		} else {
 			TupleSet domain = tupleFactory.noneOf(1);
+			// Undefined is a value like another: the bounds decide whether it is used, as for an attribute with no list.
+			domain.add(tupleFactory.tuple(TypeConstants.UNDEFINED));
+			if (type.isSet()) {
+				domain.add(tupleFactory.tuple(TypeConstants.UNDEFINED_SET));
+			}
 			for (String domainValue : domainValues) {
+				if (domainValue.equals(TypeConstants.UNDEFINED) || domainValue.equals(TypeConstants.UNDEFINED_SET)) {
+					continue;
+				}
 				if (type.isInteger() || type.isIntegerCollection()) {
 					domain.add(tupleFactory.tuple(Integer.valueOf(domainValue)));
 				} else {
@@ -294,13 +304,13 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 		Formula formula = null;
 		IntExpression numberOfDefinedObjects;
 		if (attribute.type().isSet()) {
-			numberOfDefinedObjects = attribute.owner().relation().count().minus(relation.join(undefinedSet).count());
+			numberOfDefinedObjects = attribute.owner().inheritanceOrRegularRelation().count().minus(relation.join(undefinedSet).count());
 		} else {
 			numberOfDefinedObjects = relation.join(Expression.UNIV.difference(undefined)).count();
 		}
 		
 		Formula minFormula = Formula.TRUE;
-		if (allValuesDefined) {
+		if (allValuesDefined && !hasNoObjects(attribute.type())) {
 			if (attribute.type().isSet()) {
 				minFormula = undefinedSet.in(Expression.UNIV.join(relation)).not();
 			} else {
@@ -314,7 +324,7 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 		}
 
 		Formula maxFormula = Formula.TRUE;
-		if (!unboundedDefinedValues && !allValuesDefined) {
+		if (!unboundedDefinedValues) {
 			maxFormula = numberOfDefinedObjects.lte(IntConstant.constant(max));
 		}
 
@@ -324,6 +334,32 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 
 		LOG.debug("Quantity of " + attribute.name() + ": " + PrintHelper.prettyKodkod(formula));
 		return formula;
+	}
+
+	private static boolean hasNoObjects(Type type) {
+		if (!type.isObjectType()) {
+			return false;
+		}
+		IClass clazz = ((ObjectType) type).clazz();
+		if (canHaveObject(clazz)) {
+			return false;
+		}
+		for (IClass child : clazz.allChildren()) {
+			if (canHaveObject(child)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean canHaveObject(IClass clazz) {
+		if (clazz.isAbstract()) {
+			return false;
+		}
+		if (clazz.getConfigurator() instanceof ClassConfigurator) {
+			return ((ClassConfigurator) clazz.getConfigurator()).getMax() > 0;
+		}
+		return true;
 	}
 
 	/**
@@ -341,6 +377,10 @@ public class AttributeConfigurator extends Configurator<IAttribute> {
 			constraints.add(numberOfValues.lte(IntConstant.constant(maxCollectionSize)));
 		}
 
-		return Formula.and(constraints).forAll(variable.oneOf(attribute.owner().relation()));
+		// An undefined set has no size, so the bounds apply to defined values only.
+		Relation undefinedSet = attribute.model().typeFactory().undefinedSetType().relation();
+		Formula defined = undefinedSet.in(variable.join(attribute.relation())).not();
+
+		return defined.implies(Formula.and(constraints)).forAll(variable.oneOf(attribute.owner().inheritanceOrRegularRelation()));
 	}
 }

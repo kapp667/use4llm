@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.tzi.kodkod.helper.ExpressionHelper;
+import org.tzi.kodkod.helper.LogMessages;
 import org.tzi.kodkod.model.iface.IAssociation;
 import org.tzi.kodkod.model.iface.IAssociationEnd;
 import org.tzi.kodkod.model.iface.IAttribute;
@@ -14,26 +16,21 @@ import org.tzi.kodkod.model.impl.DerivedAssociation;
 import org.tzi.kodkod.model.impl.DerivedAssociationEnd;
 import org.tzi.kodkod.model.impl.DerivedAssociationEnd.Parameter;
 import org.tzi.kodkod.model.impl.DerivedAttribute;
-import org.tzi.kodkod.model.type.ObjectType;
 import org.tzi.kodkod.model.type.TypeLiterals;
 import org.tzi.use.kodkod.transform.TransformationException;
-import org.tzi.use.kodkod.transform.TypeConverter;
 import org.tzi.use.uml.mm.MAssociation;
 import org.tzi.use.uml.mm.MAssociationEnd;
-import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.mm.MNavigableElement;
-import org.tzi.use.uml.mm.MOperation;
-import org.tzi.use.uml.ocl.expr.ExpAny;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
 import org.tzi.use.uml.ocl.expr.ExpNavigation;
 import org.tzi.use.uml.ocl.expr.ExpNavigationClassifierSource;
-import org.tzi.use.uml.ocl.expr.ExpObjOp;
 import org.tzi.use.uml.ocl.expr.ExpVariable;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.type.Type.VoidHandling;
 import org.tzi.use.util.StringUtil;
 
 import kodkod.ast.Expression;
+import kodkod.ast.Formula;
 import kodkod.ast.Node;
 import kodkod.ast.Variable;
 
@@ -45,59 +42,31 @@ import kodkod.ast.Variable;
  */
 public class VariableOperationVisitor extends DefaultExpressionVisitor {
 
-	private IClass attributeClass;
-
-	public VariableOperationVisitor(IModel model, Map<String, Node> variables, Map<String, IClass> variableClasses,
-			Map<String, Variable> replaceVariables, List<String> collectionVariables) {
-		super(model, variables, variableClasses, replaceVariables, collectionVariables);
+	public VariableOperationVisitor(IModel model, Map<String, Node> variables, Map<String, Variable> replaceVariables,
+			List<String> collectionVariables) {
+		super(model, variables, replaceVariables, collectionVariables);
 	}
 
-	@Override
-	public void visitAny(ExpAny exp) {
-		super.visitAny(exp);
-		Type type = exp.getVariableDeclarations().varDecl(0).type();
-		if(type.isTypeOfClass()){
-			attributeClass = model.getClass(((MClass)type).name());
-		}
-	}
-	
 	@Override
 	public void visitAttrOp(ExpAttrOp exp) {
 		exp.objExp().processWithVisitor(this);
-		
-		if(attributeClass == null){
-			// try to find the source type
-			org.tzi.kodkod.model.type.Type sourceType = new TypeConverter(model).convert(exp.objExp().type());
-			if(sourceType instanceof ObjectType){
-				attributeClass = ((ObjectType) sourceType).clazz();
-			} else {
-				throw new TransformationException("Cannot determine type of source expression for " + StringUtil.inQuotes(exp.toString()) + ".");
-			}
+
+		IClass owner = model.getClass(exp.attr().owner().name());
+		IAttribute attribute = owner == null ? null : owner.getAttribute(exp.attr().name());
+		if (attribute == null) {
+			throw new TransformationException(LogMessages.untransformedAttributeError(exp.toString(),
+					exp.attr().owner().name() + "::" + exp.attr().name(), exp.attr().type().toString()));
 		}
-		IAttribute attribute = attributeClass.getAttribute(exp.attr().name());
-		
-		if (attribute != null) {
-			if(attribute instanceof DerivedAttribute){
-				handleDerivedAttribute(exp, (DerivedAttribute) attribute);
-			} else {
-				handleRegularAttribute(exp, attribute);
-			}
-			
-			// update current type
-			if(attribute.type().isObjectType()){
-				org.tzi.kodkod.model.type.ObjectType t = (org.tzi.kodkod.model.type.ObjectType) attribute.type();
-				attributeClass = t.clazz();
-			}
-			else {
-				attributeClass = null;
-			}
+		if (attribute instanceof DerivedAttribute) {
+			handleDerivedAttribute(exp, (DerivedAttribute) attribute);
 		} else {
-			throw new TransformationException("Cannot find attribute " + exp.attr().name() + ".");
+			handleRegularAttribute(exp, attribute);
 		}
 	}
 
 	private void handleDerivedAttribute(ExpAttrOp exp, DerivedAttribute attribute) {
 		//TODO recursion detector
+		Expression source = (Expression) object;
 		Node oldSelf = variables.get("self");
 		boolean oldSet = collectionVariables.contains("self");
 		
@@ -105,8 +74,8 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 		if(set){
 			collectionVariables.add("self");
 		}
-		attribute.derivedExpression().processWithVisitor(this);
-		
+		processAs(attribute.derivedExpression(), exp.type());
+
 		if(oldSelf != null){
 			variables.put("self", oldSelf);
 		} else {
@@ -116,8 +85,9 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 			collectionVariables.remove("self");
 		}
 
-		//FIXME correct?
-		set = attribute.derivedExpression().type().isKindOfCollection(VoidHandling.EXCLUDE_VOID);
+		set = exp.type().isKindOfCollection(VoidHandling.EXCLUDE_VOID);
+		Expression value = object instanceof Formula ? ExpressionHelper.boolean_formula2expr((Formula) object, model.typeFactory()) : (Expression) object;
+		object = source.eq(undefined).thenElse(set ? undefined_Set : undefined, value);
 	}
 
 	private void handleRegularAttribute(ExpAttrOp exp, IAttribute attribute) {
@@ -190,6 +160,7 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 		}
 		
 		if(assoc.isBinaryAssociation()){
+			Expression source = (Expression) object;
 			Parameter p = derEnd.derivedParameters().get(0);
 			if(to == derEnd){
 				// apply derived expression
@@ -200,9 +171,11 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 				if(set){
 					collectionVariables.add(p.getName());
 				}
-				derEnd.derivedExpression().processWithVisitor(this);
+				processAs(derEnd.derivedExpression(), exp.type());
 				set = !to.multiplicity().isObjectTypeEnd();
-				object_type_nav = to.multiplicity().isObjectTypeEnd();
+				if(set){
+					object = ((Expression) object).eq(undefined_Set).thenElse(Expression.NONE, ((Expression) object).difference(undefined));
+				}
 				
 				if(oldSelf != null){
 					variables.put(p.getName(), oldSelf);
@@ -229,8 +202,6 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 					throw new TransformationException("Could not identify non-derived association end of binary association " + StringUtil.inQuotes(assoc.name()) + ".");
 				}
 
-				Node oldObject = object;
-
 				//TODO variable (name) generator
 				Variable x = Variable.unary("ms");
 				Node oldVar = variables.get(p.getName());
@@ -243,7 +214,7 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 				derEnd.derivedExpression().processWithVisitor(this);
 				
 				Expression newObject = (Expression) object;
-				object = ((Expression) oldObject).in(newObject).comprehension(x.oneOf(nonDerEnd.associatedClass().inheritanceOrRegularRelation()));
+				object = source.in(newObject).comprehension(x.oneOf(nonDerEnd.associatedClass().inheritanceOrRegularRelation()));
 				set = true;
 				
 				if(to.multiplicity().isObjectTypeEnd()){
@@ -253,7 +224,6 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 					set = false;
 				}
 				
-				object_type_nav = !set;
 				variables.remove("self");
 				variables.remove(p.getName());
 				if(oldSelf != null){
@@ -263,6 +233,7 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 					variables.put(p.getName(), oldVar);
 				}
 			}
+			object = source.eq(undefined).thenElse(set ? undefined_Set : undefined, (Expression) object);
 		} else {
 			// n-Ary assoc
 			// TODO implement derived associations
@@ -283,7 +254,6 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 			toRole = associationClassEnd(destination, association, fromRole, false);
 		}
 
-		object_type_nav = !set;
 		sourceType = exp.type();
 
 		if (fromRole == -1 || toRole == -1 || fromRole == toRole) {
@@ -297,7 +267,7 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 		arguments.add(fromRole);
 		arguments.add(toRole);
 		arguments.add(isAssociationClass);
-		arguments.add(object_type_nav);
+		arguments.add(!set);
 
 		invokeMethod("navigation", arguments, false);
 	}
@@ -344,7 +314,6 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 					IAssociationEnd associationEnd = association.associationEnds().get(toIndex);
 					set = !associationEnd.multiplicity().isObjectTypeEnd();
 				}
-				attributeClass = association.associationClass();
 			}
 			return 0;
 		}
@@ -366,7 +335,6 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 					} else {
 						set = !associationEnd.multiplicity().isObjectTypeEnd();
 					}
-					attributeClass = associationEnd.associatedClass();
 				}
 
 				return i + 1;
@@ -387,40 +355,18 @@ public class VariableOperationVisitor extends DefaultExpressionVisitor {
 		
 		if (replaceVariables.containsKey(exp.getVarname())) {
 			object = replaceVariables.get(exp.getVarname());
-			getAttributeClass(replaceVariables.get(exp.getVarname()).name());
-
 		} else if (variables.containsKey(exp.getVarname())) {
 			object = variables.get(exp.getVarname());
 			if (collectionVariables.contains(exp.getVarname())) {
 				set = true;
 			}
-			getAttributeClass(exp.getVarname());
 		} else if (exp.type().isTypeOfClass()) {
 			IClass clazz = model.getClass(exp.type().shortName());
 			TypeLiterals type = clazz.objectType();
 			type.addTypeLiteral(exp.getVarname());
 			object = type.getTypeLiteral(exp.getVarname());
-			attributeClass = clazz;
 		} else {
 			throw new TransformationException("No variable " + exp.getVarname() + ".");
 		}
-	}
-
-	@Override
-	public void visitObjOp(ExpObjOp exp) {
-		super.visitObjOp(exp);
-		MOperation operation = exp.getOperation();
-		if (operation.hasResultType() && operation.resultType().isTypeOfClass()) {
-			attributeClass = model.getClass(((MClass) operation.resultType()).name());
-		}
-	}
-
-	private void getAttributeClass(String varName) {
-		if (variableClasses.containsKey(varName))
-			attributeClass = variableClasses.get(varName);
-	}
-
-	public IClass getAttributeClass() {
-		return attributeClass;
 	}
 }

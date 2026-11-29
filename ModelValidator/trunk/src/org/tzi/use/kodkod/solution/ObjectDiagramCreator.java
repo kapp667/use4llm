@@ -25,8 +25,10 @@ import org.tzi.use.api.UseApiException;
 import org.tzi.use.api.UseSystemApi;
 import org.tzi.use.main.Session;
 import org.tzi.use.uml.mm.MAssociationClass;
+import org.tzi.use.uml.mm.MAttribute;
 import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.ocl.expr.Evaluator;
+import org.tzi.use.uml.ocl.type.CollectionType;
 import org.tzi.use.uml.ocl.value.BooleanValue;
 import org.tzi.use.uml.sys.MObjectState;
 import org.tzi.use.uml.sys.MSystem;
@@ -73,7 +75,33 @@ public class ObjectDiagramCreator {
 
 		createAssociationClasses(relations);
 
+		emptyCollectionAttributes();
+
 		createElements(withoutClasses);
+	}
+
+	private void emptyCollectionAttributes() throws UseApiException {
+		MModel mModel = systemApi.getSystem().model();
+		for (IAttribute attribute : attributes.values()) {
+			MAttribute mAttribute = mModel.getClass(attribute.owner().name()).attribute(attribute.name(), false);
+			if (attribute.type().isSet() && !mAttribute.isDerived()) {
+				for (MObjectState objectState : objectStates.values()) {
+					if (objectState.attributeValueMap().containsKey(mAttribute)) {
+						systemApi.setAttributeValueEx(objectState.object(), mAttribute,
+								ValueCreator.emptyCollection((CollectionType) mAttribute.type()));
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * Sets the kept values of the attributes that the translation leaves out on the objects of the diagram.
+	 *
+	 * @return false if a value cannot be set, after an error has been logged
+	 */
+	public boolean restoreNonTranslatedValues(NonTranslatedValues values) throws UseApiException {
+		return values.restore(systemApi, systemApi.getSystem().state());
 	}
 
 	public ErrorType hasDiagramErrors() {
@@ -82,7 +110,7 @@ public class ObjectDiagramCreator {
 		MSystem mSystem = systemApi.getSystem();
 		boolean foundErrors = !mSystem.state().checkStructure(out);
 		if (foundErrors) {
-			String result = buffer.toString();
+			String report = buffer.toString();
 
 			boolean aggregationcyclefreeness = DefaultConfigurationValues.AGGREGATIONCYCLEFREENESS;
 			boolean forbiddensharing = DefaultConfigurationValues.FORBIDDENSHARING;
@@ -91,15 +119,13 @@ public class ObjectDiagramCreator {
 				forbiddensharing = ((ModelConfigurator) model.getConfigurator()).isForbiddensharing();
 			}
 
-			if (aggregationcyclefreeness) {
-				if (result.contains("cycle")) {
-					return ErrorType.STRUCTURE;
-				}
+			StructureErrors errors = new StructureErrors(report);
+			if (errors.unexpected) {
+				LOG.error(LogMessages.structureError(report));
+				return ErrorType.STRUCTURE;
 			}
-			if(forbiddensharing){
-				if (result.contains("shared")) {
-					return ErrorType.STRUCTURE;
-				}
+			if ((aggregationcyclefreeness && errors.cycle) || (forbiddensharing && errors.shared)) {
+				return ErrorType.STRUCTURE;
 			}
 		}
 
@@ -112,7 +138,7 @@ public class ObjectDiagramCreator {
 				BooleanValue result = (BooleanValue) evaluator.eval(mModel.getClassInvariant(invariant.qualifiedName()).expandedExpression(),
 						mSystem.state());
 				if ((invariant.isNegated() && result.isTrue()) || (!invariant.isNegated() && result.isFalse())) {
-					LOG.info(LogMessages.unexpectedInvariantResult(invariant));
+					LOG.error(LogMessages.unexpectedInvariantResult(invariant));
 					invariantError = true;
 				}
 			}
@@ -121,6 +147,44 @@ public class ObjectDiagramCreator {
 		return invariantError? ErrorType.INVARIANT : ErrorType.NONE;
 	}
 	
+	/**
+	 * The error lines of USE's structure report. A cycle and a sharing are the
+	 * errors the configuration may allow. Any other error line is unexpected,
+	 * and so is a report without a line that can be read.
+	 */
+	private static class StructureErrors {
+		private boolean unexpected;
+		private boolean cycle;
+		private boolean shared;
+
+		StructureErrors(String report) {
+			boolean inError = false;
+			for (String line : report.split("\\r?\\n")) {
+				if (line.trim().isEmpty() || line.startsWith("checking structure")
+						|| line.startsWith("checked structure")) {
+					inError = false;
+				} else if (Character.isWhitespace(line.charAt(0))) {
+					// a continuation line belongs to the error above it
+					if (!inError) {
+						unexpected = true;
+					}
+				} else if (line.contains("cycle in the part-whole hierarchy")) {
+					inError = true;
+					cycle = true;
+				} else if (line.contains(" is shared by object ")) {
+					inError = true;
+					shared = true;
+				} else {
+					inError = true;
+					unexpected = true;
+				}
+			}
+			if (!unexpected && !cycle && !shared) {
+				unexpected = true;
+			}
+		}
+	}
+
 	private Map<Relation, TupleSet> createObjects(
 			Map<Relation, TupleSet> relations) throws UseApiException {
 		Map<Relation, TupleSet> withoutClasses = new HashMap<Relation, TupleSet>(
@@ -152,7 +216,7 @@ public class ObjectDiagramCreator {
 			IAttribute attribute = attributes.get(relation);
 
 			if (attribute != null) {
-				strategy = new AttributeStrategy(systemApi, objectStates, attribute.name());
+				strategy = new AttributeStrategy(systemApi, objectStates, attribute.owner().name(), attribute.name());
 			} else if (isAssociation(relation)) {
 				strategy = new LinkStrategy(systemApi, objectStates, relation.name());
 			}

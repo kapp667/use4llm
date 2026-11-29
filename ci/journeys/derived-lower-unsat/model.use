@@ -1,0 +1,15 @@
+model D132
+class A
+end
+class B
+attributes
+  v : Integer
+end
+association Owns between
+  A[0..1] role owner
+  B[*] role items
+end
+association Small between
+  A[*] role smallOwner
+  B[1..*] role small derived = self.items->select(b | b.v < 10)
+end

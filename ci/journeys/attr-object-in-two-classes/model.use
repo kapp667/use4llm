@@ -1,0 +1,9 @@
+model N
+class A
+attributes
+  s : Set(Integer)
+end
+class B < A
+end
+constraints
+context A inv hasTwo: self.s->includes(2)

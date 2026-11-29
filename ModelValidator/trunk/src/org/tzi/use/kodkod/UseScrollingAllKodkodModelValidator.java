@@ -10,13 +10,14 @@ public class UseScrollingAllKodkodModelValidator extends UseScrollingKodkodModel
 
 	@Override
 	protected void handleSolution() {
-		boolean errors = createObjectDiagram(solution.instance().relationTuples());
-		if (!errors) {
+		if (showDiagramAndCacheEvaluator() == Diagram.ACCEPTED) {
+			solutionAccepted();
 			solutions.add(solution.instance().relationTuples());
+			refusedInSearch = 0;
+			newSolution(solution.instance().relationTuples());
 		} else {
-			session.reset();
+			refuseSolution();
 		}
-		newSolution(solution.instance().relationTuples());
 	}
 	
 	@Override

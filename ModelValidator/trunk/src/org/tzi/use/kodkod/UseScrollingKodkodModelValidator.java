@@ -27,14 +27,14 @@ public class UseScrollingKodkodModelValidator extends UseKodkodModelValidator {
 	
 	@Override
 	protected void handleSolution() {
-		boolean errors = createObjectDiagram(solution.instance().relationTuples());
-		if (!errors) {
+		if (showDiagramAndCacheEvaluator() == Diagram.ACCEPTED) {
+			solutionAccepted();
 			solutions.add(solution.instance().relationTuples());
+			refusedInSearch = 0;
 			LOG.info(LogMessages.pagingNext);
 			previousLog();
 		} else {
-			session.reset();
-			newSolution(solution.instance().relationTuples());
+			refuseSolution();
 		}
 	}
 
@@ -63,8 +63,9 @@ public class UseScrollingKodkodModelValidator extends UseKodkodModelValidator {
 		solutionIndex++;
 		if (solutionIndex == solutions.size()) {
 			newSolution(solutions.get(solutionIndex-1));
+			validate(model);
 		} else {
-			createObjectDiagram(solutions.get(solutionIndex));
+			showDiagram(solutions.get(solutionIndex));
 		}
 	}
 
@@ -74,7 +75,7 @@ public class UseScrollingKodkodModelValidator extends UseKodkodModelValidator {
 	public void previousSolution() {
 		if (solutionIndex > 0) {
 			solutionIndex--;
-			createObjectDiagram(solutions.get(solutionIndex));
+			showDiagram(solutions.get(solutionIndex));
 		} else {
 			LOG.info(LogMessages.pagingFirst);
 		}
@@ -91,6 +92,6 @@ public class UseScrollingKodkodModelValidator extends UseKodkodModelValidator {
 		
 		LOG.info(LogMessages.showSolution(index));
 		solutionIndex = index-1;
-		createObjectDiagram(solutions.get(solutionIndex));
+		showDiagram(solutions.get(solutionIndex));
 	}
 }

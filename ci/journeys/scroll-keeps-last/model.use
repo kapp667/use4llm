@@ -1,0 +1,7 @@
+model Acc
+class A
+attributes
+  n : Integer
+end
+constraints
+context A inv pos: self.n > 0

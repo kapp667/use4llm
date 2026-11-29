@@ -11,17 +11,21 @@
 #   USE install dir: the unpacked USE binary release (searched for lib/use-gui.jar)
 #   plugin jar dir:  holds ModelValidatorPlugin.jar and use-filmstrip.jar
 #   corpus dir:      searched for *.use files; each one is a case
+# A SAT solution whose state USE's check accepts is also checked against the bounds of its
+# properties file by bounds.sh: the default run gets the class and association counts only, the
+# wide and witness runs every key. A breach is check "bounds" in the row, its note is the first
+# line of <out dir>/cases/<n>/<bounds>.bounds.txt, and it counts as a failure.
 # Outputs: <out dir>/oracle.tsv, a default row, a wide row and, for a model with a witness, a
 #          witness row per model in sorted order, <out dir>/metrics.tsv, a row per run of the
 #          validator with the size of its problem and the time of each phase, n/a where the output
 #          holds none, and <out dir>/cases/<n>/output.txt, wide.txt, replay.txt and witness.txt, the
 #          raw USE outputs of the n-th model.
-#          Exits 1 if and only if a SAT solution fails USE's check, the witness bounds are UNSAT,
-#          or widen.sh or witness.sh fails.
+#          Exits 1 if and only if a SAT solution fails USE's check or the bounds of its properties
+#          file, the witness bounds are UNSAT, or widen.sh, witness.sh or bounds.sh fails.
 # ORACLE_TIMEOUT sets the seconds allowed per run of USE, up to four per model (default 120).
 set -euo pipefail
 
-[ "$#" -eq 4 ] || { sed -n '2,21p' "$0" >&2; exit 2; }
+[ "$#" -eq 4 ] || { sed -n '2,25p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 usedir="$(cd "$1" && pwd)"
 jars="$(cd "$2" && pwd)"
@@ -50,8 +54,9 @@ if [ ! -d "$out/use" ]; then
 fi
 
 # Default bounds: with no properties file, mv -validate writes <model>.properties next to the
-# model and solves with it. "info state" counts the solution's objects.
-printf 'mv -validate\ninfo state\ncheck\nexit\n' >"$out/commands.cmd"
+# model and solves with it. "info state" counts the solution's objects. "info model" goes last, so
+# the queries of the other runs can be read from its output.
+printf 'mv -validate\ninfo state\ncheck\ninfo model\nexit\n' >"$out/commands.cmd"
 
 # Sorted with the C locale, so the order does not depend on the runner.
 mapfile -t models < <(cd "$corpus" && find . -name '*.use' -type f | sed 's|^\./||' | LC_ALL=C sort)
@@ -71,19 +76,32 @@ use_run() {
     -nogui -nr "$(basename "$model")" "$1" </dev/null >"$2" 2>&1) || status=$?
 }
 
-# Runs use_run, then adds the row of the given bounds to the table.
-# Usage: solve <bounds> <command file> <output file name>
+# Runs use_run, then adds the row of the given bounds to the table. A SAT row whose check passed is
+# then checked against the bounds of its properties file: the default run gets the count bounds only,
+# its other keys come from the validator's own file, which the queries cannot be written for.
+# Usage: solve <bounds> <command file> <output file name> <properties file>
 solve() {
-  local start status seconds row verdict check objects errors note
+  local start status seconds row verdict check objects errors note rc
   start="$EPOCHREALTIME"
   use_run "$2" "$3"
   seconds="$(awk -v a="$start" -v b="$EPOCHREALTIME" 'BEGIN { printf "%.1f", b - a }')"
   row="$("$here/parse.sh" "$dir/$3" "$status")"
   IFS=$'\t' read -r verdict check objects errors note <<<"$row"
+  if [ "$verdict" = SAT ] && [ "$check" = ok ]; then
+    local mode=()
+    [ "$1" != default ] || mode=(--counts)
+    rc=0
+    "$here/bounds.sh" check "${mode[@]}" "$4" "$dir/$3" "$dir/output.txt" >"$dir/$1.bounds.txt" 2>&1 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+      check=bounds
+      note="$(head -n 1 "$dir/$1.bounds.txt" | tr '\t\r' '  ' | cut -c1-200)"
+      [ -n "$note" ] || note="bounds.sh exited $rc"
+    fi
+  fi
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$model" "$1" "$verdict" "$check" "$objects" "$errors" "$seconds" "$note" >>"$tsv"
   printf '%s\t%s\t%s\t%s\n' "$model" "$1" "$verdict" "$("$here/metrics.sh" "$dir/$3")" >>"$metrics"
   echo "[$n/${#models[@]}] $model, $1 bounds: $verdict, check $check, $objects objects, $errors errors, ${seconds}s"
-  [ "$check" != fail ] || failures=$((failures + 1))
+  case "$check" in fail | bounds) failures=$((failures + 1)) ;; esac
   # The witness state meets the witness bounds, so UNSAT is a wrong answer.
   if [ "$1" = witness ] && [ "$verdict" = UNSAT ]; then failures=$((failures + 1)); fi
 }
@@ -102,14 +120,17 @@ for model in "${models[@]}"; do
   mkdir -p "$dir"
   # The whole folder, for the models it imports; the validator writes its properties file there.
   cp -r "$corpus/$(dirname "$model")/." "$dir/"
-  solve default "$out/commands.cmd" output.txt
   defaults="$dir/$(basename "$model" .use).properties"
+  solve default "$out/commands.cmd" output.txt "$defaults"
   if [ -f "$defaults" ]; then
     # Wide bounds: wide.properties, derived from the default ones, in the case folder.
     "$here/widen.sh" "$defaults" >"$dir/wide.properties"
-    # USE resolves a file named in a command file against the folder of that command file.
-    printf 'mv -validate wide.properties\ninfo state\ncheck\nexit\n' >"$dir/wide.cmd"
-    solve wide "$dir/wide.cmd" wide.txt
+    # USE resolves a file named in a command file against the folder of that command file. The
+    # queries of bounds.sh come after "check" and before "exit", from the model output.
+    { printf 'mv -validate wide.properties\ninfo state\ncheck\n'
+      "$here/bounds.sh" queries "$dir/wide.properties" "$dir/output.txt"
+      printf 'exit\n'; } >"$dir/wide.cmd"
+    solve wide "$dir/wide.cmd" wide.txt "$dir/wide.properties"
   else
     # The validator writes the file even for a model it refuses; a missing one is still reported.
     skip wide "no default properties file to widen"
@@ -135,9 +156,11 @@ for model in "${models[@]}"; do
     elif [ "$objects" = 0 ] || [ "$objects" = unknown ]; then
       skip witness "the state of $(basename "$witness") has no object"
     else
-      "$here/witness.sh" "$defaults" "$dir/replay.cmd" "$dir/replay.txt" >"$dir/witness.properties"
-      printf 'mv -validate witness.properties\ninfo state\ncheck\nexit\n' >"$dir/witness.cmd"
-      solve witness "$dir/witness.cmd" witness.txt
+      "$here/witness.sh" "$defaults" "$dir/replay.cmd" "$dir/replay.txt" "$dir/output.txt" >"$dir/witness.properties"
+      { printf 'mv -validate witness.properties\ninfo state\ncheck\n'
+        "$here/bounds.sh" queries "$dir/witness.properties" "$dir/output.txt"
+        printf 'exit\n'; } >"$dir/witness.cmd"
+      solve witness "$dir/witness.cmd" witness.txt "$dir/witness.properties"
     fi
   fi
 done
