@@ -107,6 +107,29 @@ the `*-use` briefs. It then goes down to the verification skills:
   promise the change makes, checked over every case in a stated scope, shown failing on a broken
   variant, with its coverage record and sync commit.
 
+### Upkeep loop
+
+Keep the verification skills true to the code at the smallest cost that still catches drift.
+The trigger is a change to the code a skill covers, not the calendar.
+
+- **Every push to `TLA+`.** CI runs `ci/skill-checks.sh` in the fork: `ci/verification-sync.sh`
+  compares each formal skill's covered files with its sync commit, then `verify-use`'s
+  `prove.sh` and the formal checks run. It costs no agent.
+- **A formal skill is STALE.** Run pstack `maintain-formal-verification-skill` on that skill
+  only. When the diff of its covered files leaves the model's steps unchanged, you do it
+  yourself: rerun, move the sync commit, write why (about $0.3). When the code changed shape,
+  give it to one agent (about $1).
+- **Each change to USE.** The unit's verification agent adds the feature file, the journey and
+  the formal check for the new code. That is part of the unit, not upkeep.
+- **verify-use gets a NOTE, or every third change to USE.** Run pstack
+  `maintain-verification-skill`: one Haiku source agent per feature file whose source changed
+  (about $0.03 each), then one Sonnet agent for the live pass and the doc fixes (about $0.6).
+  Do not run the live pass when no source agent found drift and every journey passes.
+- **Each owner correction.** Follow pstack `correct` in the same turn: fix it, add the rule to
+  the table at the end of this skill, and enforce it at the highest level that works when the
+  rule is already listed with nothing to enforce it. At the end of each unit, read the log's
+  new rows for a correction that happened twice.
+
 Prototype code that is not part of USE, such as a translator under `prototypes/`, may stay
 light: one agent per unit, checked by you against numbers already measured. On an experimental
 branch, do not maintain other plugins that the experiment may replace.
@@ -191,5 +214,6 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The owner's local PreToolUse hook `tla-pr-target` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
 | One agent never writes both the tests and the code of a change to USE | `ci/check-role-split.sh` in the fork, run by the `pre-push` guard and by CI on `TLA+`; proved on a set-aside commit that mixed them |
 | An agent's commit keeps each file's line endings | The same script |
+| A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
 | Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | Nothing: a question in prose cannot be matched reliably. "Decisions persist" above is the rule |
