@@ -44,5 +44,14 @@ public interface MStatementVisitor {
 	void visit(MVariableAssignmentStatement s) throws Exception;
 	void visit(MVariableDestructionStatement s) throws Exception;
 	void visit(MWhileStatement s) throws Exception;
-	
+
+	/**
+	 * A label changes nothing in execution, so by default a labelled
+	 * statement is visited as its inner statement. A visitor that cares
+	 * about labels overrides this method.
+	 */
+	default void visit(MLabelledStatement s) throws Exception {
+		s.getStatement().processWithVisitor(this);
+	}
+
 }

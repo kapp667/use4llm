@@ -68,6 +68,7 @@ singleStat returns [ASTStatement n]
 : 
     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
   // handled in stat rule                 // ii.   (sequence)
+  | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
@@ -314,6 +315,25 @@ whileStat returns [ASTWhileStatement n]
   'end'
   
   { $n = new ASTWhileStatement($start, $cond.n, $s.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// labelled statement: label L: stmt
+// A label marks a point where a translator may split an operation. USE gives
+// it no meaning. `label` stays an ordinary identifier: the rule applies only
+// when the tokens are IDENT("label") IDENT COLON.
+////////////////////////////////////////////////////////////////////////////////
+keyLabel:
+  {input.LT(1).getText().equals("label")}? IDENT ;
+
+labelledStat returns [ASTLabelledStatement n]
+:
+  keyLabel
+  name = IDENT
+  COLON
+  s = singleStat
+
+  { $n = new ASTLabelledStatement($start, $name.getText(), $s.n); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////

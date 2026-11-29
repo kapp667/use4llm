@@ -96,6 +96,9 @@ public class SymbolTable {
 	
 	
 	private MSystemState fVisibleState ;
+
+	/** the labels of the statements compiled so far, see addLabel */
+	private Set<String> fLabels = new HashSet<String>();
 	
 	/**
 	 * constructs an empty symbol table
@@ -130,7 +133,19 @@ public class SymbolTable {
 	/**
 	 * removes all states and mappings
 	 */
+	/**
+	 * Records the label of a statement. Labels are unique within one
+	 * compiled body, so a name that is already recorded is refused.
+	 *
+	 * @param name the label
+	 * @return {@code true} if the label was new, {@code false} if it was already used
+	 */
+	public boolean addLabel(String name) {
+		return fLabels.add(name);
+	}
+
 	public void clear() {
+		fLabels.clear();
 		fStates.clear();
 		fExplicitState.clear();
 		fStates.push(new LinkedHashMap<String, Entry>());
