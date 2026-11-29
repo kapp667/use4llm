@@ -134,7 +134,7 @@ A first D1 attempt gave tests and code to one agent. It was stopped, and its com
 
 - [x] D1. The `label` statement in the fork: grammar, AST node, `MLabelledStatement`, a test, and a runnable USE. Criteria 1 and 2. In use4llm#25, with the three roles. The lead's run of the 9 hidden checks gives ALL PASS. The `verify-use` skill proves itself with a control that must fail. `verify-label-transparency` passes on 30 seeds in the lead's run, and fails on two broken variants of `MLabelledStatement.execute`
 - [x] D2. The `Split` stage on straight-line bodies and `calls C::o N`. The labelled `birth` matches phase B's target. Criteria 3, 4 and 5. The lead's rerun of `analysis/phase-d/run-d2.sh`: 0 refusals. TLC finds the violation at depth 7, with 257 distinct states in the full graph, as in phase B. The replay agrees on 9 of 9 states and 6 of 6 verdicts. Without the label, no error in 45 states. Two runs give identical files. One difference from the target is left: the generated entry keeps `target.isDefined()` as its own precondition
-- [ ] D3. Loops, `if` across a split, postconditions with `@pre`, and `reuse`, on `incBy`. Criterion 6
+- [x] D3. Loops, `if` across a split, postconditions with `@pre`, and `reuse`, on `incBy`. Criterion 6. The lead's rerun of `analysis/phase-d/run-d3.sh`: TLC reports `incBy`'s `added` postcondition violated, and the replay agrees on 11 of 11 states. `bump`, with a label inside an `if`, replays 8 of 8 states. With `reuse`, one record starts a second call after the first reaches `done`. `run-d2.sh` still passes
 - [ ] D4. Quiescent invariants and the refinement property. Criterion 7
 
 ## Measurements so far
