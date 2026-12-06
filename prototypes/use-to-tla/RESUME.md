@@ -26,7 +26,8 @@ rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
 ## Set up a container
 
 1. Clone both repositories at `TLA+`. Set `USE_FORK` to the fork's checkout.
-2. Fetch USE 7.5.0 and `tla2tools.jar` v1.8.0, and check their sha256, as the steps of
+2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of this
+   repository), and check their sha256, as the steps of
    `.github/workflows/tla.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
    `TLA2TOOLS` to the jar.
 3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).

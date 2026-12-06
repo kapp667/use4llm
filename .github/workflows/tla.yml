@@ -25,8 +25,9 @@ jobs:
       USE_VERSION: 7.5.0
       # SHA-256 of use-7.5.0-use-bin.zip
       USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
-      # tla2tools.jar of release v1.8.0 of tlaplus/tlaplus
-      TLA_VERSION: v1.8.0
+      # tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882). Upstream v1.8.0 is a rolling
+      # build, so this repository hosts a byte-for-byte copy as a release asset.
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
       # Full history: run-e1.sh compares the translator with its source at an older commit.
@@ -77,7 +78,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tla"
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
             -o "$RUNNER_TEMP/tla/tla2tools.jar" \
-            "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSION}/tla2tools.jar"
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
           echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
 
       # The release zip may or may not have a top folder: USE's home is the folder with lib/use-gui.jar.
