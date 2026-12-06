@@ -68,9 +68,9 @@ verification skills and the translator.
 
 ## Open items
 
-- The `shared` job of kapp667/use4llm#26 fails. `ci/hygiene.sh` flags a file that was already
-  mixed on `develop`. The fix is in kapp667/use4llm-plugins#189. It must land on the plugins'
-  `develop`, which only the owner does during the TLA+ work.
+- The fix for kapp667/use4llm-plugins#189 (`ci/hygiene.sh` flagged a file already mixed at the
+  base) lands on `TLA+` of both repos. On `TLA+`, the fork's `shared` job compares against the
+  plugins' `TLA+`.
 - kapp667/use4llm-plugins#190: the `tla` command refuses model constants. `tlaops` translates
   them.
 - kapp667/use4llm-plugins#191: the probe `calls.use` fails to translate.

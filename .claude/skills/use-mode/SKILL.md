@@ -264,6 +264,7 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | Rule | Enforced by |
 | --- | --- |
 | Nothing from experimental work goes into `develop`; its PRs target the experimental branch | The `pre-push` guard on each `TLA+` branch refuses pushes to `develop`, `main` and `master`. The project hook `.claude/hooks/tla-pr-target.py` on `TLA+` refuses a PR created or retargeted to `develop` (except a "do not merge" showcase) and a merge that does not name `TLA+` |
+| A fix the experimental work needs, a shared CI file included, lands on the experimental branch; never ask the owner to merge into `develop` | On `TLA+`, the fork's `shared` job reads the shared files from the plugins' `TLA+` (`SHARED_REF`), so no fix waits on `develop` |
 | One agent never writes both the tests and the code of a change to USE | `ci/check-role-split.sh` in the fork, run by the `pre-push` guard and by CI on `TLA+`; proved on a set-aside commit that mixed them |
 | An agent's commit keeps each file's line endings | The same script |
 | A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |

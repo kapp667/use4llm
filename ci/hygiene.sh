@@ -51,7 +51,11 @@ endings() { # prints crlf, lf, mixed or none for the blob on stdin
 while IFS=$'\t' read -r added _ path; do
 	[ "$added" = "-" ] && continue   # binary
 	now="$(git show "$to:$path" | endings)"
-	[ "$now" = mixed ] && { say "$path has mixed line endings"; continue; }
+	if [ "$now" = mixed ]; then
+		# a file already mixed at the base is not this range's doing
+		if git cat-file -e "$base:$path" 2>/dev/null && [ "$(git show "$base:$path" | endings)" = mixed ]; then continue; fi
+		say "$path has mixed line endings"; continue
+	fi
 	if git cat-file -e "$base:$path" 2>/dev/null; then
 		was="$(git show "$base:$path" | endings)"
 		if [ "$was" != "$now" ] && [ "$was" != none ] && [ "$now" != none ] && [ "$was" != mixed ]; then
