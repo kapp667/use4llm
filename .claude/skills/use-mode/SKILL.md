@@ -191,6 +191,44 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
 - Durable briefs, skills and scripts go in the repo. The owner's own mode-keeping setup (output
   style, session rules, settings) stays local.
 
+## Decide without asking
+
+You take the decisions on spec text, on changes to USE's language and on architecture that the
+owner would otherwise take. The owner keeps scope, phase order and budget. Never ask for a
+one-off exception to a rule or a check. Follow the rule, or change it with a logged decision.
+
+Before you act, write a triage in the unit's `units/<unit>/evidence/` folder. For work outside a
+unit, write it in the log row's `why`. The triage gives:
+
+- the decision in one sentence, and its class;
+- the ambitions and the oracles at stake;
+- the skill you keep, and the question it answers;
+- the proof, as a command;
+- the reversal criterion, which is the observed fact that would show the decision wrong.
+
+Ambitions never move. They are the goal at the top of this skill: never wrong in silence, the
+transformed USE as the reference judged by a hand-written probe, and a derived artifact that is
+generated, never maintained by hand. Oracles may move. They are USE 7.5 output, ModelValidator
+output, goldens and earlier test expectations. Accept a gap with an oracle only when its log row
+names the oracle, the file, the line and what differs, and justifies the gap by one ambition.
+
+Each class has one skill and one proof.
+
+| Class | Decision | Skill | Proof |
+| --- | --- | --- | --- |
+| D1 | The wording or place of an approved rule | None | A reviewer agent finds no change of meaning |
+| D2 | A rule the spec does not state | pstack `interrogate` | A failing test commit, then a green commit |
+| D3 | A contract between components | pstack `architect` | The contract tests pass |
+| D4 | A change to USE's language | pstack `blast-radius` | The change runs over the whole test corpus. The triage names the form chosen and the forms rejected |
+
+The verdict of the kept skill decides. When two options stay open, one Opus agent picks. Apply
+the decision, then tell the owner one line with the decision, its class and its log row.
+
+Record one log row per decision, with `class` set. When the owner reverses a decision, put the
+`ts` of a new row that names it in the `reversed_by_owner` cell of the reversed row.
+`ci/decision-rates.py`, the first step of `tla-ci.sh`, fails when a class has two reversals among
+its last ten rows. Then add one skill or proof step to that class, as a D1 row.
+
 ## Scope of experimental work
 
 - During the TLA+ work, do not touch the ModelValidator and do not propose a role for it. The
@@ -231,4 +269,5 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |
 | A hidden check stays out of every implementer's checkout until its unit is merged | Nothing while the unit is open: the lead keeps it in the scratch folder. `save-unit.py` refuses a file that still holds a local path when the unit is saved |
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
-| Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | Nothing: a question in prose cannot be matched reliably. "Decisions persist" above is the rule |
+| Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part. "Scope of experimental work" above is the rule |
+| Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
