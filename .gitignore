@@ -135,3 +135,4 @@ use-gui/*_results.csv
 !.claude/skills/verify-constants/
 !.claude/skills/verify-goto/
 !.claude/skills/verify-await/
+!.claude/skills/verify-process/
