@@ -1,7 +1,5 @@
 package org.tzi.use.uml.sys.soil;
 
-import java.util.List;
-
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.value.BooleanValue;
 import org.tzi.use.uml.ocl.value.Value;
@@ -31,6 +29,11 @@ public class MAwaitStatement extends MStatement {
 		}
 	}
 
+	private static final java.util.concurrent.atomic.AtomicInteger KEYS = new java.util.concurrent.atomic.AtomicInteger();
+
+	/** Not an identifier, so no label of the body can have it. */
+	private final String fKey = "#await" + KEYS.incrementAndGet();
+
 	private final Expression fCondition;
 
 	public MAwaitStatement(Expression condition) {
@@ -59,47 +62,15 @@ public class MAwaitStatement extends MStatement {
 		return null;
 	}
 
-	/** The top-level statements of an operation body; a blocked call's program counter indexes them. */
-	public static List<MStatement> topLevel(MStatement body) {
-		if (body instanceof MBlockStatement b) {
-			body = b.getBody();
-		}
-		if (body instanceof MSequenceStatement s) {
-			return s.getStatements();
-		}
-		return List.of(body);
+	/** @return the label-like key under which {@link #resume} runs a body on from just after this await */
+	public String resumeKey() {
+		return fKey;
 	}
 
-	/** @return the index of the top-level statement of body that is or labels this await, or -1 */
-	public int indexIn(MStatement body) {
-		List<MStatement> top = topLevel(body);
-		for (int i = 0; i < top.size(); ++i) {
-			MStatement s = top.get(i);
-			while (s instanceof MLabelledStatement l) {
-				s = l.getStatement();
-			}
-			if (s == this) {
-				return i;
-			}
-		}
-		return -1;
-	}
-
-	/** Runs an operation body from its top-level statement {@code from}, following gotos. */
-	public static void runBody(MStatement body, int from, SoilEvaluationContext context, StatementEvaluationResult result)
-			throws EvaluationFailedException {
-		if (from == 0) {
-			MGotoStatement.runBody(body, context, result);
-			return;
-		}
-		List<MStatement> top = topLevel(body);
-		try {
-			for (int i = from; i < top.size(); ++i) {
-				top.get(i).execute(context, result);
-			}
-		} catch (MGotoStatement.Jump j) {
-			MGotoStatement.runBody(body, j.getLabel(), context, result);
-		}
+	/** Runs nothing and reports a match when label is this await's key: the enclosing statements then run on after it. */
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result) {
+		return fKey.equals(label);
 	}
 
 	@Override

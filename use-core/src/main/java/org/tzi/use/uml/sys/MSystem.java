@@ -161,6 +161,7 @@ public final class MSystem {
 		fCurrentlyEvaluatedStatements = new ArrayDeque<>();
 		fBlockedCalls = new java.util.ArrayList<>();
 		fNextBlockedCallId = 1;
+		fWrittenHistory = new ArrayList<>();
 	}
 
 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
@@ -170,7 +171,6 @@ public final class MSystem {
 		private final MOperationCall fCall;
 		private final MStatement fBody;
 		private java.util.Map<String, Value> fFrame;
-		private int fPc;
 		private org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
 
 		BlockedCall(int id, MStatement callStatement, MOperationCall call, MStatement body) {
@@ -195,6 +195,9 @@ public final class MSystem {
 
 	private int fNextBlockedCallId;
 
+	/** The commands before the last resume, which the undo stack no longer holds, and each resume, for {@link #writeSoilStatements}. */
+	private List<MStatement> fWrittenHistory;
+
 	public java.util.List<BlockedCall> getBlockedCalls() {
 		return java.util.Collections.unmodifiableList(fBlockedCalls);
 	}
@@ -217,7 +220,6 @@ public final class MSystem {
 
 	private void hold(BlockedCall blocked, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
 		blocked.fAwait = await;
-		blocked.fPc = await.indexIn(blocked.fBody);
 		blocked.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
 		fCallStack.pop();
 		fVariableEnvironment.popFrame();
@@ -267,12 +269,14 @@ public final class MSystem {
 					+ StringUtil.inQuotes(blocked.fAwait.getCondition()) + " is false.");
 		}
 		fBlockedCalls.remove(blocked);
+		fWrittenHistory.addAll(getEvaluatedStatements());
+		fWrittenHistory.add(new org.tzi.use.uml.sys.soil.MAwaitStatement.Resume(id));
 		fStatementEvaluationResults.clear();
 		fRedoStack.clear();
 		String discarded = Options.LINE_SEPARATOR + name + " is discarded; the commands it ran before stay.";
 		Value resultValue = null;
 		try {
-			org.tzi.use.uml.sys.soil.MAwaitStatement.runBody(blocked.fBody, blocked.fPc + 1, context, result);
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(blocked.fBody, blocked.fAwait.resumeKey(), context, result);
 			if (blocked.fCall.getOperation().hasResultType()) {
 				resultValue = fVariableEnvironment.lookUp("result");
 			}
@@ -1650,8 +1654,10 @@ public final class MSystem {
 	 * @param out The <code>PrintWriter</code> to write to.
 	 */
 	public void writeSoilStatements(PrintWriter out) {
-		for (MStatement statement : getEvaluatedStatements()) {
-			out.println(statement.getShellCommand());
+		List<MStatement> statements = new ArrayList<>(fWrittenHistory);
+		statements.addAll(getEvaluatedStatements());
+		for (MStatement statement : statements) {
+			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume ? statement.toString() : statement.getShellCommand());
 		}
 	}
 

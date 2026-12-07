@@ -1,0 +1,53 @@
+!create b : Buf
+!b.n := 0
+!b.log := 0
+# 1. await in a then branch: the effect before it stays, the call blocks
+!b.guarded(true)
+*Call 1 !b.guarded(true) blocked at await (self.n > 0).
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=1} : Tuple(n:Integer,log:Integer)
+resume
+*Call 1 !b.guarded(true) blocked at await (self.n > 0).
+!b.put()
+resume 1
+*Call 1 !b.guarded(true) finished.
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=11} : Tuple(n:Integer,log:Integer)
+# 2. the branch not taken: no await, no block
+!b.guarded(false)
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=22} : Tuple(n:Integer,log:Integer)
+# 3. a while loop that awaits on each turn
+!b.consume()
+*Call 2 !b.consume() blocked at await (self.n > 0).
+!b.put()
+resume 2
+*Call 2 !b.consume() blocked at await (self.n > 0).
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=22} : Tuple(n:Integer,log:Integer)
+resume
+*Call 2 !b.consume() blocked at await (self.n > 0).
+!b.put()
+!b.put()
+resume 2
+*Call 2 !b.consume() finished.
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=1,log=122} : Tuple(n:Integer,log:Integer)
+# 4. a labelled await in a nested block with declarations
+!b.n := 0
+!b.blockwait()
+*Call 3 !b.blockwait() blocked at await (self.n > 0).
+!b.put()
+resume 3
+*Call 3 !b.blockwait() finished.
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=1,log=8} : Tuple(n:Integer,log:Integer)
+# 5. a call that blocks inside another call
+!b.n := 0
+!b.outer()
+*Error: Call `self.consume()' blocked at `await (self.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=8} : Tuple(n:Integer,log:Integer)
+resume
+*No blocked calls.
+exit

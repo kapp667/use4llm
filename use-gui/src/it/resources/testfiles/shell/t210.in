@@ -1,0 +1,32 @@
+!new Buf('b')
+!b.n := 0
+!b.log := 0
+!b.guarded(true)
+*Call 1 !b.guarded(true) blocked at await (self.n > 0).
+!b.put()
+resume 1
+*Call 1 !b.guarded(true) finished.
+!b.guarded(false)
+!b.consume()
+*Call 2 !b.consume() blocked at await (self.n > 0).
+!b.put()
+resume 2
+*Call 2 !b.consume() blocked at await (self.n > 0).
+!b.put()
+!b.put()
+resume 2
+*Call 2 !b.consume() finished.
+!b.n := 0
+!b.blockwait()
+*Call 3 !b.blockwait() blocked at await (self.n > 0).
+!b.put()
+resume 3
+*Call 3 !b.blockwait() finished.
+!b.n := 0
+!b.guarded(true)
+*Call 4 !b.guarded(true) blocked at await (self.n > 0).
+?Tuple{n = b.n, log = b.log}
+*-> Tuple{n=0,log=9} : Tuple(n:Integer,log:Integer)
+resume
+*Call 4 !b.guarded(true) blocked at await (self.n > 0).
+exit

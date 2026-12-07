@@ -315,14 +315,34 @@ public abstract class ASTStatement extends AST {
     							+ " cannot jump into a for loop or a nested block with declarations");
     		}
     	}
+    	java.util.Set<MStatement> resumable = new java.util.HashSet<>();
+    	collectResumableAwaits(result, resumable);
     	for (java.util.Map.Entry<org.tzi.use.uml.sys.soil.MAwaitStatement, ASTStatement> a : symbolTable.awaits().entrySet()) {
-    		if (a.getKey().indexIn(result) < 0) {
+    		if (!resumable.contains(a.getKey())) {
     			throw new CompilationFailedException(a.getValue(),
-    					"await is allowed only as a top-level statement of an operation body");
+    					"await is not allowed inside a for loop; use a while loop");
     		}
     	}
 
     	return result;
+	}
+
+	/** Adds to out each await of s that a call can resume: every await outside a for loop. */
+	private static void collectResumableAwaits(MStatement s, java.util.Set<MStatement> out) {
+		if (s instanceof org.tzi.use.uml.sys.soil.MAwaitStatement) {
+			out.add(s);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
+			collectResumableAwaits(l.getStatement(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
+			for (MStatement c : q.getStatements()) collectResumableAwaits(c, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MConditionalExecutionStatement c) {
+			collectResumableAwaits(c.getThenStatement(), out);
+			collectResumableAwaits(c.getElseStatement(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MWhileStatement w) {
+			collectResumableAwaits(w.getBody(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MBlockStatement b) {
+			collectResumableAwaits(b.getBody(), out);
+		}
 	}
 
 	/**
