@@ -1,6 +1,8 @@
 name: Java CI with Maven
 on:
   push:
+  pull_request:
+    branches: [TLA+]
   # Sent by the use4llm-plugins CI after it publishes a new plugin jar.
   repository_dispatch:
     types: [plugin-published]
@@ -21,6 +23,12 @@ jobs:
     - name: Check the role split of each commit (TLA+ only)
       if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
       run: bash ci/check-role-split.sh origin/develop HEAD
+    - name: Check that TLA+ has develop and that units start from TLA+ (push)
+      if: github.ref == 'refs/heads/TLA+' && github.event_name == 'push' && !startsWith(github.event.before, '0000000')
+      run: bash ci/tla-base-check.sh "${{ github.event.before }}..HEAD"
+    - name: Check that TLA+ has develop and that units start from TLA+ (pull request)
+      if: github.base_ref == 'TLA+'
+      run: bash ci/tla-base-check.sh "origin/${{ github.base_ref }}..HEAD"
   build:
     runs-on: ubuntu-latest
     steps:
