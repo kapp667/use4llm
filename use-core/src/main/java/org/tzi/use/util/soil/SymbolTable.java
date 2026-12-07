@@ -99,6 +99,9 @@ public class SymbolTable {
 
 	/** the labels of the statements compiled so far, see addLabel */
 	private Set<String> fLabels = new HashSet<String>();
+
+	/** the gotos of the operation body being compiled, or null outside an operation body */
+	private java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> fGotos = null;
 	
 	/**
 	 * constructs an empty symbol table
@@ -140,6 +143,29 @@ public class SymbolTable {
 	 * @param name the label
 	 * @return {@code true} if the label was new, {@code false} if it was already used
 	 */
+	/** Marks the start of an operation body, where gotos are allowed. */
+	public void enterOperationBody() {
+		fGotos = new java.util.ArrayList<>();
+	}
+
+	/**
+	 * Records a goto of the operation body.
+	 *
+	 * @return {@code false} if no operation body is being compiled
+	 */
+	public boolean addGoto(org.tzi.use.parser.soil.ast.ASTGotoStatement g) {
+		if (fGotos == null) {
+			return false;
+		}
+		fGotos.add(g);
+		return true;
+	}
+
+	/** @return the gotos of the operation body, empty outside one */
+	public java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> gotos() {
+		return fGotos == null ? java.util.Collections.emptyList() : fGotos;
+	}
+
 	public boolean addLabel(String name) {
 		return fLabels.add(name);
 	}

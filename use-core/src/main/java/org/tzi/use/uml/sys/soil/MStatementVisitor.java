@@ -60,5 +60,8 @@ public interface MStatementVisitor {
 	 */
 	default void visit(MAssertStatement s) throws Exception {
 	}
+
+	default void visit(MGotoStatement s) throws Exception {
+	}
 	
 }

@@ -86,4 +86,14 @@ public class MLabelledStatement extends MStatement {
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
 	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		if (fName.equals(label)) {
+			fStatement.execute(context, result);
+			return true;
+		}
+		return fStatement.resume(label, context, result);
+	}
 }

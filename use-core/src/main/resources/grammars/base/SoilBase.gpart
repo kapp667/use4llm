@@ -69,6 +69,7 @@ singleStat returns [ASTStatement n]
     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
   // handled in stat rule                 // ii.   (sequence)
   | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
+  | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
   | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
@@ -352,6 +353,23 @@ assertStat returns [ASTAssertStatement n]
   ( COMMA msg = STRING )?
 
   { $n = new ASTAssertStatement($start, $cond.n, $msg); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// goto statement: goto L
+// Control moves to the statement labelled L in the same operation body.
+// `goto` stays an ordinary identifier: the rule applies only when the tokens
+// are IDENT("goto") IDENT.
+////////////////////////////////////////////////////////////////////////////////
+keyGoto:
+  {input.LT(1).getText().equals("goto")}? IDENT ;
+
+gotoStat returns [ASTGotoStatement n]
+:
+  keyGoto
+  name = IDENT
+
+  { $n = new ASTGotoStatement($start, $name.getText()); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////
