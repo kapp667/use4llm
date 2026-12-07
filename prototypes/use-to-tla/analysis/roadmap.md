@@ -38,10 +38,12 @@ Two kinds of unit:
 | U5 | `Map` type and literal | none | `OCLBase.gpart`, metamodel, evaluator, translator | 75 |
 | U6 | function set `Map(S, T)` quantifier | U5 | `OCLBase.gpart`, evaluator, translator | 76 |
 | U7 | `enabled` | none | `OCLBase.gpart`, evaluator, translator | 77 |
-| U8 | `await` | U4 | `SoilBase.gpart`, evaluator, translator | 78 |
+| U8 | `await` | none (was U4, same grammar file only) | `SoilBase.gpart`, evaluator, translator | 78 |
 | U9 | `process`, `procedure`, refinement map | U8 | `USEBase.gpart`, metamodel, evaluator, translator | 81 |
 
 Independent units branch from trunk. `S1` to `S5` edit `Translator.java` or `Ops.java`, so they are independent in design and land one at a time. `U3`, `U4` and `U8` edit `SoilBase.gpart` and land in that order. `U5`, `U6` and `U7` edit `OCLBase.gpart` and land one at a time. `S6`, `U1` and `U2` share no file with another unit.
+
+Order adopted by the owner on 2026-12-07, after U3b. It replaces the order rule below for the units left, risk first: (1) fix kapp667/use4llm-plugins#193, a translator bug that ends a spec in silence; (2) a minimal `await` slice with a PlusCal judge, to settle whether USE's evaluator can stop a body and resume it, the one open question of the widened hypothesis; (3) `U8` in full; (4) `U9`; (5) `U4`; (6) `U7`; (7) `U5`, then `U6`. `U8` no longer waits for `U4`: they share `SoilBase.gpart`, not semantics, and units land one at a time anyway.
 
 Order rule: translator units first, because the USE side exists and each costs $1.1 to $3.6. Then USE units by modeling value per cost, with the evaluator-only changes first. `U5` comes before `U6` and the other function rows because function values head the inventory's value ranking. `U9` is last because it needs the stop-and-resume evaluator of `U8`.
 

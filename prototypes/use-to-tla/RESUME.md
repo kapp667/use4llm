@@ -8,7 +8,7 @@ to run the work again.
 
 - Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`) and
   U2 (model constants and `assume`) and U3b (`goto`) are closed. 70 of 81 constructs are complete.
-- The next unit is U4 in the roadmap's order (`either`, `with`, deterministic `any`), or U8 and U9 first if the owner adopts the order of `analysis/recommendations.md`. Start it only on the owner's word.
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): #193 first, then a minimal `await` slice, U8, U9, U4, U7, U5 and U6. #193 is under way.
 - The owner reads the work in French. Everything committed is in English.
 
 ## Branches
