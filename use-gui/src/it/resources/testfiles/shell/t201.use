@@ -1,0 +1,5 @@
+model t201
+class C
+attributes
+  n : Integer
+end
