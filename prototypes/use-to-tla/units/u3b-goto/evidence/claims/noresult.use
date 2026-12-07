@@ -1,0 +1,10 @@
+model G
+class C
+attributes
+  n : Integer
+operations
+  skipResult() : Integer
+  begin
+    self.n := 0
+  end
+end

@@ -1,0 +1,13 @@
+model G
+class C
+attributes
+  n : Integer
+operations
+  a()
+  begin
+    goto In;
+    for i in Set{1, 2} do
+      label In: self.n := i
+    end
+  end
+end
