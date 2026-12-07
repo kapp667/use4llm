@@ -1,6 +1,6 @@
 """Unit U9a: the schedules USE runs and the states of USE, the generated spec and the judge.
 Usage: python3 -I project.py cmds <case> <out file>  writes one USE command file that runs every
-           sequence of `step` commands of the case's length over the two processes: each sequence
+           sequence of `step` commands of the case's length over the case's processes: each sequence
            starts from reset and the init operation, and lists the processes and queries the
            counter after each step. A sequence's prefixes reach every state within that many
            steps, and the length covers every state of the judge.
@@ -9,17 +9,22 @@ Usage: python3 -I project.py cmds <case> <out file>  writes one USE command file
            or judge, with pc and the local of each process (the local only once assigned: USE
            leaves a declared variable undefined until then, PlusCal starts it at 0)
        add "nolocal" after tlc to leave the local out, as USE does not show a process's locals.
-A state prints as the counter's attributes, then pc of p1 and p2, then the local of p1 and p2;
-the processes are the two instances of Inc in name order. Each prints the distinct states,
+A state prints as the counter's attributes, then pc of each process, then its local, if the case
+has one; the processes are the instances of Inc in name order. Each prints the distinct states,
 sorted, separated by spaces."""
 import itertools, re, sys
 
-# case: (counter attributes, local, the labels at which the local is not yet assigned,
-#        the label of the step that a blocked await stops, steps per schedule)
+# case: (counter attributes, local or None, the labels at which the local is not yet assigned,
+#        the label of the step that a blocked await stops, steps per schedule, processes,
+#        what an undefined local of the generated spec reads as: "-", or the judge's initial value
+#        when the body jumps back to the label before the first assignment, so that no label
+#        tells whether the local is assigned yet)
 CASES = {
-    "race": (("n",), "t", {"Read"}, None, 4),
-    "locked": (("n", "free"), "t", {"Acq", "Read"}, "Acq", 8),
-    "loop": (("n",), "k", {"Start"}, None, 8),
+    "race": (("n",), "t", {"Read"}, None, 4, 2, "-"),
+    "locked": (("n", "free"), "t", {"Acq", "Read"}, "Acq", 8, 2, "-"),
+    "loop": (("n",), "k", {"Start"}, None, 8, 2, "-"),
+    "await": (("n", "free"), None, set(), "W", 3, 1, "-"),
+    "goto": (("n",), "k", set(), None, 10, 1, "0"),
 }
 
 
@@ -39,12 +44,12 @@ def fun(text, key):
 
 
 kind, case = sys.argv[1], sys.argv[2]
-attrs, local, unset, awaitLabel, length = CASES[case]
+attrs, local, unset, awaitLabel, length, procs, undef = CASES[case]
 query = "?Tuple{%s}" % ", ".join("%s = Counter.allInstances()->any(true).%s" % (a, a) for a in attrs)
 if kind == "cmds":
     n = 0
     with open(sys.argv[3], "w", newline="\n") as f:
-        for p in itertools.product(("Inc1", "Inc2"), repeat=length):
+        for p in itertools.product(["Inc%d" % (i + 1) for i in range(procs)], repeat=length):
             n += 1
             f.write("reset\n!create w : World\n!w.setup()\nstep\n%s\n" % query)
             for a in p:
@@ -71,12 +76,12 @@ else:
             if fun(s, "Inc::pc") is None or "Undef" in str(fun(s, "Counter::n")):
                 continue
             vals = [fun(s, "Counter::" + a)[0] for a in attrs]
-            pc, loc = fun(s, "Inc::pc"), fun(s, "Inc::" + local)
+            pc, loc = fun(s, "Inc::pc"), [undef if x == "-" else x for x in fun(s, "Inc::" + local)] if local else []
         else:  # judge
             g = lambda v: re.search(r"^/\\ %s = (.*)$" % v, b, re.M).group(1)
             vals = [norm(g(a)) for a in attrs]
             pc = [norm(x) for x in re.findall(r'\|-> ("\w+")', g("pc"))]
-            loc = [norm(x) for x in re.findall(r"\|-> (-?\w+)", g(local))]
-            loc = ["-" if pc[i] in unset else loc[i] for i in range(2)]
+            loc = [norm(x) for x in re.findall(r"\|-> (-?\w+)", g(local))] if local else []
+            loc = ["-" if pc[i] in unset else loc[i] for i in range(len(loc))]
         states.add(tuple(vals) + tuple(pc) + (() if nolocal else tuple(loc)))
     show(states)

@@ -356,10 +356,17 @@ final class Ops {
 			if (process(c) != null)
 				m.append("\\* The processes of ").append(c.name()).append("::").append(process(c).name()).append(": its instances in the initial state, fixed as PlusCal's process set.\n")
 						.append("ProcSet_").append(c.name()).append(" == {o \\in InitState.objs : InitState.cls[o] \\in ").append(Translator.classSet(c)).append("}\n\n");
+		List<String> allDone = new ArrayList<>();
+		for (MClass c : pools.keySet())
+			if (process(c) != null) allDone.add("\\A self \\in ProcSet_" + c.name() + " : st.att[" + q(c.name() + "::pc") + "][self] = " + q(Split.DONE));
 		m.append(atomic ? "VARIABLES st\nvars == <<st>>\n\n" : "VARIABLES st, last\nvars == <<st, last>>\n\n");
 		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
 		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
-		m.append("Next ==\n").append(next.isEmpty() ? "  FALSE /\\ UNCHANGED vars  \\* no step translated\n" : "  \\/ " + String.join("\n  \\/ ", next) + "\n");
+		if (!allDone.isEmpty())
+			m.append("\\* Every process is done: a stuttering step, as PlusCal's Terminating, so that termination is no deadlock.\nTerminating ==\n  /\\ ")
+					.append(String.join("\n  /\\ ", allDone)).append("\n  /\\ UNCHANGED vars\n\n");
+		m.append("Next ==\n").append(next.isEmpty() ? "  FALSE /\\ UNCHANGED vars  \\* no step translated\n" : "  \\/ " + String.join("\n  \\/ ", next) + "\n")
+				.append(allDone.isEmpty() ? "" : "  \\/ Terminating\n");
 		m.append("\nSpec == Init /\\ [][Next]_vars").append(atomic || fair.isEmpty() ? "" : "\n  /\\ " + String.join("\n  /\\ ", fair)).append("\n\n");
 		if (atomic) return m.append("====\n").toString();
 		m.append(inv).append(prop);
