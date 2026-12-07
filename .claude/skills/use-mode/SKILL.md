@@ -45,6 +45,12 @@ TLA+ spec, is generated from the USE model and never maintained by hand.
   finish its current unit, commit and report.
 - Before you push an agent's commit, check that its diff has the expected size and that every
   file kept its line endings.
+- An agent that stops at its budget has not finished its task. Read what it measured and what it
+  left, then finish the task with an agent, never yourself and never by accepting the partial
+  result: give it a top-up and resume it when its state is costly to move (its checkout,
+  uncommitted changes, a running process), or start a fresh agent with the original brief, every
+  later directive, the prior report and the branch, from where it stopped. Set each budget from
+  the measured cost of the role plus a margin, so that a stop stays rare.
 
 ## Brief an agent so it succeeds
 
@@ -273,5 +279,6 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | A hidden check stays out of every implementer's checkout until its unit is merged | Nothing while the unit is open: the lead keeps it in the scratch folder. `save-unit.py` refuses a file that still holds a local path when the unit is saved |
 | Experimental work starts from the experimental branch, which stays up to date with `develop` | `ci/tla-base-check.sh`, in the `pre-push` guard and in CI on `TLA+`, refuses a unit merged from a branch cut from `develop` and a `TLA+` behind `develop` |
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
+| An agent stopped at its budget gets a top-up or a fresh agent to finish its task; the lead never finishes it or accepts it partial | Nothing mechanical: the budget-tracker reports "Stopped at its budget" on the agent's return, and the lead reads it. Prevention: budgets come from measured role costs plus a margin |
 | Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part. "Scope of experimental work" above is the rule |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
