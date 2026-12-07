@@ -23,6 +23,7 @@ import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.sys.soil.MBlockStatement;
 import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
 import org.tzi.use.uml.sys.soil.MIterationStatement;
+import org.tzi.use.uml.sys.soil.MGotoStatement;
 import org.tzi.use.uml.sys.soil.MLabelledStatement;
 import org.tzi.use.uml.sys.soil.MSequenceStatement;
 import org.tzi.use.uml.sys.soil.MStatement;
@@ -57,7 +58,7 @@ final class Split {
 	}
 
 	/** A statement of a body as the text reads it, with its tokens from..to inclusive. */
-	sealed interface Node permits Plain, Lab, If, While {
+	sealed interface Node permits Plain, Lab, If, While, Goto {
 		int from();
 
 		int to();
@@ -67,6 +68,9 @@ final class Split {
 	record Plain(int from, int to) implements Node {}
 
 	record Lab(String name, Node stmt, int from, int to) implements Node {}
+
+	/** goto label: PlusCal's goto, a jump to the segment of label that ends the step. */
+	record Goto(String label, int from, int to) implements Node {}
 
 	/** if c then A else B end, with c the tokens cFrom..cTo. */
 	record If(int cFrom, int cTo, List<Node> then, List<Node> els, int from, int to) implements Node {}
@@ -173,27 +177,37 @@ final class Split {
 	}
 
 	/** The labels of the compiled statement s, in text order. A label inside a for or a nested block with declarations is refused. */
-	private static void labels(MStatement s, List<String> out, MClass c, MOperation op) {
+	private static void labels(MStatement s, List<String> out, List<String> gotos, MClass c, MOperation op) {
 		boolean nested = s instanceof MIterationStatement || s instanceof MBlockStatement b && !b.getVariableDeclarations().isEmpty();
 		if (nested && hasLabel(s)) throw refuse(c, op, "a label inside a for or a nested block with declarations is not handled");
+		if (nested && hasGoto(s)) throw refuse(c, op, "a goto inside a for or a nested block with declarations is not handled");
 		if (s instanceof MLabelledStatement l) out.add(l.getName());
-		for (MStatement k : children(s)) labels(k, out, c, op);
+		if (s instanceof MGotoStatement g) gotos.add(g.getName());
+		for (MStatement k : children(s)) labels(k, out, gotos, c, op);
 	}
 
-	private static void labels(Node n, List<String> out) {
-		if (n instanceof Lab l) {
+	private static boolean hasGoto(MStatement s) {
+		if (s instanceof MGotoStatement) return true;
+		for (MStatement c : children(s)) if (hasGoto(c)) return true;
+		return false;
+	}
+
+	private static void labels(Node n, List<String> out, List<String> gotos) {
+		if (n instanceof Goto g) gotos.add(g.label());
+		else if (n instanceof Lab l) {
 			out.add(l.name());
-			labels(l.stmt(), out);
+			labels(l.stmt(), out, gotos);
 		} else if (n instanceof If f) {
-			for (Node k : f.then()) labels(k, out);
-			for (Node k : f.els()) labels(k, out);
-		} else if (n instanceof While w) for (Node k : w.body()) labels(k, out);
+			for (Node k : f.then()) labels(k, out, gotos);
+			for (Node k : f.els()) labels(k, out, gotos);
+		} else if (n instanceof While w) for (Node k : w.body()) labels(k, out, gotos);
 	}
 
-	private static boolean hasLabel(Node n) {
-		List<String> l = new ArrayList<>();
-		labels(n, l);
-		return !l.isEmpty();
+	/** What n holds that needs segments: "label", "goto", or null for neither. */
+	private static String jumps(Node n) {
+		List<String> l = new ArrayList<>(), g = new ArrayList<>();
+		labels(n, l, g);
+		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : null;
 	}
 
 	private static IllegalArgumentException refuse(MClass c, MOperation op, String why) {
@@ -210,8 +224,8 @@ final class Split {
 			body = b.getBody();
 		}
 		List<MStatement> top = body instanceof MSequenceStatement q ? q.getStatements() : List.of(body);
-		List<String> modelLabels = new ArrayList<>();
-		labels(body, modelLabels, c, op);
+		List<String> modelLabels = new ArrayList<>(), modelGotos = new ArrayList<>();
+		labels(body, modelLabels, modelGotos, c, op);
 
 		int[] cls = classSpan(c);
 		int name = -1;
@@ -227,10 +241,11 @@ final class Split {
 		int[] stop = new int[1];
 		List<Node> stmts = new ArrayList<>(seq(begin + 1, stop));
 		if (!stmts.isEmpty() && toks.get(stmts.get(0).from()).is("declare")) stmts.remove(0);
-		List<String> textLabels = new ArrayList<>();
-		for (Node n : stmts) labels(n, textLabels);
-		if (stop[0] != end || stmts.size() != top.size() || !textLabels.equals(modelLabels))
+		List<String> textLabels = new ArrayList<>(), textGotos = new ArrayList<>();
+		for (Node n : stmts) labels(n, textLabels, textGotos);
+		if (stop[0] != end || stmts.size() != top.size() || !textLabels.equals(modelLabels) || !textGotos.equals(modelGotos))
 			throw refuse(c, op, "the text of the body does not read as the compiled body");
+		for (String g : textGotos) if (!textLabels.contains(g)) throw refuse(c, op, "goto " + g + " names no label of the body");
 
 		List<Clause> clauses = new ArrayList<>();
 		int k = end + 1;
@@ -247,6 +262,8 @@ final class Split {
 
 		Map<String, List<Code>> segs = new LinkedHashMap<>();
 		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb ? lb.name() : ENTRY;
+		if (!entry.equals(ENTRY) && textGotos.contains(entry))
+			throw refuse(c, op, "a goto to " + entry + ", the label that starts the body, is not handled: put a statement before the label");
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
@@ -301,10 +318,14 @@ final class Split {
 			segs.put(lb.name(), code);
 			return List.of(new Jump(lb.name()));
 		}
-		if (h instanceof While && hasLabel(h)) throw refuse(c, op, "a while whose body holds a label must carry a label itself");
-		if (h instanceof If f && hasLabel(f)) {
+		if (h instanceof Goto g) {
+			segments(rest, k, segs, c, op); // the segments of the labels after it; the statements before the next label never run
+			return List.of(new Jump(g.label()));
+		}
+		if (h instanceof While && jumps(h) != null) throw refuse(c, op, "a while whose body holds a " + jumps(h) + " must carry a label itself");
+		if (h instanceof If f && jumps(f) != null) {
 			if (!rest.isEmpty() && !(rest.get(0) instanceof Lab))
-				throw refuse(c, op, "a statement after an if whose branches hold a label must carry a label");
+				throw refuse(c, op, "a statement after an if whose branches hold a " + jumps(f) + " must carry a label");
 			String next = rest.isEmpty() ? k : ((Lab) rest.get(0)).name();
 			Code b = new Branch(f.cFrom(), f.cTo(), segments(f.then(), next, segs, c, op), segments(f.els(), next, segs, c, op));
 			segments(rest, k, segs, c, op); // its segments; its code is the jump to next that both branches end with
@@ -329,6 +350,10 @@ final class Split {
 		return l;
 	}
 
+	private boolean endsStmt(int i) {
+		return endsSeq(i) || toks.get(i).is(";");
+	}
+
 	private boolean endsSeq(int i) {
 		return i >= toks.size() - 1 || toks.get(i).is("end") || toks.get(i).is("else");
 	}
@@ -338,6 +363,7 @@ final class Split {
 			Node s = stmt(i + 3);
 			return new Lab(toks.get(i + 1).text(), s, i, s.to());
 		}
+		if (toks.get(i).is("goto") && toks.get(i + 1).kind() == Kind.IDENT && endsStmt(i + 2)) return new Goto(toks.get(i + 1).text(), i, i + 1);
 		int[] stop = new int[1];
 		if (toks.get(i).is("if")) {
 			int then = until(i + 1, "then");
