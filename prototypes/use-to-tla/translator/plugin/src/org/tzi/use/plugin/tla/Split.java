@@ -33,7 +33,9 @@ import org.tzi.use.uml.sys.soil.MWhileStatement;
  * Rewrites each operation whose SOIL body holds a label ({@code label L: stmt}) into the segment
  * form: a call class {@code C} + {@code O} + {@code Call} that holds {@code pc}, the receiver,
  * the parameters and the locals, with one atomic operation per segment, guarded on {@code pc}.
- * The statements before the first label form the entry segment. The settings line
+ * The statements before the first label form the entry segment. When the body starts with a
+ * label that a jump returns to, the entry segment runs that label's code and the label keeps a
+ * segment of its own for the jump. The settings line
  * {@code calls C::o N} becomes a pool of N call records and one step per segment. An operation
  * that holds no label and that no calls line names is copied byte for byte.
  *
@@ -210,6 +212,14 @@ final class Split {
 		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : null;
 	}
 
+	/** Whether the code sets pc to label. */
+	private static boolean jumpsTo(List<Code> code, String label) {
+		for (Code c : code)
+			if (c instanceof Jump j && j.label().equals(label) || c instanceof Branch b && (jumpsTo(b.then(), label) || jumpsTo(b.els(), label)))
+				return true;
+		return false;
+	}
+
 	private static IllegalArgumentException refuse(MClass c, MOperation op, String why) {
 		return new IllegalArgumentException("split refused " + c.name() + "::" + op.name() + ": " + why);
 	}
@@ -262,13 +272,16 @@ final class Split {
 
 		Map<String, List<Code>> segs = new LinkedHashMap<>();
 		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb ? lb.name() : ENTRY;
-		if (!entry.equals(ENTRY) && textGotos.contains(entry))
-			throw refuse(c, op, "a goto to " + entry + ", the label that starts the body, is not handled: put a statement before the label");
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
 		List<Segment> segments = new ArrayList<>();
-		for (Map.Entry<String, List<Code>> e : segs.entrySet()) segments.add(new Segment(e.getKey(), e.getKey().equals(entry), e.getValue()));
+		// A jump back to the label that starts the body runs that label's segment without the entry's
+		// setup and fresh guard: the entry gets a segment of its own with the same code.
+		boolean reentered = !entry.equals(ENTRY) && segs.values().stream().anyMatch(b -> jumpsTo(b, entry));
+		if (reentered) segments.add(new Segment(ENTRY, true, segs.get(entry)));
+		for (Map.Entry<String, List<Code>> e : segs.entrySet())
+			segments.add(new Segment(e.getKey(), !reentered && e.getKey().equals(entry), e.getValue()));
 
 		List<AtPre> atPres = new ArrayList<>();
 		for (Clause cl : clauses)

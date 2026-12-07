@@ -44,6 +44,7 @@ for n in 1 2 3 4 5 6; do
 done
 step u3a "$an/phase-s/run-u3a.sh" "$out/u3a"
 step u3b "$an/phase-s/run-u3b.sh" "$out/u3b"
+step i193 "$an/phase-s/run-193.sh" "$out/i193"
 step u1 "$an/phase-s/run-u1.sh" "$out/u1"
 step u2 "$an/phase-s/run-u2.sh" "$out/u2"
 step e3 "$an/phase-e/run-e3.sh" "$out/e3"
