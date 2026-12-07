@@ -1,0 +1,29 @@
+# claim 1, 3 and 5: two processes race; the lost update is reachable; self is the instance
+!create c : Counter
+!c.n := 0
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+step
+*Process p1 at label Read.
+*Process p2 at label Read.
+step p1
+*Process p1 at label Write.
+step p2
+*Process p2 at label Write.
+?c.n
+*-> 0 : Integer
+step p1
+*Process p1 is done.
+step p2
+*Process p2 is done.
+?Tuple{n = c.n, last = c.last}
+*-> Tuple{n=1,last=p2} : Tuple(n:Integer,last:Inc)
+step
+*Process p1 is done.
+*Process p2 is done.
+step p1
+*Error: Process p1 is done.
+?Tuple{n = c.n, last = c.last}
+*-> Tuple{n=1,last=p2} : Tuple(n:Integer,last:Inc)
+exit
