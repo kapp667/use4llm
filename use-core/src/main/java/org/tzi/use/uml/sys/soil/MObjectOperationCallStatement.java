@@ -100,6 +100,10 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
 
         MOperation operation = self.cls().operation(fOperation.name(), true);
         MStatement operationBody = operation.getStatement();
+        if (operation.isProcess()) {
+            throw new EvaluationFailedException("Operation `" + operation.cls().name() + "::" + operation.name()
+                    + "' is the body of a process; run its steps with `step " + self.name() + "'.");
+        }
 
         // evaluate arguments
         Value[] arguments = new Value[fArguments.length];

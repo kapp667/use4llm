@@ -1,0 +1,40 @@
+# claim 7: a labelled while takes one step per turn; goto ends a step
+!create c : Counter
+!c.n := 0
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+!create s : Strong
+step p1
+*Process p1 at label Turn.
+step p1
+*Process p1 at label Turn.
+?c.n
+*-> 1 : Integer
+step p2
+*Process p2 at label Turn.
+step p2
+*Process p2 at label Turn.
+step p1
+*Process p1 at label Turn.
+?c.n
+*-> 3 : Integer
+step p1
+*Process p1 is done.
+step p1
+*Error: Process p1 is done.
+step p2
+*Process p2 at label Turn.
+step p2
+*Process p2 is done.
+?c.n
+*-> 4 : Integer
+step s
+*Process s at label A.
+step s
+*Process s at label A.
+step
+*Process p1 is done.
+*Process p2 is done.
+*Process s at label A.
+exit

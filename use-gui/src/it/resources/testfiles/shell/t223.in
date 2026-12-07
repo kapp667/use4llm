@@ -1,0 +1,19 @@
+# claim 10: runtime errors, and undo after a step
+!create c : Counter
+!c.n := 0
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+!p1.run()
+*Error: Operation `Inc::run' is the body of a process; run its steps with `step p1'.
+step c
+*Error: Object `c' is not a process: class `Counter' has no process operation.
+step zz
+*Error: No object `zz'.
+step p1
+*Process p1 at label Write.
+!c.n := 5
+undo
+?c.n
+*-> 0 : Integer
+exit

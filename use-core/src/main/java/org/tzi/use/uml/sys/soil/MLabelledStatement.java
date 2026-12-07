@@ -41,6 +41,9 @@ public class MLabelledStatement extends MStatement {
 	public MLabelledStatement(String name, MStatement statement) {
 		fName = name;
 		fStatement = statement;
+		if (statement instanceof MWhileStatement) {
+			((MWhileStatement) statement).setLabel(name);
+		}
 	}
 
 	/**
@@ -60,6 +63,9 @@ public class MLabelledStatement extends MStatement {
 	@Override
 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
+		if (MProcessStep.active(context)) {
+			MProcessStep.yieldAt(fName);
+		}
 		return fStatement.execute(context, result);
 	}
 

@@ -97,12 +97,12 @@ On a scratch copy of the code at the sync commit, these breaks of `MLabelledStat
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java` | `execute` |
 | `use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java` | `addLabel` |
 
-Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds the await rules to `SoilBase.gpart` and await bookkeeping to `SymbolTable`, and leaves `execute`, `addLabel` and the label rules unchanged; the check passed on that build.
+Sync commit: `9e5f065abbd2cfe4c3eff4c9f445c52fcd8f1b77`. No covered part changed after it. The await change (9a393d2) adds the await rules to `SoilBase.gpart` and await bookkeeping to `SymbolTable`, and leaves `execute`, `addLabel` and the label rules unchanged; the check passed on that build. The process change (9e5f065) touched the covered files only with code that runs inside a `step` of a process operation (`MProcessStep.active`, the process maps of `MSystem`, the `step` command of `Shell`, the refusal of a direct call of a process operation). This check's models declare no process. The check passed on that build, so the sync commit moved there.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
+git diff 9e5f065abbd2cfe4c3eff4c9f445c52fcd8f1b77 -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
 ```
 
 When it shows a change, read the change and confirm that the generator and the comparison still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change is meant to give labels a meaning in USE, the property no longer holds. Rewrite this skill before you run it again.

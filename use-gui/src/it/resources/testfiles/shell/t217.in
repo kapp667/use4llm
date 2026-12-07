@@ -1,0 +1,17 @@
+# claim 2: run one after the other, the processes do not lose an update
+!create c : Counter
+!c.n := 0
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+step p1
+*Process p1 at label Write.
+step p1
+*Process p1 is done.
+step p2
+*Process p2 at label Write.
+step p2
+*Process p2 is done.
+?Tuple{n = c.n, last = c.last}
+*-> Tuple{n=2,last=p2} : Tuple(n:Integer,last:Inc)
+exit

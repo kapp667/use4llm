@@ -162,6 +162,154 @@ public final class MSystem {
 		fBlockedCalls = new java.util.ArrayList<>();
 		fNextBlockedCallId = 1;
 		fWrittenHistory = new ArrayList<>();
+		fHeldProcesses = new HashMap<>();
+		fDoneProcesses = new HashSet<>();
+	}
+
+	/** A process between two steps: its call, its frame and its program counter, a label or a false await. */
+	private static final class HeldProcess {
+		MOperationCall fCall;
+		Map<String, Value> fFrame;
+		String fLabel;
+		org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+	}
+
+	private Map<MObject, HeldProcess> fHeldProcesses;
+
+	private Set<MObject> fDoneProcesses;
+
+	/** @return whether the only open call runs a process operation, so that a label ends the step */
+	public boolean inProcessStep() {
+		return fCallStack.size() == 1 && fCallStack.peek().getOperation().isProcess();
+	}
+
+	/** @return the process operation of a class, or null */
+	public static org.tzi.use.uml.mm.MOperation processOperation(org.tzi.use.uml.mm.MClass cls) {
+		for (org.tzi.use.uml.mm.MOperation op : cls.allOperations()) {
+			if (op.isProcess()) {
+				return op;
+			}
+		}
+		return null;
+	}
+
+	/** @return one line per process, sorted by name: where it is, blocked, or done */
+	public List<String> describeProcesses() {
+		List<String> lines = new ArrayList<>();
+		List<MObject> objects = new ArrayList<>(fCurrentState.allObjects());
+		objects.sort(Comparator.comparing(MObject::name));
+		for (MObject o : objects) {
+			org.tzi.use.uml.mm.MOperation op = processOperation(o.cls());
+			if (op != null) {
+				lines.add(describeProcess(o, op));
+			}
+		}
+		return lines;
+	}
+
+	private String describeProcess(MObject o, org.tzi.use.uml.mm.MOperation op) {
+		String name = "Process " + o.name();
+		HeldProcess held = fHeldProcesses.get(o);
+		if (fDoneProcesses.contains(o)) {
+			return name + " is done.";
+		}
+		if (held != null && held.fAwait != null) {
+			return name + " blocked at " + held.fAwait + ".";
+		}
+		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + ".";
+	}
+
+	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
+	public void runProcessStep(MObject self, MStatement step, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		org.tzi.use.uml.mm.MOperation op = processOperation(self.cls());
+		String name = "Process " + self.name();
+		if (op == null) {
+			throw new EvaluationFailedException("Object " + inQuotes(self.name()) + " is not a process: class "
+					+ inQuotes(self.cls().name()) + " has no process operation.");
+		}
+		if (fDoneProcesses.contains(self)) {
+			throw new EvaluationFailedException(name + " is done.");
+		}
+		if (!fCallStack.isEmpty()) {
+			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
+		}
+		HeldProcess held = fHeldProcesses.get(self);
+		MOperationCall call;
+		String from;
+		if (held == null) {
+			call = new MOperationCall(step, self, op, new Value[0]);
+			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.SoilPPCHandler.getDefaultOutputHandler());
+			try {
+				enterNonQueryOperation(context, result, call, false);
+			} catch (MSystemException e) {
+				throw new EvaluationFailedException(e.getMessage());
+			}
+			from = org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement());
+		} else {
+			call = held.fCall;
+			fVariableEnvironment.pushFrame(false);
+			fVariableEnvironment.assign(held.fFrame);
+			fCallStack.push(call);
+			if (held.fAwait != null) {
+				boolean holds;
+				try {
+					holds = held.fAwait.holds(context);
+				} catch (EvaluationFailedException e) {
+					fCallStack.pop();
+					fVariableEnvironment.popFrame();
+					throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
+				}
+				if (!holds) {
+					fCallStack.pop();
+					fVariableEnvironment.popFrame();
+					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
+				}
+				from = held.fAwait.resumeKey();
+			} else {
+				from = held.fLabel;
+			}
+		}
+		String end;
+		try {
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), from, context, result);
+			end = null;
+		} catch (org.tzi.use.uml.sys.soil.MProcessStep.Yield y) {
+			end = holdProcess(self, call, y.getLabel(), null);
+		} catch (org.tzi.use.uml.sys.soil.MAwaitStatement.Blocked b) {
+			end = holdProcess(self, call, null, b.getAwait());
+		} catch (EvaluationFailedException e) {
+			call.setExecutionFailed(true);
+			exitCurrentNonQueryOperation(context, result);
+			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
+		}
+		if (end == null) {
+			try {
+				exitNonQueryOperation(context, result, null);
+			} catch (MSystemException e) {
+				throw new EvaluationFailedException(e.getMessage());
+			}
+			fHeldProcesses.remove(self);
+			fDoneProcesses.add(self);
+			end = name + " is done.";
+		}
+		fWrittenHistory.addAll(getEvaluatedStatements());
+		fWrittenHistory.add(step);
+		fStatementEvaluationResults.clear();
+		fRedoStack.clear();
+		Log.println(end);
+	}
+
+	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		HeldProcess held = new HeldProcess();
+		held.fCall = call;
+		held.fLabel = label;
+		held.fAwait = await;
+		held.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
+		fCallStack.pop();
+		fVariableEnvironment.popFrame();
+		fHeldProcesses.put(self, held);
+		return describeProcess(self, call.getOperation());
 	}
 
 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
@@ -1657,7 +1805,8 @@ public final class MSystem {
 		List<MStatement> statements = new ArrayList<>(fWrittenHistory);
 		statements.addAll(getEvaluatedStatements());
 		for (MStatement statement : statements) {
-			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume ? statement.toString() : statement.getShellCommand());
+			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume
+					|| statement instanceof org.tzi.use.uml.sys.soil.MProcessStep ? statement.toString() : statement.getShellCommand());
 		}
 	}
 

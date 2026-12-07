@@ -91,12 +91,12 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java` | `resume`: a jump into a block |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java` | the default `resume` |
 
-Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds an overload of `MGotoStatement.runBody` that starts from a label, and the old `runBody` now calls it with no label; the check passed on that build.
+Sync commit: `9e5f065abbd2cfe4c3eff4c9f445c52fcd8f1b77`. No covered part changed after it. The await change (9a393d2) adds an overload of `MGotoStatement.runBody` that starts from a label, and the old `runBody` now calls it with no label; the check passed on that build. The process change (9e5f065) touched the covered files only with code that runs inside a `step` of a process operation (`MProcessStep.active`, the process maps of `MSystem`, the `step` command of `Shell`, the refusal of a direct call of a process operation). This check's models declare no process. The check passed on that build, so the sync commit moved there.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
+git diff 9e5f065abbd2cfe4c3eff4c9f445c52fcd8f1b77 -- use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
 ```
 
 When it shows a change, read the change and confirm that the conditions above still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If a change gives `goto` another meaning, such as a jump to a label of another body, rewrite the conditions and the grammar before you run the check again.
