@@ -412,6 +412,8 @@ public final class Shell implements Runnable, PPCHandler {
 			cmdReset();
 		} else if (line.equals("step on")) {
 			cmdStepOn();
+		} else if (line.equals("step") || line.startsWith("step ")) {
+			cmdStep(line.substring("step".length()).trim());
 		} else if (line.equals("resume") || line.startsWith("resume ")) {
 			cmdResume(line.substring("resume".length()).trim());
 		} else if (line.equals("undo")) {
@@ -1533,6 +1535,26 @@ public final class Shell implements Runnable, PPCHandler {
 	/**
 	 * Undoes the last command.
 	 */
+	/** {@code step} lists the processes; {@code step p} runs one step of process p. */
+	private void cmdStep(String arg) throws NoSystemException {
+		MSystem system = system();
+		if (arg.isEmpty()) {
+			List<String> lines = system.describeProcesses();
+			if (lines.isEmpty()) {
+				Log.println("No processes.");
+			}
+			for (String l : lines) {
+				Log.println(l);
+			}
+			return;
+		}
+		try {
+			system.execute(new org.tzi.use.uml.sys.soil.MProcessStep(arg), true, false, true);
+		} catch (MSystemException e) {
+			Log.error(e.getMessage());
+		}
+	}
+
 	private void cmdResume(String arg) throws NoSystemException {
 		MSystem system = system();
 		if (arg.isEmpty()) {

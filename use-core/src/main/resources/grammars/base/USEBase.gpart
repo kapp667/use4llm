@@ -285,9 +285,11 @@ attributeDefinition returns [ASTAttribute n]
     { prePostClause } [ ";" ]
 */
 operationDefinition[ASTClassifier c] returns [ASTOperation n]
-@init { boolean isConstructor = false; }
+@init { boolean isConstructor = false; String fairness = null; }
 :
 	as = annotationSet
+    ( (keyFair PLUS? keyProcess IDENT)=> keyFair { fairness = "weak"; } ( PLUS { fairness = "strong"; } )? )?
+    ( (keyProcess IDENT)=> keyProcess { if (fairness == null) fairness = "none"; } )?
     name = IDENT
     pl = paramList
     spl = superParamList[pl]
@@ -318,6 +320,7 @@ operationDefinition[ASTClassifier c] returns [ASTOperation n]
       }
       $n = new ASTOperation($name, $pl.paramList, type, isConstructor);
       $n.setAnnotations($as.annotations);
+      if (fairness != null) $n.setProcess(fairness);
     }
     (
         ( EQUAL e = expression   { $n.setExpression($e.n); } )
@@ -615,3 +618,10 @@ keyInit:
     
 keyQualifier:
   {input.LT(1).getText().equals("qualifier")}? IDENT ;
+// process operation: [fair[+]] process op() begin ... end
+// `process' and `fair' stay ordinary identifiers: the rules apply only before an operation name.
+keyProcess:
+  {input.LT(1).getText().equals("process")}? IDENT ;
+
+keyFair:
+  {input.LT(1).getText().equals("fair")}? IDENT ;

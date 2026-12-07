@@ -506,6 +506,9 @@ public class MMPrintVisitor implements MMVisitor {
 	public void visitOperation(MOperation e) {
         visitAnnotations(e);
         indent(); 
+        if (e.isProcess()) {
+            print(keyword(("weak".equals(e.processFairness()) ? "fair " : "strong".equals(e.processFairness()) ? "fair+ " : "") + "process") + " ");
+        }
         print(id(e.name()) + 
               other("(" + e.paramList() + ")"));
         

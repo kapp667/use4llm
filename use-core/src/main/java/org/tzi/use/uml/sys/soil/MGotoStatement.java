@@ -83,6 +83,9 @@ public class MGotoStatement extends MStatement {
 	@Override
 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
+		if (MProcessStep.active(context)) {
+			MProcessStep.yieldAt(fName);
+		}
 		throw new Jump(fName);
 	}
 
