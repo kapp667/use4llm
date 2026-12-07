@@ -1,0 +1,87 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+loop.cmd> !create c : Counter
+loop.cmd> !c.n := 0
+loop.cmd> !create p1, p2 : Inc
+loop.cmd> !p1.c := c
+loop.cmd> !p2.c := c
+loop.cmd> !create s : Strong
+loop.cmd> step p1
+Process p1 at label Turn.
+loop.cmd> step p1
+Process p1 at label Turn.
+loop.cmd> ?c.n
+-> 1 : Integer
+loop.cmd> step p2
+Process p2 at label Turn.
+loop.cmd> step p2
+Process p2 at label Turn.
+loop.cmd> step p1
+Process p1 at label Turn.
+loop.cmd> ?c.n
+-> 3 : Integer
+loop.cmd> step p1
+Process p1 is done.
+loop.cmd> step p1
+Error: Process p1 is done.
+loop.cmd> step p2
+Process p2 at label Turn.
+loop.cmd> step p2
+Process p2 is done.
+loop.cmd> ?c.n
+-> 4 : Integer
+loop.cmd> step s
+Process s at label A.
+loop.cmd> step s
+Process s at label A.
+loop.cmd> step
+Process p1 is done.
+Process p2 is done.
+Process s at label A.
+loop.cmd> info model
+model Loop
+
+
+class Counter
+attributes
+  n : Integer
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  fair process run()
+    begin
+      declare k : Integer;
+      label Start:
+      k := 0;
+      label Turn:
+      while (k < 2) do 
+        k := (k + 1);
+        self.c.n := (self.c.n + 1);
+      end;
+    end
+end
+
+class Strong
+operations
+  fair+ process go()
+    begin
+      label A:
+      goto A
+    end
+end
+
+class Plain
+operations
+  process go()
+    begin
+      label A:
+      goto A
+    end
+end
+
+constraints
+4 objects total in current state.
+loop.cmd> 
+use> 

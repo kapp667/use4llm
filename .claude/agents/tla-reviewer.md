@@ -43,9 +43,22 @@ Prove each finding: run SANY or TLC (`java -cp $TLA2TOOLS tlc2.TLC`, `pcal.trans
 artifact or on a minimal copy in your scratch folder, and give the command and its output.
 Label a finding you could not prove `unproved`.
 
+## The level to judge at
+
+The work is a prototype in the sense of pstack's Prototype playbook
+(`skills/poteto-mode/playbooks/prototype.md` in the pstack plugin folder). It exists to decide one
+hypothesis: a TLA+ spec generated from a USE model means what the transformed USE does. Code
+quality, structure and style of the translator do not matter. Mark a finding `blocking` only
+when it could make that decision wrong: a generated spec or TLC configuration whose meaning
+differs from USE with no refusal, a judge that is not faithful TLA+ or PlusCal, or a check that
+cannot fail on the defect it claims to catch. A refusal with a message of a construct the unit
+does not cover is correct. Your pass never blocks the unit by itself: the lead passes your
+findings through pstack's Laziness Protocol. The scope file lists only the unit's claims.
+
 ## Report
 
-At most 700 words. One line per finding, most severe first: severity (`wrong-silently`,
+At most 700 words. Mark each blocking finding `blocking`, and end with the line
+`BLOCKING: <n>`. One line per finding, most severe first: severity (`wrong-silently`,
 `wrong-with-error`, `weak-check`, `style`), file and line, the claim, the proof command, the
 observed output. Then what you read and what you did not reach. Change no file outside your
 scratch folder.

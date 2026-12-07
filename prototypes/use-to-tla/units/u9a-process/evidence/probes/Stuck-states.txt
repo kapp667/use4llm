@@ -1,0 +1,3 @@
+pc = [p1 |-> "Acq", p2 |-> "Acq"] free = TRUE
+pc = [p1 |-> "Acq", p2 |-> "Done"] free = FALSE
+pc = [p1 |-> "Done", p2 |-> "Acq"] free = FALSE

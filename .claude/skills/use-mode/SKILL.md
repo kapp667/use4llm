@@ -152,8 +152,10 @@ agent gets `briefs/brief-tla-translator.md` plus a unit brief like those in
 `prototypes/use-to-tla/units/*/briefs/`. At the close of each TLA+ unit, before the
 plugins merge, spawn the `tla-reviewer` agent (`.claude/agents/tla-reviewer.md`, Opus xhigh,
 about $2.5). Give it the unit's generated specs, judge, run script and translator diff, and none
-of the unit's reports. Fix each proved `wrong-silently` finding in the unit, and open an issue
-for the rest. On an experimental branch, do not maintain other plugins that the experiment may replace.
+of the unit's reports, plus a scope file that lists only the unit's claims; the level it judges
+at lives in the agent file. Its pass never blocks the unit. Pass its findings through pstack's
+Laziness Protocol: fix in the unit, with the smallest change, only a finding that could make the
+verdict wrong, and open an issue for each other one. No second round is required. On an experimental branch, do not maintain other plugins that the experiment may replace.
 
 ## Gates
 

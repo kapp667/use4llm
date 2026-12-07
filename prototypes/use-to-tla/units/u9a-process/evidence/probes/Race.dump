@@ -1,0 +1,65 @@
+State 1:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Read"]
+
+State 2:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Read"]
+
+State 3:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Write"]
+
+State 4:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Read"]
+
+State 5:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Write"]
+
+State 6:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Done"]
+
+State 7:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+
+State 8:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+
+State 9:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Done"]
+
+State 10:
+/\ n = 1
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Done"]
+
+State 11:
+/\ n = 2
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
+State 12:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
+State 13:
+/\ n = 2
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+

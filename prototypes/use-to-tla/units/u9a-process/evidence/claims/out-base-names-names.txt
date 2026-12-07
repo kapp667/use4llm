@@ -1,0 +1,31 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+names.cmd> !create n : N
+names.cmd> !n.run()
+names.cmd> ?Tuple{p = n.process, f = n.fair}
+-> Tuple{p=2,f=2} : Tuple(p:Integer,f:Integer)
+names.cmd> step
+Error: Unknown command `step'. Try `help'.
+names.cmd> info model
+model Names
+
+
+class N
+attributes
+  process : Integer
+  fair : Integer
+operations
+  process(x : Integer) : Integer = 
+    (x + 1)
+  fair() : Integer = 
+    2
+  run()
+    begin
+      self.process := self.process(1);
+      self.fair := self.fair();
+    end
+end
+
+constraints
+1 object total in current state.
+names.cmd> 
+use> 

@@ -1,0 +1,39 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+locked.cmd> !create c : Counter
+locked.cmd> !c.n := 0
+locked.cmd> !c.free := true
+locked.cmd> !create p1, p2 : Inc
+locked.cmd> !p1.c := c
+locked.cmd> !p2.c := c
+locked.cmd> step p1
+Process p1 at label Read.
+locked.cmd> step p2
+Process p2 blocked at await self.c.free.
+locked.cmd> step p2
+Error: Process p2 is still blocked: `self.c.free' is false.
+locked.cmd> step p1
+Process p1 at label Write.
+locked.cmd> step p1
+Process p1 at label Rel.
+locked.cmd> step
+Process p1 at label Rel.
+Process p2 blocked at await self.c.free.
+locked.cmd> step p2
+Error: Process p2 is still blocked: `self.c.free' is false.
+locked.cmd> step p1
+Process p1 is done.
+locked.cmd> step p2
+Process p2 at label Read.
+locked.cmd> step p2
+Process p2 at label Write.
+locked.cmd> step p2
+Process p2 at label Rel.
+locked.cmd> step p2
+Process p2 is done.
+locked.cmd> ?c.n
+-> 2 : Integer
+locked.cmd> step
+Process p1 is done.
+Process p2 is done.
+locked.cmd> 
+use> 
