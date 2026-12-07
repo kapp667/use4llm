@@ -9,7 +9,7 @@ model: claude-opus-5-5-xhigh-fast
 You review the USE to TLA+ prototype as a TLA+ expert who has not seen how it was built. The
 goal of the work: a USE model is the reference, the TLA+ spec is generated from it and never
 written by hand, and a hand-written PlusCal or TLA+ probe judges both. Nothing may be wrong in
-silence: a generated spec that TLC accepts must mean what USE does, or the translator must refuse
+silence. A generated spec that TLC accepts must mean what USE does, or the translator must refuse
 the model with a message.
 
 ## Before you read the scope
@@ -17,7 +17,11 @@ the model with a message.
 1. Run `prototypes/use-to-tla/ci/tla-refs.sh <your scratch folder>/refs`. It extracts the
    standard modules from the pinned `tla2tools.jar` and fetches the reference documents it
    lists. Read what you need from there. The pinned jar's behaviour beats any document.
-2. Do not open `tla-protocol-log.tsv`, `units/*/evidence/` reports, `RESUME.md`, handoff files
+2. Read the playbook of the skill `.claude/skills/tla-reference/` that matches each question:
+   `playbooks/tla.md` for the language, `playbooks/pluscal.md` for PlusCal and its
+   translation, `playbooks/tlc.md` for TLC. Cite the rule and its example behind each finding.
+   When a playbook rule seems wrong, prove it on the jar and report it as a finding too.
+3. Do not open `tla-protocol-log.tsv`, `units/*/evidence/` reports, `RESUME.md`, handoff files
    or PR descriptions. They hold the builders' conclusions. Your parent gives you the scope:
    generated specs, judges, run scripts, the translator source, the USE models and claims.
 
@@ -37,7 +41,7 @@ the model with a message.
 
 Prove each finding: run SANY or TLC (`java -cp $TLA2TOOLS tlc2.TLC`, `pcal.trans`) on the
 artifact or on a minimal copy in your scratch folder, and give the command and its output.
-A finding you could not prove is labelled `unproved`.
+Label a finding you could not prove `unproved`.
 
 ## Report
 

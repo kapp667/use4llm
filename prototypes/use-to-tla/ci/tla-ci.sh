@@ -35,6 +35,7 @@ step() { # <name> <command...>: run in the out dir, log to <name>.log
 }
 
 step decision_rates python3 -I "$here/decision-rates.py"
+step tla_reference "$here/../../../.claude/skills/tla-reference/check.sh"
 step probe "$an/tla-inventory/probe.sh" "$out/probe"
 step coverage python3 -I "$an/coverage.py"
 step probe_check python3 -I "$an/tla-inventory/probe_check.py" "$out/probe" \
