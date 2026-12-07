@@ -1162,6 +1162,7 @@ final class Ops {
 			return ind + "LET " + b + " == " + expr(as.getCondition(), read, null, env) + " IN\n" + ind + "IF " + b + " = TRUE THEN " + c
 					+ " ELSE IF Assert(FALSE, " + q(text) + ") THEN Fail ELSE Fail";
 		}
+		if (s instanceof MAwaitStatement) throw new Translator.Refusal("await outside the top level of a split body", s.toString());
 		if (s instanceof MObjectDestructionStatement) throw new Translator.Refusal("destroy in a body", s.toString());
 		if (s instanceof MNewLinkObjectStatement) throw new Translator.Refusal("new link object in a body", s.toString());
 		if (s instanceof MLibraryOperationCallStatement) throw new Translator.Refusal("library operation call (ReadLine, WriteLine...)", s.toString());

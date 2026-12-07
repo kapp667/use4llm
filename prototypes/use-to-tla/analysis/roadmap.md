@@ -176,12 +176,14 @@ Each USE unit has four boxes besides its own:
 - [ ] Row: `ENABLED`. TLC judges it, so only the TLA+ side. Complete 76 to 77.
 
 ### U8 Await
-- [ ] Depends on: U4. Cost $12 to $22 [inferred]. It needs the stop-and-resume evaluator of `gaps.md` notions 4, 5 and 7.
-- [ ] Files: `SoilBase.gpart`, evaluator, translator.
-- [ ] Change: `await self.lock.free;` blocks the body at that point.
-- [ ] Result: an operation blocked mid-body resumes when the condition holds.
-- [ ] Verify: probe `noform:await` flips. The `verify-use` predicate is that the run blocks, then continues after the condition changes. Judge: a PlusCal probe with `await`, with equal TLC states. Broken variant: an `await` that does nothing fails.
-- [ ] Row: `PlusCal await/when`. Closes both sides. Complete 77 to 78.
+The minimal `await` slice is in the fork at d9df17f. USE runs `await c` as a top-level statement of an operation body, with or without a label. A call whose `c` is false blocks and leaves the call stack, and the shell command `resume N` continues it when `c` holds. `Split` starts a segment at each top-level `await` and writes `c` as a precondition of that segment's step. `phase-s/run-await.sh` shows that USE, the generated spec and a hand-written PlusCal judge reach the same 12 states of a producer and two consumers. Without the producer, TLC reports a deadlock in both specs and USE keeps both consumers blocked. A translator that drops the guard lets a consumer take from an empty buffer and fails the comparison. Row `PlusCal await/when` is generated, and USE evaluates it. Complete: 71 of 81.
+
+- [ ] Depends on: none. U8 extends the slice. Cost $12 to $22 [inferred], likely less now that the slice has the stop-and-resume evaluator.
+- [ ] Files: `SoilBase.gpart`, evaluator, `Shell.java`, translator.
+- [ ] Change: what the slice lacks. An `await` inside an `if`, a `while` or a nested block. A call that blocks inside another call, which the slice refuses with an error. `resume` in the session history, so that `write` replays it. In the translator, a segment for an `await` that is not a top-level statement.
+- [ ] Result: an operation blocked anywhere in its body resumes when the condition holds.
+- [ ] Verify: a new probe with an `await` inside a labelled `while` translates with 0 refusals. The `verify-use` predicate is that a nested call blocks, then continues after the condition changes. Judge: a PlusCal probe with `await` in a loop, with equal TLC states. Broken variant: an `await` that does nothing fails.
+- [ ] Row: `PlusCal await/when` is already complete since the slice. U8 widens where `await` may stand and adds no row. Complete stays 71 of 81.
 
 ### U9 Process, procedure and refinement map
 - [ ] Depends on: U8. Cost $15 to $30 [inferred].
