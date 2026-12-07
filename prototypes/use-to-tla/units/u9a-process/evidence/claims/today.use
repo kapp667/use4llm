@@ -1,0 +1,18 @@
+model Today
+
+class Counter
+attributes
+  n : Integer
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  inc()
+  begin
+    declare t : Integer;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1
+  end
+end

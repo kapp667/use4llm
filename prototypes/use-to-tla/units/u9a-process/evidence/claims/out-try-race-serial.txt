@@ -1,0 +1,21 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+serial.cmd> read setup.cmd
+The command `read' is deprecated and will be removed in the next USE release. Please replace it with the command `open'.
+setup.cmd> !create c : Counter
+setup.cmd> !c.n := 0
+setup.cmd> !create p1, p2 : Inc
+setup.cmd> !p1.c := c
+setup.cmd> !p2.c := c
+setup.cmd> 
+serial.cmd> step p1
+Process p1 at label Write.
+serial.cmd> step p1
+Process p1 is done.
+serial.cmd> step p2
+Process p2 at label Write.
+serial.cmd> step p2
+Process p2 is done.
+serial.cmd> ?Tuple{n = c.n, last = c.last}
+-> Tuple{n=2,last=p2} : Tuple(n:Integer,last:Inc)
+serial.cmd> 
+use> 

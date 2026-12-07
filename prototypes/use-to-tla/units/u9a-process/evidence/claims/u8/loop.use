@@ -1,0 +1,22 @@
+model Loop
+
+class Buf
+attributes
+  n : Integer
+  got : Integer
+  puts : Integer
+operations
+  consume()
+  begin
+    while true do
+      await self.n > 0;
+      self.n := self.n - 1;
+      self.got := self.got + 1
+    end
+  end
+  put()
+  begin
+    self.n := self.n + 1;
+    self.puts := self.puts + 1
+  end
+end

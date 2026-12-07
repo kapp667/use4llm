@@ -10,11 +10,18 @@ to run the work again.
   U2 (model constants and `assume`), U3b (`goto`), the fix of #193, the minimal `await` slice
   and U8 (`await` at any depth of one operation body) are closed. 71 of 81 constructs are
   complete; U8 widened a construct that the slice had already counted.
-- Each TLA+ unit closes with a blind check by the `tla-reviewer` agent. The owner's rule: a
-  weakness in TLA+ conformance reopens the unit until it is fixed, judged at the level of
-  pstack's Prototype playbook. The first check found three (#195, #196, #197); unit `review-1`
-  fixed them and its closing check passed (`units/review-1/`). Since then a call runs through
-  an `await` that holds, and an unlabelled `while` that holds an `await` is refused.
+- Each TLA+ unit closes with one blind check by the `tla-reviewer` agent, judged at the level of
+  pstack's Prototype playbook. The owner's rule: the check never blocks a unit. Its findings go
+  through pstack's Laziness Protocol: a finding that could make the verdict wrong is fixed in
+  the unit with the smallest change, every other finding becomes an issue, and no second round
+  is required. The first check found three weaknesses (#195, #196, #197), fixed by unit
+  `review-1` (`units/review-1/`). Since then a call runs through an `await` that holds, and an
+  unlabelled `while` that holds an `await` is refused.
+- U9 is split in three units: U9a `process` (closed, `units/u9a-process/`), U9b `procedure`,
+  `call` and `return` with a call that blocks inside another call, and U9c the refinement map.
+  A USE class with one `process` operation is a process set; the shell command `step p` runs
+  one PlusCal step; the translator writes `ProcSet` from the instances at Init and refuses a
+  step that can create a process and an `await` that does not open its step.
 - The `await` slice settled the open question of the widened hypothesis: USE stops a body at a
   top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
   PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
