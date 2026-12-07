@@ -1,0 +1,11 @@
+model ProcessBad
+
+class A
+operations
+  process run()
+  begin
+    declare k : Integer;
+    k := 0;
+    label Turn: k := 1
+  end
+end
