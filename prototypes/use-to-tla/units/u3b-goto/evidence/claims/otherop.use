@@ -1,0 +1,14 @@
+model G
+class C
+attributes
+  n : Integer
+operations
+  a()
+  begin
+    label A: self.n := 1
+  end
+  b()
+  begin
+    goto A
+  end
+end

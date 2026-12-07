@@ -1,0 +1,12 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+shell.cmd> !create c : C
+shell.cmd> !c.n := 0
+shell.cmd> !goto L
+<input>:1:0: goto `L' is allowed only in an operation body
+shell.cmd> !begin label L: c.n := c.n + 1; goto L end
+<input>:1:31: goto `L' is allowed only in an operation body
+shell.cmd> ?c.n
+-> 0 : Integer
+shell.cmd> 
+use> 
+exit=0
