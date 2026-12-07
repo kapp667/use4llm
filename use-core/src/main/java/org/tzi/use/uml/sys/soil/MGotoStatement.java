@@ -37,6 +37,9 @@ public class MGotoStatement extends MStatement {
 			super(null, null, false, false);
 			fLabel = label;
 		}
+		public String getLabel() {
+			return fLabel;
+		}
 	}
 
 	private final String fName;
@@ -54,7 +57,12 @@ public class MGotoStatement extends MStatement {
 	 */
 	public static void runBody(MStatement body, SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
-		String label = null;
+		runBody(body, null, context, result);
+	}
+
+	/** Runs an operation body from label (from its start when label is null), following gotos. */
+	public static void runBody(MStatement body, String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
 		while (true) {
 			if (Thread.currentThread().isInterrupted()) {
 				throw new EvaluationFailedException("Execution of goto interrupted.");

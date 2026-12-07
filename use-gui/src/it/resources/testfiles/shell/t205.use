@@ -1,0 +1,12 @@
+model t205
+class C
+attributes
+  await : Integer
+operations
+  store(await : Integer)
+  begin
+    declare x : Integer;
+    x := await;
+    self.await := x + 1
+  end
+end

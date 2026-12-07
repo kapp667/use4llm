@@ -134,3 +134,4 @@ use-gui/*_results.csv
 !.claude/skills/verify-powerset/
 !.claude/skills/verify-constants/
 !.claude/skills/verify-goto/
+!.claude/skills/verify-await/

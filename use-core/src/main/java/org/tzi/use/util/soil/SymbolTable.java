@@ -146,6 +146,28 @@ public class SymbolTable {
 	/** Marks the start of an operation body, where gotos are allowed. */
 	public void enterOperationBody() {
 		fGotos = new java.util.ArrayList<>();
+		fAwaits = new java.util.LinkedHashMap<>();
+	}
+
+	/** the awaits of the operation body being compiled, or null outside an operation body */
+	private java.util.Map<org.tzi.use.uml.sys.soil.MAwaitStatement, org.tzi.use.parser.soil.ast.ASTStatement> fAwaits = null;
+
+	/**
+	 * Records an await of the operation body with its source.
+	 *
+	 * @return {@code false} if no operation body is being compiled
+	 */
+	public boolean addAwait(org.tzi.use.uml.sys.soil.MAwaitStatement a, org.tzi.use.parser.soil.ast.ASTStatement source) {
+		if (fAwaits == null) {
+			return false;
+		}
+		fAwaits.put(a, source);
+		return true;
+	}
+
+	/** @return the awaits of the operation body with their sources, empty outside one */
+	public java.util.Map<org.tzi.use.uml.sys.soil.MAwaitStatement, org.tzi.use.parser.soil.ast.ASTStatement> awaits() {
+		return fAwaits == null ? java.util.Collections.emptyMap() : fAwaits;
 	}
 
 	/**

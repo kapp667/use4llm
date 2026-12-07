@@ -122,6 +122,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
         }
 
         Value resultValue = null;
+        boolean blocked = false;
         
         try {
             MGotoStatement.runBody(operationBody, context, result);
@@ -132,10 +133,19 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             } else {
             	return null;
             }
+        } catch (MAwaitStatement.Blocked b) {
+            if (context.getSystem().blockCall(this, operationCall, operationBody, b.getAwait())) {
+                blocked = true;
+                return null;
+            }
+            operationCall.setExecutionFailed(true);
+            throw new EvaluationFailedException("Call `" + shellCommand() + "' blocked at `" + b.getAwait()
+                    + "' inside another call or a compound command. Only a call that is a whole shell command can block.");
         } catch (EvaluationFailedException e) {
             operationCall.setExecutionFailed(true);
             throw e;
         } finally {
+          if (!blocked) {
             MOperationCall currentOperation = context.getSystem().getCurrentOperation();
 
             if (currentOperation == null) {
@@ -154,6 +164,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             
             result.prependToInverseStatement(
 					new MOperationCallInverseStatement(operationCall));
+          }
         }
     }
 
