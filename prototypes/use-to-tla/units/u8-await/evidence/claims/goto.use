@@ -1,0 +1,63 @@
+model G
+class C
+attributes
+  n : Integer
+operations
+  skip()
+  begin
+    self.n := 1;
+    goto L;
+    self.n := 99;
+    label L: self.n := self.n + 1
+  end
+  count()
+  begin
+    self.n := 0;
+    label Top: self.n := self.n + 1;
+    if self.n < 3 then goto Top end
+  end
+  post counted: self.n = 3 and self.n@pre = 7
+  nested() : Integer
+  begin
+    self.n := 0;
+    label Top: while self.n < 10 do
+      self.n := self.n + 1;
+      if self.n = 2 then goto Top end;
+      if self.n = 5 then goto Out end
+    end;
+    self.n := 100;
+    label Out: result := self.n
+  end
+  intoBranch()
+  begin
+    self.n := 0;
+    goto In;
+    if false then
+      self.n := 50;
+      label In: self.n := self.n + 7
+    end;
+    self.n := self.n * 2
+  end
+  intoWhile()
+  begin
+    self.n := 10;
+    goto In;
+    while self.n < 13 do
+      self.n := self.n + 100;
+      label In: self.n := self.n + 1
+    end
+  end
+  skipResult() : Integer
+  begin
+    goto E;
+    result := 1;
+    label E: self.n := 0
+  end
+  skipVar()
+  begin
+    declare x : Integer;
+    goto E;
+    x := 5;
+    label E: self.n := x
+  end
+end

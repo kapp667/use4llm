@@ -7,13 +7,16 @@ to run the work again.
 ## Where the work stands (2026-12-07)
 
 - Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`),
-  U2 (model constants and `assume`), U3b (`goto`), the fix of #193 and the minimal `await` slice
-  are closed. 71 of 81 constructs are complete.
+  U2 (model constants and `assume`), U3b (`goto`), the fix of #193, the minimal `await` slice
+  and U8 (`await` at any depth of one operation body) are closed. 71 of 81 constructs are
+  complete; U8 widened a construct that the slice had already counted.
 - The `await` slice settled the open question of the widened hypothesis: USE stops a body at a
   top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
   PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U8, U9, U4, U7,
-  U5 and U6. U8 is next.
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U9, U4, U7, U5
+  and U6. U9 is next. A call that blocks inside another call waits for U9's procedures.
+- The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
+  disk allowance, delete each step's output folder once it passes.
 - The owner reads the work in French. Everything committed is in English.
 
 ## Branches
