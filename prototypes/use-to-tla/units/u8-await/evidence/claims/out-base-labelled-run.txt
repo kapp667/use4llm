@@ -1,0 +1,11 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> !r := new Register
+run.cmd> !r.n := 0
+run.cmd> !r.incBy(3)
+run.cmd> ?r.n
+-> 103 : Integer
+run.cmd> !r.incBy(1)
+run.cmd> ?r.n
+-> 104 : Integer
+run.cmd> 
+use> 

@@ -47,10 +47,13 @@ import org.tzi.use.uml.sys.soil.MWhileStatement;
  * the body, of a branch of an if, or of a while body (rule 4 of the notation): a labelled while
  * becomes a segment that tests its condition, and an if whose branches hold a label ends its
  * segment in each branch. A postcondition's e@pre reads a field pre_i, which the entry step
- * stores. A label inside a for or a nested block with declarations is refused. A top-level
- * {@code await c}, labelled or not, starts a segment whose guard holds c as a precondition, so a
- * call whose c is false cannot take that step, as PlusCal's {@code await}; an unlabelled await's
- * segment is named {@code AwaitK}, K its rank among the body's awaits.
+ * stores. A label inside a for or a nested block with declarations is refused. An
+ * {@code await c} in the body, a branch of an if or a while body, labelled or not, starts a
+ * segment whose guard holds c as a precondition, so a call whose c is false cannot take that step,
+ * as PlusCal's {@code await}. The translator names what PlusCal would need a label for: an
+ * unlabelled await is {@code AwaitK}, K its rank among the body's awaits, an unlabelled while
+ * that holds an await is {@code WhileK}, and an unlabelled statement after an if that holds an
+ * await is {@code AfterK}. An await inside a nested block is refused.
  */
 final class Split {
 
@@ -214,6 +217,7 @@ final class Split {
 		boolean nested = s instanceof MIterationStatement || s instanceof MBlockStatement b && !b.getVariableDeclarations().isEmpty();
 		if (nested && hasLabel(s)) throw refuse(c, op, "a label inside a for or a nested block with declarations is not handled");
 		if (nested && hasGoto(s)) throw refuse(c, op, "a goto inside a for or a nested block with declarations is not handled");
+		if (s instanceof MBlockStatement && awaits(s) > 0) throw refuse(c, op, "an await inside a nested block is not handled");
 		if (s instanceof MLabelledStatement l) out.add(l.getName());
 		if (s instanceof MGotoStatement g) gotos.add(g.getName());
 		for (MStatement k : children(s)) labels(k, out, gotos, c, op);
@@ -236,11 +240,11 @@ final class Split {
 		} else if (n instanceof While w) for (Node k : w.body()) labels(k, out, gotos);
 	}
 
-	/** What n holds that needs segments: "label", "goto", or null for neither. */
+	/** What n holds that needs segments: "label", "goto", "await", or null for none. */
 	private static String jumps(Node n) {
 		List<String> l = new ArrayList<>(), g = new ArrayList<>();
 		labels(n, l, g);
-		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : null;
+		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : awaits(n) > 0 ? "await" : null;
 	}
 
 	/** Whether the code sets pc to label. */
@@ -289,7 +293,6 @@ final class Split {
 		for (String g : textGotos) if (!textLabels.contains(g)) throw refuse(c, op, "goto " + g + " names no label of the body");
 		int textAwaits = stmts.stream().mapToInt(Split::awaits).sum();
 		if (textAwaits != awaits(body)) throw refuse(c, op, "the text of the body does not read as the compiled body");
-		if (stmts.stream().filter(Split::isAwait).count() != textAwaits) throw refuse(c, op, "an await that is not a top-level statement of the body is not handled");
 
 		List<Clause> clauses = new ArrayList<>();
 		int k = end + 1;
@@ -305,9 +308,10 @@ final class Split {
 		}
 
 		Map<String, List<Code>> segs = new LinkedHashMap<>();
+		named = new int[3];
+		stmts = name(stmts);
 		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && !isAwait(lb) ? lb.name() : ENTRY;
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
-		awaitRank = 0;
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
 		List<Segment> segments = new ArrayList<>();
@@ -344,8 +348,41 @@ final class Split {
 				clauses.isEmpty() ? end : clauses.get(clauses.size() - 1).to(), cls[1]);
 	}
 
-	/** The rank of the last await that segments read in the body, which names an unlabelled one. */
-	private int awaitRank;
+	/** How many awaits, whiles and statements after an if the body read so far has named. */
+	private int[] named;
+
+	/**
+	 * The statements l with a label on each place an await needs one, as PlusCal would: each
+	 * unlabelled await, each unlabelled while that holds an await, and each unlabelled statement
+	 * after an if that holds an await. The names are numbered in text order.
+	 */
+	private List<Node> name(List<Node> l) {
+		List<Node> out = new ArrayList<>();
+		for (int i = 0; i < l.size(); i++) {
+			Node n = l.get(i);
+			if (i > 0 && l.get(i - 1) instanceof If f && awaits(f) > 0 && !(n instanceof Lab) && !(n instanceof While && awaits(n) > 0))
+				n = new Lab("After" + ++named[2], name(n), n.from(), n.to());
+			else n = name(n);
+			out.add(n);
+		}
+		return out;
+	}
+
+	private Node name(Node n) {
+		if (n instanceof Lab l) {
+			if (l.stmt() instanceof Await) named[0]++;
+			Node s = l.stmt() instanceof Await ? l.stmt() : l.stmt() instanceof While w ? body(w) : name(l.stmt());
+			return new Lab(l.name(), s, l.from(), l.to());
+		}
+		if (n instanceof Await a) return new Lab("Await" + ++named[0], a, a.from(), a.to());
+		if (n instanceof If f) return new If(f.cFrom(), f.cTo(), name(f.then()), name(f.els()), f.from(), f.to());
+		if (n instanceof While w) return awaits(w) > 0 ? new Lab("While" + ++named[1], body(w), w.from(), w.to()) : body(w);
+		return n;
+	}
+
+	private While body(While w) {
+		return new While(w.cFrom(), w.cTo(), name(w.body()), w.from(), w.to());
+	}
 
 	/**
 	 * Rule 4: the code of the statements l followed by a jump to k. A labelled statement starts a
@@ -359,10 +396,9 @@ final class Split {
 			if (lb.name().equals(DONE) || segs.containsKey(lb.name())) throw refuse(c, op, "the label " + lb.name() + " is reserved or used twice");
 			segs.put(lb.name(), null);
 			List<Code> code;
-			if (lb.stmt() instanceof Await a) {
-				awaitRank++;
+			if (lb.stmt() instanceof Await a)
 				code = guarded(a, segments(rest, k, segs, c, op));
-			} else if (lb.stmt() instanceof While w)
+			else if (lb.stmt() instanceof While w)
 				code = List.of(new Branch(w.cFrom(), w.cTo(), segments(w.body(), lb.name(), segs, c, op), segments(rest, k, segs, c, op)));
 			else {
 				List<Node> s = new ArrayList<>(List.of(lb.stmt()));
@@ -371,13 +407,6 @@ final class Split {
 			}
 			segs.put(lb.name(), code);
 			return List.of(new Jump(lb.name()));
-		}
-		if (h instanceof Await a) {
-			String name = "Await" + ++awaitRank;
-			if (segs.containsKey(name)) throw refuse(c, op, "the label " + name + " is reserved or used twice");
-			segs.put(name, null);
-			segs.put(name, guarded(a, segments(rest, k, segs, c, op)));
-			return List.of(new Jump(name));
 		}
 		if (h instanceof Goto g) {
 			segments(rest, k, segs, c, op); // the segments of the labels after it; the statements before the next label never run

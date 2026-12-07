@@ -1,0 +1,14 @@
+model ForWait
+
+class Buf
+attributes
+  n : Integer
+operations
+  each()
+  begin
+    for i in Set{1, 2} do
+      await self.n > i;
+      self.n := self.n - 1
+    end
+  end
+end

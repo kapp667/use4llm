@@ -1,0 +1,214 @@
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+index 7316fce..1f70a7e 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+@@ -315,16 +315,36 @@ public abstract class ASTStatement extends AST {
+     							+ " cannot jump into a for loop or a nested block with declarations");
+     		}
+     	}
++    	java.util.Set<MStatement> resumable = new java.util.HashSet<>();
++    	collectResumableAwaits(result, resumable);
+     	for (java.util.Map.Entry<org.tzi.use.uml.sys.soil.MAwaitStatement, ASTStatement> a : symbolTable.awaits().entrySet()) {
+-    		if (a.getKey().indexIn(result) < 0) {
++    		if (!resumable.contains(a.getKey())) {
+     			throw new CompilationFailedException(a.getValue(),
+-    					"await is allowed only as a top-level statement of an operation body");
++    					"await is not allowed inside a for loop; use a while loop");
+     		}
+     	}
+ 
+     	return result;
+ 	}
+ 
++	/** Adds to out each await of s that a call can resume: every await outside a for loop. */
++	private static void collectResumableAwaits(MStatement s, java.util.Set<MStatement> out) {
++		if (s instanceof org.tzi.use.uml.sys.soil.MAwaitStatement) {
++			out.add(s);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
++			collectResumableAwaits(l.getStatement(), out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
++			for (MStatement c : q.getStatements()) collectResumableAwaits(c, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MConditionalExecutionStatement c) {
++			collectResumableAwaits(c.getThenStatement(), out);
++			collectResumableAwaits(c.getElseStatement(), out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MWhileStatement w) {
++			collectResumableAwaits(w.getBody(), out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MBlockStatement b) {
++			collectResumableAwaits(b.getBody(), out);
++		}
++	}
++
+ 	/**
+ 	 * Maps each label of s to whether a goto may reach it: not inside a for
+ 	 * loop or a block with declarations other than the body itself.
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+index 46d80aa..bfbe99c 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+@@ -161,6 +161,7 @@ public final class MSystem {
+ 		fCurrentlyEvaluatedStatements = new ArrayDeque<>();
+ 		fBlockedCalls = new java.util.ArrayList<>();
+ 		fNextBlockedCallId = 1;
++		fWrittenHistory = new ArrayList<>();
+ 	}
+ 
+ 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
+@@ -170,7 +171,6 @@ public final class MSystem {
+ 		private final MOperationCall fCall;
+ 		private final MStatement fBody;
+ 		private java.util.Map<String, Value> fFrame;
+-		private int fPc;
+ 		private org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+ 
+ 		BlockedCall(int id, MStatement callStatement, MOperationCall call, MStatement body) {
+@@ -195,6 +195,9 @@ public final class MSystem {
+ 
+ 	private int fNextBlockedCallId;
+ 
++	/** The commands before the last resume, which the undo stack no longer holds, and each resume, for {@link #writeSoilStatements}. */
++	private List<MStatement> fWrittenHistory;
++
+ 	public java.util.List<BlockedCall> getBlockedCalls() {
+ 		return java.util.Collections.unmodifiableList(fBlockedCalls);
+ 	}
+@@ -217,7 +220,6 @@ public final class MSystem {
+ 
+ 	private void hold(BlockedCall blocked, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+ 		blocked.fAwait = await;
+-		blocked.fPc = await.indexIn(blocked.fBody);
+ 		blocked.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
+ 		fCallStack.pop();
+ 		fVariableEnvironment.popFrame();
+@@ -267,12 +269,14 @@ public final class MSystem {
+ 					+ StringUtil.inQuotes(blocked.fAwait.getCondition()) + " is false.");
+ 		}
+ 		fBlockedCalls.remove(blocked);
++		fWrittenHistory.addAll(getEvaluatedStatements());
++		fWrittenHistory.add(new org.tzi.use.uml.sys.soil.MAwaitStatement.Resume(id));
+ 		fStatementEvaluationResults.clear();
+ 		fRedoStack.clear();
+ 		String discarded = Options.LINE_SEPARATOR + name + " is discarded; the commands it ran before stay.";
+ 		Value resultValue = null;
+ 		try {
+-			org.tzi.use.uml.sys.soil.MAwaitStatement.runBody(blocked.fBody, blocked.fPc + 1, context, result);
++			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(blocked.fBody, blocked.fAwait.resumeKey(), context, result);
+ 			if (blocked.fCall.getOperation().hasResultType()) {
+ 				resultValue = fVariableEnvironment.lookUp("result");
+ 			}
+@@ -1650,8 +1654,10 @@ public final class MSystem {
+ 	 * @param out The <code>PrintWriter</code> to write to.
+ 	 */
+ 	public void writeSoilStatements(PrintWriter out) {
+-		for (MStatement statement : getEvaluatedStatements()) {
+-			out.println(statement.getShellCommand());
++		List<MStatement> statements = new ArrayList<>(fWrittenHistory);
++		statements.addAll(getEvaluatedStatements());
++		for (MStatement statement : statements) {
++			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume ? statement.toString() : statement.getShellCommand());
+ 		}
+ 	}
+ 
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+index 7fd7daa..212c699 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+@@ -1,7 +1,5 @@
+ package org.tzi.use.uml.sys.soil;
+ 
+-import java.util.List;
+-
+ import org.tzi.use.uml.ocl.expr.Expression;
+ import org.tzi.use.uml.ocl.value.BooleanValue;
+ import org.tzi.use.uml.ocl.value.Value;
+@@ -31,6 +29,11 @@ public class MAwaitStatement extends MStatement {
+ 		}
+ 	}
+ 
++	private static final java.util.concurrent.atomic.AtomicInteger KEYS = new java.util.concurrent.atomic.AtomicInteger();
++
++	/** Not an identifier, so no label of the body can have it. */
++	private final String fKey = "#await" + KEYS.incrementAndGet();
++
+ 	private final Expression fCondition;
+ 
+ 	public MAwaitStatement(Expression condition) {
+@@ -59,47 +62,15 @@ public class MAwaitStatement extends MStatement {
+ 		return null;
+ 	}
+ 
+-	/** The top-level statements of an operation body; a blocked call's program counter indexes them. */
+-	public static List<MStatement> topLevel(MStatement body) {
+-		if (body instanceof MBlockStatement b) {
+-			body = b.getBody();
+-		}
+-		if (body instanceof MSequenceStatement s) {
+-			return s.getStatements();
+-		}
+-		return List.of(body);
+-	}
+-
+-	/** @return the index of the top-level statement of body that is or labels this await, or -1 */
+-	public int indexIn(MStatement body) {
+-		List<MStatement> top = topLevel(body);
+-		for (int i = 0; i < top.size(); ++i) {
+-			MStatement s = top.get(i);
+-			while (s instanceof MLabelledStatement l) {
+-				s = l.getStatement();
+-			}
+-			if (s == this) {
+-				return i;
+-			}
+-		}
+-		return -1;
++	/** @return the label-like key under which {@link #resume} runs a body on from just after this await */
++	public String resumeKey() {
++		return fKey;
+ 	}
+ 
+-	/** Runs an operation body from its top-level statement {@code from}, following gotos. */
+-	public static void runBody(MStatement body, int from, SoilEvaluationContext context, StatementEvaluationResult result)
+-			throws EvaluationFailedException {
+-		if (from == 0) {
+-			MGotoStatement.runBody(body, context, result);
+-			return;
+-		}
+-		List<MStatement> top = topLevel(body);
+-		try {
+-			for (int i = from; i < top.size(); ++i) {
+-				top.get(i).execute(context, result);
+-			}
+-		} catch (MGotoStatement.Jump j) {
+-			MGotoStatement.runBody(body, j.getLabel(), context, result);
+-		}
++	/** Runs nothing and reports a match when label is this await's key: the enclosing statements then run on after it. */
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result) {
++		return fKey.equals(label);
+ 	}
+ 
+ 	@Override
+diff --git a/use-core/src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java b/use-core/src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java
+index 5b5b7ab..d3aab85 100644
+--- a/use-core/src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java
++++ b/use-core/src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java
+@@ -64,14 +64,14 @@ public class AwaitStatementTest extends TestCase {
+         assertNotNull("USE said: " + errors, load(body("label W: await self.n > 0;\n    self.n := 1")));
+     }
+ 
+-    public void testAwaitInsideIfIsRefused() {
+-        assertLoadError(body("if self.n = 0 then\n      await self.n > 0\n    end"),
+-                "test:9:6: await is allowed only as a top-level statement of an operation body");
++    public void testAwaitInsideIfAndWhileLoads() {
++        assertNotNull("USE said: " + errors, load(body("if self.n = 0 then\n      await self.n > 0\n    end")));
++        assertNotNull("USE said: " + errors, load(body("while self.n < 3 do\n      await self.n > 0\n    end")));
+     }
+ 
+-    public void testAwaitInsideLoopIsRefused() {
+-        assertLoadError(body("while self.n < 3 do\n      await self.n > 0\n    end"),
+-                "await is allowed only as a top-level statement of an operation body");
++    public void testAwaitInsideForIsRefused() {
++        assertLoadError(body("for x in Sequence{1, 2} do\n      await self.n > x\n    end"),
++                "test:9:6: await is not allowed inside a for loop; use a while loop");
+     }
+ 
+     public void testAwaitConditionMustBeBoolean() {
