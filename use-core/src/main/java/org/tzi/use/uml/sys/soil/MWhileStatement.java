@@ -115,4 +115,14 @@ public class MWhileStatement extends MStatement {
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
 	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		if (!fBody.resume(label, context, result)) {
+			return false;
+		}
+		execute(context, result);
+		return true;
+	}
 }

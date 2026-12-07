@@ -124,7 +124,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
         Value resultValue = null;
         
         try {
-            operationBody.execute(context, result);
+            MGotoStatement.runBody(operationBody, context, result);
 
             if (fOperation.hasResultType()) {
                 resultValue = context.getVarEnv().lookUp("result");

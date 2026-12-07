@@ -30,4 +30,5 @@ run verify-label-transparency python3 -I .claude/skills/verify-label-transparenc
 run verify-assert-transparency python3 -I .claude/skills/verify-assert-transparency/assert_transparency.py check --use-home "$USE_HOME"
 run verify-powerset python3 -I .claude/skills/verify-powerset/powerset_check.py check --use-home "$USE_HOME"
 run verify-constants python3 -I .claude/skills/verify-constants/constants_check.py check --use-home "$USE_HOME"
+run verify-goto python3 -I .claude/skills/verify-goto/goto_check.py check --use-home "$USE_HOME"
 echo "ALL SKILL CHECKS PASS"

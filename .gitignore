@@ -133,3 +133,4 @@ use-gui/*_results.csv
 !.claude/skills/verify-assert-transparency/
 !.claude/skills/verify-powerset/
 !.claude/skills/verify-constants/
+!.claude/skills/verify-goto/
