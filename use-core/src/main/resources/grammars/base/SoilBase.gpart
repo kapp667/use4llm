@@ -71,6 +71,7 @@ singleStat returns [ASTStatement n]
   | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
   | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
   | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
+  | (keyAwait inSoilExpression)=> aws = awaitStat { $n = $aws.n; } // await cond
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
@@ -353,6 +354,22 @@ assertStat returns [ASTAssertStatement n]
   ( COMMA msg = STRING )?
 
   { $n = new ASTAssertStatement($start, $cond.n, $msg); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// await statement: await cond
+// The call stops here until cond holds. `await` stays an ordinary identifier:
+// the rule applies only when the identifier `await` is followed by an expression.
+////////////////////////////////////////////////////////////////////////////////
+keyAwait:
+  {input.LT(1).getText().equals("await")}? IDENT ;
+
+awaitStat returns [ASTAwaitStatement n]
+:
+  keyAwait
+  cond = inSoilExpression
+
+  { $n = new ASTAwaitStatement($start, $cond.n); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////

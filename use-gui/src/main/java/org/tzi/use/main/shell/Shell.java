@@ -412,6 +412,8 @@ public final class Shell implements Runnable, PPCHandler {
 			cmdReset();
 		} else if (line.equals("step on")) {
 			cmdStepOn();
+		} else if (line.equals("resume") || line.startsWith("resume ")) {
+			cmdResume(line.substring("resume".length()).trim());
 		} else if (line.equals("undo")) {
 			cmdUndo();
 		} else if (line.equals("redo")) {
@@ -1531,6 +1533,31 @@ public final class Shell implements Runnable, PPCHandler {
 	/**
 	 * Undoes the last command.
 	 */
+	private void cmdResume(String arg) throws NoSystemException {
+		MSystem system = system();
+		if (arg.isEmpty()) {
+			if (system.getBlockedCalls().isEmpty()) {
+				Log.println("No blocked calls.");
+			}
+			for (MSystem.BlockedCall b : system.getBlockedCalls()) {
+				Log.println(b.describe());
+			}
+			return;
+		}
+		int id;
+		try {
+			id = Integer.parseInt(arg);
+		} catch (NumberFormatException e) {
+			Log.error("resume expects the number of a blocked call, found " + StringUtil.inQuotes(arg) + ".");
+			return;
+		}
+		try {
+			system.resumeBlockedCall(id);
+		} catch (MSystemException e) {
+			Log.error(e.getMessage());
+		}
+	}
+
 	private void cmdUndo() throws NoSystemException {
 		try {
 			system().undoLastStatement();

@@ -159,6 +159,137 @@ public final class MSystem {
 		fCallStack = new ArrayDeque<>();
 		fRedoStack = new ArrayDeque<>();
 		fCurrentlyEvaluatedStatements = new ArrayDeque<>();
+		fBlockedCalls = new java.util.ArrayList<>();
+		fNextBlockedCallId = 1;
+	}
+
+	/** A call stopped at an await: off the call stack, with its frame and program counter. */
+	public static final class BlockedCall {
+		private final int fId;
+		private final MStatement fCallStatement;
+		private final MOperationCall fCall;
+		private final MStatement fBody;
+		private java.util.Map<String, Value> fFrame;
+		private int fPc;
+		private org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+
+		BlockedCall(int id, MStatement callStatement, MOperationCall call, MStatement body) {
+			fId = id;
+			fCallStatement = callStatement;
+			fCall = call;
+			fBody = body;
+		}
+
+		public int getId() {
+			return fId;
+		}
+
+		/** @return for example {@code Call 1 c.take() blocked at await self.n > 0.} */
+		public String describe() {
+			return "Call " + fId + " " + fCallStatement.getShellCommand() + " blocked at " + fAwait + ".";
+		}
+	}
+
+	/** The calls blocked at an await, in the order they first blocked. */
+	private java.util.List<BlockedCall> fBlockedCalls;
+
+	private int fNextBlockedCallId;
+
+	public java.util.List<BlockedCall> getBlockedCalls() {
+		return java.util.Collections.unmodifiableList(fBlockedCalls);
+	}
+
+	/**
+	 * Takes the current call off the call stack as a blocked call, if it is
+	 * the only call and the whole shell command.
+	 *
+	 * @return {@code false} if the call cannot block here
+	 */
+	public boolean blockCall(MStatement callStatement, MOperationCall call, MStatement body,
+			org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		if (fCallStack.size() != 1 || fCallStack.peek() != call || fCurrentlyEvaluatedStatements.size() != 1
+				|| fCurrentlyEvaluatedStatements.peek().getEvaluatedStatement() != callStatement) {
+			return false;
+		}
+		hold(new BlockedCall(fNextBlockedCallId++, callStatement, call, body), await);
+		return true;
+	}
+
+	private void hold(BlockedCall blocked, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		blocked.fAwait = await;
+		blocked.fPc = await.indexIn(blocked.fBody);
+		blocked.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
+		fCallStack.pop();
+		fVariableEnvironment.popFrame();
+		fBlockedCalls.add(blocked);
+		Log.println(blocked.describe());
+	}
+
+	/**
+	 * Runs blocked call {@code id} on from the statement after its await, if
+	 * the await condition holds now, to its next await or its end.
+	 */
+	public void resumeBlockedCall(int id) throws MSystemException {
+		execute(new org.tzi.use.uml.sys.soil.MAwaitStatement.Resume(id), true, false, true);
+	}
+
+	/** The body of {@link #resumeBlockedCall(int)}, run inside {@link #execute}. */
+	public void runBlockedCall(int id, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		BlockedCall blocked = null;
+		for (BlockedCall b : fBlockedCalls) {
+			if (b.fId == id) {
+				blocked = b;
+			}
+		}
+		if (blocked == null) {
+			throw new EvaluationFailedException("No blocked call " + id + ".");
+		}
+		if (!fCallStack.isEmpty()) {
+			throw new EvaluationFailedException("Cannot resume call " + id + " while an operation call is open.");
+		}
+		String name = "Call " + id + " " + blocked.fCallStatement.getShellCommand();
+		fVariableEnvironment.pushFrame(false);
+		fVariableEnvironment.assign(blocked.fFrame);
+		fCallStack.push(blocked.fCall);
+		boolean holds;
+		try {
+			holds = blocked.fAwait.holds(context);
+		} catch (EvaluationFailedException e) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+			throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
+		}
+		if (!holds) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+			throw new EvaluationFailedException(name + " is still blocked: "
+					+ StringUtil.inQuotes(blocked.fAwait.getCondition()) + " is false.");
+		}
+		fBlockedCalls.remove(blocked);
+		fStatementEvaluationResults.clear();
+		fRedoStack.clear();
+		String discarded = Options.LINE_SEPARATOR + name + " is discarded; the commands it ran before stay.";
+		Value resultValue = null;
+		try {
+			org.tzi.use.uml.sys.soil.MAwaitStatement.runBody(blocked.fBody, blocked.fPc + 1, context, result);
+			if (blocked.fCall.getOperation().hasResultType()) {
+				resultValue = fVariableEnvironment.lookUp("result");
+			}
+		} catch (org.tzi.use.uml.sys.soil.MAwaitStatement.Blocked b) {
+			hold(blocked, b.getAwait());
+			return;
+		} catch (EvaluationFailedException e) {
+			blocked.fCall.setExecutionFailed(true);
+			exitCurrentNonQueryOperation(context, result);
+			throw new EvaluationFailedException(e.getMessage() + discarded);
+		}
+		try {
+			exitNonQueryOperation(context, result, resultValue);
+		} catch (MSystemException e) {
+			throw new EvaluationFailedException(e.getMessage() + discarded);
+		}
+		Log.println(name + " finished.");
 	}
 
 	/**
@@ -1413,6 +1544,9 @@ public final class MSystem {
 	 */
 	public StatementEvaluationResult undoLastStatement() throws MSystemException {
 
+		if (!fBlockedCalls.isEmpty()) {
+			throw new MSystemException("Cannot undo while a call is blocked at await.");
+		}
 		if (fStatementEvaluationResults.isEmpty()) {
 			throw new MSystemException("nothing to undo");
 		}
@@ -1440,6 +1574,9 @@ public final class MSystem {
 	 */
 	public StatementEvaluationResult redoStatement() throws MSystemException {
 
+		if (!fBlockedCalls.isEmpty()) {
+			throw new MSystemException("Cannot redo while a call is blocked at await.");
+		}
 		if (fRedoStack.isEmpty()) {
 			throw new MSystemException("nothing to redo");
 		}

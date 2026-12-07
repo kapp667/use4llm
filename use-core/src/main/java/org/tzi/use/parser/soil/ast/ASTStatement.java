@@ -315,6 +315,12 @@ public abstract class ASTStatement extends AST {
     							+ " cannot jump into a for loop or a nested block with declarations");
     		}
     	}
+    	for (java.util.Map.Entry<org.tzi.use.uml.sys.soil.MAwaitStatement, ASTStatement> a : symbolTable.awaits().entrySet()) {
+    		if (a.getKey().indexIn(result) < 0) {
+    			throw new CompilationFailedException(a.getValue(),
+    					"await is allowed only as a top-level statement of an operation body");
+    		}
+    	}
 
     	return result;
 	}
