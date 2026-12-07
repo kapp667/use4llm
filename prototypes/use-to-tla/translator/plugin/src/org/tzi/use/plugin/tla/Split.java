@@ -29,6 +29,11 @@ import org.tzi.use.uml.sys.soil.MLabelledStatement;
 import org.tzi.use.uml.sys.soil.MSequenceStatement;
 import org.tzi.use.uml.sys.soil.MStatement;
 import org.tzi.use.uml.sys.soil.MWhileStatement;
+import org.tzi.use.uml.sys.soil.MAttributeAssignmentStatement;
+import org.tzi.use.uml.sys.soil.MNewObjectStatement;
+import org.tzi.use.uml.sys.soil.MRValue;
+import org.tzi.use.uml.sys.soil.MRValueNewObject;
+import org.tzi.use.uml.sys.soil.MVariableAssignmentStatement;
 
 /**
  * Rewrites each operation whose SOIL body holds a label ({@code label L: stmt}) into the segment
@@ -57,6 +62,13 @@ import org.tzi.use.uml.sys.soil.MWhileStatement;
  * c holds, and stops the call at {@code AwaitK} only when c is false. An unlabelled while that
  * holds an await would then loop inside one step, which is not translated: it is refused, and
  * a label on it makes each turn a step. An await inside a nested block is refused.
+ *
+ * A {@code process} operation (PlusCal's process) has no call class: its class C is the process
+ * set, each instance of C in the initial state is a process, self stays self, and pc and the
+ * locals become attributes of C, pc starting at the body's first label. Each label is one
+ * operation of C, guarded on pc, and a step of each process; fair and fair+ give weak and strong
+ * fairness per process. An operation that can create an instance of a process class, other than
+ * the init operation, is refused: a PlusCal process set is fixed at Init.
  */
 final class Split {
 
@@ -127,7 +139,7 @@ final class Split {
 	record Clause(boolean pre, String name, int from, int to) {}
 
 	/** A labelled operation: its call class, its segments, and the span of its declaration. */
-	record Labelled(MClass cls, MOperation op, boolean reuse, String callClass, List<Field> fields, List<Segment> segments,
+	record Labelled(MClass cls, MOperation op, boolean process, boolean reuse, String callClass, List<Field> fields, List<Segment> segments,
 			List<Clause> clauses, List<AtPre> atPres, int from, int to, int classEnd) {
 
 		String opName(Segment s) {
@@ -168,11 +180,41 @@ final class Split {
 		List<Labelled> ops = new ArrayList<>();
 		for (MClass c : model.classes())
 			for (MOperation op : c.operations())
-				if (op.cls() == c && op.hasStatement() && (hasLabel(op.getStatement()) || awaits(op.getStatement()) > 0 || called.contains(c.name() + "::" + op.name())))
+				if (op.cls() == c && op.hasStatement() && (op.isProcess() || hasLabel(op.getStatement()) || awaits(op.getStatement()) > 0 || called.contains(c.name() + "::" + op.name())))
 					ops.add(sp.labelled(model, c, op, reused.contains(c.name() + "::" + op.name())));
 		if (ops.isEmpty()) return null;
+		processes(model, in, ops);
 		ops.sort(Comparator.comparingInt(Labelled::from));
 		return new Result(sp.model(ops), settings(in, ops), ops);
+	}
+
+	/** The refusals of a model with process operations: no init, or an operation that can create a process. */
+	private static void processes(MModel model, Settings in, List<Labelled> ops) {
+		List<Labelled> procs = ops.stream().filter(Labelled::process).toList();
+		if (procs.isEmpty()) return;
+		Labelled p = procs.get(0);
+		if (in.init == null)
+			throw refuse(p.cls(), p.op(), "a process set is the instances of " + p.cls().name() + " in the initial state; give the model an init operation, @tla(init=\"C::op\")");
+		boolean initStep = in.steps.stream().anyMatch(st -> (st.cls + "::" + st.op).equals(in.init));
+		for (MClass c : model.classes())
+			for (MOperation op : c.operations())
+				if (op.cls() == c && op.hasStatement() && (initStep || !(c.name() + "::" + op.name()).equals(in.init))) {
+					MClass k = creates(op.getStatement());
+					if (k != null) throw refuse(c, op, "it can create an instance of the process class " + k.name()
+							+ ", and a PlusCal process set is fixed at Init: only the init operation creates processes (use4llm#35)");
+				}
+	}
+
+	/** A process class that s can create an instance of, or null. */
+	private static MClass creates(MStatement s) {
+		MRValue rv = s instanceof MVariableAssignmentStatement v ? v.getValue() : s instanceof MAttributeAssignmentStatement a ? a.getRValue() : null;
+		MNewObjectStatement n = s instanceof MNewObjectStatement x ? x : rv instanceof MRValueNewObject r ? r.getNewObjectStatement() : null;
+		if (n != null && org.tzi.use.uml.sys.MSystem.processOperation(n.getObjectClass()) != null) return n.getObjectClass();
+		for (MStatement c : children(s)) {
+			MClass k = creates(c);
+			if (k != null) return k;
+		}
+		return null;
 	}
 
 	static boolean hasLabel(MStatement s) {
@@ -281,6 +323,11 @@ final class Split {
 			if (toks.get(i).is(op.name()) && toks.get(i + 1).is("(") && !isAccess(toks.get(i - 1))) name = i;
 		if (name < 0) throw refuse(c, op, "its declaration is not found in the model text");
 		int from = name;
+		boolean proc = op.isProcess();
+		if (proc && toks.get(from - 1).is("process")) from--;
+		if (proc && toks.get(from - 1).is("+") && toks.get(from - 2).is("fair")) from -= 2;
+		else if (proc && toks.get(from - 1).is("fair")) from--;
+		if (proc && !toks.get(from).is("fair") && !toks.get(from).is("process")) throw refuse(c, op, "its process keyword is not found in the model text");
 		while (from > 0 && toks.get(from - 1).is(")") && annotationStart(from - 1) >= 0) from = annotationStart(from - 1);
 		int begin = name;
 		while (!toks.get(begin).is("begin")) begin++;
@@ -309,12 +356,14 @@ final class Split {
 			clauses.add(new Clause(pre, cn, e, f - 1));
 			k = f;
 		}
+		if (proc && !clauses.isEmpty()) throw refuse(c, op, "a pre- or postcondition of a process operation is not translated");
+		if (proc && (stmts.isEmpty() || !(stmts.get(0) instanceof Lab))) throw refuse(c, op, "the body of a process operation must start with a label");
 
 		Map<String, List<Code>> segs = new LinkedHashMap<>();
 		named = new int[3];
 		invented.clear();
 		stmts = name(stmts);
-		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && !isAwait(lb) ? lb.name() : ENTRY;
+		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && (proc || !isAwait(lb)) ? lb.name() : ENTRY;
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
@@ -330,10 +379,10 @@ final class Split {
 		List<Segment> segments = new ArrayList<>();
 		// A jump back to the label that starts the body runs that label's segment without the entry's
 		// setup and fresh guard: the entry gets a segment of its own with the same code.
-		boolean reentered = !entry.equals(ENTRY) && segs.values().stream().anyMatch(b -> jumpsTo(b, entry));
+		boolean reentered = !entry.equals(ENTRY) && !proc && segs.values().stream().anyMatch(b -> jumpsTo(b, entry));
 		if (reentered) segments.add(new Segment(ENTRY, true, segs.get(entry)));
 		for (Map.Entry<String, List<Code>> e : segs.entrySet())
-			segments.add(new Segment(e.getKey(), !reentered && e.getKey().equals(entry), e.getValue()));
+			segments.add(new Segment(e.getKey(), !proc && !reentered && e.getKey().equals(entry), e.getValue()));
 
 		List<AtPre> atPres = new ArrayList<>();
 		for (Clause cl : clauses)
@@ -346,7 +395,7 @@ final class Split {
 						atPres.add(new AtPre("pre_" + (atPres.size() + 1), key, st, t - 1));
 				}
 
-		List<Field> fields = new ArrayList<>(List.of(new Field("pc", "String"), new Field("target", c.name())));
+		List<Field> fields = new ArrayList<>(proc ? List.of(new Field("pc", "String")) : List.of(new Field("pc", "String"), new Field("target", c.name())));
 		for (VarDecl d : op.paramList()) fields.add(new Field(d.name(), d.type().toString()));
 		for (VarDecl d : locals) fields.add(new Field(d.name(), d.type().toString()));
 		if (op.hasResultType()) fields.add(new Field("result", op.resultType().toString()));
@@ -355,9 +404,10 @@ final class Split {
 		for (Field f : fields) {
 			if (names.contains(f.name())) throw refuse(c, op, "the name " + f.name() + " is used twice among pc, target, the parameters, the locals and the @pre fields");
 			names.add(f.name());
+			if (proc && c.attribute(f.name(), true) != null) throw refuse(c, op, "the class already has an attribute " + f.name() + ", which the process's pc or a local would become");
 		}
-		String call = c.name() + Character.toUpperCase(op.name().charAt(0)) + op.name().substring(1) + "Call";
-		return new Labelled(c, op, reuse, call, fields, segments, clauses, atPres, from,
+		String call = proc ? c.name() : c.name() + Character.toUpperCase(op.name().charAt(0)) + op.name().substring(1) + "Call";
+		return new Labelled(c, op, proc, reuse, call, fields, segments, clauses, atPres, from,
 				clauses.isEmpty() ? end : clauses.get(clauses.size() - 1).to(), cls[1]);
 	}
 
@@ -632,6 +682,19 @@ final class Split {
 	private String model(List<Labelled> ops) {
 		List<Edit> edits = new ArrayList<>();
 		for (Labelled l : ops) {
+			if (l.process()) {
+				edits.add(new Edit(lineStart(toks.get(l.from()).start()), lineEnd(toks.get(l.to()).end()), segmentOps(l)));
+				int[] span = classSpan(l.cls());
+				int at = -1;
+				for (int i = span[0]; i < span[1] && at < 0; i++) if (toks.get(i).is("attributes")) at = lineEnd(toks.get(i).end());
+				StringBuilder fs = new StringBuilder(at < 0 ? "attributes\n" : "");
+				for (Field f : l.fields())
+					fs.append("  ").append(f.name()).append(" : ").append(f.type())
+							.append(f.name().equals("pc") ? " init: '" + l.segments().get(0).label() + "'" : "").append('\n');
+				for (int i = span[0]; i < span[1] && at < 0; i++) if (toks.get(i).is("operations")) at = lineStart(toks.get(i).start());
+				edits.add(new Edit(at, at, fs.toString()));
+				continue;
+			}
 			int start = lineStart(toks.get(l.from()).start());
 			Tok kw = toks.get(l.from() - 1);
 			boolean onlyOps = l.cls().operations().stream().allMatch(o -> ops.stream().anyMatch(x -> x.op() == o));
@@ -654,7 +717,12 @@ final class Split {
 	private String callClass(Labelled l) {
 		StringBuilder b = new StringBuilder("class ").append(l.callClass()).append("\nattributes\n");
 		for (Field f : l.fields()) b.append("  ").append(f.name()).append(" : ").append(f.type()).append('\n');
-		b.append("operations\n");
+		return b.append("operations\n").append(segmentOps(l)).append("end\n").toString();
+	}
+
+	/** The operations of l's segments, one per segment, guarded on pc. */
+	private String segmentOps(Labelled l) {
+		StringBuilder b = new StringBuilder();
 		boolean first = true;
 		for (Segment s : l.segments()) {
 			if (!first) b.append('\n');
@@ -703,7 +771,7 @@ final class Split {
 							.append(rewrite(l, c.from(), c.to(), renames(l, false), "  ", atPre)).append(")\n");
 			}
 		}
-		return b.append("end\n").toString();
+		return b.toString();
 	}
 
 	/**
@@ -712,8 +780,8 @@ final class Split {
 	 */
 	private static Map<String, String> renames(Labelled l, boolean entry) {
 		Map<String, String> m = new LinkedHashMap<>();
-		m.put("self", entry ? "target" : "self.target");
-		for (Field f : l.fields().subList(2, l.fields().size())) m.put(f.name(), "self." + f.name());
+		if (!l.process()) m.put("self", entry ? "target" : "self.target");
+		for (Field f : l.fields().subList(l.process() ? 1 : 2, l.fields().size())) m.put(f.name(), "self." + f.name());
 		if (entry) for (VarDecl d : l.op().paramList()) m.remove(d.name());
 		return m;
 	}
@@ -802,6 +870,9 @@ final class Split {
 		out.steps.clear();
 		for (Settings.Step st : in.steps) {
 			Labelled l = find(ops, st.cls, st.op);
+			if (st.kind.equals("new") && ops.stream().anyMatch(x -> x.process() && x.cls().name().equals(st.cls)))
+				throw new IllegalArgumentException("split: " + st + " creates a process after Init; a PlusCal process set is fixed at Init (use4llm#35)");
+			if (l != null && l.process()) throw new IllegalArgumentException("split: " + st + " names the process operation " + st.cls + "::" + st.op + ", whose steps need no settings line");
 			if (!st.kind.equals("calls")) {
 				if (l != null) throw new IllegalArgumentException("split: " + st + " names a labelled operation; use calls=\"N\" in its @tla annotation, or calls " + st.cls + "::" + st.op
 						+ " N in the settings");
@@ -818,6 +889,10 @@ final class Split {
 		}
 		for (Labelled l : ops) {
 			String q = l.cls().name() + "::" + l.op().name();
+			if (l.process()) {
+				for (Segment s : l.segments()) out.steps.add(new Settings.Step("call", l.callClass(), l.opName(s)));
+				continue;
+			}
 			if (in.steps.stream().noneMatch(st -> st.kind.equals("calls") && q.equals(st.cls + "::" + st.op)))
 				throw new IllegalArgumentException("split: " + q + " holds a label or an await but no settings line calls " + q + " N");
 			for (String p : List.copyOf(out.params.keySet()))

@@ -1,0 +1,40 @@
+-- A fair process with a labelled while, one turn per step, as PlusCal probe Loop.tla.
+@tla(init="World::setup", invariants="every-state")
+model Loop
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    p := new Inc;
+    p.c := c;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  c : Counter
+operations
+  fair process run()
+  begin
+    declare k : Integer;
+    label Start: k := 0;
+    label Turn: while k < 2 do
+      k := k + 1;
+      self.c.n := self.c.n + 1
+    end
+  end
+end

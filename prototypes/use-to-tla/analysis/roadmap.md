@@ -192,6 +192,7 @@ The minimal `await` slice is in the fork at d9df17f. USE runs `await c` as a top
 - [ ] Change: `@tla(fair="weak") process Caller[2] var lock : Lock begin label A: await lock.free; lock.free := false end end`, a labelled operation called with `call` and `return`, and `refines Atomic map Atomic::Account::balance = self.ledger->sum()`.
 - [ ] Result: the spec has a `process`, a call stack per caller and `INSTANCE Atomic WITH`, none written from settings lines.
 - [ ] Verify: probes `ann3:birth_write` and `soil:op_call_unlabelled` with a labelled callee flip. The `verify-use` predicate is that two callers interleave as in the probe. Judge: the PlusCal probe of `run-g1.sh`, with equal TLC states, and TLC checks `PROPERTY Refines`. Broken variant: a wrong mapping fails the refinement check.
+- [x] U9a, rows `PlusCal process` and `PlusCal fair process`: the translator writes a multiprocess spec from the native declaration, with no settings line. `analysis/phase-s/run-u9a.sh` shows that USE, the generated spec and the judges `u9a/Race.tla`, `u9a/Locked.tla` and `u9a/Loop.tla` reach the same states, and that `<>(all done)` holds with `fair process` and fails without it. Three broken variants fail.
 - [ ] Rows: `PlusCal process`, `INSTANCE ... WITH` and `procedure/call/return`. Closes both sides for the first two and only the TLA+ side for `procedure/call/return`, which USE evaluates today. Complete 78 to 81.
 
 ## Review-gated set and total cost

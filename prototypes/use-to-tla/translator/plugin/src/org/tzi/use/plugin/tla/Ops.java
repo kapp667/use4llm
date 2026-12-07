@@ -78,6 +78,18 @@ final class Ops {
 	 */
 	Map<String, MOperation> calledOps = Map.of();
 
+	/** The process operation of class c, when c is a process set (Split keeps the class as its call class), or null. */
+	private MOperation process(MClass c) {
+		MOperation op = calledOps.get(c.name());
+		return op != null && op.isProcess() ? op : null;
+	}
+
+	/** The fairness of a called operation: process fairness, or its @tla(fair) annotation. */
+	private static String fairOf(MOperation op) {
+		if (!op.isProcess()) return op.getAnnotationValue("tla", "fair");
+		return op.processFairness().equals("none") ? "" : op.processFairness();
+	}
+
 	/** The abstract module of a refinement: no last variable and no checks, only Spec. */
 	boolean atomic = false;
 
@@ -238,7 +250,7 @@ final class Ops {
 				actions.append(a[0]);
 				next.add(a[1]);
 				report.add(row("step", s.toString().substring(5), "translated", "", ""));
-				if (calledOps.containsKey(s.cls) && a.length > 2) perRecord.computeIfAbsent(s.cls, k -> new ArrayList<>()).add(a[2]);
+				if (calledOps.containsKey(s.cls) && a.length > 2 && (!calledOps.get(s.cls).isProcess() || s.op.startsWith(calledOps.get(s.cls).name() + "_"))) perRecord.computeIfAbsent(s.cls, k -> new ArrayList<>()).add(a[2]);
 				MOperation fop = s.op == null ? null : model.getClass(s.cls).operation(s.op, true);
 				if (fop != null) stepsOf.computeIfAbsent(fop, k -> new ArrayList<>()).add(a[1]);
 				String f = fop == null ? "" : fop.getAnnotationValue("tla", "fair");
@@ -252,14 +264,14 @@ final class Ops {
 			}
 		}
 		for (Map.Entry<String, MOperation> e : new TreeMap<>(calledOps).entrySet()) {
-			String f = e.getValue().getAnnotationValue("tla", "fair"), what = "@tla(fair=\"" + f + "\")";
+			String f = fairOf(e.getValue()), what = e.getValue().isProcess() ? (f.equals("weak") ? "fair process" : "fair+ process") : "@tla(fair=\"" + f + "\")";
 			if (f.isEmpty()) continue;
 			if (!f.equals("weak") && !f.equals("strong")) report.add(row("fairness", qn(e.getValue()), "refused", what, "fair is weak or strong"));
 			else if (!perRecord.containsKey(e.getKey()))
 				report.add(row("fairness", qn(e.getValue()), "refused", what, "no translated step of the settings calls this operation"));
 			else {
-				fair.add("\\A self \\in Pool_" + e.getKey() + " : " + (f.equals("weak") ? "WF_vars(" : "SF_vars(") + String.join(" \\/ ", perRecord.get(e.getKey())) + ")");
-				report.add(row("fairness", qn(e.getValue()), "translated", what, "per call record of " + e.getKey()));
+				fair.add("\\A self \\in " + (e.getValue().isProcess() ? "ProcSet_" : "Pool_") + e.getKey() + " : " + (f.equals("weak") ? "WF_vars(" : "SF_vars(") + String.join(" \\/ ", perRecord.get(e.getKey())) + ")");
+				report.add(row("fairness", qn(e.getValue()), "translated", what, (e.getValue().isProcess() ? "per process of " : "per call record of ") + e.getKey()));
 			}
 		}
 		for (String q : set.contracts) {
@@ -340,6 +352,10 @@ final class Ops {
 		m.append(tr.opDefs.isEmpty() ? "" : "\\* Query operations.\n");
 		for (String d : tr.opDefs.values()) m.append(d).append('\n');
 		m.append(creation).append(defs).append(init);
+		for (MClass c : pools.keySet())
+			if (process(c) != null)
+				m.append("\\* The processes of ").append(c.name()).append("::").append(process(c).name()).append(": its instances in the initial state, fixed as PlusCal's process set.\n")
+						.append("ProcSet_").append(c.name()).append(" == {o \\in InitState.objs : InitState.cls[o] \\in ").append(Translator.classSet(c)).append("}\n\n");
 		m.append(atomic ? "VARIABLES st\nvars == <<st>>\n\n" : "VARIABLES st, last\nvars == <<st, last>>\n\n");
 		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
 		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
@@ -772,6 +788,10 @@ final class Ops {
 			for (int i = 0; i < ps.size(); i++) qf.append(", ").append(argNames(ps).get(i)).append(" \\in ").append(doms.get(i));
 			quant = qf + " : Step_" + tag + "(self" + args + ")";
 			rec1 = "(self \\in {o \\in st.objs : st.cls[o] \\in " + Translator.classSet(c) + "} /\\ " + exists(ps, doms) + "Step_" + tag + "(self" + args + "))";
+			if (process(c) != null && ps.isEmpty()) { // a step of a process: self ranges over the process set, as in PlusCal's Next
+				quant = "\\E self \\in ProcSet_" + c.name() + " : Step_" + tag + "(self)";
+				rec1 = "Step_" + tag + "(self)";
+			}
 		} else {
 			a = call + "Step_" + tag + "(p" + args + ") ==\n  LET s1 == New_" + c.name() + "(st, p) IN\n  LET x == Call_" + tag + "(s1, p" + args
 					+ ") IN\n  /\\ x.r # Fail\n  /\\ st' = x.r.s\n  /\\ last' = [step |-> \"new+call\", op |-> x.op"
