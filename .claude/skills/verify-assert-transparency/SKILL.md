@@ -104,12 +104,12 @@ On a scratch copy of the code at the sync commit, each break of `MAssertStatemen
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java` | `visit(MAssertStatement)` |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | the private `execute` that undoes a statement on `EvaluationFailedException` |
 
-Sync commit: `ff6687d85170797756c2e9966317c591d41cec84`. No covered file changed after it. The model-constants change to MSystem (ff6687d) adds code beside the covered `execute` and leaves it unchanged; the check passed on that build.
+Sync commit: `d88ff9011fbe6fb44b27223c393ba87401f4c14a`. No covered part changed after it. The goto change (d88ff90) adds the goto rules to `SoilBase.gpart` and a default `visit(MGotoStatement)` to `MStatementVisitor`, and leaves the assert rules and `visit(MAssertStatement)` unchanged; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff ff6687d85170797756c2e9966317c591d41cec84 -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+git diff d88ff9011fbe6fb44b27223c393ba87401f4c14a -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
 ```
 
 When it shows a change, read the change and confirm that the generator and the comparison still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change is meant to give `assert` another meaning, such as a failure that does not undo the command, the promise no longer holds. Rewrite this skill before you run it again.

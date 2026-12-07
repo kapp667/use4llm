@@ -97,7 +97,7 @@ On a scratch copy of the code at the sync commit, these breaks of `MLabelledStat
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java` | `execute` |
 | `use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java` | `addLabel` |
 
-Sync commit: `449f4e002a2d8b6ff58cf9a7ff23a0d1e4b4b0c8`. Since 0a0a4dd the covered grammar gained the separate `assert` alternative (8bff234, merged in 1933996); `MLabelledStatement` and `ASTLabelledStatement` did not change, so the generator still describes the code. A labelled `assert` is not generated here; `verify-use` journey `assert-label` covers it.
+Sync commit: `d88ff9011fbe6fb44b27223c393ba87401f4c14a`. No covered part changed after it. The goto change (d88ff90) adds `resume` to `MLabelledStatement`, the goto rules to `SoilBase.gpart` and goto bookkeeping to `SymbolTable`, and leaves `execute`, `addLabel` and the label rules unchanged; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
