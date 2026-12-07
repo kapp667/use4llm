@@ -23,6 +23,7 @@ Thumbs.db
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+!.claude/agents/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/privacy-guard/

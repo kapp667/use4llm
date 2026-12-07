@@ -149,7 +149,10 @@ The trigger is a change to the code a skill covers, not the calendar.
 Prototype code that is not part of USE, such as a translator under `prototypes/`, may stay
 light: one agent per unit, checked by you against numbers already measured. A TLA+ translator
 agent gets `briefs/brief-tla-translator.md` plus a unit brief like those in
-`prototypes/use-to-tla/units/*/briefs/`. On an experimental
+`prototypes/use-to-tla/units/*/briefs/`. At the close of each TLA+ unit, before the
+plugins merge, spawn the `tla-reviewer` agent (`.claude/agents/tla-reviewer.md`, Opus xhigh,
+about $2.5) on the unit's generated specs, judge, run script and translator diff, without its
+reports. Fix each proved `wrong-silently` finding in the unit, and open an issue for the rest. On an experimental
 branch, do not maintain other plugins that the experiment may replace.
 
 ## Gates
