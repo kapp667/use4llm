@@ -3,6 +3,7 @@
 ci/shared-files.txt
 ci/check-shared.sh
 ci/hygiene.sh
+ci/tla-base-check.sh
 .claude/settings.json
 .claude/hooks/privacy-gate.sh
 .claude/skills/privacy-guard/SKILL.md

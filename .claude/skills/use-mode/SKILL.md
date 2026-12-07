@@ -157,15 +157,17 @@ Before you trust a changed gate, run it on `develop` and see each gate pass ther
 
 ## Shipping
 
-- Start each worktree from a freshly fetched `origin/develop`.
+- Start each worktree from a freshly fetched `origin/develop`. During experimental work it is
+  `origin/TLA+`, which already has `develop` merged in.
 - The session may push to one branch per repo. Merge the lots of a wave into that branch and
   open one draft PR per wave, assigned to the repo owner, with the headings Why, Decision and
   reasons, What changed, Verification, Found, not fixed. Mark it ready and merge it once CI is
   green.
 - An experimental branch, such as `TLA+` in each repo, is the exception. It takes `develop` by a
   merge, never a rebase, and nothing from it goes into `develop` until its hypothesis is proved
-  and its plugin is built. Its changes to USE are built from `develop` so that they stay
-  compatible, and they are merged only into the experimental branch. Every PR made during that
+  and its plugin is built. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, so its changes to
+  USE stay compatible. The unit is merged back into the experimental branch with `--no-ff`, and
+  only there. Every PR made during that
   work, the session branch's included, targets the experimental branch, and its CI is judged
   there. Do not open a PR from that work to `develop`, and do not ask the owner when to merge
   it: the owner decides once the plugin exists.
@@ -269,6 +271,7 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | An agent's commit keeps each file's line endings | The same script |
 | A verification skill stays true to the code it covers | `ci/verification-sync.sh` in the fork's CI on `TLA+` fails when a covered file changed after a skill's sync commit; `ci/skill-checks.sh` reruns every check on each push |
 | A hidden check stays out of every implementer's checkout until its unit is merged | Nothing while the unit is open: the lead keeps it in the scratch folder. `save-unit.py` refuses a file that still holds a local path when the unit is saved |
+| Experimental work starts from the experimental branch, which stays up to date with `develop` | `ci/tla-base-check.sh`, in the `pre-push` guard and in CI on `TLA+`, refuses a unit merged from a branch cut from `develop` and a `TLA+` behind `develop` |
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
 | Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part. "Scope of experimental work" above is the rule |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |

@@ -17,9 +17,9 @@ to run the work again.
 | Repository | Branch | Holds |
 | --- | --- | --- |
 | kapp667/use4llm-plugins | `TLA+` | the prototype, this protocol, use-mode and its briefs |
-| kapp667/use4llm (the fork) | `TLA+` | the changes to USE, merged from feature branches built on `develop` |
+| kapp667/use4llm (the fork) | `TLA+` | the changes to USE, merged from feature branches built on `TLA+` |
 
-Each unit's changes to USE come from a branch built on the fork's `develop`, such as
+Each unit's changes to USE come from a branch built on a fresh `origin/TLA+` of the fork, such as
 `feat-model-constants`. The branch is merged into the fork's `TLA+` with `--no-ff`. Never
 rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
 

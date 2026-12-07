@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Refuse any push from the TLA+ branch to develop, main or master. The TLA+ work stays off the
+# Refuse any push from the TLA+ branch to develop, main or master, and any push to TLA+ that
+# ci/tla-base-check.sh refuses (TLA+ behind develop, or a unit cut from develop). The TLA+ work stays off the
 # default branch until the hypothesis is proved and it becomes a plugin; then the owner merges it
 # and lifts this guard. Updates go the other way: merge develop into TLA+, never rebase.
 # The same hook lives on the TLA+ branch of kapp667/use4llm and of kapp667/use4llm-plugins.
@@ -14,6 +15,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 		refs/heads/develop | refs/heads/main | refs/heads/master)
 			echo "pre-push: refused, the TLA+ branch never pushes to ${remote_ref#refs/heads/} ($local_ref)" >&2
 			status=1
+			;;
+		refs/heads/TLA+)
+			if [[ $local_sha =~ ^0+$ ]]; then
+				continue
+			elif [[ $remote_sha =~ ^0+$ ]]; then
+				range=$local_sha
+			else
+				range=$remote_sha..$local_sha
+			fi
+			bash "$(git rev-parse --show-toplevel)/ci/tla-base-check.sh" "$range" >&2 || status=1
 			;;
 	esac
 done

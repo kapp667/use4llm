@@ -4,7 +4,7 @@ Variables: `$MV_CACHE` is the cache folder of `ci/lead-gate.sh` (default `$HOME/
 
 Goal: USE never reports success or a value wrongly, because the ModelValidator plugin and its scripts trust USE's answers. Every answer is right, or an explicit error.
 
-Your prompt names spec files, a worktree at develop and an evidence folder. Work from the specs alone. Do not read the issues or diagnose further. If a spec is wrong or not testable, stop and report why.
+Your prompt names spec files, a worktree at `TLA+` and an evidence folder. Work from the specs alone. Do not read the issues or diagnose further. If a spec is wrong or not testable, stop and report why.
 
 First read in full and follow:
 pstack skill `tdd`
