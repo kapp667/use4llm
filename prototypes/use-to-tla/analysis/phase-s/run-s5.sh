@@ -2,7 +2,8 @@
 # Phase S, unit S5: the model states TLC's VIEW, ACTION_CONSTRAINT and CHECK_DEADLOCK, and the
 # angle form <<A>>_v, as @tla annotations. TLC alone judges them. For each key the generated spec
 # and a hand-written spec (s5/Judge.tla, s5/JudgeFlip.tla) must give the same TLC verdict and the
-# same number of states; two mutants of the translator must fail the judge.
+# same number of states, and with a view on n and k the same states; two mutants of the
+# translator and a broken judge must fail. A view next to an invariant is refused (#195).
 # Usage: analysis/phase-s/run-s5.sh <out dir>
 # USE_FORK, USE_RELEASE and TLA2TOOLS as for run-d2.sh. Exits 1 when a verdict is missing.
 set -euo pipefail
@@ -113,6 +114,35 @@ grep -q 'No error has been found' j/judge-view.txt || { tail -20 j/judge-view.tx
 js=$(states j/judge-view.txt); echo "  generated with the view: $vs states, without it: $bs, judge with ViewN: $js"
 [ -n "$vs" ] && [ "$vs" = "$js" ] || fail "view: state counts differ, generated '$vs', judge '$js'"
 [ "$bs" -gt "$vs" ] || fail "view: the view does not reduce the count"
+# The count under a view on n cannot see tick (#197). With a view that drops only the log
+# variable last, the states on (n, k) of the generated spec must be the judge's states, and a
+# broken judge whose tick adds 7 must differ.
+nk() { # <state graph dump>: the distinct (n, k) of its states, generated or judge
+  python3 -I -c 'import re, sys
+t = open(sys.argv[1]).read(); out = set()
+for b in re.split(r"\nState \d+[^\n]*\n", "\n" + t)[1:]:
+    st = re.search(r"^/\\ st = (.*)$", b, re.M)
+    if st: v = [re.search(r"\"C::%s\" :> \(O_C1 :> (-?\d+)\)" % a, st.group(1)) for a in "nk"]
+    else: v = [re.search(r"^/\\ %s = (-?\d+)" % a, b, re.M) for a in "nk"]
+    if None not in v: out.add(tuple(int(m.group(1)) for m in v))
+print(" ".join("%d,%d" % x for x in sorted(out)))' "$1"
+}
+mk vnk "$VIEWNK"; variant vnk
+(cd vnk && timeout 300 java -XX:+UseParallelGC -cp "$tla" tlc2.TLC -workers 1 -metadir st-tlc -dump graph -config UseOps.cfg UseOps </dev/null >tlc.txt 2>&1 || true)
+judgecfg JudgeNK 'VIEW ViewNK
+' FALSE
+(cd j && timeout 300 java -XX:+UseParallelGC -cp "$tla" tlc2.TLC -workers 1 -metadir st-nk -dump nk -config JudgeNK.cfg Judge </dev/null >judge-nk.txt 2>&1 || true)
+gnk=$(nk vnk/graph.dump); jnk=$(nk j/nk.dump)
+[ -n "$gnk" ] && [ "$gnk" = "$jnk" ] || fail "view: the states on (n, k) differ, generated {$gnk}, judge {$jnk}"
+echo "  generated and judge, with a view on n and k: the same $(echo "$gnk" | wc -w) states {$gnk}"
+mkdir jbad; sed "s/k' = k + 1/k' = k + 7/" Judge.tla >jbad/Judge.tla; cmp -s Judge.tla jbad/Judge.tla && fail "the broken judge changed nothing"
+cp j/JudgeView.cfg j/JudgeNK.cfg jbad/
+(cd jbad && timeout 300 java -XX:+UseParallelGC -cp "$tla" tlc2.TLC -workers 1 -metadir st-v -config JudgeView.cfg Judge </dev/null >judge-view.txt 2>&1 || true)
+(cd jbad && timeout 300 java -XX:+UseParallelGC -cp "$tla" tlc2.TLC -workers 1 -metadir st-nk -dump nk -config JudgeNK.cfg Judge </dev/null >judge-nk.txt 2>&1 || true)
+bv=$(states jbad/judge-view.txt); bnk=$(nk jbad/nk.dump)
+[ "$bv" = "$vs" ] || fail "the broken judge gives another count under the view on n: '$bv', expected the blind '$vs'"
+[ -n "$bnk" ] && [ "$bnk" != "$gnk" ] || fail "the broken judge with k' = k + 7 reaches the generated states on (n, k): {$bnk}"
+echo "  broken judge, k' = k + 7: the count under the view on n is still $bv, but its states on (n, k) are {$bnk}. Caught"
 
 echo "== 4. ACTION_CONSTRAINT: tick stops after k = 1 (with a view on n and k, to compare counts)"
 mk ac "$ACK, $VIEWNK"; variant ac
@@ -120,7 +150,6 @@ grep -q '^ACTION_CONSTRAINT ActionConstraint$' ac/UseOps.cfg || fail "ac: the cf
 grep -q "^ActionConstraint == st'.att\[\"C::k\"\]\[O_C1\] <= 1$" ac/UseOps.tla || { grep -n ActionC ac/UseOps.tla; fail "ac: the operator is not the text of the annotation"; }
 tlc ac UseOps UseOps.cfg tlc.txt
 grep -q 'No error has been found' ac/tlc.txt || { tail -20 ac/tlc.txt; fail "ac: TLC finds an error"; }
-mk vnk "$VIEWNK"; variant vnk; tlc vnk UseOps UseOps.cfg tlc.txt
 as=$(states ac/tlc.txt); ns=$(states vnk/tlc.txt)
 judgecfg JudgeAC 'VIEW ViewNK
 ACTION_CONSTRAINT AC
@@ -163,6 +192,18 @@ sed 's|fair="weak")|fair="weak", angle="true")|;s|@tla(init="C::setup")|@tla(ini
 tlaops refuse.use refuse | sed 's/^/  /'
 grep -qE '^property	view	refused' refuse/ops.tsv || { cat refuse/ops.tsv; fail "a view next to a liveness property is not refused"; }
 ! grep -q '^VIEW' refuse/UseOps.cfg || fail "the refused view reached the cfg"
+
+echo "== 6b. a view next to an invariant is refused (#195): TLC would skip the invariant on a state whose view it saw"
+mk vinv "invariants=\"every-state\", $VIEWN"
+printf '\nconstraints\ncontext C\n  inv kSmall: self.k < 2\n' >>vinv.use
+tlaops vinv.use vinv | sed 's/^/  /'
+grep -qE '^property	view	refused	.*Inv_C_kSmall' vinv/ops.tsv || { cat vinv/ops.tsv; fail "a view next to an invariant is not refused with the invariant's name"; }
+grep -q '^INVARIANT Inv_C_kSmall$' vinv/UseOps.cfg || fail "vinv: the cfg does not check kSmall"
+! grep -q '^VIEW' vinv/UseOps.cfg || fail "vinv: the refused view reached the cfg"
+sany vinv UseOps; tlc vinv UseOps UseOps.cfg tlc.txt
+grep -q 'Invariant Inv_C_kSmall is violated' vinv/tlc.txt || { tail -20 vinv/tlc.txt; fail "vinv: TLC does not report the violation of kSmall"; }
+echo "  $(grep -E '^property	view	refused' vinv/ops.tsv | cut -f5 | cut -c1-150)..."
+echo "  TLC: $(grep -m1 'Invariant Inv_C_kSmall is violated' vinv/tlc.txt)"
 
 echo "== 7. the broken variants"
 mk dlmut 'checkDeadlock="true"'; variant dlmut "$out/use-mutdl"

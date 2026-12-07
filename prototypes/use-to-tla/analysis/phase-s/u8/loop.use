@@ -1,6 +1,8 @@
 -- The loop toy of run-u8.sh. The consumer consume() counts itself in started, then loops while
 -- it has taken fewer than two items: on each turn it waits at an await in the while body until
--- an item is there and takes it. The producer put() adds an item, three at most.
+-- an item is there and takes it. The producer put() adds an item, three at most. The label Turn
+-- makes each turn of the while a step: a call runs through an await that holds, so without a
+-- label the loop would run inside one step, and the translator refuses the while.
 @tla(domain_Integer="-1..3")
 model LoopToy
 
@@ -25,7 +27,7 @@ operations
   consume()
   begin
     self.started := 1;
-    while self.got < 2 do
+    label Turn: while self.got < 2 do
       await self.n > 0;
       self.n := self.n - 1;
       self.got := self.got + 1
