@@ -50,10 +50,13 @@ import org.tzi.use.uml.sys.soil.MWhileStatement;
  * stores. A label inside a for or a nested block with declarations is refused. An
  * {@code await c} in the body, a branch of an if or a while body, labelled or not, starts a
  * segment whose guard holds c as a precondition, so a call whose c is false cannot take that step,
- * as PlusCal's {@code await}. The translator names what PlusCal would need a label for: an
- * unlabelled await is {@code AwaitK}, K its rank among the body's awaits, an unlabelled while
- * that holds an await is {@code WhileK}, and an unlabelled statement after an if that holds an
- * await is {@code AfterK}. An await inside a nested block is refused.
+ * as PlusCal's {@code await}. An unlabelled await is {@code AwaitK}, K its rank among the body's
+ * awaits, and an unlabelled statement after an if that holds an await is {@code AfterK}. These
+ * are no step boundaries: a call runs through an await that holds, as USE does, so a jump to
+ * {@code AfterK} runs its code in the same step and a jump to {@code AwaitK} runs its code when
+ * c holds, and stops the call at {@code AwaitK} only when c is false. An unlabelled while that
+ * holds an await would then loop inside one step, which is not translated: it is refused, and
+ * a label on it makes each turn a step. An await inside a nested block is refused.
  */
 final class Split {
 
@@ -309,11 +312,21 @@ final class Split {
 
 		Map<String, List<Code>> segs = new LinkedHashMap<>();
 		named = new int[3];
+		invented.clear();
 		stmts = name(stmts);
 		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && !isAwait(lb) ? lb.name() : ENTRY;
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
+		Map<String, List<Code>> run = new LinkedHashMap<>();
+		for (Map.Entry<String, List<Code>> e : segs.entrySet()) {
+			Set<String> path = new HashSet<>();
+			if (invented.contains(e.getKey())) path.add(e.getKey());
+			run.put(e.getKey(), runThrough(e.getValue(), segs, path, c, op));
+		}
+		// An invented label that no step stops at, the statement after an if, keeps no segment.
+		run.keySet().removeIf(lb -> invented.contains(lb) && run.values().stream().noneMatch(b -> jumpsTo(b, lb)));
+		segs = run;
 		List<Segment> segments = new ArrayList<>();
 		// A jump back to the label that starts the body runs that label's segment without the entry's
 		// setup and fresh guard: the entry gets a segment of its own with the same code.
@@ -350,6 +363,8 @@ final class Split {
 
 	/** How many awaits, whiles and statements after an if the body read so far has named. */
 	private int[] named;
+	/** The labels name() made, which the body does not carry: no step boundary of the call. */
+	private final Set<String> invented = new HashSet<>();
 
 	/**
 	 * The statements l with a label on each place an await needs one, as PlusCal would: each
@@ -361,7 +376,7 @@ final class Split {
 		for (int i = 0; i < l.size(); i++) {
 			Node n = l.get(i);
 			if (i > 0 && l.get(i - 1) instanceof If f && awaits(f) > 0 && !(n instanceof Lab) && !(n instanceof While && awaits(n) > 0))
-				n = new Lab("After" + ++named[2], name(n), n.from(), n.to());
+				n = invented(new Lab("After" + ++named[2], name(n), n.from(), n.to()));
 			else n = name(n);
 			out.add(n);
 		}
@@ -374,10 +389,38 @@ final class Split {
 			Node s = l.stmt() instanceof Await ? l.stmt() : l.stmt() instanceof While w ? body(w) : name(l.stmt());
 			return new Lab(l.name(), s, l.from(), l.to());
 		}
-		if (n instanceof Await a) return new Lab("Await" + ++named[0], a, a.from(), a.to());
+		if (n instanceof Await a) return invented(new Lab("Await" + ++named[0], a, a.from(), a.to()));
 		if (n instanceof If f) return new If(f.cFrom(), f.cTo(), name(f.then()), name(f.els()), f.from(), f.to());
-		if (n instanceof While w) return awaits(w) > 0 ? new Lab("While" + ++named[1], body(w), w.from(), w.to()) : body(w);
+		if (n instanceof While w) return awaits(w) > 0 ? invented(new Lab("While" + ++named[1], body(w), w.from(), w.to())) : body(w);
 		return n;
+	}
+
+	private Lab invented(Lab l) {
+		invented.add(l.name());
+		return l;
+	}
+
+	/**
+	 * The code with each jump to an invented label run in the same step: the label's code, under
+	 * a branch on c for an await c, whose else branch stops the call at the await. path holds the
+	 * invented labels this step already runs; a jump back to one is a loop inside the step.
+	 */
+	private List<Code> runThrough(List<Code> code, Map<String, List<Code>> segs, Set<String> path, MClass c, MOperation op) {
+		List<Code> out = new ArrayList<>();
+		for (Code x : code) {
+			if (x instanceof Branch b) out.add(new Branch(b.cFrom(), b.cTo(), runThrough(b.then(), segs, path, c, op), runThrough(b.els(), segs, path, c, op)));
+			else if (x instanceof Jump j && invented.contains(j.label())) {
+				if (path.contains(j.label()))
+					throw refuse(c, op, "a while that holds an await must carry a label: a call runs through an await that holds, so the loop at "
+							+ j.label() + " would run inside one step, which is not translated");
+				Set<String> p = new HashSet<>(path);
+				p.add(j.label());
+				List<Code> t = segs.get(j.label());
+				if (!t.isEmpty() && t.get(0) instanceof Guard g) out.add(new Branch(g.cFrom(), g.cTo(), runThrough(t.subList(1, t.size()), segs, p, c, op), List.of(j)));
+				else out.addAll(runThrough(t, segs, p, c, op));
+			} else out.add(x);
+		}
+		return out;
 	}
 
 	private While body(While w) {

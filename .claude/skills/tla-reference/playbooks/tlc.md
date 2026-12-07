@@ -76,11 +76,15 @@ below gives a pass over states that were never checked.
     FALSE` in the configuration turns the check off, and a stuck spec then passes.
     SS 14.3.1, step 3(c). Examples: `examples/tlc/Deadlock`, `examples/tlc/DeadlockOff`.
 
-13. The command line flag `-deadlock` turns deadlock checking off. It does not turn it on. The
-    jar's help says the flag overrides the `CHECK_DEADLOCK` entry of the configuration.
+13. The command line flag `-deadlock` turns deadlock checking off, whatever the
+    `CHECK_DEADLOCK` entry of the configuration says. It never turns the check on. It turns off
+    only the "Deadlock reached" error. TLC still checks every `ASSUME`, `INVARIANT` and
+    `PROPERTY`. The flag is harmless when no verdict of the run is a deadlock, for example a
+    judge made of `ASSUME`s over a spec whose `Next` is `x' = x` (`run-s1.sh` and `run-u1.sh` of
+    the prototype). A run whose verdict is a deadlock, or that must show that no state is stuck,
+    runs without the flag and with `CHECK_DEADLOCK TRUE`, as `run-s5.sh` step 2 does.
     `manual`: `tlc2.TLC -workers 1 -deadlock Deadlock` on `examples/tlc/Deadlock` prints
-    "No error has been found". The phase S judges of the prototype run with `-deadlock`, so
-    they cannot detect a stuck state.
+    "No error has been found".
 
 14. Model intended termination as a stuttering step that is enabled in the final state only,
     for example `Done == x = 2 /\ UNCHANGED vars` as a disjunct of `Next`. Keep deadlock checking

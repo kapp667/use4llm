@@ -45,7 +45,7 @@ Label a finding you could not prove `unproved`.
 
 ## Report
 
-At most 400 words. One line per finding, most severe first: severity (`wrong-silently`,
+At most 700 words. One line per finding, most severe first: severity (`wrong-silently`,
 `wrong-with-error`, `weak-check`, `style`), file and line, the claim, the proof command, the
 observed output. Then what you read and what you did not reach. Change no file outside your
 scratch folder.

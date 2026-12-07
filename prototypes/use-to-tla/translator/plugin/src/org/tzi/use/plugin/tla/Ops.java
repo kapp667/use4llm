@@ -372,6 +372,11 @@ final class Ops {
 			report.add(row("property", name, "refused", what, "settings: " + key + " is unsound for liveness in TLC, and the model has a property or refines atomic"));
 			return false;
 		}
+		if (key.equals("view") && !checks.isEmpty()) { // TLC skips the invariants of a state whose view it has seen (tlc.md rule 6)
+			report.add(row("property", name, "refused", what, "settings: TLC does not check an invariant on a state whose view it has already seen, and the model checks "
+					+ String.join(", ", checks.keySet()) + " (" + String.join(", ", checks.values()) + ")"));
+			return false;
+		}
 		m.append("\\* ").append(what).append(", the TLA+ text as written\n").append(op).append(" == ").append(expr).append("\n\n");
 		report.add(row("property", name, "translated", what, name.toUpperCase() + " " + op));
 		return true;

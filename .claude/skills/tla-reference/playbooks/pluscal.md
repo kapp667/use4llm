@@ -21,6 +21,10 @@ PlusCal. The rules below apply to both.
 2. An `await` (or `when`) that is false blocks its whole step, including the statements that come
    before it in the same step. Those statements do not run, and no state with their effect exists.
    (manual §3.2.5) `examples/pluscal/await_blocks_whole_step`
+   An `await` needs no label before it, and a true one adds no step boundary. `pcal.trans`
+   accepts `A: x := 1; await TRUE; y := x;` and makes it one step, so no state has `x = 1` and
+   `y = 0`. Put a label before an `await` only to let the statements before it take effect while
+   it blocks. (manual §3.7) `examples/pluscal/await_needs_no_label`
 3. Inside one step, a statement reads the values that earlier statements of the step assigned.
    `x := 1; y := x + 1` sets `y` to 2. This is not TLA+'s rule, where every unprimed read sees the
    old state. (manual §3.2.1) `examples/pluscal/sequential_reads_new_value`
