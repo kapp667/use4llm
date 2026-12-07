@@ -4,11 +4,16 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
-## Where the work stands (2026-11-29)
+## Where the work stands (2026-12-07)
 
-- Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`) and
-  U2 (model constants and `assume`) and U3b (`goto`) are closed. 70 of 81 constructs are complete.
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): #193 first, then a minimal `await` slice, U8, U9, U4, U7, U5 and U6. #193 is under way.
+- Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`),
+  U2 (model constants and `assume`), U3b (`goto`), the fix of #193 and the minimal `await` slice
+  are closed. 71 of 81 constructs are complete.
+- The `await` slice settled the open question of the widened hypothesis: USE stops a body at a
+  top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
+  PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U8, U9, U4, U7,
+  U5 and U6. U8 is next.
 - The owner reads the work in French. Everything committed is in English.
 
 ## Branches

@@ -1,0 +1,15 @@
+model H2
+class C
+attributes
+  n : Integer
+  r : Integer
+operations
+  grab(k : Integer)
+  begin
+    declare m : Integer;
+    m := k * 2;
+    await self.n > 0;
+    self.n := self.n - 1;
+    self.r := m + k
+  end
+end

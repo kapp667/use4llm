@@ -1,0 +1,10 @@
+model E
+class C
+attributes
+  n : Integer
+operations
+  a()
+  begin
+    await self.n
+  end
+end
