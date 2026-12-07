@@ -13,6 +13,7 @@ while read -r name url; do
 	[ -z "$name" ] && continue
 	if curl -fsSL --max-time 60 -o "$out/docs/$name" "$url"; then
 		echo "fetched $name $(sha256sum "$out/docs/$name" | cut -c1-12)"
+		command -v pdftotext >/dev/null && pdftotext -layout "$out/docs/$name" "$out/docs/${name%.pdf}.txt"
 	else
 		echo "MISSING $name ($url)"
 	fi
