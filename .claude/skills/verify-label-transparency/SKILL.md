@@ -97,12 +97,12 @@ On a scratch copy of the code at the sync commit, these breaks of `MLabelledStat
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java` | `execute` |
 | `use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java` | `addLabel` |
 
-Sync commit: `d88ff9011fbe6fb44b27223c393ba87401f4c14a`. No covered part changed after it. The goto change (d88ff90) adds `resume` to `MLabelledStatement`, the goto rules to `SoilBase.gpart` and goto bookkeeping to `SymbolTable`, and leaves `execute`, `addLabel` and the label rules unchanged; the check passed on that build.
+Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds the await rules to `SoilBase.gpart` and await bookkeeping to `SymbolTable`, and leaves `execute`, `addLabel` and the label rules unchanged; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 0a0a4dd0e01364d0b18a950c3ffc43a693e6f6a1 -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
+git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
 ```
 
 When it shows a change, read the change and confirm that the generator and the comparison still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change is meant to give labels a meaning in USE, the property no longer holds. Rewrite this skill before you run it again.

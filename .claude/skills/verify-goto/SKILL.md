@@ -91,12 +91,12 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java` | `resume`: a jump into a block |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java` | the default `resume` |
 
-Sync commit: `d88ff9011fbe6fb44b27223c393ba87401f4c14a`. No covered file changed after it when this skill was written.
+Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds an overload of `MGotoStatement.runBody` that starts from a label, and the old `runBody` now calls it with no label; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff d88ff9011fbe6fb44b27223c393ba87401f4c14a -- use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
+git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
 ```
 
 When it shows a change, read the change and confirm that the conditions above still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If a change gives `goto` another meaning, such as a jump to a label of another body, rewrite the conditions and the grammar before you run the check again.

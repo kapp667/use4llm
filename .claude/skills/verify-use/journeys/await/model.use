@@ -1,0 +1,32 @@
+model Await
+
+class Buffer
+attributes
+  n : Integer
+end
+
+class Producer
+attributes
+  buf : Buffer
+operations
+  put()
+  begin
+    self.buf.n := self.buf.n + 1
+  end
+end
+
+class Consumer
+attributes
+  buf : Buffer
+  got : Integer
+  ticket : Integer
+operations
+  take()
+  begin
+    self.ticket := self.ticket + 1;
+    label Wait: await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    self.got := self.got + 1
+  end
+  post one: self.got = self.got@pre + 1 and self.ticket = self.ticket@pre + 1
+end
