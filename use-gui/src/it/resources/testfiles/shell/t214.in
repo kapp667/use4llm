@@ -1,0 +1,32 @@
+!create b : Buf
+!b.n := 0
+!b.got := 0
+!b.puts := 0
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=0,got=0,puts=0} : Tuple(n:Integer,got:Integer,puts:Integer)
+!b.consume()
+*Call 1 !b.consume() blocked at await (self.n > 0).
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=0,got=0,puts=0} : Tuple(n:Integer,got:Integer,puts:Integer)
+!b.put()
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=1,got=0,puts=1} : Tuple(n:Integer,got:Integer,puts:Integer)
+resume 1
+*Call 1 !b.consume() blocked at await (self.n > 0).
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=0,got=1,puts=1} : Tuple(n:Integer,got:Integer,puts:Integer)
+!b.put()
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=1,got=1,puts=2} : Tuple(n:Integer,got:Integer,puts:Integer)
+!b.put()
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=2,got=1,puts=3} : Tuple(n:Integer,got:Integer,puts:Integer)
+resume 1
+*Call 1 !b.consume() blocked at await (self.n > 0).
+?Tuple{n = b.n, got = b.got, puts = b.puts}
+*-> Tuple{n=0,got=3,puts=3} : Tuple(n:Integer,got:Integer,puts:Integer)
+resume 1
+*Error: Call 1 !b.consume() is still blocked: `(self.n > 0)' is false.
+resume
+*Call 1 !b.consume() blocked at await (self.n > 0).
+exit

@@ -64,14 +64,29 @@ public class AwaitStatementTest extends TestCase {
         assertNotNull("USE said: " + errors, load(body("label W: await self.n > 0;\n    self.n := 1")));
     }
 
-    public void testAwaitInsideIfIsRefused() {
-        assertLoadError(body("if self.n = 0 then\n      await self.n > 0\n    end"),
-                "test:9:6: await is allowed only as a top-level statement of an operation body");
+    public void testAwaitInsideIfLoads() {
+        assertNotNull("USE said: " + errors,
+                load(body("if self.n = 0 then\n      await self.n > 0\n    end")));
+        assertNotNull("USE said: " + errors,
+                load(body("if self.n = 0 then\n      self.n := 1\n    else\n      label W: await self.n > 0\n    end")));
     }
 
-    public void testAwaitInsideLoopIsRefused() {
-        assertLoadError(body("while self.n < 3 do\n      await self.n > 0\n    end"),
-                "await is allowed only as a top-level statement of an operation body");
+    public void testAwaitInsideWhileLoopAndNestedBlockLoads() {
+        assertNotNull("USE said: " + errors,
+                load(body("while self.n < 3 do\n      await self.n > 0;\n      self.n := self.n + 1\n    end")));
+        assertNotNull("USE said: " + errors,
+                load(body("begin\n      declare t : Integer;\n      t := 1;\n      begin\n        declare u : Integer;\n"
+                        + "        u := t + 1;\n        label W: await self.n > 0;\n        self.n := u\n      end\n    end")));
+    }
+
+    public void testAwaitInsideForLoopIsRefused() {
+        assertLoadError(body("for i in Set{1, 2} do\n      await self.n > i\n    end"),
+                "test:9:6: await is not allowed inside a for loop; use a while loop");
+    }
+
+    public void testAwaitInsideForLoopNestedInIfIsRefused() {
+        assertLoadError(body("if self.n = 0 then\n      for i in Set{1, 2} do\n        await self.n > i\n      end\n    end"),
+                "await is not allowed inside a for loop; use a while loop");
     }
 
     public void testAwaitConditionMustBeBoolean() {
