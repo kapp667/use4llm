@@ -1,0 +1,14 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+names.cmd> !create c : C
+names.cmd> !c.store(2)
+names.cmd> ?c.await
+-> 3 : Integer
+names.cmd> !await := 5
+names.cmd> ?await
+-> 5 : Integer
+names.cmd> !c.await := await
+names.cmd> ?c.await
+-> 5 : Integer
+names.cmd> 
+use> 
+exit=0

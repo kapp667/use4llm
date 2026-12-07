@@ -1,0 +1,24 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+goto.cmd> !create c : C
+goto.cmd> !c.skip()
+goto.cmd> ?c.n
+-> 2 : Integer
+goto.cmd> !c.n := 7
+goto.cmd> !c.count()
+goto.cmd> ?c.n
+-> 3 : Integer
+goto.cmd> !c.nested()
+goto.cmd> ?c.n
+-> 5 : Integer
+goto.cmd> !c.intoBranch()
+goto.cmd> ?c.n
+-> 14 : Integer
+goto.cmd> !c.intoWhile()
+goto.cmd> ?c.n
+-> 112 : Integer
+goto.cmd> !c.skipVar()
+goto.cmd> ?c.n
+-> null : OclVoid
+goto.cmd> 
+use> 
+exit=0
