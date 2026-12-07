@@ -9,6 +9,12 @@ schedule (j = 0, 1, 2) passes w = 10^j, so `got` shows which calls finished. The
     take(w)     await self.n > 0; self.n := self.n - 1; self.got := self.got + w
     twice(w)    await self.n > 0; self.n := self.n - 1;
                 label Again: await self.n > 0; self.n := self.n - 1; self.got := self.got + w
+    guard(w)    self.got := self.got + w; if self.n < 2 then await self.n > 0; self.n := self.n - 1 end;
+                self.got := self.got + w
+    loop(w, k)  declare c : Integer; c := k; while c > 0 do await self.n > 0; self.n := self.n - 1;
+                c := c - 1 end; self.got := self.got + w
+Two scopes run in the same USE run. The slice scope starts calls of put, take and twice. The nested scope starts
+calls of put, guard, loop(w, 1) and loop(w, 2), whose awaits sit in an if branch and in a while body.
 A Python interpreter of the semantics in the await spec predicts, for every command, the exact lines USE prints
 (nothing, a block, a finish or an error) and the state (n, got) after it, and the list `resume` prints at the
 end of the schedule. One run of the USE shell reads one command file: for each schedule `reset`, the setup, each
@@ -70,52 +76,119 @@ operations
     self.n := self.n - 1;
     self.got := self.got + w
   end
+  guard(w : Integer)
+  begin
+    self.got := self.got + w;
+    if self.n < 2 then
+      await self.n > 0;
+      self.n := self.n - 1
+    end;
+    self.got := self.got + w
+  end
+  loop(w : Integer, k : Integer)
+  begin
+    declare c : Integer;
+    c := k;
+    while c > 0 do
+      await self.n > 0;
+      self.n := self.n - 1;
+      c := c - 1
+    end;
+    self.got := self.got + w
+  end
 end
 """
 
-# kind -> number of awaits; after each await the body takes one from n, and after the last it adds w to got
-AWAITS = {"put": 0, "take": 1, "twice": 2}
+def await_n(it):
+	"""`await self.n > 0`: the call stops here while n is 0. A resume runs on only once n > 0."""
+	while it.n <= 0:
+		yield
+
+
+def put(it, w):
+	it.n += 1
+	yield from ()
+
+
+def take(it, w):
+	yield from await_n(it)
+	it.n -= 1
+	it.got += w
+
+
+def twice(it, w):
+	yield from await_n(it)
+	it.n -= 1
+	yield from await_n(it)
+	it.n -= 1
+	it.got += w
+
+
+def guard(it, w):
+	it.got += w
+	if it.n < 2:
+		yield from await_n(it)
+		it.n -= 1
+	it.got += w
+
+
+def loop(it, w, k):
+	c = k
+	while c > 0:
+		yield from await_n(it)
+		it.n -= 1
+		c -= 1
+	it.got += w
+
+
+# kind -> (body, call text); a body is a generator that yields at each await whose condition is false
+KINDS = {
+	"put": (put, lambda w: "!s.put()"),
+	"take": (take, lambda w: "!s.take(%d)" % w),
+	"twice": (twice, lambda w: "!s.twice(%d)" % w),
+	"guard": (guard, lambda w: "!s.guard(%d)" % w),
+	"loop1": (lambda it, w: loop(it, w, 1), lambda w: "!s.loop(%d, 1)" % w),
+	"loop2": (lambda it, w: loop(it, w, 2), lambda w: "!s.loop(%d, 2)" % w),
+}
+
+# scope name -> the kinds its schedules start
+SCOPES = {"slice": ("put", "take", "twice"), "nested": ("put", "guard", "loop1", "loop2")}
 
 
 def call_text(kind, j):
-	return "!s.put()" if kind == "put" else "!s.%s(%d)" % (kind, 10 ** j)
+	return KINDS[kind][1](10 ** j)
 
 
 class Interp:
-	"""The spec's semantics for one schedule. A blocked call is (id, kind, j, index of the await it waits at)."""
+	"""The spec's semantics for one schedule. A blocked call is (kind, j, its suspended body).
+	The body runs on from just after the await it stopped at, so an enclosing while re-tests its condition."""
 
 	def __init__(self, n0):
 		self.n, self.got, self.started, self.blocked, self.next_id = n0, 0, 0, {}, 1
 
-	def run(self, ident, kind, j, at):
-		"""Run the call from await `at`. Returns the lines it prints."""
-		if kind == "put":
-			self.n += 1
-			return []
-		while at < AWAITS[kind]:
-			if self.n <= 0:
-				if ident is None:
-					ident, self.next_id = self.next_id, self.next_id + 1
-				self.blocked[ident] = (kind, j, at)
-				return ["Call %d %s blocked at await %s." % (ident, call_text(kind, j), COND)]
-			self.n -= 1
-			at += 1
-		self.got += 10 ** j
-		return [] if ident is None else ["Call %d %s finished." % (ident, call_text(kind, j))]
+	def run(self, ident, kind, j, body):
+		"""Run the body up to the next false await or its end. Returns the lines it prints."""
+		try:
+			next(body)
+		except StopIteration:
+			return [] if ident is None else ["Call %d %s finished." % (ident, call_text(kind, j))]
+		if ident is None:
+			ident, self.next_id = self.next_id, self.next_id + 1
+		self.blocked[ident] = (kind, j, body)
+		return ["Call %d %s blocked at await %s." % (ident, call_text(kind, j), COND)]
 
 	def step(self, cmd):
 		if cmd[0] == "start":
 			j, self.started = self.started, self.started + 1
-			return self.run(None, cmd[1], j, 0)
+			return self.run(None, cmd[1], j, KINDS[cmd[1]][0](self, 10 ** j))
 		k = cmd[1]
 		if k not in self.blocked:
 			return ["Error: No blocked call %d." % k]
-		kind, j, at = self.blocked[k]
+		kind, j, body = self.blocked[k]
 		if self.n <= 0:
 			return ["Error: Call %d %s is still blocked: `%s' is false." % (k, call_text(kind, j), COND)]
 		del self.blocked[k]
-		self.n -= 1
-		return self.run(k, kind, j, at + 1)
+		return self.run(k, kind, j, body)
 
 	def command(self, cmd):
 		if cmd[0] == "start":
@@ -130,8 +203,8 @@ class Interp:
 			for i, (kind, j, _) in self.blocked.items()]
 
 
-def choices(it):
-	out = [("start", kind) for kind in AWAITS] if it.started < MAX_CALLS else []
+def choices(it, kinds):
+	out = [("start", kind) for kind in kinds] if it.started < MAX_CALLS else []
 	return out + [("resume", k) for k in range(1, min(it.next_id, MAX_CALLS) + 1)]
 
 
@@ -140,7 +213,7 @@ def build_cases():
 	Shorter schedules are prefixes of these, and the state is checked after every command."""
 	cases = []
 
-	def walk(n0, prefix):
+	def walk(kinds, n0, prefix):
 		if len(prefix) == SCHEDULE_LENGTH:
 			it, steps = Interp(n0), []
 			for cmd in prefix:
@@ -152,11 +225,12 @@ def build_cases():
 		it = Interp(n0)
 		for cmd in prefix:
 			it.step(cmd)
-		for cmd in choices(it):
-			walk(n0, prefix + [cmd])
+		for cmd in choices(it, kinds):
+			walk(kinds, n0, prefix + [cmd])
 
-	for n0 in STARTS:
-		walk(n0, [])
+	for kinds in SCOPES.values():
+		for n0 in STARTS:
+			walk(kinds, n0, [])
 	return cases
 
 
@@ -253,9 +327,9 @@ def check(jar, home, keep):
 		if len(failures) > 40:
 			print("  ... %d more" % (len(failures) - 40))
 		return 1
-	print("PASS %d schedules (%d commands of length %d, at most %d calls of put, take and twice, start n in 0..%d) "
-		"in one USE run of %d commands, %.0fs" % (len(cases), steps, SCHEDULE_LENGTH, MAX_CALLS, max(STARTS),
-		len(cmds), seconds))
+	print("PASS %d schedules (%d commands of length %d, at most %d calls of %s, start n in 0..%d) "
+		"in one USE run of %d commands, %.0fs" % (len(cases), steps, SCHEDULE_LENGTH, MAX_CALLS,
+		" or ".join(", ".join(k) for k in SCOPES.values()), max(STARTS), len(cmds), seconds))
 	return 0
 
 

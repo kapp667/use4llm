@@ -104,12 +104,12 @@ On a scratch copy of the code at the sync commit, each break of `MAssertStatemen
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java` | `visit(MAssertStatement)` |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | the private `execute` that undoes a statement on `EvaluationFailedException` |
 
-Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds the await rules to `SoilBase.gpart`, a default `visit(MAwaitStatement)` to `MStatementVisitor` and the blocked calls to `MSystem`, and leaves the assert rules, `visit(MAssertStatement)` and the covered parts of `MSystem` unchanged; the check passed on that build.
+Sync commit: `566da9c973f0300d198e2f46cd9e9dec938e537e`. No covered part changed after it. The await change (9a393d2) adds the await rules to `SoilBase.gpart`, a default `visit(MAwaitStatement)` to `MStatementVisitor` and the blocked calls to `MSystem`, and leaves the assert rules, `visit(MAssertStatement)` and the covered parts of `MSystem` unchanged; the check passed on that build. The nested await change (566da9c) adds the written history to `MSystem` (`init`, `runBlockedCall`, `writeSoilStatements`) and resumes a blocked call through `MGotoStatement.runBody`. It leaves the private `execute` unchanged; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+git diff 566da9c973f0300d198e2f46cd9e9dec938e537e -- use-core/src/main/resources/grammars/base/SoilBase.gpart use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MAssertStatement.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
 ```
 
 When it shows a change, read the change and confirm that the generator and the comparison still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change is meant to give `assert` another meaning, such as a failure that does not undo the command, the promise no longer holds. Rewrite this skill before you run it again.

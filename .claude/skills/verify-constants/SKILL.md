@@ -88,12 +88,12 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/mm/MModel.java` | `constants()` and `assumptions()`: declaration order of the assumptions |
 | `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java` | the command `constants`: parsing of the values and the error output |
 
-Sync commit: `9a393d2d940be5cef8f103ee5ac4a60be4d7771a`. No covered part changed after it. The await change (9a393d2) adds the blocked calls and the undo and redo guard to `MSystem` and the command `resume` to `Shell`, and removes no line of either file; the check passed on that build.
+Sync commit: `566da9c973f0300d198e2f46cd9e9dec938e537e`. No covered part changed after it. The await change (9a393d2) adds the blocked calls and the undo and redo guard to `MSystem` and the command `resume` to `Shell`, and removes no line of either file; the check passed on that build. The nested await change (566da9c) changes `init`, the blocked calls, `runBlockedCall` and `writeSoilStatements` in `MSystem`, and leaves `setConstantValues`, `reset`, `constantValue` and `hasConstantValues` unchanged; the check passed on that build.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 9a393d2d940be5cef8f103ee5ac4a60be4d7771a -- use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpConstant.java use-core/src/main/java/org/tzi/use/uml/mm/MModel.java use-gui/src/main/java/org/tzi/use/main/shell/Shell.java
+git diff 566da9c973f0300d198e2f46cd9e9dec938e537e -- use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpConstant.java use-core/src/main/java/org/tzi/use/uml/mm/MModel.java use-gui/src/main/java/org/tzi/use/main/shell/Shell.java
 ```
 
 When it shows a change, read the change and confirm that the conditions above still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change gives the command another meaning, such as values given one at a time or kept across `reset`, rewrite the conditions and the command sequence before you run the check again.
