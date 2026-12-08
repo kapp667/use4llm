@@ -331,6 +331,13 @@ public abstract class ASTStatement extends AST {
 	private static void collectResumableAwaits(MStatement s, java.util.Set<MStatement> out) {
 		if (s instanceof org.tzi.use.uml.sys.soil.MAwaitStatement) {
 			out.add(s);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MEitherStatement e) {
+			// an await in a branch never blocks: a false one disables the step
+			for (MStatement b : e.getBranches()) {
+				collectResumableAwaits(b, out);
+			}
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MWithStatement w) {
+			collectResumableAwaits(w.getBody(), out);
 		} else if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
 			collectResumableAwaits(l.getStatement(), out);
 		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {

@@ -57,6 +57,10 @@ public class MAwaitStatement extends MStatement {
 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
 		if (!holds(context)) {
+			if (context.getSystem().inBranch()) {
+				throw new EvaluationFailedException("Await " + StringUtil.inQuotes(fCondition)
+						+ " is false: the chosen branch is disabled.");
+			}
 			throw new Blocked(this);
 		}
 		return null;

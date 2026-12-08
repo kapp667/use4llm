@@ -38,8 +38,23 @@ public final class MProcessStep extends MStatement {
 
 	private final String fObjectName;
 
-	public MProcessStep(String objectName) {
-		fObjectName = objectName;
+	/** The choices of the step, in the order its either and with statements run; null if one is not a number */
+	private final java.util.List<Integer> fChoices = new java.util.ArrayList<>();
+
+	private final String fCommand;
+
+	/** @param arg the process name, then one choice per either or with the step runs */
+	public MProcessStep(String arg) {
+		fCommand = "step " + arg.trim().replaceAll("\\s+", " ");
+		String[] parts = arg.trim().split("\\s+");
+		fObjectName = parts[0];
+		for (int i = 1; i < parts.length; i++) {
+			try {
+				fChoices.add(Integer.parseInt(parts[i]));
+			} catch (NumberFormatException e) {
+				fChoices.add(null);
+			}
+		}
 	}
 
 	@Override
@@ -49,13 +64,16 @@ public final class MProcessStep extends MStatement {
 		if (self == null) {
 			throw new EvaluationFailedException("No object " + StringUtil.inQuotes(fObjectName) + ".");
 		}
-		context.getSystem().runProcessStep(self, this, context, result);
+		if (fChoices.contains(null)) {
+			throw new EvaluationFailedException("A choice of step must be a number.");
+		}
+		context.getSystem().runProcessStep(self, this, fChoices, context, result);
 		return null;
 	}
 
 	@Override
 	protected String shellCommand() {
-		return "step " + fObjectName;
+		return fCommand;
 	}
 
 	@Override
