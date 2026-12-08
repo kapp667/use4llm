@@ -8,3 +8,4 @@ ts	phase	decision	why	evidence	result
 2026-12-08T22:10:00Z	0	owner: step 5 adds a blind architect and boundary-discipline check; each component sits behind an interface with a written contract	owner direction	evidence/owner-blind-architect.txt	recorded
 2026-12-08T22:20:00Z	0	owner: keep the general axes of use-mode in sight during the run	owner direction	evidence/owner-use-mode-axes.txt	recorded
 2026-12-08T22:20:30Z	0	goal: a production USE plugin that generates a TLA+ spec from a transformed USE model, with no prototype code, never wrong in silence, whose verdicts agree with the transformed USE and with hand-written TLA+ or PlusCal judges	the owner asked to keep use-mode axes; never wrong in silence is use-mode goal	evidence/owner-use-mode-axes.txt	set
+2026-12-08T22:30:00Z	0	owner: each architect call and each verification routine goes through poteto-mode to pick its skills and playbooks	owner direction	evidence/owner-skills-walk.txt	recorded
