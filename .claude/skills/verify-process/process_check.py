@@ -12,6 +12,7 @@ Four scopes run in one USE run. Each has two processes p1 and p2 of one class, o
 Each body of race and locked also copies its local t into the attribute tCopy at the end of every step, so the
 state shows each process's own frame. The PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla next to
 this file are the same algorithms, with TLC's reachable states in <probe>-states.txt (13, 17, 19 and 39).
+A third USE run checks the choices `either` and `with` against Choice.tla: see choice_check.
 A schedule is a word over {p1, p2}: every word of length BOUND[scope] (4 for race, 8 for locked, 6 for procrace:
 the longest run of steps that are not refused), and for proc every word with 7 steps of each process. For each,
 `reset`, the setup, then each `step pX` followed by `step` (the listing gives each pc) and a query of the shared
@@ -304,21 +305,28 @@ def check(jar, home, keep):
 		print("cannot run the refinement scopes: %s" % e)
 		return 2
 	findings += ref_findings
+	try:
+		ch_findings, ch_sched, ch_cmds, ch_text = choice_check(jar, home, keep)
+	except (OSError, ValueError) as e:
+		print("cannot run the choice scopes: %s" % e)
+		return 2
+	findings += ch_findings
 	n_sched = len(cases)
 	scope_text = ", ".join("%s %d states over %d schedules of length %d" % (s, len(expected[s]),
 		sum(1 for c in cases if c[0] == s), SCOPES[s][1]) for s in SCOPES)
 	if findings:
 		seen = set()
 		uniq = [f for f in findings if not (f in seen or seen.add(f))]
-		print("FAIL %d findings over %d schedules (%s) and %d schedules (%s)" % (len(uniq), n_sched, scope_text,
-			ref_sched, ref_text))
+		print("FAIL %d findings over %d schedules (%s), %d schedules (%s) and %d schedules (%s)" % (len(uniq),
+			n_sched, scope_text, ref_sched, ref_text, ch_sched, ch_text))
 		for f in uniq[:40]:
 			print("  " + f)
 		if len(uniq) > 40:
 			print("  ... %d more" % (len(uniq) - 40))
 		return 1
 	print("PASS %d schedules (%s) in one USE run of %d commands, %.0fs; refines atomic: %d schedules (%s) in one USE"
-		" run of %d commands" % (n_sched, scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds))
+		" run of %d commands; either and with: %d schedules (%s) in one USE run of %d commands" % (n_sched,
+		scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds, ch_sched, ch_text, ch_cmds))
 	return 0
 
 
@@ -562,6 +570,122 @@ def refine_check(jar, home, keep):
 		findings.append("lockright: %d steps refused, TLC finds no error in LockedRight.tla" % len(refused["lockright"]))
 	summary = ", ".join("%s %d steps accepted, %d refused over %d schedules of length %d" % (s, len(accepted[s]),
 		len(refused[s]), sum(1 for c in cases if c[0] == s), REFINE_SCOPES[s][4]) for s in REFINE_SCOPES)
+	return findings, len(cases), len(cmds), summary
+
+
+# The PlusCal choice statements `either` and `with`: a third model, one USE run. Two processes w1 and w2 share a
+# Pool p and run one step, the step A of Choice.tla:
+#     label A: either await x > 0; x := x - 1 | x := x + 2 end; with v in free - held do held := held->including(v) end
+# `step wX c1 c2` names the branch of the either and the element of the with range. A schedule is a word of two
+# steps over {w1, w2} with every pair of choices in {1, 2} for each step, so every successor of every reachable
+# state is tried. A choice that is out of range, a false await in the chosen branch, an empty range and a step of a
+# done process are refused. The oracle is TLC's states of Choice.tla, with Free = {1, 2} (Choice.cfg) and
+# Free = {1} (ChoiceOne.cfg), in Choice-states.txt and ChoiceOne-states.txt.
+CHOICE_MODEL = """model ChoiceCheck
+
+class Pool
+attributes
+  x : Integer
+  free : Set(Integer)
+  held : Set(Integer)
+end
+
+class Worker
+attributes
+  p : Pool
+operations
+  process run()
+  begin
+    label A: either await self.p.x > 0; self.p.x := self.p.x - 1 | self.p.x := self.p.x + 2 end;
+    with v in self.p.free - self.p.held do self.p.held := self.p.held->including(v) end
+  end
+end
+"""
+
+CHOICE_PROCS = ("w1", "w2")
+CHOICE_SCOPES = {"choice": ("Choice", "Set{1, 2}"), "choiceone": ("ChoiceOne", "Set{1}")}
+CHOICE_QUERY = "?Tuple{x = p.x, held = p.held}"
+
+
+def choice_tlc_states(probe):
+	"""(x, held, pc1, pc2) of each TLC state in <probe>-states.txt, held as sorted comma-joined elements."""
+	states = set()
+	with open(os.path.join(HERE, probe + "-states.txt")) as f:
+		for line in f:
+			m = re.fullmatch(r'held = \{([\d, ]*)\} x = (-?\d+) pc = <<"(\w+)", "(\w+)">>', line.strip())
+			if not m:
+				raise ValueError("unreadable TLC state in %s-states.txt: %s" % (probe, line.strip()))
+			held = ",".join(sorted(e.strip() for e in m.group(1).split(",") if e.strip()))
+			states.add((m.group(2), held, m.group(3).lower(), m.group(4).lower()))
+	return states
+
+
+def choice_state(listing, query):
+	"""(x, held, pc1, pc2) from the output of `step` and of the query, or a string saying why not."""
+	pcs = {}
+	for line in listing:
+		m = re.fullmatch(r"Process (w\d) (?:at label (\w+)|is (done))\.", line)
+		if not m:
+			return "unexpected listing line %r" % line
+		pcs[m.group(1)] = (m.group(2) or m.group(3)).lower()
+	m = len(query) == 1 and re.match(r"-> Tuple\{x=(-?\d+),held=Set\{([\d,]*)\}\}", query[0])
+	if sorted(pcs) != list(CHOICE_PROCS) or not m:
+		return "unexpected output %r %r" % (listing, query)
+	held = ",".join(sorted(e for e in m.group(2).split(",") if e))
+	return (m.group(1), held, pcs["w1"], pcs["w2"])
+
+
+def build_choice_commands():
+	cmds, cases = [], []
+	steps = ["step %s %d %d" % (w, a, b) for w in CHOICE_PROCS for a in (1, 2) for b in (1, 2)]
+	for scope, (_, free) in CHOICE_SCOPES.items():
+		setup = ["!create p : Pool", "!p.x := 0", "!p.free := " + free, "!p.held := Set{}",
+			"!create w1, w2 : Worker", "!w1.p := p", "!w2.p := p"]
+		for word in itertools.product(steps, repeat=2):
+			cmds += ["reset"] + setup + ["step", CHOICE_QUERY]
+			at = [len(cmds) - 2]
+			for s in word:
+				cmds += [s, "step", CHOICE_QUERY]
+				at.append(len(cmds) - 3)
+			cases.append((scope, word, at))
+	cmds.append("exit")
+	return cmds, cases
+
+
+def choice_check(jar, home, keep):
+	"""Findings, number of schedules and of commands, and a summary of the choice scopes."""
+	expected = {s: choice_tlc_states(CHOICE_SCOPES[s][0]) for s in CHOICE_SCOPES}
+	cmds, cases = build_choice_commands()
+	workdir = os.path.join(keep, "choice") if keep else tempfile.mkdtemp(prefix="process-choice-")
+	os.makedirs(workdir, exist_ok=True)
+	out, _ = run_use(jar, home, workdir, cmds, CHOICE_MODEL)
+	if out is None or "Process w1" not in out:
+		raise ValueError("USE did not start on the choice model (see %s)" % os.path.join(workdir, "transcript.txt"))
+	outs = answers(out, cmds)
+	reached = {s: set() for s in CHOICE_SCOPES}
+	findings, refused = [], {s: 0 for s in CHOICE_SCOPES}
+	for scope, word, at in cases:
+		prev = None
+		for i, k in enumerate(at):
+			listing, query = (outs[k + 1], outs[k + 2]) if i else (outs[k], outs[k + 1])
+			st = choice_state(listing, query)
+			done = "%s %s" % (scope, "; ".join(word[:i]) or "setup")
+			if isinstance(st, str):
+				findings.append("extra: after %s: %s" % (done, st))
+				continue
+			reached[scope].add(st)
+			if st not in expected[scope]:
+				findings.append("extra: after %s USE is in %s, not a TLC state" % (done, st))
+			if i and outs[k][:1] and outs[k][0].startswith("Error"):
+				refused[scope] += 1
+				if st != prev:
+					findings.append("refused: %s printed %r and changed %s to %s" % (done, outs[k][0], prev, st))
+			prev = st
+	for scope in CHOICE_SCOPES:
+		for st in sorted(expected[scope] - reached[scope]):
+			findings.append("missing: %s: TLC state %s is reached by no schedule" % (scope, st))
+	summary = ", ".join("%s %d states over %d schedules of 2 steps, %d steps refused" % (s, len(expected[s]),
+		sum(1 for c in cases if c[0] == s), refused[s]) for s in CHOICE_SCOPES)
 	return findings, len(cases), len(cmds), summary
 
 
