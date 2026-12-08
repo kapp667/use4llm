@@ -60,6 +60,13 @@ public interface ExpressionVisitor {
 	void visitSortedBy (ExpSortedBy exp);
 	void visitStdOp (ExpStdOp exp);
 	void visitTupleLiteral (ExpTupleLiteral exp);
+	/**
+	 * Visits a map literal. The default refuses, so a visitor written before maps
+	 * existed fails loudly instead of skipping the literal.
+	 */
+	default void visitMapLiteral (ExpMapLiteral exp) {
+		throw new UnsupportedOperationException(getClass().getName() + " does not support map literals: " + exp);
+	}
 	void visitTupleSelectOp (ExpTupleSelectOp exp);
 	void visitUndefined (ExpUndefined exp);
 	void visitVariable (ExpVariable exp);

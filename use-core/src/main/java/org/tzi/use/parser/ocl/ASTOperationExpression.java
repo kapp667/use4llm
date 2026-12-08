@@ -27,6 +27,7 @@ import org.tzi.use.parser.SrcPos;
 import org.tzi.use.uml.mm.*;
 import org.tzi.use.uml.ocl.expr.*;
 import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.MapType;
 import org.tzi.use.uml.ocl.type.TupleType;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.type.Type.VoidHandling;
@@ -321,7 +322,7 @@ public class ASTOperationExpression extends ASTExpression {
         		try {
 					fArgExprs[0] = new ExpBagLiteral(new Expression[0]);
 				} catch (ExpInvalidException ignored) { }
-        	} else {
+        	} else if (!(fArgExprs[0].type() instanceof MapType)) {
 	            ctx.reportWarning(fOp, "application of `" + opname + 
 	                              "' to a single value should be done with `.' " +
 	                              "instead of `->'.");

@@ -118,6 +118,10 @@ public final class TypeFactory {
     	return voidType;
     }
     
+    public static MapType mkMap(Type keyType, Type valueType) {
+        return new MapType(keyType, valueType);
+    }
+
     public static TupleType mkTuple(TupleType.Part[] parts) {
         return new TupleType(parts);
     }
