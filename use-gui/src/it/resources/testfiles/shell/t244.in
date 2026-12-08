@@ -1,0 +1,44 @@
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create p1, p2 : W
+!p1.l := l
+!p2.l := l
+step p1
+*Process p1 at label Crit.
+step p2
+*Process p2 blocked at await self.l.free.
+step p1 1 3
+*Process p1 at label Rel.
+step p1
+*Process p1 is done.
+step p2
+*Process p2 at label Crit.
+step p2
+*Error: The step needs a choice at `either': 1 for await (self.l.n = 0); with v in Set {5,7,9} do await (v > 8); self.l.n := v end, 2 for await (self.l.n = 1); self.l.n := 0. The step of p2 is undone.
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Lock::SomeoneCanMove': FAILED.
+*  -> false : Boolean
+reset
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create p1, p2 : W
+!p1.l := l
+!p2.l := l
+step p2
+*Process p2 at label Crit.
+step p2 1 3
+*Process p2 at label Rel.
+step p2
+*Process p2 is done.
+step p1
+*Process p1 at label Crit.
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Lock::SomeoneCanMove': FAILED.
+*  -> false : Boolean
+exit

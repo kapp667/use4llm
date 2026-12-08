@@ -1,0 +1,33 @@
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create p1, p2 : W
+!p1.l := l
+!p2.l := l
+?l.oclIsEnabled()
+*<input>:1:2: Undefined operation `Lock.oclIsEnabled()'.
+?let u : W = oclUndefined(W) in u.oclIsEnabled()
+*-> null : OclVoid
+?l.ask(p1)
+*-> Could not evaluate. oclIsEnabled() is evaluated only when no operation call or process step is open.
+!l.seen := p2.oclIsEnabled()
+?l.seen
+*-> true : Boolean
+!l.probe(p1)
+*Error: Evaluation of expression `w.oclIsEnabled' failed due to following reason:
+*  oclIsEnabled() is evaluated only when no operation call or process step is open.
+?l.seen
+*-> true : Boolean
+!create s : Spy
+!s.w := p1
+step s
+*Error: Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
+*  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+step
+*Process p1 at label Acq.
+*Process p2 at label Acq.
+*Process s at label S.
+?Tuple{p1 = p1.oclIsEnabled(), s = s.oclIsEnabled()}
+*-> Could not evaluate. oclIsEnabled(): Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
+*  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+exit
