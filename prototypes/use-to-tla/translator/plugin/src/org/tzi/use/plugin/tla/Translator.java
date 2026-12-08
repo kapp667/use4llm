@@ -570,10 +570,13 @@ final class Translator {
 	private String any(ExpQuery q, Map<String, String> env) {
 		checkVars(q, 1);
 		K k = kind(q.getRangeExpression().type());
-		if (!isSeq(k)) // USE returns the first match in the iteration order of a hash set
-			throw new Refusal("any on an unordered collection", q.toString());
 		String r = fresh("r"), v = fresh("v"), i = fresh("i"), j = fresh("j"), m = fresh("m");
 		String body = tr(q.getQueryExpression(), bind(env, q.getVariableDeclarations().varDecl(0).name(), v));
+		if (!isSeq(k)) // CHOOSE may pick another match than USE, which takes the first in hash-set order:
+			// the two agree on every property that does not depend on which match is picked (U4b).
+			return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE IF \\E " + v
+					+ " \\in " + elems(k, r) + " : (" + body + ") = TRUE THEN CHOOSE " + v + " \\in " + elems(k, r) + " : (" + body
+					+ ") = TRUE ELSE Undef)";
 		return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE LET " + m
 				+ " == {" + i + " \\in 1..Len(" + r + ") : LET " + v + " == " + r + "[" + i + "] IN (" + body + ") = TRUE} IN IF "
 				+ m + " = {} THEN Undef ELSE " + r + "[CHOOSE " + i + " \\in " + m + " : \\A " + j + " \\in " + m + " : " + i
