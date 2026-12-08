@@ -163,12 +163,13 @@ Each USE unit has four boxes besides its own:
 - [x] U5, rows `function construction` and `function literals :> and @@`, both sides. USE writes `Map(K, V)`, `Map{k |-> v, ...}`, `get`, `keys` and `put`. The comprehension `Map{p in S | e}` and a merge of two maps from the Change line are not built: USE refuses both (spec U5, triage D4). The translator writes a literal as its pairs `k :> v` joined by `@@`, with the last value of a key first, and `get` as `IF k \in DOMAIN m THEN m[k] ELSE Undef`. The probes `noform:map_literal` and `noform:map_type` are replaced by `map:map_literal` and `map:map_type`. `run-u5.sh` shows that USE over every sequence of two steps, the generated spec and the judge `u5/MapAttr.tla` reach the same 12 values of `pc` in 12 distinct states, and that `get` on a missing key is undefined in USE and `Undef` in TLC. A `put` written as `EXCEPT` alone reaches 3 values, and a `put` that drops the old keys reaches 6. Both fail the comparison.
 
 ### U6 Function set quantifier
-- [ ] Depends on: U5. Cost $8 to $15 [inferred].
-- [ ] Files: `OCLBase.gpart`, evaluator, translator.
-- [ ] Change: `exists f : Map(S, T) | ...` ranges over every Map from `S` to `T`.
-- [ ] Result: the quantifier translates to `\E f \in [S -> T]`.
-- [ ] Verify: probe `noform:function_set_exists` flips. The `verify-use` predicate is the verdict on a 2-element domain. Judge: the `\E f \in [S -> T]` spec, where TLC equals USE. Broken variant: a missing function in the enumeration fails.
-- [ ] Row: `function set`. Closes both sides. Complete 75 to 76.
+- [x] Depends on: U5. Cost $8 to $15 [inferred].
+- [x] Files: `OCLBase.gpart`, evaluator, translator.
+- [x] Change: `exists f : Map(S, T) | ...` ranges over every Map from `S` to `T`.
+- [x] Result: the quantifier translates to `\E f \in [S -> T]`.
+- [x] Verify: probe `noform:function_set_exists` flips. The `verify-use` predicate is the verdict on a 2-element domain. Judge: the `\E f \in [S -> T]` spec, where TLC equals USE. Broken variant: a missing function in the enumeration fails.
+- [x] Row: `function set`. Closes both sides. Complete 75 to 76.
+- [x] Evidence. The U6 spec adopts the form `s->functions(t)`, the set of all total Maps from `s` to `t`, in place of `exists f : Map(S, T)`, which stays a USE syntax error. USE's side is `Op_set_functions` in the fork's `TLA+` at 570e41c, with no grammar change. The translator writes `s->functions(t)` as `[s -> t]`, and `Undef` when `s` or `t` holds an undefined element, as in USE. `->exists`, `->forAll` and `->includes` over it become `\E`, `\A` and `\in`. `phase-s/run-u6.sh` exits 0. On `u6/funset.use`, USE over every sequence of two steps, the generated spec and the judge `u6/FunSet.tla` reach the same 4 values of `pc` in 4 distinct states, with the same verdict of the invariant `firstA` in each. `total` and `member` hold in TLC and in USE's `check`, and `firstA` fails in both. Two broken variants change a verdict: `[s -> t]` less one map, and the partial maps. The probe `funset:function_set_exists` replaces `noform:function_set_exists`. Complete: 80 of 81.
 
 ### U7 Enabled
 - [x] Depends on: none. Cost $8 to $15 [inferred].

@@ -914,6 +914,13 @@ final class Translator {
 				return strict(a, env, n -> "IF Cardinality(" + n[0] + ") > 16 THEN Assert(FALSE, \"powerset() of a set with more than 16 elements: USE refuses it\") ELSE SUBSET "
 						+ n[0]);
 			break;
+		case "functions": // Set(Map(K, V)): all total maps from s to t, TLA+'s [s -> t]. TLA+ has no undefined element,
+			// so a set that holds one gives Undef, as in USE; past 65536 maps USE refuses, so TLC stops with an Assert
+			if (k == K.SET && k1 == K.SET)
+				return strict(a, env, n -> "IF Undef \\in " + n[0] + " \\/ Undef \\in " + n[1] + " THEN Undef ELSE IF Cardinality(" + n[1]
+						+ ") ^ Cardinality(" + n[0] + ") > 65536 THEN Assert(FALSE, \"functions() of more than 65536 maps: USE refuses it\") ELSE "
+						+ "[" + n[0] + " -> " + n[1] + "]");
+			break;
 		case "product": // Set(Tuple(first, second)): USE's tuples are records, so [first : A, second : B], not A \X B
 			if (a.length == 2 && isColl(k1))
 				return strict(a, env, n -> "[first : " + elems(k, n[0]) + ", second : " + elems(k1, n[1]) + "]");

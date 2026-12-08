@@ -25,6 +25,7 @@ Each row is one addition to USE on the fork's `TLA+` branch. The unit folder hol
 | `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](prototypes/use-to-tla/units/u9c-refines/) |
 | `p.oclIsEnabled()`, on an object whose class has a `process` operation | Returns true when some choice of branches and elements runs one step of `p` without a failure or a block, on a copy of the state. A done process gives false. It is an error while a call or a step is open. | `ENABLED` of the step action of process `p` | [`units/u7-enabled/`](prototypes/use-to-tla/units/u7-enabled/) |
 | `Map(K, V)`, `Map{k \|-> v, ...}`, `m->get(k)`, `m->keys()`, `m->put(k, v)` | A finite map. The shell prints its keys in order. A repeated literal key keeps its last value, and `put` adds or replaces a key. `get` on a missing key is undefined. `Map{}` and a comprehension are refused. | A TLA+ function. A literal is its pairs `k :> v` joined by `@@`, `put` is `(k :> v) @@ m`, `get` is `m[k]` guarded by `DOMAIN m`, and `keys` is `DOMAIN m` | [`units/u5-map/`](prototypes/use-to-tla/units/u5-map/) |
+| `s->functions(t)`, on two Sets | Returns the set of all total Maps from `s` to `t`. It is undefined when `s` or `t` holds an undefined element, and USE refuses more than 65536 maps. | `[s -> t]`, with `\E f \in [s -> t]`, `\A f \in [s -> t]` and `m \in [s -> t]` for `->exists`, `->forAll` and `->includes` | [`units/u6-functions/`](prototypes/use-to-tla/units/u6-functions/) |
 | `either S1 \| S2 end` and `with v in S do T end`, in a process step | `step p n m` names the branch of each `either` and the element of each `with`. A false `await` in the chosen branch or an empty range disables the step. | PlusCal `either` and `with`, TLA+ `\/` and `\E` | [`units/u4a-either/`](prototypes/use-to-tla/units/u4a-either/) |
 
 Three more unit folders change the translator, not the USE language:
@@ -54,9 +55,7 @@ It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpack
 
 ## What comes next
 
-The units left run in this order, from [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md):
-
-1. U6: a quantifier over the function set `Map(S, T)`.
+No unit of [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md) is left.
 
 When a unit closes, it adds its row or line to this README. The check `prototypes/use-to-tla/ci/readme-units.py` fails when a folder under `prototypes/use-to-tla/units/` has no mention here.
 
