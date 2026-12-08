@@ -209,6 +209,21 @@ public final class MSystem {
 	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
 	private boolean fAtomicRun = false;
 
+	/** True while {@link #isEnabled} tries a step on a copy of the state. */
+	private boolean fTrial = false;
+
+	/** The number of options of the choice point that the last tried step lacked a choice for, else 0. */
+	private int fNeeded;
+
+	/** Whether the last failure of a step was a false await or an empty with range, which disable it. */
+	private boolean fDisabled;
+
+	/** @return the failure of a step that a false await or an empty with range disables */
+	public EvaluationFailedException disabled(String message) {
+		fDisabled = true;
+		return new EvaluationFailedException(message);
+	}
+
 	/** The choices left to the running process step, or null outside a step. */
 	private java.util.Deque<Integer> fChoices;
 
@@ -224,6 +239,7 @@ public final class MSystem {
 			throw new EvaluationFailedException(inQuotes(point) + " runs only in a process step, which names its choice.");
 		}
 		if (fChoices.isEmpty()) {
+			fNeeded = options.size();
 			StringBuilder b = new StringBuilder("The step needs a choice at " + inQuotes(point) + ":");
 			for (int i = 0; i < options.size(); i++) {
 				b.append(i == 0 ? " " : ", ").append(i + 1).append(" for ").append(options.get(i));
@@ -314,6 +330,77 @@ public final class MSystem {
 		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + in + ".";
 	}
 
+	/**
+	 * Whether process self can take a step now, as TLA+'s {@code ENABLED} of its process action:
+	 * some list of choices runs the step on a copy of the current state without a failure and
+	 * without blocking at an await. The state is left as it was.
+	 */
+	public boolean isEnabled(MObject self) {
+		if (processOperation(self.cls()) == null) {
+			throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException("oclIsEnabled(): object "
+					+ inQuotes(self.name()) + " is not a process.");
+		}
+		if (fTrial || fChoices != null || !fCallStack.isEmpty()) {
+			throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException(
+					"oclIsEnabled() is evaluated only when no operation call or process step is open.");
+		}
+		if (fDoneProcesses.contains(self)) {
+			return false;
+		}
+		java.util.Deque<List<Integer>> todo = new java.util.ArrayDeque<>();
+		todo.push(new ArrayList<>());
+		while (!todo.isEmpty()) {
+			List<Integer> choices = todo.pop();
+			int needed = tryStep(self, choices);
+			if (needed < 0) {
+				return true;
+			}
+			for (int i = needed; i >= 1; i--) {
+				List<Integer> more = new ArrayList<>(choices);
+				more.add(i);
+				todo.push(more);
+			}
+		}
+		return false;
+	}
+
+	/** @return -1 when the step runs with these choices, the number of options when it lacks one more choice, else 0 */
+	private int tryStep(MObject self, List<Integer> choices) {
+		MSystemState saved = fCurrentState;
+		VariableEnvironment savedVars = fVariableEnvironment;
+		Map<MObject, HeldProcess> savedHeld = new HashMap<>(fHeldProcesses);
+		Set<MObject> savedDone = new HashSet<>(fDoneProcesses);
+		int savedDepth = fBranchDepth;
+		fCurrentState = new MSystemState("enabled#try", saved);
+		fVariableEnvironment = new VariableEnvironment(fCurrentState);
+		fTrial = true;
+		fNeeded = 0;
+		fDisabled = false;
+		MStatement step = new org.tzi.use.uml.sys.soil.MProcessStep(self.name());
+		StatementEvaluationResult result = new StatementEvaluationResult(step);
+		fCurrentlyEvaluatedStatements.push(result);
+		try {
+			runProcessStep(self, step, choices, new SoilEvaluationContext(this), result);
+			HeldProcess held = fHeldProcesses.get(self);
+			return held != null && held.fAwait != null ? 0 : -1;
+		} catch (EvaluationFailedException e) {
+			if (fNeeded == 0 && !fDisabled) {
+				throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException("oclIsEnabled(): " + e.getMessage());
+			}
+			return fNeeded;
+		} finally {
+			fCurrentlyEvaluatedStatements.pop();
+			fTrial = false;
+			fNeeded = 0;
+			fCallStack.clear();
+			fBranchDepth = savedDepth;
+			fCurrentState = saved;
+			fVariableEnvironment = savedVars;
+			fHeldProcesses = savedHeld;
+			fDoneProcesses = savedDone;
+		}
+	}
+
 	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
 	public void runProcessStep(MObject self, MStatement step, List<Integer> choices, SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
@@ -330,7 +417,7 @@ public final class MSystem {
 			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
 		}
 		HeldProcess held = fHeldProcesses.get(self);
-		MSystemState pre = fModel.refinement() == null ? null : new MSystemState("refines#pre", fCurrentState);
+		MSystemState pre = fTrial || fModel.refinement() == null ? null : new MSystemState("refines#pre", fCurrentState);
 		MOperationCall call;
 		String from;
 		if (held == null) {
@@ -359,7 +446,7 @@ public final class MSystem {
 				}
 				if (!holds) {
 					popHeld(held);
-					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
+					throw disabled(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
 				}
 			}
 			String top = held.fAwait != null ? held.fAwait.resumeKey() : held.fLabel;
@@ -409,6 +496,9 @@ public final class MSystem {
 			throw new EvaluationFailedException((unused > 0 ? "Step of " + self.name() + " used " + (choices.size() - unused)
 					+ " of its " + choices.size() + " choices." : "Step of " + self.name() + " does not refine atomic: " + broken)
 					+ " The step of " + self.name() + " is undone.");
+		}
+		if (fTrial) {
+			return;
 		}
 		fWrittenHistory.addAll(getEvaluatedStatements());
 		fWrittenHistory.add(step);
