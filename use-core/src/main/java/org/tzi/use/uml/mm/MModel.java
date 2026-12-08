@@ -75,6 +75,20 @@ public class MModel extends MModelElementImpl {
 		return Collections.unmodifiableMap(fConstants);
 	}
 
+	private Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> fRefinement = null;
+
+	/**
+	 * @return the maps of `refines atomic' by attribute (an attribute without a map maps to itself),
+	 *         or null when the model declares no refinement
+	 */
+	public Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> refinement() {
+		return fRefinement;
+	}
+
+	public void setRefinement(Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> map) {
+		fRefinement = Collections.unmodifiableMap(map);
+	}
+
 	/** @return <code>false</code> if an assumption of this name exists. */
 	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
 		return fAssumptions.putIfAbsent(name, expr) == null;

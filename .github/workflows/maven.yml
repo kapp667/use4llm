@@ -2,7 +2,7 @@ name: Java CI with Maven
 on:
   push:
   pull_request:
-    branches: [TLA+]
+    branches: ['TLA\+']
   # Sent by the use4llm-plugins CI after it publishes a new plugin jar.
   repository_dispatch:
     types: [plugin-published]
@@ -16,7 +16,7 @@ jobs:
         fetch-depth: 0
     - name: Check the files shared with use4llm-plugins
       env:
-        SHARED_REF: ${{ (github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+') && 'TLA+' || 'develop' }}
+        SHARED_REF: ${{ (github.ref == 'refs/heads/develop' || github.base_ref == 'develop') && 'develop' || 'TLA+' }}
       run: bash ci/check-shared.sh
     - name: Check commit and file hygiene
       run: bash ci/hygiene.sh "origin/develop..HEAD"

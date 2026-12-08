@@ -68,6 +68,7 @@ model returns [ASTModel n]
         )
       | e=enumTypeDefinition { $n.addEnumTypeDef($e.n); }
       | constantOrAssumption[$n]
+      | refinesDefinition[$n]
     )*
     EOF
     ;
@@ -85,6 +86,15 @@ constantsDefinition[ASTModel model]
 assumption[ASTModel model]
 :
     keyAssume name=IDENT COLON e=expression { $model.addAssumption($name, $e.n); }
+    ;
+
+/* ------------------------------------
+  refinesDefinition ::= "refines" id { "map" id "::" id "=" expression }
+*/
+refinesDefinition[ASTModel model]
+:
+    keyRefines target=IDENT { $model.addRefines($target); }
+    ( keyMap cls=IDENT COLON_COLON attr=IDENT EQUAL e=expression { $model.addRefinementMap($cls, $attr, $e.n); } )*
     ;
 
 constantOrAssumption[ASTModel model]
@@ -597,6 +607,12 @@ keyDataType:
 
 keyConstants:
   {input.LT(1).getText().equals("constants")}? IDENT ;
+
+keyRefines:
+  {input.LT(1).getText().equals("refines")}? IDENT ;
+
+keyMap:
+  {input.LT(1).getText().equals("map")}? IDENT ;
 
 keyAssume:
   {input.LT(1).getText().equals("assume")}? IDENT ;

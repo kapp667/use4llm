@@ -18,6 +18,13 @@
 
 package org.tzi.use.uml.sys;
 
+import java.util.Comparator;
+import java.util.TreeMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.ocl.expr.Expression;
 import com.google.common.eventbus.EventBus;
 import org.tzi.use.config.Options;
 import org.tzi.use.gen.tool.GGenerator;
@@ -199,8 +206,11 @@ public final class MSystem {
 	 * @return whether the first open call runs a process operation and every
 	 *         other open call runs a procedure, so that a label ends the step
 	 */
+	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
+	private boolean fAtomicRun = false;
+
 	public boolean inProcessStep() {
-		if (fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
+		if (fAtomicRun || fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
 			return false;
 		}
 		for (MOperationCall call : fCallStack) {
@@ -278,6 +288,7 @@ public final class MSystem {
 			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
 		}
 		HeldProcess held = fHeldProcesses.get(self);
+		MSystemState pre = fModel.refinement() == null ? null : new MSystemState("refines#pre", fCurrentState);
 		MOperationCall call;
 		String from;
 		if (held == null) {
@@ -341,11 +352,111 @@ public final class MSystem {
 			fDoneProcesses.add(self);
 			end = name + " is done.";
 		}
+		String broken = pre == null ? null : brokenRefinement(pre, step);
+		if (broken != null) {
+			if (held != null) {
+				fHeldProcesses.put(self, held);
+			} else {
+				fHeldProcesses.remove(self);
+			}
+			fDoneProcesses.remove(self);
+			throw new EvaluationFailedException("Step of " + self.name() + " does not refine atomic: " + broken
+					+ " The step of " + self.name() + " is undone.");
+		}
 		fWrittenHistory.addAll(getEvaluatedStatements());
 		fWrittenHistory.add(step);
 		fStatementEvaluationResults.clear();
 		fRedoStack.clear();
 		Log.println(end);
+	}
+
+	/**
+	 * The check of `refines atomic' on a step from pre to the current state: the mapped state is
+	 * unchanged (a stutter), or it is the state that some process body, run atomically from the
+	 * mapped state before the step, gives.
+	 *
+	 * @return null when the step refines atomic, else why not
+	 */
+	private String brokenRefinement(MSystemState pre, MStatement step) {
+		Map<String, Value> before = abstractState(pre, true);
+		Map<String, Value> after = abstractState(fCurrentState, true);
+		if (before.equals(after)) {
+			return null;
+		}
+		List<MObject> procs = new ArrayList<>();
+		for (MObject q : pre.allObjects()) {
+			if (processOperation(q.cls()) != null) {
+				procs.add(q);
+			}
+		}
+		procs.sort(Comparator.comparing(MObject::name));
+		for (MObject q : procs) {
+			if (after.equals(atomicRun(q, pre, step))) {
+				return null;
+			}
+		}
+		String key = after.keySet().stream().filter(k -> !after.get(k).equals(before.get(k))).findFirst().orElse("?");
+		return "the mapped value of " + key + " goes from " + before.get(key) + " to " + after.get(key)
+				+ ", and no process body run atomically from the mapped state before the step gives the mapped state after it.";
+	}
+
+	/** @return every attribute of every object of s, by "object.attribute", mapped by `refines atomic' when mapped is true */
+	private Map<String, Value> abstractState(MSystemState s, boolean mapped) {
+		Map<MAttribute, Expression> refinement = fModel.refinement();
+		Map<String, Value> m = new TreeMap<>();
+		for (MObject o : s.allObjects()) {
+			for (MAttribute a : o.cls().allAttributes()) {
+				Expression e = mapped ? refinement.get(a) : null;
+				m.put(o.name() + "." + a.name(), e == null ? o.state(s).attributeValue(a) : mappedValue(e, o, s));
+			}
+		}
+		return m;
+	}
+
+	private static Value mappedValue(Expression e, MObject self, MSystemState s) {
+		VarBindings b = new VarBindings(s);
+		b.push("self", self.value());
+		return new Evaluator().eval(e, s, b);
+	}
+
+	/**
+	 * Runs the body of q's process operation as one step, labels ignored, on a copy of pre whose
+	 * mapped attributes hold their mapped values. The current state is left as it was.
+	 *
+	 * @return the attributes after the run, or null when the run is not enabled (an await false,
+	 *         a runtime error)
+	 */
+	private Map<String, Value> atomicRun(MObject q, MSystemState pre, MStatement step) {
+		MSystemState saved = fCurrentState;
+		VariableEnvironment savedVars = fVariableEnvironment;
+		fCurrentState = new MSystemState("refines#run", pre);
+		fVariableEnvironment = new VariableEnvironment(fCurrentState);
+		fAtomicRun = true;
+		try {
+			for (Map.Entry<MAttribute, Expression> e : fModel.refinement().entrySet()) {
+				for (MObject o : pre.allObjects()) {
+					if (o.cls().allAttributes().contains(e.getKey())) {
+						o.state(fCurrentState).setAttributeValue(e.getKey(), mappedValue(e.getValue(), o, pre));
+					}
+				}
+			}
+			org.tzi.use.uml.mm.MOperation op = processOperation(q.cls());
+			SoilEvaluationContext context = new SoilEvaluationContext(this);
+			StatementEvaluationResult result = new StatementEvaluationResult(step);
+			MOperationCall call = new MOperationCall(step, q, op, new Value[0]);
+			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.DoNothingPPCHandler.getInstance());
+			enterNonQueryOperation(context, result, call, false);
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), context, result);
+			exitNonQueryOperation(context, result, null);
+			return abstractState(fCurrentState, false);
+		} catch (EvaluationFailedException | MSystemException | RuntimeException e) {
+			return null;
+		} finally {
+			fAtomicRun = false;
+			fCallStack.clear();
+			fCurrentState = saved;
+			fVariableEnvironment = savedVars;
+		}
 	}
 
 	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {

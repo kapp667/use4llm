@@ -1,6 +1,6 @@
 ---
 name: verify-process
-description: Check that the shell command `step p` runs PlusCal steps of `process` operations exactly as TLC does, by running every schedule of two processes (a race on a counter, the same with a lock taken by `await`, and both again with PlusCal procedures) through the real USE jar in one batch and comparing the set of states reached with TLC's states of the PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla. Use after any change to MProcessStep, MSystem.runProcessStep, holdProcess or inProcessStep, the yield in MLabelledStatement, MWhileStatement or MGotoStatement, the process refusal or the procedure calls in MObjectOperationCallStatement, or cmdStep in Shell.
+description: Check that the shell command `step p` runs PlusCal steps of `process` operations exactly as TLC does, by running every schedule of two processes (a race on a counter, the same with a lock taken by `await`, and both again with PlusCal procedures) through the real USE jar in one batch and comparing the set of states reached with TLC's states of the PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla. Use after any change to MProcessStep, MSystem.runProcessStep, holdProcess or inProcessStep, the yield in MLabelledStatement, MWhileStatement or MGotoStatement, the process refusal or the procedure calls in MObjectOperationCallStatement, or cmdStep in Shell. It also checks that under a `refines atomic` map USE accepts exactly the steps that TLC's refinement check of LockedRight.tla, LockedWrong.tla and RaceRefines.tla accepts. Use it as well after any change to brokenRefinement, atomicRun or MModel.refinement.
 ---
 
 # Verify process
@@ -10,6 +10,8 @@ description: Check that the shell command `step p` runs PlusCal steps of `proces
 For two processes that step in every order, the set of states USE reaches by `step p` equals the set of states TLC reaches on the matching PlusCal algorithm, projected onto the same variables. This holds as well when the processes call operations with labels, which run as PlusCal procedures. A step that USE refuses (a done process, a process still blocked) changes nothing.
 
 The harm if it breaks: USE shows a run that no PlusCal interleaving has, or misses one that TLC finds, such as the lost update. The TLA+ translation maps each process operation to a PlusCal `process` and each USE label to a PlusCal label, and relies on the two giving the same steps.
+
+Under `refines atomic`, USE accepts a step exactly when TLC's action property `[][Next]_vars` of the atomic reading holds on the mapped states of that step, and USE undoes a refused step. The harm if it breaks: USE reports a refinement that TLC refutes, or refuses a step that refines, and the generated `PROPERTY Refines` no longer means what USE checked.
 
 No verifier runs on the USE Java code, so the check tests the real jar with every schedule up to a bound and takes TLC's reachable states as the oracle.
 
@@ -23,13 +25,13 @@ No verifier runs on the USE Java code, so the check tests the real jar with ever
 	python3 -I .claude/skills/verify-process/process_check.py check
 	```
 
-	Use `--jar J` to test another build, and `--keep DIR` to keep `model.use`, `cmds.cmd` and `transcript.txt`. It takes about 15 seconds.
+	Use `--jar J` to test another build, and `--keep DIR` to keep `model.use`, `cmds.cmd` and `transcript.txt`. It takes about 20 seconds. `--keep DIR` puts the refinement run in `DIR/refines`.
 
 It prints one of three results and exits with the matching code.
 
-- `PASS 3768 schedules (race 13 states over 16 schedules of length 4, locked 17 states over 256 schedules of length 8, procrace 17 states over 64 schedules of length 6, proc 39 states over 3432 schedules of length 14) in one USE run of 186009 commands`. Exit 0.
+- `PASS 3768 schedules (race 13 states over 16 schedules of length 4, locked 17 states over 256 schedules of length 8, procrace 17 states over 64 schedules of length 6, proc 39 states over 3432 schedules of length 14) in one USE run of 186009 commands, 13s; refines atomic: 528 schedules (lockright 16 steps accepted, 0 refused over 256 schedules of length 8, lockwrong 0 steps accepted, 2 refused over 256 schedules of length 8, racelast 12 steps accepted, 4 refused over 16 schedules of length 4) in one USE run of 17217 commands`. A step counts once per state and process, and an accepted step counts only when it changes the state. Exit 0.
 - `FAIL N findings ...`, then one line per finding that names the condition (`extra`, `missing`, `refused`) and the schedule. Exit 1.
-- `USE did not start`, `cannot read the transcript` or `cannot read the TLC states`. Exit 2. The environment is wrong, not USE.
+- `USE did not start`, `cannot read the transcript` or `cannot read the TLC states` or `cannot run the refinement scopes`. Exit 2. The environment is wrong, not USE.
 
 ## What is checked
 
@@ -50,6 +52,23 @@ Three conditions:
 2. `missing`: a TLC state that no schedule reaches.
 3. `refused`: a step that printed `Error: ...` changed the state.
 
+## The refinement scopes
+
+A second USE run loads a model with `refines atomic` and `map Counter::free = true`. Each scope creates only its own objects, so `Run(q)` tries only `p1` and `p2`. Every word over `{p1, p2}` of length 8 for the lock scopes and 4 for the race is a schedule. Each runs as above, with the query `?Tuple{n = c.n, free = c.free}` or `?Tuple{n = c.n, last = c.last}`.
+
+- `lockright`: `LockR.run()` is the `locked` body without `tCopy`, on a `Counter`, whose `free` maps to `true`. Its probe is `LockedRight.tla`. TLC finds no error over 17 states.
+- `lockwrong`: `LockW.run()` is the same body on a `Gate`, which has no map, so `free` maps to itself. Its probe is `LockedWrong.tla`. TLC reports the action property violated at `Acq` of `p1`, with `free` going to `FALSE`.
+- `racelast`: `Inc.run()` is `label Read: t := self.c.n; label Write: self.c.n := t + 1; self.c.last := self` on a `Tally`, with no map. Its probe is `RaceRefines.tla`, on `RaceLast.tla`. TLC reports the action property violated at the second `Write` of the lost update.
+
+The oracle is a Python interpreter in `process_check.py`. It runs each schedule on the concrete steps of `Locked.tla` and `RaceLast.tla` (`lock_step`, `race_step`) and maps each state with the scope's map. It accepts a step when the mapped state is unchanged, or when it equals `Run(q)` of `LockedAtomic.tla` or `RaceAtomic.tla` (`lock_run`, `race_run`) from the mapped state before the step, for some `q`. A refused step leaves the state as it was. For a refused step, the oracle builds the exact error line of the spec, which names the first mapped attribute, in name order, that changed. The oracle is tied to TLC twice. It must refuse exactly the last step of each TLC counterexample above. In `lockright`, where it refuses nothing, the states USE reaches must equal TLC's 17 states of `Locked.tla` projected onto `n`, `free` and both program counters. To rerun TLC, run `pcal.trans` on `Locked.tla` and `RaceLast.tla`, then `tlc2.TLC -config <M>.cfg <M>` for `LockedRight`, `LockedWrong` and `RaceRefines`, with the pinned `tla2tools.jar`.
+
+Four more conditions:
+
+4. `step`: the first `Error` line of `step pX` is not the oracle's. A step of a done process must print `Error: Process pX is done.`, and a still-blocked step counts as accepted.
+5. `state`: after a step, the listing and the query differ from the oracle's state (n, free or last, pc1, pc2).
+6. `lockright`: a refused step, or a set of reached states that differs from TLC's.
+7. `oracle`: the interpreter disagrees with a TLC counterexample.
+
 ## Read a failure
 
 Rerun with `--keep DIR` and find the schedule in `DIR/transcript.txt` after its `reset`.
@@ -60,6 +79,9 @@ Rerun with `--keep DIR` and find the schedule in `DIR/transcript.txt` after its 
 - `missing` in `procrace` or `proc` alone: a label, a loop turn or an await inside a procedure does not end the step. Suspect `MSystem.inProcessStep` and `MProcessStep.isProcedure`.
 - `extra` in `procrace` or `proc` with a wrong `in Lock::op`, or a pc after a return: the stack of calls is held or restored wrongly. Suspect `holdProcess`, `runProcessStep` and the `resume` of `MObjectOperationCallStatement`.
 - `refused`: a refusal ran part of the body. Suspect the done and still-blocked tests at the top of `MSystem.runProcessStep`.
+- `step` where USE prints nothing and the oracle refuses, then `state`: the refinement check did not run or accepted a broken step. Suspect `brokenRefinement` and the test of `refinement()` in `runProcessStep`.
+- `step` where USE refuses and the oracle accepts: `atomicRun` failed to run an enabled body, or a label ended it. Suspect `fAtomicRun` in `inProcessStep` and the swapped state in `atomicRun`.
+- `state` after a refused step: the undo left a change, a held frame, or the process in the done set. Suspect the broken branch of `runProcessStep`.
 
 Do not weaken a condition or drop a TLC state to make a finding pass. Report the schedule and the transcript.
 
@@ -74,9 +96,15 @@ On a copy of the checkout at 9ba7da7, built in a scratch directory and never com
 
 - A label inside a procedure that does not end a step: `MLabelledStatement.execute` yields only when `context.getSystem().getCallStack().size() == 1`. FAIL, 34 findings over 3768 schedules, first `missing: procrace: TLC state ('0', 'read', 'read', 'add', 'add') is reached by no schedule`. Exit 1.
 
+On a copy of the checkout at 1b0926f, built in a scratch directory and never committed:
+
+- A step that skips the refinement check: `MSystem.runProcessStep` sets `String broken = null;` instead of calling `brokenRefinement`. FAIL, 1028 findings, first `step: after lockwrong step p1 USE printed [], the oracle 'Error: Step of p1 does not refine atomic: the mapped value of c.free goes from true to false, ...'`, then `state: after lockwrong step p1 USE is in ('0', 'false', 'read', 'acq'), the oracle in ('0', 'true', 'acq', 'acq')`. Exit 1.
+
 The unbroken jar prints PASS and exits 0.
 
 ## Not covered
+
+- A refinement check that tries only the stepping process as `q`. In these scopes, a step that refines always matches `Run` of its own process, so the check cannot tell it from a check that tries every process. Maps of non-Boolean attributes, more than one map, a map that reads other objects, and `Run(q)` with a procedure call are not driven either. The spec's claims cover the compile errors of maps.
 
 - Labelled `while` turns and `goto` as step ends, inside a process body or a procedure, `fair` and `fair+`, more than two processes, and a process created after the first step. The spec's claims 7 and 8 measure them, and the `process` journey of `verify-use` drives none of them.
 - Pre- and postconditions of a process operation, a step that fails at run time, `write` and its replay, `undo` after a step, and the compile errors. The `process` and `process-bad` journeys of `verify-use` drive the refusals, `write` and one compile error.
@@ -88,7 +116,7 @@ The unbroken jar prints PASS and exits 0.
 | File | Covered part |
 |---|---|
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java` | `active`, `yieldAt`, `firstLabel`, `isProcedure` and the statement `step p` |
-| `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | `runProcessStep`, `holdProcess`, `describeProcesses`, `inProcessStep`: one step per process, its own stack of calls with a frame each, and its program counter |
+| `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | `runProcessStep`, `holdProcess`, `describeProcesses`, `inProcessStep`: one step per process, its own stack of calls with a frame each, and its program counter. `brokenRefinement`, `atomicRun` and `abstractState`: the refinement check of a step and its undo |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java` | the procedure call in a process step and `resume`: the call ends the step at the callee's first label, and the return runs the caller on |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MOperationCall.java` | `getCallerStatement`: the call statement a held procedure call returns to |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java` | `execute`: a label reached in a process step ends the step |
@@ -96,7 +124,8 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java` | `execute` and `runBody`: a goto ends the step, a step runs on from its label or await |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java` | `execute` and `resumeKey`: a false await stops the process |
 | `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java` | `step` and `step p` |
+| `use-core/src/main/java/org/tzi/use/uml/mm/MModel.java` | `refinement()`: the map of `refines atomic`, or none |
 
-Sync commit: `9ba7da7d3a7296d7b9ca52dfeefdf0211840a51c`. The check was written for 9e5f065 and passed on its jar. The procedure change (9ba7da7) adds a stack of calls to each process, so the scopes `procrace` and `proc` were added from its spec's probes, and the four scopes passed on its jar.
+Sync commit: `1b0926fe1fda1f3145a66e1a97321ee55af2f12d`. The check was written for 9e5f065 and passed on its jar. The procedure change (9ba7da7) adds a stack of calls to each process, so the scopes `procrace` and `proc` were added from its spec's probes, and the four scopes passed on its jar. The refinement change (1b0926f) adds the check of `refines atomic` to `runProcessStep`, so the refinement scopes were added from its spec's probes, and the seven scopes passed on its jar.
 
-To see whether the covered code changed since then, run `git diff 9ba7da7d3a7296d7b9ca52dfeefdf0211840a51c --` followed by the files of the table. When it shows a change, read it and confirm that the property and the mapping above still describe it, then run the check and see it pass. Move the sync commit forward only after both steps. `MSystem.java`, `Shell.java` and the statement classes also change for other reasons. When a diff leaves the process steps alone, rerun the check and move the sync commit.
+To see whether the covered code changed since then, run `git diff 1b0926fe1fda1f3145a66e1a97321ee55af2f12d --` followed by the files of the table. When it shows a change, read it and confirm that the property and the mapping above still describe it, then run the check and see it pass. Move the sync commit forward only after both steps. `MSystem.java`, `Shell.java` and the statement classes also change for other reasons. When a diff leaves the process steps alone, rerun the check and move the sync commit.
