@@ -29,7 +29,7 @@ Three more unit folders change the translator, not the USE language:
 
 - [`units/phase1/`](prototypes/use-to-tla/units/phase1/) holds the briefs of the translator units S1 to S6: sequence operators, tuples and records, `UNION` and bags, macros, configuration annotations and a real-time bound probe.
 - [`units/review-1/`](prototypes/use-to-tla/units/review-1/) fixes the three weaknesses that the first blind review found (#195, #196 and #197). Since then, a call runs through an `await` that holds.
-- [`units/u4b-choose/`](prototypes/use-to-tla/units/u4b-choose/) writes `s->any(x | p)` on a Set or a Bag as `IF \E x \in s : p THEN CHOOSE x \in s : p ELSE Undef`. USE and TLC may pick different elements, so the unit claims agreement only for properties that do not depend on the element picked.
+- [`units/u4b-choose/`](prototypes/use-to-tla/units/u4b-choose/) writes `s->any(x | p)` on a Set or a Bag as a `CHOOSE` over the matches when exactly one element matches, and as `Undef` when none does. With several matches, USE and TLC may pick different elements, so TLC stops with an explicit error instead of a verdict.
 
 The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](prototypes/use-to-tla/README.md).
 

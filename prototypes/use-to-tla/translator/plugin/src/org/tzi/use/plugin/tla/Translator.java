@@ -572,11 +572,12 @@ final class Translator {
 		K k = kind(q.getRangeExpression().type());
 		String r = fresh("r"), v = fresh("v"), i = fresh("i"), j = fresh("j"), m = fresh("m");
 		String body = tr(q.getQueryExpression(), bind(env, q.getVariableDeclarations().varDecl(0).name(), v));
-		if (!isSeq(k)) // CHOOSE may pick another match than USE, which takes the first in hash-set order:
-			// the two agree on every property that does not depend on which match is picked (U4b).
-			return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE IF \\E " + v
-					+ " \\in " + elems(k, r) + " : (" + body + ") = TRUE THEN CHOOSE " + v + " \\in " + elems(k, r) + " : (" + body
-					+ ") = TRUE ELSE Undef)";
+		if (!isSeq(k)) // USE takes the first match in hash-set order and CHOOSE a fixed one, so they agree only
+			// on a single match. On several, TLC stops with an explicit error, not a verdict (U4b).
+			return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE LET " + m
+					+ " == {" + v + " \\in " + elems(k, r) + " : (" + body + ") = TRUE} IN IF " + m + " = {} THEN Undef"
+					+ " ELSE IF Cardinality(" + m + ") = 1 THEN CHOOSE " + v + " \\in " + m + " : TRUE"
+					+ " ELSE Assert(FALSE, \"any with several matches: USE and TLC may pick different elements\"))";
 		return "(LET " + r + " == " + tr(q.getRangeExpression(), env) + " IN IF " + r + " = Undef THEN Undef ELSE LET " + m
 				+ " == {" + i + " \\in 1..Len(" + r + ") : LET " + v + " == " + r + "[" + i + "] IN (" + body + ") = TRUE} IN IF "
 				+ m + " = {} THEN Undef ELSE " + r + "[CHOOSE " + i + " \\in " + m + " : \\A " + j + " \\in " + m + " : " + i
