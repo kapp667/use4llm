@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+bad.use:19:15: `refines atomic' maps `Counter::m', which is not an attribute of `Counter'.
+bad.use:20:6: `refines atomic' maps an attribute of `Nope', which is not a class.
+bad.use:21:15: The map of `Counter::n' has type `Boolean', which does not conform to the attribute's type `Integer'.
+bad.use:23:15: `refines atomic' maps `Counter::n' more than once.

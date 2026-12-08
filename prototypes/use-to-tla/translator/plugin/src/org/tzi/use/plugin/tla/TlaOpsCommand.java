@@ -51,7 +51,11 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			Settings given = set;
 			dir.mkdirs();
 			String split = "";
-			Split.Result sp = Split.run(model, Files.readString(source(model)), set);
+			// The segment model leaves out the model's refines clause: its processes become call classes, and the map is read from source.
+			String text = Files.readString(source(model));
+			if (model.refinement() != null) text = java.util.regex.Pattern.compile("(?m)^refines\\s+atomic\\b[^\\n]*(\\n[ \\t]*map\\b[^\\n]*)*")
+					.matcher(text).replaceAll(r -> r.group().replaceAll("[^\\n]", ""));
+			Split.Result sp = Split.run(model, text, set);
 			if (sp != null) {
 				String base = new File(model.filename()).getName().replaceFirst("\\.use$", "") + ".segments";
 				File f = new File(dir, base + ".use");
@@ -71,17 +75,35 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 			if (sp != null) ops.callClasses = sp.ops().stream().map(Split.Labelled::callClass).toList();
 			if (sp != null) ops.calledOps = sp.ops().stream().collect(java.util.stream.Collectors.toMap(Split.Labelled::callClass, Split.Labelled::op));
 			String refines = "";
-			if (set.refines) {
-				if (sp == null) throw new IllegalArgumentException("refines atomic needs a calls line");
+			// The model's own clause (refines atomic, map C::a = e): the atomic reading runs each process body as one step.
+			java.util.Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> rmap = source.refinement();
+			if (set.refines || rmap != null) {
+				if (set.refines && rmap != null) throw new IllegalArgumentException("refines atomic is declared by the model and by settings: keep the model's clause");
+				if (sp == null) throw new IllegalArgumentException(rmap != null ? "refines atomic needs a process operation" : "refines atomic needs a calls line");
 				for (Split.Labelled l : sp.ops()) {
-					String why = unmapped(model, l);
+					String why = rmap != null ? (l.process() ? null : "is named by a calls line: the model's refines atomic reads process operations only")
+							: unmapped(model, l);
 					if (why != null) throw new IllegalArgumentException("refines atomic: " + l.cls().name() + "::" + l.op().name() + " " + why);
 				}
+				// USE checks the atomic reading on process steps only, so a step outside the processes must not widen Atomic!Next.
+				if (rmap != null)
+					for (Settings.Step st : given.steps)
+						if (!st.kind.equals("calls"))
+							throw new IllegalArgumentException("refines atomic: " + st + " is not a process operation: the model's refines atomic covers process steps only");
+				if (rmap != null)
+					for (org.tzi.use.uml.mm.MClass c : source.classes())
+						for (MOperation op : c.operations())
+							if (!op.isProcess() && op.hasStatement() && Split.hasLabel(op.getStatement()))
+								throw new IllegalArgumentException("refines atomic: " + c.name() + "::" + op.name()
+										+ " holds a label and is not a process operation: the model's refines atomic is translated for process bodies without procedures only");
 				Settings abs = Settings.parse(given.text().lines().toList(), "settings");
 				abs.steps.replaceAll(st -> st.kind.equals("calls") ? new Settings.Step("call", st.cls, st.op) : st);
+				if (rmap != null) for (Split.Labelled l : sp.ops()) abs.steps.add(new Settings.Step("call", l.cls().name(), l.op().name()));
+				ops.refineMap = rmap;
 				Ops atomic = new Ops(source, abs);
 				atomic.constantValues = ops.constantValues;
 				atomic.atomic = true;
+				atomic.refineMap = rmap;
 				String am = atomic.module(name + "Atomic");
 				for (String[] row : atomic.report)
 					if (row[2].equals("refused")) throw new IllegalArgumentException("refines atomic: the atomic spec refuses " + row[1] + ": " + row[4]);

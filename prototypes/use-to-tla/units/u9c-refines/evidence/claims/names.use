@@ -1,0 +1,9 @@
+model Names
+
+class Counter
+attributes
+  refines : Integer
+  map : Integer
+operations
+  atomic() : Integer = self.refines + self.map
+end

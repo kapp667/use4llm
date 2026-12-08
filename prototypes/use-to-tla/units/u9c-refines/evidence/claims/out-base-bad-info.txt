@@ -1,0 +1,2 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+bad.use:line 18:8 no viable alternative at input 'atomic'
