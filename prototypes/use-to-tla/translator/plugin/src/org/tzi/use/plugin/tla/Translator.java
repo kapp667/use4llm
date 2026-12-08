@@ -917,7 +917,7 @@ final class Translator {
 		case "functions": // Set(Map(K, V)): all total maps from s to t, TLA+'s [s -> t]. TLA+ has no undefined element,
 			// so a set that holds one gives Undef, as in USE; past 65536 maps USE refuses, so TLC stops with an Assert
 			if (k == K.SET && k1 == K.SET)
-				return strict(a, env, n -> "IF Undef \\in " + n[0] + " \\/ Undef \\in " + n[1] + " THEN Undef ELSE IF Cardinality(" + n[1]
+				return strict(a, env, n -> "IF Undef \\in " + n[0] + " \\/ Undef \\in " + n[1] + " THEN Undef ELSE IF " + n[0] + " # {} /\\ Cardinality(" + n[1]
 						+ ") ^ Cardinality(" + n[0] + ") > 65536 THEN Assert(FALSE, \"functions() of more than 65536 maps: USE refuses it\") ELSE "
 						+ "[" + n[0] + " -> " + n[1] + "]");
 			break;

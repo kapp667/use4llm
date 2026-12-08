@@ -113,4 +113,12 @@ for m in less partial; do
   if grep -q 'No error has been found' "$d/gen-$m/show.txt" && cmp -s "$d/gen-$m.txt" "$d/judge.txt"; then fail "the mutant $m gives the judge's verdicts"; fi
   echo "  $m: $(grep -oE 'Invariant [A-Za-z_]+ is violated' "$d/gen-$m/show.txt" || echo "no violation"), $(wc -l <"$d/gen-$m.txt") pairs"
 done
+echo "== 7. empty sets: {}->functions({}) is {<<>>}, size 1, in USE and in TLC (no 0^0 in the size guard)"
+e="$out/empty"; mkdir -p "$e"; cp "$here/u6/empty.use" "$e/"
+gen "$e" empty.use gen
+printf 'check\nexit\n' >"$e/check.cmd"
+(cd "$e" && usecmd empty.use check.cmd) >"$e/use.txt"
+grep -qE 'Sys::c.: OK' "$e/use.txt" || { cat "$e/use.txt"; fail "USE does not hold the empty-set invariant"; }
+grep -q 'No error has been found' "$e/gen/tlc.txt" || { tail -20 "$e/gen/tlc.txt"; fail "TLC does not hold the empty-set invariant"; }
+echo "  USE and TLC: the invariant holds"
 echo "U6 OK"
