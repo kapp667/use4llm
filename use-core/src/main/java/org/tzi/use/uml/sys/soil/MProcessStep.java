@@ -93,18 +93,41 @@ public final class MProcessStep extends MStatement {
 		if (firstLabel(body) == null) {
 			return "the body of a process operation must start with a label";
 		}
-		return check(body, false);
+		return check(body, false, true);
 	}
 
-	private static String check(MStatement s, boolean labelled) {
+	/** @return whether a process step runs the operation as a PlusCal procedure: its body holds a label */
+	public static boolean isProcedure(org.tzi.use.uml.mm.MOperation op) {
+		return op.getStatement() != null && holdsLabel(op.getStatement());
+	}
+
+	/** Checks the labelling rules of {@link #checkBody} on a procedure body. @return the first broken rule, or null */
+	public static String checkProcedureBody(MStatement body) {
+		if (firstLabel(body) == null) {
+			return "the body of a procedure must start with a label";
+		}
+		String error = check(body, false, true);
+		return error == null ? null : error.replace("process body", "procedure body");
+	}
+
+	/**
+	 * @param stepEndsAfter whether a step ends right after s: a label or a goto
+	 *        follows, or the end of a while turn or of the body. A call records it,
+	 *        because a call of a procedure must be followed by one (PlusCal rule 18).
+	 */
+	private static String check(MStatement s, boolean labelled, boolean stepEndsAfter) {
+		if (s instanceof MObjectOperationCallStatement) {
+			((MObjectOperationCallStatement) s).setStepEndsAfter(stepEndsAfter);
+			return null;
+		}
 		if (s instanceof MLabelledStatement) {
-			return check(((MLabelledStatement) s).getStatement(), true);
+			return check(((MLabelledStatement) s).getStatement(), true, stepEndsAfter);
 		}
 		if (s instanceof MWhileStatement) {
 			if (!labelled) {
 				return "a while loop in a process body must be labelled";
 			}
-			return check(((MWhileStatement) s).getBody(), false);
+			return check(((MWhileStatement) s).getBody(), false, true);
 		}
 		if (s instanceof MIterationStatement) {
 			if (holdsLabel(((MIterationStatement) s).getBody())) {
@@ -113,18 +136,20 @@ public final class MProcessStep extends MStatement {
 			return null;
 		}
 		if (s instanceof MBlockStatement) {
-			return check(((MBlockStatement) s).getBody(), false);
+			return check(((MBlockStatement) s).getBody(), false, stepEndsAfter);
 		}
 		if (s instanceof MConditionalExecutionStatement) {
 			MConditionalExecutionStatement c = (MConditionalExecutionStatement) s;
-			String error = check(c.getThenStatement(), false);
-			return error != null ? error : check(c.getElseStatement(), false);
+			String error = check(c.getThenStatement(), false, stepEndsAfter);
+			return error != null ? error : check(c.getElseStatement(), false, stepEndsAfter);
 		}
 		if (s instanceof MSequenceStatement) {
 			java.util.List<MStatement> statements = ((MSequenceStatement) s).getStatements();
 			for (int i = 0; i < statements.size(); i++) {
 				MStatement current = statements.get(i);
-				String error = check(current, false);
+				boolean next = i + 1 < statements.size() ? statements.get(i + 1) instanceof MLabelledStatement
+						|| statements.get(i + 1) instanceof MGotoStatement : stepEndsAfter;
+				String error = check(current, false, next);
 				if (error != null) {
 					return error;
 				}

@@ -166,21 +166,59 @@ public final class MSystem {
 		fDoneProcesses = new HashSet<>();
 	}
 
-	/** A process between two steps: its call, its frame and its program counter, a label or a false await. */
+	/**
+	 * A process between two steps: its calls, the process call first and then
+	 * each open procedure call, each with its frame, and the program counter of
+	 * the last call, a label or a false await. Every other call is at the
+	 * statement that made the next call.
+	 */
 	private static final class HeldProcess {
-		MOperationCall fCall;
-		Map<String, Value> fFrame;
+		List<MOperationCall> fCalls = new ArrayList<>();
+		List<Map<String, Value>> fFrames = new ArrayList<>();
 		String fLabel;
 		org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+	}
+
+	/** The procedure calls a step runs on, each with the key it runs on from, taken by the call statements in order. */
+	private final java.util.ArrayDeque<Map.Entry<MOperationCall, String>> fResuming = new java.util.ArrayDeque<>();
+
+	/** @return the next procedure call a resumed step runs on, with the key it runs on from */
+	public Map.Entry<MOperationCall, String> takeResumingCall() {
+		return fResuming.poll();
+	}
+
+	private static String resumeKey(MOperationCall call) {
+		return ((org.tzi.use.uml.sys.soil.MObjectOperationCallStatement) call.getCallerStatement()).resumeKey();
 	}
 
 	private Map<MObject, HeldProcess> fHeldProcesses;
 
 	private Set<MObject> fDoneProcesses;
 
-	/** @return whether the only open call runs a process operation, so that a label ends the step */
+	/**
+	 * @return whether the first open call runs a process operation and every
+	 *         other open call runs a procedure, so that a label ends the step
+	 */
 	public boolean inProcessStep() {
-		return fCallStack.size() == 1 && fCallStack.peek().getOperation().isProcess();
+		if (fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
+			return false;
+		}
+		for (MOperationCall call : fCallStack) {
+			if (call != fCallStack.peekLast() && !org.tzi.use.uml.sys.soil.MProcessStep.isProcedure(call.getOperation())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** @return whether an open call runs the operation */
+	public boolean isCallOpen(org.tzi.use.uml.mm.MOperation op) {
+		for (MOperationCall call : fCallStack) {
+			if (call.getOperation() == op) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** @return the process operation of a class, or null */
@@ -213,10 +251,15 @@ public final class MSystem {
 		if (fDoneProcesses.contains(o)) {
 			return name + " is done.";
 		}
-		if (held != null && held.fAwait != null) {
-			return name + " blocked at " + held.fAwait + ".";
+		StringBuilder in = new StringBuilder();
+		for (int i = held == null ? 0 : held.fCalls.size() - 1; i > 0; i--) {
+			org.tzi.use.uml.mm.MOperation proc = held.fCalls.get(i).getOperation();
+			in.append(" in ").append(proc.cls().name()).append("::").append(proc.name());
 		}
-		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + ".";
+		if (held != null && held.fAwait != null) {
+			return name + " blocked at " + held.fAwait + in + ".";
+		}
+		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + in + ".";
 	}
 
 	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
@@ -247,28 +290,31 @@ public final class MSystem {
 			}
 			from = org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement());
 		} else {
-			call = held.fCall;
-			fVariableEnvironment.pushFrame(false);
-			fVariableEnvironment.assign(held.fFrame);
-			fCallStack.push(call);
+			call = held.fCalls.get(0);
+			for (int i = 0; i < held.fCalls.size(); i++) {
+				fVariableEnvironment.pushFrame(false);
+				fVariableEnvironment.assign(held.fFrames.get(i));
+				fCallStack.push(held.fCalls.get(i));
+			}
 			if (held.fAwait != null) {
 				boolean holds;
 				try {
 					holds = held.fAwait.holds(context);
 				} catch (EvaluationFailedException e) {
-					fCallStack.pop();
-					fVariableEnvironment.popFrame();
+					popHeld(held);
 					throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
 				}
 				if (!holds) {
-					fCallStack.pop();
-					fVariableEnvironment.popFrame();
+					popHeld(held);
 					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
 				}
-				from = held.fAwait.resumeKey();
-			} else {
-				from = held.fLabel;
 			}
+			String top = held.fAwait != null ? held.fAwait.resumeKey() : held.fLabel;
+			for (int i = 1; i < held.fCalls.size(); i++) {
+				String pc = i + 1 < held.fCalls.size() ? resumeKey(held.fCalls.get(i + 1)) : top;
+				fResuming.add(new java.util.AbstractMap.SimpleEntry<>(held.fCalls.get(i), pc));
+			}
+			from = held.fCalls.size() > 1 ? resumeKey(held.fCalls.get(1)) : top;
 		}
 		String end;
 		try {
@@ -282,6 +328,8 @@ public final class MSystem {
 			call.setExecutionFailed(true);
 			exitCurrentNonQueryOperation(context, result);
 			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
+		} finally {
+			fResuming.clear();
 		}
 		if (end == null) {
 			try {
@@ -302,14 +350,22 @@ public final class MSystem {
 
 	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
 		HeldProcess held = new HeldProcess();
-		held.fCall = call;
 		held.fLabel = label;
 		held.fAwait = await;
-		held.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
-		fCallStack.pop();
-		fVariableEnvironment.popFrame();
+		while (!fCallStack.isEmpty()) {
+			held.fFrames.add(0, new HashMap<>(fVariableEnvironment.getCurrentMappings()));
+			held.fCalls.add(0, fCallStack.pop());
+			fVariableEnvironment.popFrame();
+		}
 		fHeldProcesses.put(self, held);
 		return describeProcess(self, call.getOperation());
+	}
+
+	private void popHeld(HeldProcess held) {
+		for (int i = 0; i < held.fCalls.size(); i++) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+		}
 	}
 
 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
