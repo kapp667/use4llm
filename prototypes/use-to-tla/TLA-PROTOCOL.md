@@ -185,7 +185,7 @@ The owner widened the goal: a USE language that contains TLA+'s modeling subset,
   - [x] U4b: `any` on a Set or a Bag translates as a `CHOOSE` on exactly one match, `Undef` on none, and an explicit TLC error on several (`run-u4b.sh`: USE, the generated spec and the judge reach the same 8 states, an empty match gives `Undef` on both sides, U4b OK)
 - [x] Phase 2, U7: `enabled`
   - [x] U7: `p.oclIsEnabled()` in an invariant translates as `ENABLED` of the step action of process `p` (`run-u7.sh`: USE, the generated spec and the PlusCal judge give the same values in the same 9 states, U7 OK)
-- [ ] Phase 2, U5 then U6: `Map` and the function set quantifier
+- [x] Phase 2, U5 then U6: `Map` and the function set quantifier (U6: `analysis/phase-s/run-u6.sh` exits 0, complete 80 of 81)
   - [x] U5: a `Map(K, V)` attribute, its literal, `get`, `keys` and `put` translate as a TLA+ function, with `put` as `(k :> v) @@ m` (`run-u5.sh`: USE, the generated spec and the judge reach the same 12 values in 12 distinct states, `get` on a missing key is undefined and `Undef`, U5 OK)
 - Found on the way and not fixed: USE has no Integer power, so a bare `pow` is refused; a TLC run whose initial states are empty reports "No error has been found" (measured on a hand-written spec), a gap to weigh once the TLA+ plugin exists
 

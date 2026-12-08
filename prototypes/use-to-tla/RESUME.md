@@ -52,7 +52,12 @@ to run the work again.
   literal and `put` as `k :> v` joined by `@@` (never `EXCEPT` alone, which TLC applies to a
   missing key without error), `get` as `IF k \in DOMAIN m THEN m[k] ELSE Undef`, and `keys` as
   `DOMAIN m`. The comprehension `Map{p in S | e}` and the empty map are refused.
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U6 is the last.
+- U6 is closed (`units/u6-functions/`). USE has `s->functions(t)`, the set of all total Maps from
+  a Set `s` to a Set `t`, used with `->exists`, `->forAll` and `->includes`. It holds at most
+  65536 maps and fails with an explicit error past that. The translator writes it as `[s -> t]`
+  behind two guards: `Undef` when `s` or `t` holds `Undef`, and an `Assert` failure past the
+  bound when `s` is not empty. 80 of 81 constructs are complete.
+- Every unit of `analysis/roadmap.md` is closed. What comes next is the owner's decision.
 - Before the implementer of a change to USE starts, the lead runs
   `ci/tests-on-tried-diff.sh` on the test commit with the spec's tried diff. Run the shared fork
   only under `ci/forklock`, which is reentrant.
@@ -120,6 +125,7 @@ verification skills and the translator.
 | U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
 | U7 `oclIsEnabled()` | about $22 (measured agent costs plus lead): U7 USE side $6.3, translator $3.0, blind check $1.1, U7b fix of its finding $6.5 |
 | U5 `Map` | about $16 (measured agent costs plus lead): spec $3.7, tests $0.8, code $0.03, skills $1.8, translator $3.0, blind check $1.1 |
+| U6 `functions` | about $12 (measured agent costs plus lead): spec $2.1, tests $1.05, code $0.05, skills $1.8, translator $2.5, blind check $1.1, fix of its finding $0.5 |
 
 ## Open items
 
