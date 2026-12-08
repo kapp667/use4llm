@@ -10,9 +10,10 @@ Run the steps of [the playbook](playbook.md).
 
 ## Start
 
-1. Read the playbook in full.
-2. Copy its nine steps into the todolist. Give each step two sub-items: its gate and its `replan` row.
-3. Make a run dir. Start its `decisions.tsv` with the row kinds of the `verify-prototype-to-production` skill. The first rows are `goal` and `exit`.
+1. Follow the pstack **poteto-mode** skill. Read its SKILL.md in full before step 1. Its principles, model choices and agent kickoff apply to every step.
+2. Read the playbook in full.
+3. Copy its nine steps into the todolist. Give each step two sub-items: its gate and its `replan` row.
+4. Make a run dir. Start its `decisions.tsv` with the row kinds of the `verify-prototype-to-production` skill. The first rows are `goal` and `exit`.
 
 ## At each step
 
