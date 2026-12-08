@@ -20,3 +20,13 @@ operations
     label Rel: self.l.free := true
   end
 end
+
+class F
+attributes
+  o : Lock
+operations
+  process run()
+  begin
+    label A: self.o.n := 1
+  end
+end

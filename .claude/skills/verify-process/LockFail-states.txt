@@ -1,0 +1,5 @@
+<<"Acq", "Acq", 0, TRUE, TRUE, TRUE>>
+<<"Acq", "Crit", 0, FALSE, FALSE, TRUE>>
+<<"Acq", "Rel", 9, FALSE, FALSE, FALSE>>
+<<"Crit", "Acq", 0, FALSE, TRUE, FALSE>>
+<<"Rel", "Acq", 9, FALSE, FALSE, FALSE>>

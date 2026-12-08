@@ -79,7 +79,7 @@ For the promise that the choices reach exactly the states TLC reaches on `Choice
 
 ## oclIsEnabled
 
-`p.oclIsEnabled() : Boolean` is TLA+'s `ENABLED` of the step of process `p`. It is `true` when some list of choices runs one step of `p` with no failure and without a block at an await. Evaluating it changes neither the state, nor where each process stands, nor `write`. A done process gives `false`. It type-checks only on a class with a process operation. It is an error while an operation call or a process step is open, and when the step fails for a reason other than a disabled one.
+`p.oclIsEnabled() : Boolean` is TLA+'s `ENABLED` of the step of process `p`. It is `true` when some list of choices runs one step of `p` with no failure and without a block at an await. Evaluating it changes neither the state, nor where each process stands, nor `write`. A done process gives `false`. It type-checks only on a class with a process operation. A step that fails is undone, as `step p` undoes it, so it counts as disabled. It is an error only while an operation call or a process step is open.
 
 - **Run.** `drive.sh .claude/skills/verify-use/journeys/process-enabled <evidence>/process-enabled` must print `PASS`.
 - **Enabled.** At the start, `?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled()}` gives `-> Tuple{p1=true,p2=true} : Tuple(p1:Boolean,p2:Boolean)`.
@@ -87,11 +87,12 @@ For the promise that the choices reach exactly the states TLC reaches on `Choice
 - **Done.** After `step p1 1 3` and `step p1` (`Process p1 is done.`), the query gives `Tuple{p1=false,p2=true,n=9,free=true}`. The listing still shows p2 blocked, and its await now holds.
 - **Call open.** `?l.ask(p2)`, a query operation, gives `-> Could not evaluate. oclIsEnabled() is evaluated only when no operation call or process step is open.`
 - **Not a process.** `?l.oclIsEnabled()` gives ``<input>:1:2: Undefined operation `Lock.oclIsEnabled()'.``
+- **Failing step.** Process `f` of class `F`, created after `write`, has one step `label A: self.o.n := 1`, and its link `o` is never set. `?f.oclIsEnabled()` gives `-> false : Boolean`. `step f` prints ``Error: The value of expression `self.o' is undefined. The step of f is undone.`` Then `?Tuple{f = f.oclIsEnabled(), p2 = p2.oclIsEnabled()}` gives `-> Tuple{f=false,p2=true} : Tuple(f:Boolean,p2:Boolean)`, and the listing shows `Process f at label A.`
 - **Nothing moved.** `step` still lists `Process p1 is done.` and `Process p2 blocked at await self.l.free.`, and `write` lists exactly the four steps that ran.
 
-The refusals in a SOIL body and in an `await`, a step that fails for another reason, and the invariant `check` have no journey here. The spec's claims cover them.
+The refusals in a SOIL body and in an `await`, a step that fails other than through an undefined object, an `either` whose first branch fails, and the invariant `check` have no journey here. The spec's claims cover them.
 
-For the promise that `oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of `Lock.tla`, run `verify-process`.
+For the promise that `oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of `Lock.tla` and `LockFail.tla`, run `verify-process`.
 
 ## Gotchas
 
