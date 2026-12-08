@@ -32,3 +32,5 @@ Thumbs.db
 !.claude/skills/tla-reference/
 !.claude/skills/use-mode/
 !.claude/skills/debrief/
+!.claude/skills/prototype-to-production/
+!.claude/skills/verify-prototype-to-production/

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Check a prototype-to-production run dir against the playbook's rules.
+
+Usage: check-run.py <run dir>
+Prints one PASS, FAIL or NOTE line per step and per rule. Exits 1 on any FAIL.
+The row format is in the SKILL.md next to this folder.
+"""
+import csv
+import os
+import shutil
+import subprocess
+import sys
+
+KINDS = {"goal", "exit", "gate", "deviation", "replan", "owner", "copy-check"}
+OWNER_STEPS = {4, 8}
+JSCPD = ["npx", "--yes", "jscpd@4.0.5", "--min-tokens", "50", "--min-lines", "5",
+         "--mode", "mild", "--threshold", "0", "--skipLocal"]
+
+
+def load(run_dir):
+    with open(os.path.join(run_dir, "decisions.tsv"), newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    for i, row in enumerate(rows):
+        kind, _, text = (row.get("decision") or "").partition(":")
+        row["kind"] = kind.strip() if kind.strip() in KINDS else None
+        row["text"] = text.strip()
+        row["i"] = i
+        phase = (row.get("phase") or "").strip()
+        row["step"] = int(phase) if phase.isdigit() else None
+    return rows
+
+
+def evidence_ok(run_dir, row):
+    items = [e.strip() for e in (row.get("evidence") or "").split(",") if e.strip()]
+    missing = [e for e in items if not os.path.exists(os.path.join(run_dir, e))]
+    return bool(items) and not missing, missing or ["no evidence"]
+
+
+def check_direction(rows, out):
+    for kind in ("goal", "exit"):
+        found = [r for r in rows if r["kind"] == kind]
+        if not found:
+            out.append(("FAIL", f"{kind}: no {kind} row"))
+            continue
+        bad = [r for r in found[1:] if r["text"] != found[0]["text"]
+               and (r["i"] == 0 or rows[r["i"] - 1]["kind"] != "owner")]
+        if bad:
+            out.append(("FAIL", f"{kind}: row {bad[0]['i'] + 2} changes it with no owner row just before"))
+        else:
+            out.append(("PASS", f"{kind}: unchanged or changed only after an owner row"))
+
+
+def check_step(run_dir, rows, step):
+    mine = [r for r in rows if r["step"] == step]
+    problems = []
+    gates = [r for r in mine if r["kind"] == "gate" and (r.get("result") or "").startswith("pass")]
+    passed = [r for r in gates if evidence_ok(run_dir, r)[0]]
+    devs = [r for r in mine if r["kind"] == "deviation" and (r.get("why") or "").strip()]
+    owners = [r for r in mine if r["kind"] == "owner" and evidence_ok(run_dir, r)[0]]
+    if passed:
+        how = "gate passed"
+    elif devs and (step not in OWNER_STEPS or owners):
+        how = "gate skipped by a deviation row"
+    elif devs:
+        how = None
+        problems.append("deviation with no owner row whose evidence exists")
+    elif gates:
+        how = None
+        problems.append("gate evidence missing: " + ", ".join(evidence_ok(run_dir, gates[-1])[1]))
+    else:
+        how = None
+        problems.append("no gate row and no deviation row")
+    closing = [r["i"] for r in mine if r["kind"] in ("gate", "deviation")]
+    last = max(closing) if closing else -1
+    replans = [r for r in mine if r["kind"] == "replan" and r["i"] > last
+               and (r.get("result") or "").strip() in ("kept", "changed")
+               and (r.get("why") or "").strip()]
+    if not replans:
+        problems.append("no replan row (kept or changed, with a reason) after the gate")
+    if problems:
+        return ("FAIL", f"step {step}: " + "; ".join(problems))
+    return ("PASS", f"step {step}: {how}, then replan {replans[-1]['result'].strip()}")
+
+
+def check_copies(run_dir, rows, out):
+    for r in (r for r in rows if r["kind"] == "copy-check"):
+        args = dict(p.split("=", 1) for p in r["text"].split() if "=" in p)
+        if not {"format", "prototype", "production"} <= args.keys():
+            out.append(("FAIL", "copy-check: row needs format=, prototype= and production="))
+            continue
+        if shutil.which("npx") is None:
+            out.append(("NOTE", "copy-check: npx not found, jscpd skipped"))
+            continue
+        cmd = JSCPD + ["--format", args["format"],
+                       os.path.join(run_dir, args["prototype"]), os.path.join(run_dir, args["production"])]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        label = f"copy-check {args['format']} {args['prototype']} vs {args['production']}"
+        if res.returncode == 0:
+            out.append(("PASS", f"{label}: jscpd exit 0"))
+        else:
+            clone = next((l.strip() for l in res.stdout.splitlines() if "Clone found" in l), "")
+            out.append(("FAIL", f"{label}: jscpd exit {res.returncode} {clone}".rstrip()))
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: check-run.py <run dir>")
+    run_dir = sys.argv[1]
+    rows = load(run_dir)
+    out = []
+    check_direction(rows, out)
+    current = max((r["step"] for r in rows if r["step"] and 1 <= r["step"] <= 9), default=0)
+    out.extend(check_step(run_dir, rows, s) for s in range(1, current + 1))
+    check_copies(run_dir, rows, out)
+    for status, line in out:
+        print(f"{status} {line}")
+    sys.exit(1 if any(s == "FAIL" for s, _ in out) else 0)
+
+
+if __name__ == "__main__":
+    main()
