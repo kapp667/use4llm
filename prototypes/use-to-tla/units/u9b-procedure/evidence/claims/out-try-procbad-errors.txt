@@ -1,0 +1,75 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+errors.cmd> -- model: procbad.use
+errors.cmd> !create l : Lock
+errors.cmd> !l.free := false
+errors.cmd> !l.n := 0
+errors.cmd> !create p1, p2, p3, p4, p5, p6, p7 : P
+errors.cmd> !p7.l := l
+errors.cmd> !p7.which := 7
+errors.cmd> !p1.l := l
+errors.cmd> !p2.l := l
+errors.cmd> !p3.l := l
+errors.cmd> !p4.l := l
+errors.cmd> !p5.l := l
+errors.cmd> !p6.l := l
+errors.cmd> !p1.which := 1
+errors.cmd> !p2.which := 2
+errors.cmd> !p3.which := 3
+errors.cmd> !p4.which := 4
+errors.cmd> !p5.which := 5
+errors.cmd> !p6.which := 6
+errors.cmd> step p1
+Error: In procedure `Lock::late': the body of a procedure must start with a label. The step of p1 is undone.
+errors.cmd> step p2
+Error: Procedure `Lock::withResult' has a result type; a procedure returns no value. The step of p2 is undone.
+errors.cmd> step p3
+Process p3 at label Rec in Lock::rec.
+errors.cmd> step p3
+Error: Procedure `Lock::rec' is already open in this process; a procedure cannot call itself. The step of p3 is undone.
+errors.cmd> step p4
+Error: Procedure `Lock::add' is called from `self.l.add()', which no label, goto or end of a loop turn or body follows; label the statement after the call. The step of p4 is undone.
+errors.cmd> step p6
+Error: Call `self.l.waits()' blocked at `await self.free' inside another call or a compound command. Only a call that is a whole shell command can block. The step of p6 is undone.
+errors.cmd> step
+Process p1 at label Start.
+Process p2 at label Start.
+Process p3 at label Rec in Lock::rec.
+Process p4 at label Start.
+Process p5 at label Start.
+Process p6 at label Start.
+Process p7 at label Start.
+errors.cmd> ?l.n
+-> 0 : Integer
+errors.cmd> step p5
+Process p5 at label Fin.
+errors.cmd> ?l.n
+-> 10 : Integer
+errors.cmd> !l.add()
+errors.cmd> ?l.n
+-> 11 : Integer
+errors.cmd> step p7
+Process p7 at label O in Lock::outer.
+errors.cmd> step p7
+Process p7 at label A in Lock::add in Lock::outer.
+errors.cmd> step
+Process p1 at label Start.
+Process p2 at label Start.
+Process p3 at label Rec in Lock::rec.
+Process p4 at label Start.
+Process p5 at label Fin.
+Process p6 at label Start.
+Process p7 at label A in Lock::add in Lock::outer.
+errors.cmd> step p7
+Process p7 at label Fin.
+errors.cmd> ?l.n
+-> 12 : Integer
+errors.cmd> step
+Process p1 at label Start.
+Process p2 at label Start.
+Process p3 at label Rec in Lock::rec.
+Process p4 at label Start.
+Process p5 at label Fin.
+Process p6 at label Start.
+Process p7 at label Fin.
+errors.cmd> 
+use> 

@@ -1,0 +1,75 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+errors.cmd> -- model: procbad.use
+errors.cmd> !create l : Lock
+errors.cmd> !l.free := false
+errors.cmd> !l.n := 0
+errors.cmd> !create p1, p2, p3, p4, p5, p6, p7 : P
+errors.cmd> !p7.l := l
+errors.cmd> !p7.which := 7
+errors.cmd> !p1.l := l
+errors.cmd> !p2.l := l
+errors.cmd> !p3.l := l
+errors.cmd> !p4.l := l
+errors.cmd> !p5.l := l
+errors.cmd> !p6.l := l
+errors.cmd> !p1.which := 1
+errors.cmd> !p2.which := 2
+errors.cmd> !p3.which := 3
+errors.cmd> !p4.which := 4
+errors.cmd> !p5.which := 5
+errors.cmd> !p6.which := 6
+errors.cmd> step p1
+Process p1 at label Fin.
+errors.cmd> step p2
+Process p2 at label Fin.
+errors.cmd> step p3
+Process p3 at label Fin.
+errors.cmd> step p3
+Process p3 is done.
+errors.cmd> step p4
+Process p4 at label Fin.
+errors.cmd> step p6
+Error: Call `self.l.waits()' blocked at `await self.free' inside another call or a compound command. Only a call that is a whole shell command can block. The step of p6 is undone.
+errors.cmd> step
+Process p1 at label Fin.
+Process p2 at label Fin.
+Process p3 is done.
+Process p4 at label Fin.
+Process p5 at label Start.
+Process p6 at label Start.
+Process p7 at label Start.
+errors.cmd> ?l.n
+-> 5 : Integer
+errors.cmd> step p5
+Process p5 at label Fin.
+errors.cmd> ?l.n
+-> 15 : Integer
+errors.cmd> !l.add()
+errors.cmd> ?l.n
+-> 16 : Integer
+errors.cmd> step p7
+Process p7 at label Fin.
+errors.cmd> step p7
+Process p7 is done.
+errors.cmd> step
+Process p1 at label Fin.
+Process p2 at label Fin.
+Process p3 is done.
+Process p4 at label Fin.
+Process p5 at label Fin.
+Process p6 at label Start.
+Process p7 is done.
+errors.cmd> step p7
+Error: Process p7 is done.
+errors.cmd> ?l.n
+-> 17 : Integer
+errors.cmd> step
+Process p1 at label Fin.
+Process p2 at label Fin.
+Process p3 is done.
+Process p4 at label Fin.
+Process p5 at label Fin.
+Process p6 at label Start.
+Process p7 is done.
+errors.cmd> 
+use> 

@@ -1,0 +1,192 @@
+State 1:
+/\ stack = [p1 |-> <<>>, p2 |-> <<>>]
+/\ k = [p1 |-> defaultInitValue, p2 |-> defaultInitValue]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Start", p2 |-> "Start"]
+
+State 2:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |-> <<>> ]
+/\ k = [p1 |-> 1, p2 |-> defaultInitValue]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Start"]
+
+State 3:
+/\ stack = [ p1 |-> <<>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> defaultInitValue, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Start", p2 |-> "Read"]
+
+State 4:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |-> <<>> ]
+/\ k = [p1 |-> 1, p2 |-> defaultInitValue]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Start"]
+
+State 5:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Read"]
+
+State 6:
+/\ stack = [ p1 |-> <<>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> defaultInitValue, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Start", p2 |-> "Write"]
+
+State 7:
+/\ stack = [p1 |-> <<>>, p2 |-> <<>>]
+/\ k = [p1 |-> defaultInitValue, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Start"]
+
+State 8:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Read"]
+
+State 9:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Write"]
+
+State 10:
+/\ stack = [p1 |-> <<>>, p2 |-> <<>>]
+/\ k = [p1 |-> defaultInitValue, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Start", p2 |-> "Done"]
+
+State 11:
+/\ stack = [ p1 |-> <<>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> defaultInitValue, p2 |-> 1]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Read"]
+
+State 12:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Write"]
+
+State 13:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |-> <<>> ]
+/\ k = [p1 |-> 1, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Done"]
+
+State 14:
+/\ stack = [ p1 |-> <<>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> defaultInitValue, p2 |-> 1]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+
+State 15:
+/\ stack = [ p1 |-> <<>>,
+  p2 |->
+      << [ pc |-> "Done",
+           k |-> defaultInitValue,
+           t |-> 0,
+           procedure |-> "add" ] >> ]
+/\ k = [p1 |-> defaultInitValue, p2 |-> 1]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+
+State 16:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |-> <<>> ]
+/\ k = [p1 |-> 1, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Done"]
+
+State 17:
+/\ stack = [ p1 |->
+      <<[pc |-> "Done", k |-> defaultInitValue, t |-> 0, procedure |-> "add"]>>,
+  p2 |-> <<>> ]
+/\ k = [p1 |-> 1, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Done"]
+
+State 18:
+/\ stack = [p1 |-> <<>>, p2 |-> <<>>]
+/\ k = [p1 |-> defaultInitValue, p2 |-> defaultInitValue]
+/\ n = 2
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
+State 19:
+/\ stack = [p1 |-> <<>>, p2 |-> <<>>]
+/\ k = [p1 |-> defaultInitValue, p2 |-> defaultInitValue]
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
