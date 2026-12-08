@@ -18,7 +18,11 @@ to run the work again.
   `review-1` (`units/review-1/`). Since then a call runs through an `await` that holds, and an
   unlabelled `while` that holds an `await` is refused.
 - U9 is split in three units: U9a `process` (closed, `units/u9a-process/`), U9b `procedure`,
-  `call` and `return` (closed, `units/u9b-procedure/`), and U9c the refinement map. Inside a
+  `call` and `return` (closed, `units/u9b-procedure/`), and U9c the refinement map (closed,
+  `units/u9c-refines/`). A model-level clause `refines atomic` with `map C::a = ...` lines makes
+  USE check each `step p` against the atomic reading of the processes; the translator writes the
+  atomic module, `INSTANCE ... WITH` and `PROPERTY Refines`, and refuses settings steps that are
+  not process operations under the clause. Inside a
   process step, a call to an operation that holds a label is a PlusCal procedure; the
   translator writes a per-process `stack` of `[pc, procedure]` records and one frame per
   procedure, and refuses recursion, result types and calls that break labelling rules 18 or 19.
@@ -29,7 +33,7 @@ to run the work again.
   top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
   PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
 - The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U9, U4, U7, U5
-  and U6. U9c is next.
+  and U6. U4 is next.
 - The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
   `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
   The full `tla-ci.sh` does not run locally.

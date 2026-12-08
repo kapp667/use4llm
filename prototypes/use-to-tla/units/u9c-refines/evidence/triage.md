@@ -1,0 +1,16 @@
+# Triage: U9c, the refinement map `refines atomic` in USE
+
+- Decision: a model-level clause `refines atomic`, then zero or more `map C::a = <OCL expression, self : C>`. It declares that the labelled reading of the model's processes refines their atomic reading. In the atomic reading, any process runs its whole body as one step, at any time, as `!p.run()` runs it. Process locals and program counters are not abstract variables. An attribute without a map maps to itself. USE checks every `step p`. The mapped state must stay the same, or equal the state that some process body gives when run atomically from the mapped state before the step. Otherwise `step` fails with an explicit error and is undone.
+- Class: D4. The change touches USE's grammar, metamodel and evaluator.
+- Ambitions at stake: USE is right or explicitly wrong. The transformed USE is the reference and a hand-written TLA+ probe is the judge. Oracles are TLC on `probes/LockedRight.tla`, `probes/LockedWrong.tla` and `probes/RaceRefines.tla`, ShellIT, `mvn -pl use-core test`, and the 15 U9a and U9b claim transcripts.
+- Forms considered and rejected:
+  - Keep the settings form `@tla(refines="atomic")`. USE ignores it, as `claims/out-base-annot-right.txt` equals `claims/out-base-plain-right.txt`. The generated `PROPERTY Refines` then has no USE side to compare.
+  - The roadmap form `refines Atomic map Atomic::Account::balance = ...`, a map onto another model file. It needs a second model, its loading and a check across models. Refused: `refines X` with X other than `atomic` is a compile error.
+  - A map of the program counter or of process locals. OCL cannot read them, and no probe needs them.
+  - An abstract spec where each process runs its body once. It needs a map of the program counter, which the line above refuses.
+  - A check of the stepping process only. TLA+ asks for some abstract step, `\E q`, so USE tries every process.
+  - A check of links. Refused for this slice: a `refines atomic` model with an association is a compile error, so no link change passes unchecked.
+  - Pre- and postconditions in the atomic run. Refused for this slice: a process operation with one is a compile error in a `refines atomic` model.
+- Proof: `bash claims/runall.sh try <jar>` for spec claims 1 to 8, `bash probes/mk.sh`, ShellIT and `mvn -pl use-core test` on the tried build, and `claims/prev-cmp.txt` for the U9a and U9b transcripts.
+- Safety fact, blast-radius step 4: behaviour changes only in a model that declares `refines`. `MModel.refinement()` is null otherwise, and `MSystem.runProcessStep` then copies no state and checks nothing. `refines` and `map` are keywords only at the start of a model-level clause. Proof: ShellIT 242/242 and use-core 436/436 pass on the tried build. The 15 U9a and U9b transcripts are byte-identical base against try. `claims/names.use`, with attributes `refines` and `map` and an operation `atomic()`, gives `-> 3 : Integer` on both builds.
+- Reversal criterion: revert if TLC on a generated `INSTANCE ... WITH` pair accepts a step that USE refuses or rejects a behaviour that USE accepts step by step, or if a corpus model changes. Move to a two-model form if a refinement that the roadmap needs cannot be written as attribute maps over one model.
