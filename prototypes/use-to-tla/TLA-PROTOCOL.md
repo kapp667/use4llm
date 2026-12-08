@@ -179,6 +179,7 @@ The owner widened the goal: a USE language that contains TLA+'s modeling subset,
 - [ ] Phase 2, U9: `process`, `procedure`, refinement map
   - [x] U9a: `process` and `fair process` translate from the native declaration (`run-u9a.sh`, U9a OK)
   - [x] U9b: a call to a labelled operation inside a process step translates as a PlusCal procedure (`run-u9b.sh`: USE, the generated spec and the judges reach the same 39 and 19 states, U9b OK)
+  - [x] U9c: the model's `refines atomic` and its maps translate as `INSTANCE ... WITH` and `PROPERTY Refines` (`run-u9c.sh`: TLC and USE give the judges' verdicts on the lock with and without the map and on the race, U9c OK)
 - [ ] Phase 2, U4: `either`, `with`, deterministic `any`
 - [ ] Phase 2, U7: `enabled`
 - [ ] Phase 2, U5 then U6: `Map` and the function set quantifier

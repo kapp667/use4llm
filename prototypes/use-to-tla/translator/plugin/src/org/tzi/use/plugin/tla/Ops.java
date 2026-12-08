@@ -96,6 +96,28 @@ final class Ops {
 	/** The atomic module this split module refines (settings: refines atomic), or null. */
 	String refines = null;
 
+	/**
+	 * The model's own refinement map (refines atomic, then map C::a = e), or null: each mapped
+	 * attribute's abstract value, read in the concrete state with self the object. An attribute
+	 * with no map maps to itself.
+	 */
+	Map<MAttribute, Expression> refineMap = null;
+
+	/** State s with each mapped attribute replaced by its map, read in s. */
+	private String mapped(String s) {
+		if (refineMap == null || refineMap.isEmpty()) return s;
+		List<String> ex = new ArrayList<>();
+		tr.begin();
+		try {
+			for (Map.Entry<MAttribute, Expression> e : refineMap.entrySet())
+				ex.add("!.att[" + q(e.getKey().owner().name() + "::" + e.getKey().name()) + "] = [o \\in DOMAIN @ |-> IF o \\in " + s + ".objs THEN "
+					+ expr(e.getValue(), s, null, new HashMap<>(Map.of("self", "o"))) + " ELSE Undef]");
+		} finally {
+			tr.end();
+		}
+		return "[" + s + " EXCEPT " + String.join(", ", ex) + "]";
+	}
+
 	Ops(MModel model, Settings set) {
 		this.model = model;
 		this.set = set;
@@ -360,7 +382,7 @@ final class Ops {
 		for (MClass c : pools.keySet())
 			if (process(c) != null) allDone.add("\\A self \\in ProcSet_" + c.name() + " : st.att[" + q(c.name() + "::pc") + "][self] = " + q(Split.DONE));
 		m.append(atomic ? "VARIABLES st\nvars == <<st>>\n\n" : "VARIABLES st, last\nvars == <<st, last>>\n\n");
-		m.append(atomic ? "Init == st = InitState\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
+		m.append(atomic ? "Init == st = " + mapped("InitState") + "\n\n" : "Init == st = InitState /\\ last = [step |-> \"none\", op |-> \"none\"]\n\n");
 		m.append(atomic ? actions.toString().replaceAll("(?m)^  /\\\\ last' = .*\n", "") : actions);
 		if (!allDone.isEmpty())
 			m.append("\\* Every process is done: a stuttering step, as PlusCal's Terminating, so that termination is no deadlock.\nTerminating ==\n  /\\ ")
@@ -500,7 +522,8 @@ final class Ops {
 				+ "AbsSt == [objs |-> st.objs \\cap " + a + "!AllObjs, cls |-> [o \\in " + a + "!AllObjs |-> st.cls[o]],\n"
 				+ "          att |-> [k \\in DOMAIN " + a + "!InitState.att |-> [o \\in DOMAIN " + a + "!InitState.att[k] |-> st.att[k][o]]],\n"
 				+ "          lnk |-> [k \\in DOMAIN " + a + "!InitState.lnk |-> st.lnk[k]]]\n"
-				+ "Atomic == INSTANCE " + refines + " WITH st <- AbsSt\n"
+				+ (refineMap == null ? "" : "\\* The model's map (refines atomic): each mapped attribute is its map, read in this state.\nAbsMapped == " + mapped("AbsSt") + "\n")
+				+ "Atomic == INSTANCE " + refines + " WITH st <- " + (refineMap == null ? "AbsSt" : "AbsMapped") + "\n"
 				+ "Refines == Atomic!Spec\n\n";
 	}
 
@@ -1194,6 +1217,8 @@ final class Ops {
 			return ind + "LET " + b + " == " + expr(as.getCondition(), read, null, env) + " IN\n" + ind + "IF " + b + " = TRUE THEN " + c
 					+ " ELSE IF Assert(FALSE, " + q(text) + ") THEN Fail ELSE Fail";
 		}
+		if (s instanceof MAwaitStatement aw && atomic) // the atomic reading: a false await disables Run, as USE's atomicRun
+			return ind + "IF " + expr(aw.getCondition(), read, null, env) + " = TRUE THEN " + c + " ELSE Fail";
 		if (s instanceof MAwaitStatement) throw new Translator.Refusal("await outside the top level of a split body", s.toString());
 		if (s instanceof MObjectDestructionStatement) throw new Translator.Refusal("destroy in a body", s.toString());
 		if (s instanceof MNewLinkObjectStatement) throw new Translator.Refusal("new link object in a body", s.toString());
