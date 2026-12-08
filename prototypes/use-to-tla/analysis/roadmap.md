@@ -170,12 +170,13 @@ Each USE unit has four boxes besides its own:
 - [ ] Row: `function set`. Closes both sides. Complete 75 to 76.
 
 ### U7 Enabled
-- [ ] Depends on: none. Cost $8 to $15 [inferred].
-- [ ] Files: `OCLBase.gpart`, evaluator, translator. About 3 files.
-- [ ] Change: `enabled self.lock.acquire()` evaluates the precondition of the operation in the current state.
-- [ ] Result: the spec has `ENABLED Acquire`.
+- [x] Depends on: none. Cost $8 to $15 [inferred].
+- [x] Files: `OCLBase.gpart`, evaluator, translator. About 3 files.
+- [x] Change: `enabled self.lock.acquire()` evaluates the precondition of the operation in the current state.
+- [x] Result: the spec has `ENABLED Acquire`.
 - [ ] Verify: probe `noform:enabled` flips. The `verify-use` predicate is `true` in one state and `false` in another. Judge: `ENABLED` of the step in TLC equals `enabled` in USE in every reachable state. Broken variant: ignoring the precondition fails.
 - [ ] Row: `ENABLED`. TLC judges it, so only the TLA+ side. Complete 76 to 77.
+- [x] Evidence. The U7 spec adopts the form `p.oclIsEnabled()` in place of `enabled op()`. A process operation has no precondition, and a keyword `enabled` would break models that use the name. USE's side is in the fork's `TLA+` at b2e2bc0. In an invariant, the translator writes `p.oclIsEnabled()` as `ENABLED` of the disjunction of the label steps of the process class, with `p` in place of `self`, and `Undef` when `p` is undefined. It refuses `oclIsEnabled()` outside an invariant, on a class with subclasses, and on a process with a refused step, each with a message. `phase-s/run-u7.sh` exits 0. On `u7/lock.use`, USE's `oclIsEnabled()`, the generated spec's `ENABLED` and the PlusCal judge `u7/Lock.tla` give the same values in the same 9 states. `SomeoneCanMove` fails in USE's `check` and in TLC. Two broken variants change the table: `TRUE` in place of `ENABLED`, and `ENABLED` of the first label step only. Not done: the probe `noform:enabled` and its inventory row, so the Verify and Row boxes stay open.
 
 ### U8 Await
 The minimal `await` slice is in the fork at d9df17f. USE runs `await c` as a top-level statement of an operation body, with or without a label. A call whose `c` is false blocks and leaves the call stack, and the shell command `resume N` continues it when `c` holds. `Split` starts a segment at each top-level `await` and writes `c` as a precondition of that segment's step. `phase-s/run-await.sh` shows that USE, the generated spec and a hand-written PlusCal judge reach the same 12 states of a producer and two consumers. Without the producer, TLC reports a deadlock in both specs and USE keeps both consumers blocked. A translator that drops the guard lets a consumer take from an empty buffer and fails the comparison. Row `PlusCal await/when` is generated, and USE evaluates it. Complete: 71 of 81.

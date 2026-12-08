@@ -263,6 +263,7 @@ final class Ops {
 
 		// Steps.
 		List<String> next = new ArrayList<>();
+		Set<String> refusedSteps = new java.util.HashSet<>(); // the classes with a refused step: ENABLED of their process would miss a disjunct
 		List<String> fair = new ArrayList<>();
 		Set<MOperation> fairOps = new java.util.HashSet<>();
 		Map<String, List<String>> perRecord = new TreeMap<>(); // call class -> its steps on one record self
@@ -284,6 +285,7 @@ final class Ops {
 				}
 			} catch (Translator.Refusal r) {
 				report.add(row("step", s.toString().substring(5), "refused", r.construct, r.getMessage()));
+				refusedSteps.add(s.cls);
 			}
 		}
 		for (Map.Entry<String, MOperation> e : new TreeMap<>(calledOps).entrySet()) {
@@ -337,7 +339,15 @@ final class Ops {
 			try {
 				tr.cur = "s";
 				tr.pre = null;
-				String body = tr.invariant(i);
+				tr.processSteps = new TreeMap<>();
+				for (Map.Entry<String, MOperation> e : calledOps.entrySet())
+					if (e.getValue().isProcess() && perRecord.containsKey(e.getKey()) && !refusedSteps.contains(e.getKey())) tr.processSteps.put(e.getKey(), perRecord.get(e.getKey()));
+				String body;
+				try {
+					body = tr.invariant(i);
+				} finally {
+					tr.processSteps = null;
+				}
 				String check = n + "_value(st) = TRUE";
 				if (!at.isEmpty()) {
 					if (!quiescent) {
