@@ -61,6 +61,12 @@ to run the work again.
 - The move from this prototype to the production plugin follows the playbook
   `.claude/skills/prototype-to-production/playbook.md`. The `verify-prototype-to-production`
   skill checks the run. The translator's code is throwaway. The changes to USE stay.
+- The run of that playbook on this prototype lives in `p2p/tla-plugin/`. Read its `decisions.tsv`
+  (the run's one decision log), `briefs/common.md` (shared rules and the order of procedures) and
+  `skills-map.md` first. Steps 1 to 3 are closed: the verdict is partial, the owner consented to
+  the proved scope with explicit refusals, 16 changes to USE stay, 114 of 182 judges cross, and
+  the handover holds 74 public claims and an inventory. The hidden claims live only in the lead's
+  scratch folder (issue #232). Next: step 4, the barrier, from a fresh `origin/TLA+`.
 - Before the implementer of a change to USE starts, the lead runs
   `ci/tests-on-tried-diff.sh` on the test commit with the spec's tried diff. Run the shared fork
   only under `ci/forklock`, which is reentrant.

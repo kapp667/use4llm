@@ -39,12 +39,14 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
    Gate: `git ls-files <prototype-dir>` prints nothing in the production worktree, and no brief names a prototype code path.
 
 5. **Settle the production shape before code.** Use the **architect** skill. Apply the **redesign-from-first-principles** and **foundational-thinking** principle skills. Draw the data types per the **type-system-discipline** principle skill and the boundaries per the **boundary-discipline** principle skill: inputs are parsed and refusals raised at the boundary, so nothing inside fails in silence. The prototype's design enters only through the handover of step 3. The author of the shape does not open the prototype's code. When two shapes stay open, or the choice is hard to undo, use the **arena** skill.
-   Gate: the shape, its data types, its boundaries, and its unit list are written down before any production code exists.
+   Then a fresh agent that did not write the shape checks it blind, per the **architect** and **boundary-discipline** skills. It reads the shape and the handover only. Each component sits behind an interface with a written contract: its inputs, its outputs, its refusals, and what it never does. No caller reaches past that interface.
+   Gate: the shape, its data types, its boundaries, its component contracts, and its unit list are written down before any production code exists, and the blind check finds no blocking issue.
 
 6. **Plan the units.** Put the scaffold unit first, then the riskiest units. Cut the build per the **sequence-verifiable-units**, **subtract-before-you-add**, and **outcome-oriented-execution** principle skills. Each unit names the handover claims it covers. When the build needs more than two PRs, write the plan per the **Multi-phase plan** playbook. Start that plan when the owner says go.
    Gate: every claim of step 3 belongs to a unit, or an `owner` row drops it.
 
 7. **Build each unit.** Run the **Feature** playbook for the unit. Separate agents write the spec, the failing tests with hidden checks per the **tdd** skill, and the code. No agent writes both the tests and the code. Use the repository's own procedure where it has one. Then run the project's verification skills that cover the unit. When none drives the production tool, write one with the **create-verification-skill** skill, or the **create-formal-verification-skill** skill for a promise that tests rarely reach. When a change touches a shared file or language, use the **blast-radius** skill. Verify on the real artifact, per the **prove-it-works** principle skill.
+   Close each unit per the lead procedure of the repository, such as "Close a unit" in `use-mode`, verification skills and formal verification skills included.
    The unit fails when any of these holds:
    - a test or judge restates the production code's rule instead of the expected result,
    - a failure path or an undefined path has no test,
@@ -52,6 +54,8 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
    - a refusal claim is wider than what the tests show,
    - the unit's handover claims give a different verdict than the prototype's judges, with no logged reason,
    - a `copy-check` line of `check-run.py` fails.
+
+   A fresh agent that wrote no part of the unit checks these conditions blind, and any hit fails the unit.
 
 8. **Run the differential check.** Run every judge from step 3 against the production build. Each verdict must match the prototype's verdict. A difference is one of three things: a logged decision that changed the expected result, a prototype bug that a step 3 issue marked fix, or a production bug. Check each binding number against its fail threshold and noise floor from step 3, per the **explain-the-number** principle skill. Use the **benchmark-checklist** skill for a performance number.
    Gate: no difference without a log row, and no binding number past its threshold. A bug found here goes back to step 7.

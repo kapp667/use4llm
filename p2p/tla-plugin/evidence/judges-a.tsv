@@ -1,0 +1,108 @@
+judge	kind	states	verdict	evidence_line	copies
+analysis/phase-b/BirthPcal.tla	probe	two interleaved birth calls break name uniqueness	independent	BirthPcal.tla:2 \* Phase B: birth() written by hand in PlusCal, two calls, labels check and write.	
+analysis/phase-b/birth-target.use	golden	hand-written target shape of the split birth model	restates the code	birth-target.use:2 -- receiver of the original operation in an object-valued attribute.	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:595
+analysis/phase-b/project.py	script	generated and PlusCal graphs give same abstract states	restates the code	project.py:20 objs = set(re.search(r'objs \|-> \{(.*?)\}', st).group(1).replace(' ', '').split('...	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:249
+analysis/phase-d/rename.tsv	golden	hand model names map onto names Split writes	restates the code	rename.tsv:5 birthCheck birth_entry	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:161
+analysis/phase-d/run-d4b.sh	script	racy transfer fails refinement, fixed transfer passes	restates the code	run-d4b.sh:59 want racy.txt 'refines UseOpsAtomic'; want racy.txt 'Action property .* of module ...	translator/plugin/src/org/tzi/use/plugin/tla/TlaOpsCommand.java:107
+analysis/phase-e/Counter.tla	spec	counter reaches 2 under fairness, never 3	independent	Counter.tla:3 \* incremented while n < 2. Written from the model's meaning, not from the generat...	
+analysis/phase-e/run-e1.sh	script	liveness verdicts match hand spec; outputs byte-identical	restates the code	run-e1.sh:102 want fair-Prop_Counter_isTwo_property.txt 'No error has been found'	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:488
+analysis/phase-e/run-e2.sh	script	settings and annotations give identical specs; conflicts refused	restates the code	run-e2.sh:73 grep -q 'disagree on' <<<"$r" && echo "refused $a" >>conflict.txt	translator/plugin/src/org/tzi/use/plugin/tla/Settings.java:436
+analysis/phase-e/run-e3.sh	script	init check, broken invariant, refusals, file equals settings	restates the code	run-e3.sh:82 mkcheck InitCheckWrong use-state.txt '"Account::balance" :> (Obj("Account") :> 7)=>...	translator/plugin/src/org/tzi/use/plugin/tla/TlaCommand.java:592
+analysis/phase-e/no-silence.sh	script	tlaops always writes a spec or a refusal message	restates the code	no-silence.sh:19 spec) [ -f "$out/$n/UseOps.tla" ] && grep -q 'written to' <<<"$r" || { echo "  ...	translator/plugin/src/org/tzi/use/plugin/tla/TlaOpsCommand.java:132
+analysis/phase-f/split_check.py	script	split segments end in the original call's state	restates the code	split_check.py:216 if sv[0] != "'done'":	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:168
+analysis/phase-f/split-check.sh	script	every random seed agrees or is refused; control differs	restates the code	split-check.sh:6 # the control (a Split that drops the last plain statement of each sequence) gi...	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:482
+analysis/phase-g/Transfer.tla	probe	locked transfer keeps the total; fairness gives liveness	independent	Transfer.tla:2 \* Phase G, unit G1: the locked transfer, written by hand in PlusCal from the inf...	
+analysis/phase-g/TransferRacy.tla	probe	transfer without lock loses the total	independent	TransferRacy.tla:2 \* Phase G, unit G1: the transfer of Transfer.tla without the lock, written b...	
+analysis/phase-g/project.py	script	generated and PlusCal transfer share abstract states	restates the code	project.py:22 objs = set(re.search(r'objs \|-> \{(.*?)\}', st).group(1).replace(' ', '').split('...	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:249
+analysis/phase-g/run-g1.sh	script	fairness verdicts and projection of generated vs hand spec	restates the code	run-g1.sh:110 want nofair/tlc.txt.verdict 'Temporal property Prop_Bank_busy_leadsTo was violated'	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:488
+ops-probe/Civstat.tla	spec	hand translation of civstat.use, with its six cfgs	independent	Civstat.tla:2 \* Hand translation of examples/soil/civstat/civstat.use (USE 7.5.0), written the ...	
+ops-probe/CivstatBroken.tla	spec	marry forgets the spouse; invariants must fail	independent	CivstatBroken.tla:76 /\ civstat' = [civstat EXCEPT ![self] = "married"]	
+ops-probe/CivstatSym.tla	spec	civstat hand spec under Pool symmetry	independent	CivstatSym.tla:119 Sym == Permutations(Pool)	
+ops-probe/match/GenRefinesHand.tla	spec	generated civstat spec refines the hand spec	restates the code	GenRefinesHand.tla:12 H(s) == [objs |-> s.objs, name |-> s.att["Person::name"],	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:249
+ops-probe/match/HandRefinesGen.tla	spec	hand civstat spec refines the generated spec	restates the code	HandRefinesGen.tla:10 G(s) == [objs |-> s.objs, cls |-> [p \in Pool |-> "Person"],	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:249
+ops-probe/civstat-generated.tsv	golden	frozen tlaops and TLC results on civstat runs	restates the code	civstat-generated.tsv:2 every-state civstat-every-state.settings Error: Invariant Inv_Person_att...	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:328
+translator/action-probes/scenarios.txt	golden	USE shell test t105 replayed as a dispatch scenario	independent	scenarios.txt:2 # t105: a call through a variable of the superclass runs the override of the obj...	
+analysis/tla-inventory/tla-inventory.tsv	golden	per TLA+ construct, translated or refused today	restates the code	tla-inventory.tsv:2 module and EXTENDS structure token "MODULE", "EXTENDS" translated Ops.java:1...	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:124
+analysis/tla-inventory/probe_check.py	script	inventory status equals tlaops ops.tsv status	restates the code	probe_check.py:5 For each row with a tla_probe "<probe>:<operation>", the operation's status in ...	translator/plugin/src/org/tzi/use/plugin/tla/TlaOpsCommand.java:30
+translator/scripts/compare.py	script	USE invariant value equals TLC value per corpus case	restates the code	compare.py:133 vv = re.search(r"Error: Invariant (MCInv_\d+) is violated", viol)	translator/plugin/src/org/tzi/use/plugin/tla/TlaCommand.java:318
+translator/scripts/replay.py	script	USE replay of TLC trace equals TLC state	restates the code	replay.py:99 return [o[1] for o in T.field(state, "objs")[1]]	translator/plugin/src/org/tzi/use/plugin/tla/TlaCommand.java:592
+translator/scripts/tlaval.py	script	canonical TLA+ value for state comparison	restates the code	tlaval.py:207 return fn([(("S", "objs"), ("SET", tuple(sorted(live)))), (("S", "cls"), cls), (("...	translator/plugin/src/org/tzi/use/plugin/tla/TlaCommand.java:592
+translator/scripts/scenario.py	script	USE command script is a behaviour the spec allows	restates the code	scenario.py:220 if c + "::" + op in op_rows:	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:114
+translator/results/agreement.tsv	golden	frozen translator run output: agreement	restates the code	agreement.tsv:2 W invariant true 301 0	translator/scripts/compare.py:6
+translator/results/constructs.tsv	golden	frozen translator run output: constructs	restates the code	constructs.tsv:2 ExpAllInstances 47 P:1 V:19 W:6 W-:21	translator/scripts/compare.py:7
+translator/results/disagreement-log.tsv	golden	frozen translator run output: disagreement-log	restates the code	disagreement-log.tsv:2 D1 1 (witness corpus only) t094.use Person::bigamyFree: spouse()->size<=1...	translator/scripts/compare.py:6
+translator/results/disagreements.tsv	golden	frozen translator run output: disagreements	restates the code	disagreements.tsv:1 class case state invariant object use tlc tlc_error	translator/scripts/compare.py:6
+translator/results/errors.tsv	golden	frozen translator run output: errors	restates the code	errors.tsv:2 W__use-gui_src_it_resources_testfiles_shell_t016.use S0 B::inv1 error error Error: ...	translator/scripts/compare.py:7
+translator/results/evidence.tsv	golden	frozen translator run output: evidence	restates the code	evidence.tsv:2 # cells: agree/disagree pairs by USE's value	translator/scripts/evidence.py:3
+translator/results/mc.tsv	golden	frozen translator run output: mc	restates the code	mc.tsv:2 V V__Documentation_Cars_Cars.use no violation yes 1 1.30 S1 Car::MileageNotNegative yes...	translator/scripts/compare.py:7
+translator/results/models.tsv	golden	frozen translator run output: models	restates the code	models.tsv:2 V V__Documentation_Cars_Cars.use Documentation/Cars/Cars.use validator translated f...	translator/scripts/compare.py:6
+translator/results/mutants.tsv	golden	frozen translator run output: mutants	restates the code	mutants.tsv:2 div Integer div and mod with TLA+ floor division instead of Java truncation 47 455...	translator/scripts/mutant-row.py:1
+translator/results/ops-civstat.tsv	golden	frozen translator run output: ops-civstat	restates the code	ops-civstat.tsv:2 every-state civstat-every-state.settings Error: Invariant Inv_Person_attribute...	translator/scripts/mutant-row.py:51
+translator/results/ops-corpus.tsv	golden	frozen translator run output: ops-corpus	restates the code	ops-corpus.tsv:2 Documentation/CoffeeDispenser/CoffeeDispenser.use translated 0/3 0/4 0/0 0/0 0/...	translator/scripts/mutant-row.py:10
+translator/results/ops-mutants-before-probes.tsv	golden	frozen translator run output: ops-mutants-before-probes	restates the code	ops-mutants-before-probes.tsv:2 frame-att an attribute assignment loses the other objects' value...	translator/scripts/ops-mutants.sh:33
+translator/results/ops-mutants-derived-probes.tsv	golden	frozen translator run output: ops-mutants-derived-probes	restates the code	ops-mutants-derived-probes.tsv:2 frame-att an attribute assignment loses the other objects' valu...	translator/scripts/ops-mutants.sh:33
+translator/results/ops-mutants.tsv	golden	frozen translator run output: ops-mutants	restates the code	ops-mutants.tsv:2 frame-att an attribute assignment loses the other objects' values of that attr...	translator/scripts/mutant-row.py:1
+translator/results/ops-oracle.tsv	golden	frozen translator run output: ops-oracle	restates the code	ops-oracle.tsv:2 civstat 3 3  18	translator/scripts/ops-mutants.sh:33
+translator/results/ops-probe-corpus.tsv	golden	frozen translator run output: ops-probe-corpus	restates the code	ops-probe-corpus.tsv:2 holes.use translated 5/5 7/7 0/0 2/2 0/0 violated Mult_A1_E1 6 0.9 no vio...	translator/scripts/ops-oracle.sh:46
+translator/results/ops-probe-replays.tsv	golden	frozen translator run output: ops-probe-replays	restates the code	ops-probe-replays.tsv:2 holes.use cover-C1__link 3 4 4 0 reached C1__link accepted 0 0 agree	translator/scripts/mutant-row.py:64
+translator/results/ops-refusals.tsv	golden	frozen translator run output: ops-refusals	restates the code	ops-refusals.tsv:2 operation class with a protocol state machine 17 4	translator/scripts/ops-corpus.sh:7
+translator/results/ops-replays.tsv	golden	frozen translator run output: ops-replays	restates the code	ops-replays.tsv:2 soil_civstat_civstat.use cover-Person__birth 2 3 3 0 reached Person__birth acc...	translator/scripts/mutant-row.py:61
+translator/results/ops-scenarios.tsv	golden	frozen translator run output: ops-scenarios	restates the code	ops-scenarios.tsv:2 examples/Documentation/Employee/Employee.cmd Employee.use 14 14 2 0 2 6 2 ye...	translator/scripts/mutant-row.py:62
+translator/results/ops-witnesses.tsv	golden	frozen translator run output: ops-witnesses	restates the code	ops-witnesses.tsv:2 civstat atomic-birth w1 385 4 2 ok ERROR 1.4 validator error ERROR: Cannot t...	translator/scripts/mutant-row.py:63
+translator/results/refusals.tsv	golden	frozen translator run output: refusals	restates the code	refusals.tsv:2 W DataType 2 1	translator/scripts/compare.py:6
+translator/results/timing.tsv	golden	frozen translator run output: timing	restates the code	timing.tsv:2 V V__Documentation_Cars_Cars.use 1 1 1.53 1.30 1.42 23 24	translator/scripts/compare.py:7
+translator/results/translation-coverage.tsv	golden	frozen translator run output: translation-coverage	restates the code	translation-coverage.tsv:2 (models with invariants) 831 64	translator/scripts/compare.py:7
+units/u4a-either/evidence/probes/Choice.tla	probe	hand TLA+ judge Choice for a USE change	independent	Choice.tla:4 (* --algorithm Choice	
+units/u5-map/evidence/probes/GetMissing.tla	probe	hand TLA+ judge GetMissing for a USE change	independent	GetMissing.tla:2 (* f[x] outside DOMAIN f: TLC stops with an error. USE's m->get(x) is undefined...	
+units/u5-map/evidence/probes/MapAttr.tla	probe	hand TLA+ judge MapAttr for a USE change	independent	MapAttr.tla:2 (* Hand-written judge for the USE type Map(K, V). A USE map is a TLA+ function:	
+units/u5-map/evidence/probes/MapAttrBroken.tla	probe	hand TLA+ judge MapAttrBroken for a USE change	independent	MapAttrBroken.tla:2 (* Hand-written judge for the USE type Map(K, V). A USE map is a TLA+ function:	
+units/u6-functions/evidence/probes/FunSet.tla	probe	hand TLA+ judge FunSet for a USE change	independent	FunSet.tla:2 \* Hand-written judge for U6: USE's Set(K)->functions(Set(V)) is TLA+'s [S -> T].	
+units/u6-functions/evidence/probes/FunSetBroken.tla	probe	hand TLA+ judge FunSetBroken for a USE change	independent	FunSetBroken.tla:2 \* Hand-written judge for U6: USE's Set(K)->functions(Set(V)) is TLA+'s [S ->...	
+units/u7-enabled/evidence/probes/Lock.tla	probe	hand TLA+ judge Lock for a USE change	independent	Lock.tla:3 (* --algorithm Lock	
+units/u7-enabled/evidence/u7b/probes/LockFail.tla	probe	hand TLA+ judge LockFail for a USE change	independent	LockFail.tla:2 \* Judge of U7b: the U7 lock where step Rel assigns through other[self], which is...	
+units/u8-await/evidence/probes/IfLabelled.tla	probe	hand TLA+ judge IfLabelled for a USE change	independent	IfLabelled.tla:3 (* --algorithm IfLabelled	
+units/u8-await/evidence/probes/IfUnlabelled.tla	probe	hand TLA+ judge IfUnlabelled for a USE change	independent	IfUnlabelled.tla:3 (* --algorithm IfUnlabelled	
+units/u8-await/evidence/probes/Loop.tla	probe	hand TLA+ judge Loop for a USE change	independent	Loop.tla:3 (* --algorithm Loop	
+units/u9a-process/evidence/probes/Locked.tla	probe	hand TLA+ judge Locked for a USE change	independent	Locked.tla:3 (* --algorithm Locked	
+units/u9a-process/evidence/probes/Loop.tla	probe	hand TLA+ judge Loop for a USE change	independent	Loop.tla:3 (* --algorithm Loop	
+units/u9a-process/evidence/probes/LoopUnfair.tla	probe	hand TLA+ judge LoopUnfair for a USE change	independent	LoopUnfair.tla:3 (* --algorithm LoopUnfair	
+units/u9a-process/evidence/probes/Race.tla	probe	hand TLA+ judge Race for a USE change	independent	Race.tla:3 (* --algorithm Race	
+units/u9a-process/evidence/probes/Stuck.tla	probe	hand TLA+ judge Stuck for a USE change	independent	Stuck.tla:3 (* --algorithm Stuck	
+units/u9b-procedure/evidence/probes/Proc.tla	probe	hand TLA+ judge Proc for a USE change	independent	Proc.tla:3 (* --algorithm Proc	
+units/u9b-procedure/evidence/probes/ProcRace.tla	probe	hand TLA+ judge ProcRace for a USE change	independent	ProcRace.tla:3 (* --algorithm ProcRace	
+units/u9c-refines/evidence/probes/Locked.tla	probe	hand TLA+ judge Locked for a USE change	independent	Locked.tla:3 (* --algorithm Locked	
+units/u9c-refines/evidence/probes/LockedAtomic.tla	probe	hand TLA+ judge LockedAtomic for a USE change	independent	LockedAtomic.tla:2 \* The atomic reading of locked.use: the body of run() is one step of any pro...	
+units/u9c-refines/evidence/probes/LockedRight.tla	probe	hand TLA+ judge LockedRight for a USE change	independent	LockedRight.tla:2 \* Right map: the lock is hidden (abstract free is TRUE), n is n.	
+units/u9c-refines/evidence/probes/LockedWrong.tla	probe	hand TLA+ judge LockedWrong for a USE change	independent	LockedWrong.tla:2 \* Wrong map: the identity, so the step Acq (free := FALSE) is neither a stutt...	
+units/u9c-refines/evidence/probes/RaceAtomic.tla	probe	hand TLA+ judge RaceAtomic for a USE change	independent	RaceAtomic.tla:2 \* The atomic reading of race.use: Read and Write as one step of any process.	
+units/u9c-refines/evidence/probes/RaceLast.tla	probe	hand TLA+ judge RaceLast for a USE change	independent	RaceLast.tla:3 (* --algorithm RaceLast	
+units/u9c-refines/evidence/probes/RaceRefines.tla	probe	hand TLA+ judge RaceRefines for a USE change	independent	RaceRefines.tla:2 \* The identity map: the lost update (p2 writes n = 1 over n = 1, last := p2) ...	
+units/u4a-either/evidence/probes/states.txt	golden	TLC state set of a hand-written probe	independent	states.txt:1 == Choice	
+units/u7-enabled/evidence/probes/states.txt	golden	TLC state set of a hand-written probe	independent	states.txt:1 <<"Acq", "Acq", 0, TRUE, TRUE, TRUE>>	
+units/u7-enabled/evidence/u7b/probes/states.txt	golden	TLC state set of a hand-written probe	independent	states.txt:1 <<"Acq", "Acq", 0, TRUE, TRUE, TRUE>>	
+units/u8-await/evidence/probes/IfLabelled-states.txt	golden	TLC state set of a hand-written probe	independent	IfLabelled-states.txt:1 puts = 0 n = 0 pc = [g |-> "Aw", p |-> "P1"] log = 1	
+units/u8-await/evidence/probes/IfUnlabelled-states.txt	golden	TLC state set of a hand-written probe	independent	IfUnlabelled-states.txt:1 puts = 0 n = 0 pc = [g |-> "G1", p |-> "P1"] log = 0	
+units/u8-await/evidence/probes/Loop-states.txt	golden	TLC state set of a hand-written probe	independent	Loop-states.txt:1 puts = 0 n = 0 pc = [p |-> "P1", c |-> "Aw"] got = 0	
+units/u9a-process/evidence/probes/Locked-states.txt	golden	TLC state set of a hand-written probe	independent	Locked-states.txt:1 n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Acq"] free = TRUE	
+units/u9a-process/evidence/probes/Loop-states.txt	golden	TLC state set of a hand-written probe	independent	Loop-states.txt:1 k = [p1 |-> 0, p2 |-> 0] n = 0 pc = [p1 |-> "Start", p2 |-> "Start"]	
+units/u9a-process/evidence/probes/LoopUnfair-states.txt	golden	TLC state set of a hand-written probe	independent	LoopUnfair-states.txt:1 k = [p1 |-> 0, p2 |-> 0] n = 0 pc = [p1 |-> "Start", p2 |-> "Start"]	
+units/u9a-process/evidence/probes/Race-states.txt	golden	TLC state set of a hand-written probe	independent	Race-states.txt:1 n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Read", p2 |-> "Read"]	
+units/u9a-process/evidence/probes/Stuck-states.txt	golden	TLC state set of a hand-written probe	independent	Stuck-states.txt:1 pc = [p1 |-> "Acq", p2 |-> "Acq"] free = TRUE	
+units/await-slice/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:2 # run.sh <worktree>: builds USE from the worktree (offline, no tests), runs four end-to...	
+units/label/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:4 # through the jar and prints PASS <case> / FAIL <case>, then ALL PASS or SOME FAIL.	
+units/u1-powerset/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:4 # Set(T)->powerset() through the real shell. Prints PASS/FAIL per case, then ALL PASS o...	
+units/u2-constants/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:3 # cases of unit U2 (model constants and `assume`) and prints PASS/FAIL per case, then A...	
+units/u3a-assert/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:3 # cases for the SOIL statement `assert` through the real shell, prints PASS/FAIL per case.	
+units/u4a-either/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:9 if [ "$E" = "distinct: 7 distinct: 3 " ]; then echo "PASS enumeration-7-and-3"; else ec...	
+units/u5-map/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:12 ok() { if [ "$2" = ok ]; then echo "PASS $1"; else echo "FAIL $1 ($2)"; FAILS=1; fi; }	
+units/u6-functions/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:13 ok() { if [ "$2" = ok ]; then echo "PASS $1"; else echo "FAIL $1 ($2)"; FAILS=1; fi; }	
+units/u7-enabled/evidence/u7b/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:17 ok() { if [ "$2" = ok ]; then echo "PASS $1"; else echo "FAIL $1 ($2)"; FAILS=1; fi; }	
+units/u7-enabled/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:16 ok() { if [ "$2" = ok ]; then echo "PASS $1"; else echo "FAIL $1 ($2)"; FAILS=1; fi; }	
+units/u8-await/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:11 ok() { echo "PASS $1"; }	
+units/u9a-process/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:24 then echo "PASS $n"; else echo "FAIL $n"; fail=1; fi	
+units/u9b-procedure/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:24 then echo "PASS $n"; else echo "FAIL $n"; fail=1; fi	
+units/u9c-refines/hidden/run.sh	script	hidden checks of the USE change through the shell	independent	run.sh:24 report() { if [ "$2" = 0 ]; then echo "PASS $1"; else echo "FAIL $1"; FAILED=1; fi; }	
+units/await-slice/hidden/cases/h1.expected	golden	expected USE shell output of a hidden await case	independent	h1.expected:1 !create c : C	
+units/await-slice/hidden/cases/h2.expected	golden	expected USE shell output of a hidden await case	independent	h2.expected:1 !create c : C	
+units/await-slice/hidden/cases/h3.expected	golden	expected USE shell output of a hidden await case	independent	h3.expected:1 !create c : C	
+units/await-slice/hidden/cases/h4.expected	golden	expected USE shell output of a hidden await case	independent	h4.expected:1 !create c : C	

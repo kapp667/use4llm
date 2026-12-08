@@ -6,17 +6,19 @@ disable-model-invocation: true
 
 # Prototype to production
 
-Run the steps of [the playbook](playbook.md).
+Run the steps of [the playbook](playbook.md). Where the repository has a lead procedure, such as `use-mode`, that procedure comes first and this playbook runs inside it, as its "Order of procedures" says.
 
 ## Start
 
-1. Read the playbook in full.
-2. Copy its nine steps into the todolist. Give each step two sub-items: its gate and its `replan` row.
-3. Make a run dir. Start its `decisions.tsv` with the row kinds of the `verify-prototype-to-production` skill. The first rows are `goal` and `exit`.
+1. Follow the pstack **poteto-mode** skill. Read its SKILL.md in full before step 1. Its principles, model choices and agent kickoff apply to every step.
+2. Read the playbook in full.
+3. Copy its nine steps into the todolist. Give each step two sub-items: its gate and its `replan` row.
+4. Make a run dir. Start its `decisions.tsv` with the row kinds of the `verify-prototype-to-production` skill. The first rows are `goal` and `exit`.
 
 ## At each step
 
 1. Do the step. Delegate the writing to agents. Production agents get the handover of step 3 and never the prototype's code.
+   Before you brief an agent for a design or a verification task, walk the poteto-mode skill: match the task to its playbook, skills and principle skills, and name each in the brief. Keep the choices in one skills map in the run dir.
 2. Run the step's gate. Copy its evidence into the run dir and log a `gate` row, or log a `deviation` row per the playbook's rule on skips.
 3. Tick the step only with its evidence.
 

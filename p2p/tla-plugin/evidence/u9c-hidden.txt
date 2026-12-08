@@ -1,0 +1,6 @@
+PASS control-no-refines
+PASS identity-map-refuses-partial-step
+PASS map-constant-accepts-both-steps
+PASS local-step-is-stutter
+PASS refused-step-not-in-write
+ALL PASS

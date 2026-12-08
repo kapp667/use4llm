@@ -1,0 +1,27 @@
+-- S5: flip changes the state at every call, noop never does. Both are always enabled and weakly fair.
+-- A variant of this model marks one of them with angle="true".
+@tla(init="C::setup")
+model Flip
+
+@tla(objects="1")
+class C
+attributes
+  b : Boolean init: false
+operations
+  setup()
+  begin
+    self.b := false
+  end
+
+  @tla(step="call", fair="weak")
+  flip()
+  begin
+    self.b := not self.b
+  end
+
+  @tla(step="call", fair="weak")
+  noop()
+  begin
+    self.b := self.b
+  end
+end

@@ -1,0 +1,8 @@
+PASS control
+PASS mirror
+PASS serial
+PASS loop
+PASS wr
+PASS wrreplay
+ALL PASS
+outputs in <scratch>
