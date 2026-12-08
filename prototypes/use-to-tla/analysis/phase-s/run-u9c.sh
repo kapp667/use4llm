@@ -129,7 +129,7 @@ echo "== 4. the race with last := self: refinement violated at the lost update, 
 toy race RaceRefines '<<n, last>>' 'is violated'
 replay race
 
-echo "== 5. refused with a message: the clause and @tla(refines) together, and a procedure under the clause"
+echo "== 5. refused with a message: the clause and @tla(refines) together, a procedure under the clause, and a non-process step under the clause"
 d="$out/w/refuse"; mkdir -p "$d"
 sed 's/^@tla(init="World::setup", /@tla(init="World::setup", refines="atomic", /' "$here/u9c/locked.use" >"$d/both.use"
 cmp -s "$d/both.use" "$here/u9c/locked.use" && fail "both: the annotation was not added"
@@ -141,6 +141,11 @@ gen "$d" proc.use gen2
 grep -qE 'tlaops: refines atomic: [A-Za-z]+::[a-z]+ holds a label and is not a process operation' "$d/gen2-msg.txt" || { cat "$d/gen2-msg.txt"; fail "proc: no refusal message"; }
 [ ! -f "$d/gen2/UseOps.tla" ] || fail "proc: a spec was written"
 echo "  proc: $(head -1 "$d/gen2-msg.txt")"
+cp "$here/u9c/bump.use" "$d/bump.use"
+gen "$d" bump.use gen3
+grep -q "tlaops: refines atomic: step call Counter::bump is not a process operation: the model's refines atomic covers process steps only" "$d/gen3-msg.txt" || { cat "$d/gen3-msg.txt"; fail "bump: no refusal message"; }
+[ ! -f "$d/gen3/UseOps.tla" ] || fail "bump: a spec was written"
+echo "  bump: $(head -1 "$d/gen3-msg.txt")"
 
 echo "== 6. the broken variants"
 d="$out/w/locked"; gen "$d" locked.use gen-nomap "$out/nomap-use"

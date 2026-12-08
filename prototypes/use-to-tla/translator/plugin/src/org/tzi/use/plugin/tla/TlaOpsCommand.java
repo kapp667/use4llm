@@ -85,6 +85,11 @@ public class TlaOpsCommand implements IPluginShellCmdDelegate {
 							: unmapped(model, l);
 					if (why != null) throw new IllegalArgumentException("refines atomic: " + l.cls().name() + "::" + l.op().name() + " " + why);
 				}
+				// USE checks the atomic reading on process steps only, so a step outside the processes must not widen Atomic!Next.
+				if (rmap != null)
+					for (Settings.Step st : given.steps)
+						if (!st.kind.equals("calls"))
+							throw new IllegalArgumentException("refines atomic: " + st + " is not a process operation: the model's refines atomic covers process steps only");
 				if (rmap != null)
 					for (org.tzi.use.uml.mm.MClass c : source.classes())
 						for (MOperation op : c.operations())
