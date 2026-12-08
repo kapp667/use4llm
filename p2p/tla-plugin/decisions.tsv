@@ -6,3 +6,5 @@ ts	phase	decision	why	evidence	result
 2026-12-08T21:46:00Z	1	replan: the verdict is partial, so the owner decides whether it goes to production before step 2	playbook step 1: a verdict other than proved needs the owner	evidence/verdict.md	kept
 2026-12-08T21:50:00Z	0	owner: the partial verdict goes to production for the proved scope only; unproven items stay explicit refusals	owner consent answer	evidence/owner-consent.txt	recorded
 2026-12-08T22:10:00Z	0	owner: step 5 adds a blind architect and boundary-discipline check; each component sits behind an interface with a written contract	owner direction	evidence/owner-blind-architect.txt	recorded
+2026-12-08T22:20:00Z	0	owner: keep the general axes of use-mode in sight during the run	owner direction	evidence/owner-use-mode-axes.txt	recorded
+2026-12-08T22:20:30Z	0	goal: a production USE plugin that generates a TLA+ spec from a transformed USE model, with no prototype code, never wrong in silence, whose verdicts agree with the transformed USE and with hand-written TLA+ or PlusCal judges	the owner asked to keep use-mode axes; never wrong in silence is use-mode goal	evidence/owner-use-mode-axes.txt	set
