@@ -22,6 +22,8 @@ expect goal-drift 1 "FAIL goal:"
 expect no-replan 1 "FAIL step 2: no replan row"
 expect exit-restated 0 ""
 expect exit-reverted 1 "FAIL exit:"
+expect no-close 1 "FAIL unit scaffold: no unit-close row"
+expect formal-missing 1 "FAIL unit scaffold: formal"
 if command -v npx >/dev/null; then :; else echo "NOTE npx not found, the copied fixture cannot fail on the copy check"; fi
 echo "selftest: $fails unexpected result(s)"
 [ "$fails" = 0 ]

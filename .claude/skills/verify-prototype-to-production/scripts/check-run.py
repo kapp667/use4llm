@@ -7,11 +7,13 @@ The row format is in the SKILL.md next to this folder.
 """
 import csv
 import os
+import re
 import shutil
 import subprocess
 import sys
 
-KINDS = {"goal", "exit", "gate", "deviation", "replan", "owner", "copy-check"}
+KINDS = {"goal", "exit", "gate", "deviation", "replan", "owner", "copy-check", "unit-close"}
+CLOSE_ITEMS = ("gate", "verify", "formal", "upkeep", "reviewer", "corrections", "ship", "records")
 OWNER_STEPS = {4, 8}
 JSCPD = ["npx", "--yes", "jscpd@4.0.5", "--min-tokens", "50", "--min-lines", "5",
          "--mode", "mild", "--threshold", "0", "--skipLocal"]
@@ -82,6 +84,33 @@ def check_step(run_dir, rows, step):
     return ("PASS", f"step {step}: {how}, then replan {replans[-1]['result'].strip()}")
 
 
+def check_units(run_dir, rows, out):
+    units = {}
+    for r in rows:
+        if r["step"] == 7 and r["kind"] == "gate" and r["text"].startswith("unit "):
+            units[r["text"].split()[1].rstrip(":,")] = r["i"]
+    for name, last_gate in units.items():
+        closes = [r for r in rows if r["step"] == 7 and r["kind"] == "unit-close"
+                  and r["i"] > last_gate and r["text"].split()[:1] == [name]]
+        if not closes:
+            out.append(("FAIL", f"unit {name}: no unit-close row after its last gate row"))
+            continue
+        row = closes[-1]
+        # Values may hold spaces, so each value runs up to the next "key=".
+        items = dict(re.findall(r"([\w-]+)=(.*?)(?=\s+[\w-]+=|\s*$)", row.get("result") or ""))
+        problems = [f"{k} missing" if k not in items else f"{k}={items[k]} is not pass or none:<reason>"
+                    for k in CLOSE_ITEMS
+                    if k not in items or not (items[k] == "pass" or re.fullmatch(r"none:\s*\S.*", items[k]))]
+        ok, missing = evidence_ok(run_dir, row)
+        if not ok:
+            problems.append("evidence missing: " + ", ".join(missing))
+        if problems:
+            out.append(("FAIL", f"unit {name}: " + "; ".join(problems)))
+        else:
+            skipped = [k for k in CLOSE_ITEMS if items[k] != "pass"]
+            out.append(("PASS", f"unit {name}: closed" + (", none for " + ", ".join(skipped) if skipped else "")))
+
+
 def check_copies(run_dir, rows, out):
     for r in (r for r in rows if r["kind"] == "copy-check"):
         args = dict(p.split("=", 1) for p in r["text"].split() if "=" in p)
@@ -111,6 +140,7 @@ def main():
     check_direction(rows, out)
     current = max((r["step"] for r in rows if r["step"] and 1 <= r["step"] <= 9), default=0)
     out.extend(check_step(run_dir, rows, s) for s in range(1, current + 1))
+    check_units(run_dir, rows, out)
     check_copies(run_dir, rows, out)
     for status, line in out:
         print(f"{status} {line}")
