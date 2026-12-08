@@ -19,7 +19,7 @@ The lead picks these by walking pstack's poteto-mode before each brief. Each bri
 | Spec writer, step 7 | Feature playbook, project skill `tla-reference` for every TLA+ or TLC question | `boundary-discipline`, `model-the-domain` |
 | Test writer, step 7 | `tdd` | `test-behavior-not-implementation` |
 | Implementer, step 7 | Feature playbook | `laziness-protocol`, `type-system-discipline`, `boundary-discipline`, `minimize-reader-load` |
-| Verification of a unit, step 7 | project agent `tla-reviewer` at unit close, non-blocking, a blind check of the step 7 fail conditions by a fresh agent that wrote no part of the unit, blocking, `create-verification-skill` or `maintain-verification-skill`, `create-formal-verification-skill` for a promise tests rarely reach, `blast-radius` for a shared file | `prove-it-works`, `test-behavior-not-implementation` |
+| Verification of a unit, step 7 | project agent `tla-reviewer` at unit close, non-blocking, the step 7 fail conditions checked by scripts, `create-verification-skill` or `maintain-verification-skill`, `create-formal-verification-skill` for a promise tests rarely reach, `blast-radius` for a shared file | `prove-it-works`, `test-behavior-not-implementation` |
 | Differential check, step 8 | `benchmark-checklist` for a performance number | `prove-it-works`, `explain-the-number` |
 | Retirement, step 9 | `maintain-verification-skill`, `maintain-formal-verification-skill` | `migrate-callers-then-delete-legacy-apis` |
 | Any prose | `technical-writing`, `unslop` | none |

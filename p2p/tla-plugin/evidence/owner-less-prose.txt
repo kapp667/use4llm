@@ -1,0 +1,7 @@
+Owner correction, 2026-12-08, during step 5, quoting the lead's line "Un troisième contrôle vérifiera ensuite ses corrections":
+
+"attention a la prose excessive et aux vérificatons LLM autres que le design architectural, pstack est clair sur la bonne conduite de code gen."
+
+That is: watch for excessive prose, and for LLM checks other than the architectural design. pstack is clear on how code generation is verified.
+
+Owner grant, same evening: "accordé +100" (budget top-up of $100 for the run).
