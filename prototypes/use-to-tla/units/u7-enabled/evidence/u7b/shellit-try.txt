@@ -1,0 +1,179 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=45957 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] use-core                                                           [jar]
+[INFO] use-gui                                                            [jar]
+[INFO] 
+[INFO] ------------------------< org.tzi.use:use-core >------------------------
+[INFO] Building use-core 7.5.0                                            [1/2]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- merge:1.2.0:merge (merge-grammar-files) @ use-core ---
+[INFO] 
+[INFO] --- antlr3:3.5.3:antlr (antlr) @ use-core ---
+[INFO] ANTLR: Processing source directory $SCRATCH/u7b/try/use-core/target/grammars
+[INFO] 
+[INFO] --- copy-rename:1.0:rename (move-antlr-parser-use) @ use-core ---
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/USELexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/use/USELexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/USEParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/use/USEParser.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/GeneratorLexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorLexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/GeneratorParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorParser.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/OCLLexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/ocl/OCLLexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/OCLParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/ocl/OCLParser.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/ShellCommandLexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/shell/ShellCommandLexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/ShellCommandParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/shell/ShellCommandParser.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/SoilLexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/soil/SoilLexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/SoilParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/soil/SoilParser.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/TestSuiteLexer.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/testsuite/TestSuiteLexer.java
+[INFO] Renamed $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/TestSuiteParser.java to $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/testsuite/TestSuiteParser.java
+[INFO] 
+[INFO] --- build-helper:3.6.0:add-source (add-antlr3-generated-source) @ use-core ---
+[INFO] Source directory: $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3 added.
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ use-core ---
+[INFO] Copying 512 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- build-helper:3.6.0:add-test-source (add-test-source) @ use-core ---
+[INFO] Test Source directory: $SCRATCH/u7b/try/use-core/src/it/java added.
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ use-core ---
+[WARNING] *********************************************************************************************************************************************************************************************
+[WARNING] * Required filename-based automodules detected: [antlr-runtime-3.5.3.jar, combinatoricslib-2.3.jar, vtd-xml-2.13.4.jar]. Please don't publish this project to a public artifact repository! *
+[WARNING] *********************************************************************************************************************************************************************************************
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 583 source files with javac [debug target 21 module-path] to target/classes
+[INFO] $SCRATCH/u7b/try/use-core/src/main/java/org/tzi/use/uml/ocl/type/MessageType.java: Some input files use or override a deprecated API.
+[INFO] $SCRATCH/u7b/try/use-core/src/main/java/org/tzi/use/uml/ocl/type/MessageType.java: Recompile with -Xlint:deprecation for details.
+[INFO] $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorParser.java: Some input files use unchecked or unsafe operations.
+[INFO] $SCRATCH/u7b/try/use-core/target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorParser.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ use-core ---
+[INFO] Copying 91 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ use-core ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 68 source files with javac [debug target 21 module-path] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ use-core ---
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ use-core ---
+[INFO] Building jar: $SCRATCH/u7b/try/use-core/target/use-core-7.5.0.jar
+[INFO] 
+[INFO] --- failsafe:2.22.2:integration-test (default) @ use-core ---
+[INFO] 
+[INFO] --- failsafe:2.22.2:verify (default) @ use-core ---
+[INFO] 
+[INFO] ------------------------< org.tzi.use:use-gui >-------------------------
+[INFO] Building use-gui 7.5.0                                             [2/2]
+[INFO]   from $SCRATCH/u7b/try/use-gui/pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ use-gui ---
+[INFO] Copying 56 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- build-helper:1.5:add-test-source (add-test-source) @ use-gui ---
+[INFO] Test Source directory: $SCRATCH/u7b/try/use-gui/src/it/java added.
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ use-gui ---
+[WARNING] ******************************************************************************************************************************************************************************************************************************************
+[WARNING] * Required filename-based automodules detected: [antlr-runtime-3.5.3.jar, combinatoricslib-2.3.jar, annotations-13.0.jar, itextpdf-5.5.13.3.jar, vtd-xml-2.13.4.jar]. Please don't publish this project to a public artifact repository! *
+[WARNING] ******************************************************************************************************************************************************************************************************************************************
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 307 source files with javac [debug target 21 module-path] to target/classes
+[WARNING] $SCRATCH/u7b/try/use-gui/src/main/java/org/tzi/use/gui/views/diagrams/util/MenuScroller.java:[435,15] finalize() in java.lang.Object has been deprecated and marked for removal
+[INFO] $SCRATCH/u7b/try/use-gui/src/main/java/org/tzi/use/runtime/gui/impl/PluginActionProxy.java: Some input files use or override a deprecated API.
+[INFO] $SCRATCH/u7b/try/use-gui/src/main/java/org/tzi/use/runtime/gui/impl/PluginActionProxy.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- build-helper:1.5:add-test-resource (add-test-resource) @ use-gui ---
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ use-gui ---
+[INFO] Copying 1 resource from src/test/resources to target/test-classes
+[INFO] Copying 541 resources from src/it/resources to target/test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ use-gui ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 10 source files with javac [debug target 21 module-path] to target/test-classes
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ use-gui ---
+[INFO] 
+[INFO] --- jar:3.4.1:jar (default-jar) @ use-gui ---
+[INFO] Building jar: $SCRATCH/u7b/try/use-gui/target/use-gui-7.5.0.jar
+[INFO] 
+[INFO] --- assembly:3.7.1:single (make-assembly) @ use-gui ---
+[INFO] Building jar: $SCRATCH/u7b/try/use-gui/target/use-gui.jar
+[WARNING] Configuration option 'appendAssemblyId' is set to false.
+Instead of attaching the assembly file: $SCRATCH/u7b/try/use-gui/target/use-gui.jar, it will become the file for main project artifact.
+NOTE: If multiple descriptors or descriptor-formats are provided for this project, the value of this file will be non-deterministic!
+[WARNING] Replacing pre-existing project main-artifact file: $SCRATCH/u7b/try/use-gui/target/use-gui-7.5.0.jar
+with assembly file: $SCRATCH/u7b/try/use-gui/target/use-gui.jar
+[INFO] 
+[INFO] --- failsafe:2.22.2:integration-test (default) @ use-gui ---
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+[INFO] Running org.tzi.use.main.shell.ShellIT
+[ERROR] Tests run: 259, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 32.882 s <<< FAILURE! - in org.tzi.use.main.shell.ShellIT
+[ERROR] evaluateExpressionFiles[220]  Time elapsed: 0.037 s  <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+USE output does not match expected output!
+Test file: $SCRATCH/u7b/try/use-gui/target/test-classes/testfiles/shell/t246.in
+
+Note: the position is not the position in the input file!
+
+
+-> -Could-+Tuple{p1=true,s=false}+ -not-+:+ -evaluate. oclIsEnabled-+Tuple+(+p1:Boolean,s:Boolean+)-: Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:-
+-oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.-
+	at org.tzi.use.main.shell.ShellIT.validateOutput(ShellIT.java:173)
+	at org.tzi.use.main.shell.ShellIT.assertShellExpressions(ShellIT.java:128)
+	at org.tzi.use.main.shell.ShellIT.lambda$mapInFileToTest$1(ShellIT.java:102)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   ShellIT.lambda$mapInFileToTest$1:102->assertShellExpressions:128->validateOutput:173 USE output does not match expected output!
+Test file: $SCRATCH/u7b/try/use-gui/target/test-classes/testfiles/shell/t246.in
+
+Note: the position is not the position in the input file!
+
+
+-> -Could-+Tuple{p1=true,s=false}+ -not-+:+ -evaluate. oclIsEnabled-+Tuple+(+p1:Boolean,s:Boolean+)-: Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:-
+-oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.-
+[INFO] 
+[ERROR] Tests run: 259, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- failsafe:2.22.2:verify (default) @ use-gui ---
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for use-core 7.5.0:
+[INFO] 
+[INFO] use-core ........................................... SUCCESS [ 12.056 s]
+[INFO] use-gui ............................................ FAILURE [ 53.737 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:05 min
+[INFO] Finished at: 2026-12-08T15:27:30Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-failsafe-plugin:2.22.2:verify (default) on project use-gui: There are test failures.
+[ERROR] 
+[ERROR] Please refer to $SCRATCH/u7b/try/use-gui/target/failsafe-reports for the individual test results.
+[ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :use-gui

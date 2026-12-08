@@ -1,0 +1,70 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=45957 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=45957 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Number of cycles in org.tzi.use.main without tests: 0
+Number of cycles in org.tzi.use.main with tests: 0
+Number of cycles in org.tzi.use.analysis without tests: 0
+Number of cycles in org.tzi.use.analysis with tests: 0
+Number of cycles in org.tzi.use.util without tests: 0
+Number of cycles in org.tzi.use.util with tests: 2
+Number of cycles in org.tzi.use.gen without tests: 1
+Number of cycles in org.tzi.use.gen with tests: 1
+Number of cycles in org.tzi.use.parser without tests: 2
+Number of cycles in org.tzi.use.parser with tests: 59
+Number of cycles in org.tzi.use.api without tests: 1
+Number of cycles in org.tzi.use.api with tests: 1
+Cycles in core module with tests : 345
+Number of cycles in org.tzi.use.graph without tests: 0
+Number of cycles in org.tzi.use.graph with tests: 0
+Number of cycles in org.tzi.use.config without tests: 0
+Number of cycles in org.tzi.use.config with tests: 0
+Cycles in core module without tests : 55
+Number of cycles in org.tzi.use.uml without tests: 5
+Number of cycles in org.tzi.use.uml with tests: 5
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Process b is done.
+Process b is done.
+Process b is done.
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for x in Set{1,2,3}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for x in Set{1,2,3}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+... error
+  s.suite:7:17: Undefined operation named `nosuch' in expression `C.nosuch()'.
+Error during test setup:
+Class `C' does not have an attribute `nosuch'.
+Warning: Insert has resulted in two aggregates for object `p'. Object `p' is already component of another object.
+Warning: Object `n' cannot be a part of itself.
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for x in Set{0}do ... end)
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for x in Set{0}do ... end)
+No of classes incl.: 885
+Number of cycles in org.tzi.use.main: 0
+No of classes incl.: 885
+Number of cycles in org.tzi.use.analysis: 0
+No of classes incl.: 885
+Cycles in core module: 34
+No of classes incl.: 885
+Number of cycles in org.tzi.use.util: 0
+No of classes incl.: 885
+Number of cycles in org.tzi.use.gen: 1
+No of classes incl.: 885
+Number of cycles in org.tzi.use.parser: 2
+No of classes incl.: 885
+Number of cycles in org.tzi.use.api: 1
+No of classes incl.: 885
+Number of cycles in org.tzi.use.graph: 0
+No of classes incl.: 885
+Number of cycles in org.tzi.use.config: 0
+No of classes incl.: 885
+Number of cycles in org.tzi.use.uml: 5

@@ -4,7 +4,7 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
-## Where the work stands (2026-12-07)
+## Where the work stands (2026-12-08)
 
 - Phase 1 (S1 to S6, translator only) and phase 2 units U3a (`assert`), U1 (`powerset`),
   U2 (model constants and `assume`), U3b (`goto`), the fix of #193, the minimal `await` slice
@@ -40,8 +40,18 @@ to run the work again.
   or a Bag is `Undef` with no match, `CHOOSE` with one match, and an explicit TLC `Assert`
   error with several, because USE's `any` and TLC's `CHOOSE` may pick different elements
   (plugins issue 216).
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U7, U5 and U6.
-  U7 is next.
+- U7 is closed (`units/u7-enabled/`). USE has `p.oclIsEnabled()` for a process object: TLA+'s
+  `ENABLED` of p's step, true when some list of choices runs one step of p on a copy of the
+  state. A step that fails and is undone counts as disabled (U7b, after the blind check found
+  that the first form, an error, disagreed with the generated spec in silence). The translator
+  writes it in an invariant as `ENABLED` of the disjunction of p's label steps and refuses it
+  elsewhere. `run-u7.sh` checks USE, the generated spec and the PlusCal judges `Lock.tla`
+  (9 states) and `LockFail.tla` (5 states).
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U5, then U6.
+  U5 is next.
+- Before the implementer of a change to USE starts, the lead runs
+  `ci/tests-on-tried-diff.sh` on the test commit with the spec's tried diff. Run the shared fork
+  only under `ci/forklock`, which is reentrant.
 - The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
   `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
   The full `tla-ci.sh` does not run locally.
@@ -104,6 +114,7 @@ verification skills and the translator.
 | U3a `assert` | about $10 |
 | U1 `powerset` | about $7.5 |
 | U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
+| U7 `oclIsEnabled()` | about $22 (measured agent costs plus lead): U7 USE side $6.3, translator $3.0, blind check $1.1, U7b fix of its finding $6.5 |
 
 ## Open items
 

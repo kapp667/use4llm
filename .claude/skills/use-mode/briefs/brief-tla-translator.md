@@ -49,7 +49,8 @@ USE takes the three-role method, not this unit.
    your construct must give byte-identical output (run-e2 and run-e3 check it). Another agent
    may run the same scripts at the same time, and they build the shared fork with maven: wrap
    every such run in
-   `flock $SCRATCH/fork.lock <command>`.
+   `prototypes/use-to-tla/ci/forklock <command>`, with `FORK_LOCK` set to one lock file per container.
+   It is reentrant, so a script that takes the lock can run under it without a deadlock.
 4. Add your `run-<unit>.sh` to the steps of `prototypes/use-to-tla/ci/tla-ci.sh`, and see the
    whole script print `ALL TLA CHECKS PASS`.
 5. Build the broken variant by patching a copy of the source in your out dir, not with a flag

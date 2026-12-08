@@ -87,6 +87,10 @@ from it, and a gap in it costs a failed implementation downstream.
    and writes its own fix only where the diff fails a test. It runs `ci/gate.sh` without journeys
    until every gate passes. It changes production code only. It never edits, weakens, skips or
    deletes a test. When it thinks a test is wrong, it stops and reports why.
+   Before you start the implementer of a change to USE, run
+   `prototypes/use-to-tla/ci/tests-on-tried-diff.sh <worktree> <tried diff> <scratch dir>`. It runs
+   the new tests against the spec's tried diff and prints ALL PASS, or the expected lines that
+   differ. A failure means a wrong test or a wrong diff, so it goes back to the test writer.
 4. **You verify.** Run `ci/gate.sh` with the hidden journeys on the implementer's worktree, and
    read the diff. The check is a script, so it costs no agent. A failing gate goes to a fresh
    implementer with the gate output. When two implementations fail on the same premise, send
@@ -286,4 +290,6 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | No session link, local path or personal data in anything published | `.claude/hooks/privacy-gate.sh` on each push and GitHub post |
 | An agent stopped at its budget gets a top-up or a fresh agent to finish its task; the lead never finishes it or accepts it partial | Nothing mechanical: the budget-tracker reports "Stopped at its budget" on the agent's return, and the lead reads it. Prevention: budgets come from measured role costs plus a margin |
 | Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part. "Scope of experimental work" above is the rule |
+| A test writer's expected shell output matches what the spec's tried diff prints | `prototypes/use-to-tla/ci/tests-on-tried-diff.sh`, run by the lead before the implementer starts; proved on U7's test commit, where it named the two hand-typed lines of t244 and t245 |
+| Runs of the shared fork never wait on each other's lock | `prototypes/use-to-tla/ci/forklock`, which is reentrant and fails after 30 minutes instead of hanging |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
