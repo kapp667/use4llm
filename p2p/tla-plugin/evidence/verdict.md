@@ -26,6 +26,8 @@ CI on `TLA+` runs `prototypes/use-to-tla/ci/tla-ci.sh`. The `tla` job passed at 
 gh api repos/kapp667/use4llm-plugins/commits/0412c090cbe8cf429c8d13e2ff918967bb60ec80/check-runs
 ```
 
+The USE fork's `TLA+` CI is green at commit `a7888fcda9571ba1990fc2391d1175a078fbf134` in run 48130348402. The `build`, `skill-checks` and `shared` jobs succeeded, and the `publish-latest-develop` job was skipped. Check it with `gh api repos/kapp667/use4llm/commits/a7888fc/check-runs`. The hidden checks of U9a, U9b and U9c pass on that commit, as `u9-hidden-rerun.md` records.
+
 Every script path below is under `prototypes/use-to-tla/analysis/`. Each script exits 0 only when its comparison holds and its mutant fails. In the table, "judge" means the hand-written TLA+ or PlusCal spec of that unit.
 
 | Claim | Number | Rerun |

@@ -15,15 +15,15 @@ A change to USE is in stays only when its row names the role-split commits, a pa
 | U3b, the SOIL statement `goto L`, with `GotoStatementTest`, `verify-goto` | fork | stays | Tests dfd0853, code d88ff90, skills d65160a, merge d1a667a. Hidden checks 5 of 5 (log row 78). 7352 cases, two broken variants fail |
 | Await slice, `await cond` at the top level and the shell command `resume N`, with `AwaitStatementTest`, `verify-await` | fork | stays | Tests 3d5ce3e, code 9a393d2, skills ad8aa70, merge d9df17f. Hidden checks 4 of 4 (merge message). `verify-await` covers 3279 schedules (log row 83) |
 | U8, `await` at any depth of one operation body | fork | stays | Tests 05ce668, code 566da9c, skills 076370b, merge 03dbaef. Hidden checks 6 of 6, ShellIT 227 of 227 (merge message) |
-| U4a, the SOIL statements `either` and `with`, with `EitherWithTest`, ShellIT t237 to t241 | fork | stays | PR use4llm#44: tests 47f621b, bb4c289, baf168b, code c994c39 and 0a8965c, skills b269e5b. Hidden checks 8 of 8 (PR body). It runs on the process steps of U9a, a throwaway row |
+| U4a, the SOIL statements `either` and `with`, with `EitherWithTest`, ShellIT t237 to t241 | fork | stays | PR use4llm#44: tests 47f621b, bb4c289, baf168b, code c994c39 and 0a8965c, skills b269e5b. Hidden checks 8 of 8 (PR body). It runs on the process steps of U9a, a stays row |
 | U7 and U7b, `p.oclIsEnabled()` | fork | stays | PR use4llm#46: tests e5201c3 and 7d6df14, code 6a05336, skills 9abb44f, hidden checks 6 of 6 (PR body). PR use4llm#50: tests a625139, code b636868, skills ba2390c, hidden checks pass (log row 132). It reads the process steps of U9a |
 | U5, `Map(K, V)` with its literal, `get`, `keys` and `put`, `verify-map` | fork | stays | PR use4llm#51: tests b1f8db3, code 7cb54cc, skills 005c54d. Hidden checks pass, 265 fork tests pass (log row 139). `verify-map` covers 80 maps and 2400 queries, a `put` that drops keys fails |
 | U6, `s->functions(t)` | fork | stays | PR use4llm#52: tests d1c657b, code 570e41c, skills 84dfc1b. Hidden checks 8 of 8 (log row 144) |
 | `verify-use`, the journey skill that drives the real USE shell | fork | stays | Added in 9f9dc8a for D1, extended by the skills commit of each unit above. `skill-checks` passes in run 48130348402 |
-| `verify-process`, schedules of process steps compared with TLC's states | fork | stays | Added in 8f8b6b1 for U9a, extended by U4a, U7, U7b and U9c. It is the verification skill of the stays rows U4a and U7. Its U9a to U9c journeys check throwaway code and follow those rows |
-| U9a, `process` operations and the shell command `step p`, with `ProcessOperationTest` | fork | throwaway | Role split holds: tests 8005e3d, code 9e5f065, skills 8f8b6b1, merge 78aaef1. No passing run of `units/u9a-process/hidden/run.sh` is on file. `base-run.txt` holds only the failing base run. Log row 90 cites the suites and skill checks only. A logged green rerun of the hidden checks moves it to stays |
-| U9b, PlusCal procedures called from a process step, with `ProcedureOperationTest` | fork | throwaway | Tests faec869, code 9ba7da7, skills 30ed9d0, merge f8e9f7c. No passing hidden-check run on file (log row 101 cites suites and skill checks). Same remedy as U9a |
-| U9c, `refines atomic` and `map C::a = e`, with `RefinementTest`, ShellIT t231 to t236 | fork | throwaway | PR use4llm#42: tests 804114e, code 1b0926f, skills 5220e38. The PR body cites suites and skill checks, no hidden-check run. Same remedy as U9a |
+| `verify-process`, schedules of process steps compared with TLC's states | fork | stays | Added in 8f8b6b1 for U9a, extended by U4a, U7, U7b and U9c. It is the verification skill of the stays rows U4a and U7. Its U9a to U9c journeys check stays code |
+| U9a, `process` operations and the shell command `step p`, with `ProcessOperationTest` | fork | stays | Role split holds: tests 8005e3d, code 9e5f065, skills 8f8b6b1, merge 78aaef1. No passing run of `units/u9a-process/hidden/run.sh` is on file. `base-run.txt` holds only the failing base run. Log row 90 cites the suites and skill checks only. Hidden checks rerun at fork a7888fc in step 2: 6 of 6, ALL PASS (u9-hidden-rerun.md) |
+| U9b, PlusCal procedures called from a process step, with `ProcedureOperationTest` | fork | stays | Tests faec869, code 9ba7da7, skills 30ed9d0, merge f8e9f7c. No passing hidden-check run on file (log row 101 cites suites and skill checks). Hidden checks rerun at fork a7888fc in step 2: 6 of 6, ALL PASS (u9-hidden-rerun.md) |
+| U9c, `refines atomic` and `map C::a = e`, with `RefinementTest`, ShellIT t231 to t236 | fork | stays | PR use4llm#42: tests 804114e, code 1b0926f, skills 5220e38. The PR body cites suites and skill checks, no hidden-check run. Hidden checks rerun at fork a7888fc in step 2: 5 of 5, ALL PASS (u9-hidden-rerun.md) |
 | `ci/check-role-split.sh`, `ci/skill-checks.sh`, `ci/verification-sync.sh` | fork | knowledge | Gates of step 7 for a change to USE: tests and code in separate commits, every verification skill passes, every formal skill in sync |
 | `ci/tla-base-check.sh`, `githooks/pre-push`, `.claude/hooks/tla-pr-target.py`, `.claude/hooks/ask-only-allowed.py`, fork `.claude/settings.json` and `.gitignore` edits | both | throwaway | Guards of the `TLA+` branches. They lift when the owner merges the work |
 | Fork edits to `ci/hygiene.sh`, `ci/shared-files.txt`, `.github/workflows/maven.yml` | fork | throwaway | CI wiring for `TLA+`. Built outside step 7. The fix of plugins#189 crosses as an open-issue row |
@@ -54,13 +54,13 @@ A change to USE is in stays only when its row names the role-split commits, a pa
 | `.claude/skills/use-mode/SKILL.md` and its `*-use` briefs | plugins | knowledge | The three-role method that step 7 uses for a change to USE |
 | Open issues: plugins#190, #191, #198, #199, #204, #206 to #208, #211 to #214, #216, #217, #220, #222, #223, fork#27 to #29, #35 to #41 and #43 | both | knowledge | Listed in `p2p/tla-plugin/evidence/verdict.md` and in the unit close rows of the log |
 | `p2p/tla-plugin/evidence/verdict.md` | plugins | knowledge | Step 1 verdict, partial |
-| judges | see judges-a.tsv and judges-b.tsv | sorted by independence verdict | Hand-written `.tla` and PlusCal judges, goldens and comparison scripts, including `analysis/phase-*/`, `ops-probe/` and `units/*/evidence/probes/` |
+| judges | plugins | knowledge when `independent`, throwaway when `restates the code`, per judge in judges-a.tsv and judges-b.tsv | Hand-written `.tla` and PlusCal judges, goldens and comparison scripts, including `analysis/phase-*/`, `ops-probe/` and `units/*/evidence/probes/` |
 
 ## Rows per bin
 
 | Bin | Rows |
 | --- | --- |
-| stays | 13 |
-| throwaway | 13 |
+| stays | 16 |
+| throwaway | 10 |
 | knowledge | 20 |
 | judges | 1 |
