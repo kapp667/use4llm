@@ -1,0 +1,16 @@
+model Misc
+
+class C
+attributes
+  n : Integer
+operations
+  pick()
+  begin
+    either self.n := 1 | self.n := 2 end
+  end
+  process run()
+  begin
+    label A: either self.n := 1 | label B: self.n := 2 end;
+    label D: self.n := self.n + 10
+  end
+end
