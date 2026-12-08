@@ -1,0 +1,1 @@
+^Process k at label T\\.$\n^Process k at label Read in Lock::add\\.$\n^Process k at label Write in Lock::add\\.$\n^Process k at label T\\.$\n^-> 1 : Integer\n^Process k at label Read in Lock::add\\.$\n^Process k at label Write in Lock::add\\.$\n^Process k at label T\\.$\n^-> 2 : Integer\n

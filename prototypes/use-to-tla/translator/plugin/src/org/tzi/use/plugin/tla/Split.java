@@ -73,6 +73,15 @@ import org.tzi.use.uml.sys.soil.MVariableAssignmentStatement;
  * of calls, the init operation's included, is refused: a PlusCal process set is fixed at Init. An
  * await of a process must be the first statement of its step, right after its label: USE keeps
  * what a step ran before a false await, while PlusCal blocks the whole step.
+ *
+ * An operation that holds a label and that a process body or a procedure calls is a procedure
+ * (PlusCal's procedure). Each process class that reaches it holds its frame, one attribute per
+ * receiver, parameter and local, and a stack of records [pc, procedure]. The call fills the frame,
+ * pushes the label that follows the call and sets pc to the procedure's first label. Each label of
+ * the procedure is one operation of the process class, guarded on pc. The end of the body pops the
+ * stack and sets pc to the label it held. Recursion, a result type, a body that does not start
+ * with a label, a call that ends a procedure's body, and a call that no label, goto, end of a
+ * loop turn or end of the body follows on any branch (rules 18 and 19) are refused.
  */
 final class Split {
 
@@ -161,6 +170,13 @@ final class Split {
 
 	private final String text;
 	private final List<Tok> toks;
+	/**
+	 * The procedures: each labelled operation that a process step calls, directly or from another
+	 * procedure, read stepwise as PlusCal's procedure, and the procedures each process class reaches.
+	 */
+	private final Map<MOperation, Labelled> procs = new LinkedHashMap<>();
+	private final Map<MClass, List<MOperation>> procsOf = new LinkedHashMap<>();
+	private final Map<String, MOperation> procNames = new HashMap<>();
 
 	private Split(String text) {
 		this.text = text;
@@ -181,15 +197,127 @@ final class Split {
 				called.add(st.cls + "::" + st.op);
 				if (st.reuse) reused.add(st.cls + "::" + st.op);
 			}
+		for (MClass c : model.classes())
+			for (MOperation op : c.operations())
+				if (op.cls() == c && op.isProcess() && op.hasStatement()) {
+					List<MOperation> reached = new ArrayList<>();
+					procedures(model, c, op, op.getStatement(), new ArrayList<>(), reached);
+					if (!reached.isEmpty()) sp.procsOf.put(c, reached);
+					for (MOperation q : reached) sp.procNames.put(q.name(), q);
+				}
+		for (MOperation q : Set.copyOf(sp.procNames.values())) {
+			if (sp.procNames.get(q.name()) != q)
+				throw refuse((MClass) q.cls(), q, "another procedure has the same name; procedure names must be unique");
+			for (MClass k : model.classes())
+				for (MOperation o : k.operations())
+					if (o.name().equals(q.name()) && o != q && !k.isSubClassifierOf((MClass) q.cls()))
+						throw refuse((MClass) q.cls(), q, "it is a procedure and " + k.name() + "::" + o.name() + " has the same name; procedure names must be unique in the model");
+			if (called.contains(q.cls().name() + "::" + q.name()))
+				throw refuse((MClass) q.cls(), q, "a procedure, which a process step calls, cannot also be named by a calls line");
+		}
+		for (MOperation q : sp.procNames.values()) sp.procs.put(q, null);
+		for (MOperation q : List.copyOf(sp.procs.keySet())) sp.procs.put(q, sp.labelled(model, (MClass) q.cls(), q, false, true));
 		List<Labelled> ops = new ArrayList<>();
 		for (MClass c : model.classes())
 			for (MOperation op : c.operations())
-				if (op.cls() == c && op.hasStatement() && (op.isProcess() || hasLabel(op.getStatement()) || awaits(op.getStatement()) > 0 || called.contains(c.name() + "::" + op.name())))
-					ops.add(sp.labelled(model, c, op, reused.contains(c.name() + "::" + op.name())));
+				if (op.cls() == c && op.hasStatement() && !sp.procs.containsKey(op) && (op.isProcess() || hasLabel(op.getStatement()) || awaits(op.getStatement()) > 0 || called.contains(c.name() + "::" + op.name())))
+					ops.add(sp.labelled(model, c, op, reused.contains(c.name() + "::" + op.name()), false));
 		if (ops.isEmpty()) return null;
 		processes(model, in, ops);
 		ops.sort(Comparator.comparingInt(Labelled::from));
-		return new Result(sp.model(ops), settings(in, ops), ops);
+		for (Labelled l : ops) // pc is one attribute: the labels of a process and of its procedures are distinct, as PlusCal requires
+			if (l.process()) {
+				Set<String> seen = new HashSet<>();
+				for (Labelled q : sp.procsOf(l))
+					for (Segment s : q.segments())
+						if (!seen.add(s.label()) || l.segments().stream().anyMatch(x -> x.label().equals(s.label())))
+							throw refuse(q.cls(), q.op(), "the label " + s.label() + " is also a label of " + l.cls().name() + "::" + l.op().name() + " or of another procedure it calls; PlusCal needs distinct labels");
+			}
+		return new Result(sp.model(ops), sp.settings(in, ops), ops);
+	}
+
+	/**
+	 * The procedures that statement s of op, run in a step of a process, calls: an operation that
+	 * holds a label, called by a statement of a process body or of a procedure. They go to reached,
+	 * each once, in the order of the calls; path holds the procedures open around s.
+	 */
+	private static void procedures(MModel model, MClass c, MOperation op, MStatement s, List<MOperation> path, List<MOperation> reached) {
+		MRValue rv = s instanceof MVariableAssignmentStatement v ? v.getValue() : s instanceof MAttributeAssignmentStatement a ? a.getRValue() : null;
+		Object call = rv instanceof MRValueOperationCall r ? r.getOperationCallStatement() : s;
+		if (call instanceof MObjectOperationCallStatement pcs && pcs.getOperation().cls() instanceof MClass oc) {
+			List<MOperation> is = impls(model, oc, pcs.getOperation().name());
+			if (is.stream().anyMatch(o -> o.hasStatement() && !o.isProcess() && hasLabel(o.getStatement()))) {
+				if (is.size() != 1) throw refuse(c, op, "the call " + pcs + " can run more than one operation, and one of them holds a label; a procedure call must run one operation");
+				MOperation q = is.get(0);
+				if (path.contains(q) || q == op) throw refuse((MClass) q.cls(), q, "it calls itself, directly or through other procedures; a recursive procedure is not translated");
+				if (q.hasResultType()) throw refuse((MClass) q.cls(), q, "it holds a label and has a result type, and a procedure returns no value");
+				if (!reached.contains(q)) reached.add(q);
+				List<MOperation> p = new ArrayList<>(path);
+				p.add(q);
+				procedures(model, (MClass) q.cls(), q, q.getStatement(), p, reached);
+			}
+		}
+		for (MStatement k : children(s)) procedures(model, c, op, k, path, reached);
+	}
+
+	/** The procedures that the process of l reaches. */
+	private List<Labelled> procsOf(Labelled l) {
+		List<Labelled> out = new ArrayList<>();
+		for (MOperation q : procsOf.getOrDefault(l.cls(), List.of())) out.add(procs.get(q));
+		return out;
+	}
+
+	/** The prefix of the attributes of the process class that hold q's frame, and of its step operations. */
+	private static String prefix(Labelled q) {
+		return q.cls().name() + "_" + q.op().name() + "_";
+	}
+
+	/** The name of the operation of process l that runs segment s of procedure q. */
+	private static String procOpName(Labelled l, Labelled q, Segment s) {
+		return l.op().name() + "_" + prefix(q) + s.label();
+	}
+
+	/** The procedure that the statement of tokens from..to calls, when it is a whole call of one: recv.name(args). */
+	private Labelled procCall(int from, int to) {
+		if (!toks.get(to).is(")")) return null;
+		for (int o = from + 2; o < to; o++)
+			if (toks.get(o).is("(") && close(o) == to && toks.get(o - 2).is(".") && procNames.containsKey(toks.get(o - 1).text())) {
+				for (int i = from; i < o - 2; i++) if (toks.get(i).is(":=")) return null;
+				return procs.get(procNames.get(toks.get(o - 1).text()));
+			}
+		return null;
+	}
+
+	/** Whether tokens from..to call a procedure. */
+	private boolean mentionsProc(int from, int to) {
+		for (int i = from + 1; i < to; i++)
+			if (toks.get(i).kind() == Kind.IDENT && procNames.containsKey(toks.get(i).text()) && toks.get(i - 1).is(".") && toks.get(i + 1).is("("))
+				return true;
+		return false;
+	}
+
+	/**
+	 * PlusCal rules 18 and 19, checked on every procedure call of the body, on branches a run may not
+	 * take as well: a call is a statement of its own, and a label, a goto, the end of a while turn or
+	 * the end of the body follows it, or follows the if that holds it. endOk: the end of l is such a place.
+	 */
+	private void placed(List<Node> l, boolean endOk, MClass c, MOperation op) {
+		for (int i = 0; i < l.size(); i++) {
+			Node n = l.get(i);
+			while (n instanceof Lab lb) n = lb.stmt();
+			boolean nextOk = i + 1 < l.size() ? l.get(i + 1) instanceof Lab || l.get(i + 1) instanceof Goto : endOk;
+			if (n instanceof If f) {
+				placed(f.then(), nextOk, c, op);
+				placed(f.els(), nextOk, c, op);
+			} else if (n instanceof While w) placed(w.body(), true, c, op);
+			else if (n instanceof Plain p) {
+				String t = text.substring(toks.get(p.from()).start(), toks.get(p.to()).end());
+				if (procCall(p.from(), p.to()) != null && !nextOk)
+					throw refuse(c, op, "the procedure call `" + t + "' is followed by no label, goto, end of a loop turn or end of the body, nor is the if that holds it (PlusCal rules 18 and 19); label the statement after it");
+				if (procCall(p.from(), p.to()) == null && mentionsProc(p.from(), p.to()))
+					throw refuse(c, op, "the procedure call in `" + t + "' is not a statement of its own in the body, a branch of an if or a while body; it is not translated");
+			}
+		}
 	}
 
 	/**
@@ -324,10 +452,10 @@ final class Split {
 	}
 
 	/** What n holds that needs segments: "label", "goto", "await", or null for none. */
-	private static String jumps(Node n) {
+	private String jumps(Node n) {
 		List<String> l = new ArrayList<>(), g = new ArrayList<>();
 		labels(n, l, g);
-		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : awaits(n) > 0 ? "await" : null;
+		return !l.isEmpty() ? "label" : !g.isEmpty() ? "goto" : awaits(n) > 0 ? "await" : mentionsProc(n.from(), n.to()) ? "procedure call" : null;
 	}
 
 	/** Whether the code sets pc to label. */
@@ -344,7 +472,7 @@ final class Split {
 
 	// ---------------------------------------------------------------- reading one operation
 
-	private Labelled labelled(MModel model, MClass c, MOperation op, boolean reuse) {
+	private Labelled labelled(MModel model, MClass c, MOperation op, boolean reuse, boolean procedure) {
 		MStatement body = op.getStatement();
 		List<VarDecl> locals = new ArrayList<>();
 		if (body instanceof MBlockStatement b) {
@@ -396,6 +524,12 @@ final class Split {
 		}
 		if (proc && !clauses.isEmpty()) throw refuse(c, op, "a pre- or postcondition of a process operation is not translated");
 		if (proc && (stmts.isEmpty() || !(stmts.get(0) instanceof Lab))) throw refuse(c, op, "the body of a process operation must start with a label");
+		if (procedure && !clauses.isEmpty()) throw refuse(c, op, "a pre- or postcondition of a procedure is not translated");
+		if (procedure && (stmts.isEmpty() || !(stmts.get(0) instanceof Lab))) throw refuse(c, op, "the body of a procedure must start with a label");
+		if (procedure && stmts.stream().anyMatch(Split::lateAwait))
+			throw refuse(c, op, "an await of a procedure must be the first statement of its step: put a label right before the await (label W: await c)");
+		boolean stepwise = proc || procedure;
+		if (stepwise && !procNames.isEmpty()) placed(stmts, true, c, op);
 		if (proc && stmts.stream().anyMatch(Split::lateAwait))
 			throw refuse(c, op, "an await of a process must be the first statement of its step: put a label right before the await (label W: await c), since USE keeps what the step ran before a false await and PlusCal blocks the whole step");
 
@@ -403,7 +537,7 @@ final class Split {
 		named = new int[3];
 		invented.clear();
 		stmts = name(stmts);
-		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && (proc || !isAwait(lb)) ? lb.name() : ENTRY;
+		String entry = !stmts.isEmpty() && stmts.get(0) instanceof Lab lb && (stepwise || !isAwait(lb)) ? lb.name() : ENTRY;
 		if (entry.equals(ENTRY)) segs.put(ENTRY, null);
 		List<Code> code = segments(stmts, DONE, segs, c, op);
 		if (entry.equals(ENTRY)) segs.put(ENTRY, code);
@@ -419,10 +553,10 @@ final class Split {
 		List<Segment> segments = new ArrayList<>();
 		// A jump back to the label that starts the body runs that label's segment without the entry's
 		// setup and fresh guard: the entry gets a segment of its own with the same code.
-		boolean reentered = !entry.equals(ENTRY) && !proc && segs.values().stream().anyMatch(b -> jumpsTo(b, entry));
+		boolean reentered = !entry.equals(ENTRY) && !stepwise && segs.values().stream().anyMatch(b -> jumpsTo(b, entry));
 		if (reentered) segments.add(new Segment(ENTRY, true, segs.get(entry)));
 		for (Map.Entry<String, List<Code>> e : segs.entrySet())
-			segments.add(new Segment(e.getKey(), !proc && !reentered && e.getKey().equals(entry), e.getValue()));
+			segments.add(new Segment(e.getKey(), !stepwise && !reentered && e.getKey().equals(entry), e.getValue()));
 
 		List<AtPre> atPres = new ArrayList<>();
 		for (Clause cl : clauses)
@@ -721,9 +855,18 @@ final class Split {
 
 	private String model(List<Labelled> ops) {
 		List<Edit> edits = new ArrayList<>();
+		for (Labelled q : procs.values()) {
+			int start = lineStart(toks.get(q.from()).start());
+			Tok kw = toks.get(q.from() - 1);
+			boolean onlyOps = q.cls().operations().stream().allMatch(o -> procs.containsKey(o) || ops.stream().anyMatch(x -> x.op() == o));
+			if (onlyOps && kw.is("operations") && indent(kw.start()) == kw.start() - lineStart(kw.start())) start = lineStart(kw.start());
+			edits.add(new Edit(start, lineEnd(toks.get(q.to()).end()), ""));
+		}
 		for (Labelled l : ops) {
 			if (l.process()) {
-				edits.add(new Edit(lineStart(toks.get(l.from()).start()), lineEnd(toks.get(l.to()).end()), segmentOps(l)));
+				StringBuilder po = new StringBuilder(segmentOps(l));
+				for (Labelled q : procsOf(l)) po.append(procedureOps(l, q));
+				edits.add(new Edit(lineStart(toks.get(l.from()).start()), lineEnd(toks.get(l.to()).end()), po.toString()));
 				int[] span = classSpan(l.cls());
 				int at = -1;
 				for (int i = span[0]; i < span[1] && at < 0; i++) if (toks.get(i).is("attributes")) at = lineEnd(toks.get(i).end());
@@ -731,13 +874,25 @@ final class Split {
 				for (Field f : l.fields())
 					fs.append("  ").append(f.name()).append(" : ").append(f.type())
 							.append(f.name().equals("pc") ? " init: '" + l.segments().get(0).label() + "'" : "").append('\n');
+				for (Labelled q : procsOf(l)) { // q's frame: its receiver, parameters and locals, one per process
+					List<Field> frame = new ArrayList<>(List.of(new Field("self", q.cls().name())));
+					frame.addAll(q.fields().subList(2, q.fields().size()));
+					for (Field f : frame) {
+						if (l.cls().attribute(prefix(q) + f.name(), true) != null) throw refuse(l.cls(), l.op(), "the class already has an attribute " + prefix(q) + f.name() + ", which a procedure's frame would become");
+						fs.append("  ").append(prefix(q)).append(f.name()).append(" : ").append(f.type()).append('\n');
+					}
+				}
+				if (!procsOf(l).isEmpty()) {
+					if (l.cls().attribute("stack", true) != null) throw refuse(l.cls(), l.op(), "the class already has an attribute stack, which the process's stack of procedure calls would become");
+					fs.append("  stack : Sequence(Tuple(pc : String, procedure : String)) init: Sequence{}\n");
+				}
 				for (int i = span[0]; i < span[1] && at < 0; i++) if (toks.get(i).is("operations")) at = lineStart(toks.get(i).start());
 				edits.add(new Edit(at, at, fs.toString()));
 				continue;
 			}
 			int start = lineStart(toks.get(l.from()).start());
 			Tok kw = toks.get(l.from() - 1);
-			boolean onlyOps = l.cls().operations().stream().allMatch(o -> ops.stream().anyMatch(x -> x.op() == o));
+			boolean onlyOps = l.cls().operations().stream().allMatch(o -> procs.containsKey(o) || ops.stream().anyMatch(x -> x.op() == o));
 			if (onlyOps && kw.is("operations") && indent(kw.start()) == kw.start() - lineStart(kw.start())) start = lineStart(kw.start());
 			edits.add(new Edit(start, lineEnd(toks.get(l.to()).end()), ""));
 			int at = lineEnd(toks.get(l.classEnd()).end());
@@ -826,11 +981,65 @@ final class Split {
 		return m;
 	}
 
+	/**
+	 * The operations of process l that run procedure q's segments: one per label, guarded on the
+	 * process's pc, with q's receiver, parameters and locals read from q's frame in the process.
+	 */
+	private String procedureOps(Labelled l, Labelled q) {
+		Map<String, String> ren = new LinkedHashMap<>();
+		ren.put("self", "self." + prefix(q) + "self");
+		for (Field f : q.fields().subList(2, q.fields().size())) ren.put(f.name(), "self." + prefix(q) + f.name());
+		StringBuilder b = new StringBuilder();
+		for (Segment s : q.segments()) {
+			String cap = Character.toUpperCase(s.label().charAt(0)) + s.label().substring(1);
+			b.append("\n  ").append(procOpName(l, q, s)).append("()\n  begin\n    ").append(code(q, s.body(), ren, "    "))
+					.append("\n  end\n  pre at").append(cap).append(": self.pc = '").append(s.label()).append("'\n");
+			if (s.body().size() > 0 && s.body().get(0) instanceof Guard g)
+				b.append("  pre when").append(cap).append(": ").append(rewrite(q, g.cFrom(), g.cTo(), ren, "  ")).append('\n');
+		}
+		return b.toString();
+	}
+
+	/**
+	 * PlusCal's call: the procedure's frame gets the receiver and the arguments, its locals start
+	 * undefined, a record with the return label ret and the procedure goes on top of the stack, and
+	 * pc moves to the procedure's first label. A call at the end of a procedure's body is refused.
+	 */
+	private String call(Labelled l, Labelled q, Text t, String ret, Map<String, String> ren, String ind) {
+		if (ret.equals(DONE) && procs.containsKey(l.op()))
+			throw refuse(l.cls(), l.op(), "the procedure call `" + text.substring(toks.get(t.from()).start(), toks.get(t.to()).end()) + "' ends the procedure's body (a tail call), which is not translated");
+		int o = t.from() + 2;
+		while (!(toks.get(o).is("(") && close(o) == t.to())) o++;
+		String r = rewrite(l, t.from(), o - 3, ren, ind); // an undefined receiver fails the step, as USE fails the call
+		List<String> s = new ArrayList<>(List.of("(if (" + r + ").isDefined() then self else null endif)." + prefix(q) + "self := " + r));
+		List<VarDecl> ps = new ArrayList<>();
+		for (VarDecl d : q.op().paramList()) ps.add(d);
+		int a = o + 1;
+		for (int i = 0; i < ps.size(); i++) {
+			int e = a, depth = 0;
+			while (!(depth == 0 && (toks.get(e).is(",") || e == t.to()))) depth += delta(toks.get(e++));
+			s.add("self." + prefix(q) + ps.get(i).name() + " := " + rewrite(l, a, e - 1, ren, ind));
+			a = e + 1;
+		}
+		for (Field f : q.fields().subList(2 + ps.size(), q.fields().size())) s.add("self." + prefix(q) + f.name() + " := null");
+		s.add("self.stack := self.stack->prepend(Tuple{pc = '" + ret + "', procedure = '" + q.cls().name() + "::" + q.op().name() + "'})");
+		s.add("self.pc := '" + q.segments().get(0).label() + "'");
+		return String.join(";\n" + ind, s);
+	}
+
 	/** The code of a segment, its statements separated by ;, its later lines indented to ind. */
 	private String code(Labelled l, List<Code> code, Map<String, String> ren, String ind) {
 		List<String> out = new ArrayList<>();
-		for (Code c : code) {
-			if (c instanceof Text t) out.add(rewrite(l, t.from(), t.to(), ren, ind));
+		for (int i = 0; i < code.size(); i++) {
+			Code c = code.get(i);
+			Labelled q = c instanceof Text t ? procCall(t.from(), t.to()) : null;
+			if (q != null && i + 1 < code.size() && code.get(i + 1) instanceof Jump j) {
+				out.add(call(l, q, (Text) c, j.label(), ren, ind));
+				i++;
+			} else if (q != null) throw refuse(l.cls(), l.op(), "a procedure call that no step end follows is not translated");
+			else if (c instanceof Jump j && j.label().equals(DONE) && procs.containsKey(l.op())) // PlusCal's return
+				out.add("self.pc := self.stack->first().pc;\n" + ind + "self.stack := self.stack->excluding(self.stack->first())");
+			else if (c instanceof Text t) out.add(rewrite(l, t.from(), t.to(), ren, ind));
 			else if (c instanceof Jump j) out.add("self.pc := '" + j.label() + "'");
 			else if (c instanceof Guard) continue; // a precondition of the segment
 			else if (c instanceof Branch b) {
@@ -905,11 +1114,13 @@ final class Split {
 
 	// ---------------------------------------------------------------- settings
 
-	private static Settings settings(Settings in, List<Labelled> ops) {
+	private Settings settings(Settings in, List<Labelled> ops) {
 		Settings out = Settings.parse(in.text().lines().toList(), "settings");
 		out.steps.clear();
 		for (Settings.Step st : in.steps) {
 			Labelled l = find(ops, st.cls, st.op);
+			if (procs.keySet().stream().anyMatch(o -> o.cls().name().equals(st.cls) && o.name().equals(st.op)))
+				throw new IllegalArgumentException("split: " + st + " names the procedure " + st.cls + "::" + st.op + ", which runs in the steps of the processes that call it");
 			if (st.kind.startsWith("new") && ops.stream().anyMatch(x -> x.process() && x.cls().name().equals(st.cls)))
 				throw new IllegalArgumentException("split: " + st + " creates a process after Init; a PlusCal process set is fixed at Init (use4llm#35)");
 			if (l != null && l.process()) throw new IllegalArgumentException("split: " + st + " names the process operation " + st.cls + "::" + st.op + ", whose steps need no settings line");
@@ -931,6 +1142,8 @@ final class Split {
 			String q = l.cls().name() + "::" + l.op().name();
 			if (l.process()) {
 				for (Segment s : l.segments()) out.steps.add(new Settings.Step("call", l.callClass(), l.opName(s)));
+				for (Labelled pq : procsOf(l))
+					for (Segment s : pq.segments()) out.steps.add(new Settings.Step("call", l.callClass(), procOpName(l, pq, s)));
 				continue;
 			}
 			if (in.steps.stream().noneMatch(st -> st.kind.equals("calls") && q.equals(st.cls + "::" + st.op)))

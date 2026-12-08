@@ -18,7 +18,10 @@ to run the work again.
   `review-1` (`units/review-1/`). Since then a call runs through an `await` that holds, and an
   unlabelled `while` that holds an `await` is refused.
 - U9 is split in three units: U9a `process` (closed, `units/u9a-process/`), U9b `procedure`,
-  `call` and `return` with a call that blocks inside another call, and U9c the refinement map.
+  `call` and `return` (closed, `units/u9b-procedure/`), and U9c the refinement map. Inside a
+  process step, a call to an operation that holds a label is a PlusCal procedure; the
+  translator writes a per-process `stack` of `[pc, procedure]` records and one frame per
+  procedure, and refuses recursion, result types and calls that break labelling rules 18 or 19.
   A USE class with one `process` operation is a process set; the shell command `step p` runs
   one PlusCal step; the translator writes `ProcSet` from the instances at Init and refuses a
   step that can create a process and an `await` that does not open its step.
@@ -26,7 +29,10 @@ to run the work again.
   top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
   PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
 - The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U9, U4, U7, U5
-  and U6. U9 is next. A call that blocks inside another call waits for U9's procedures.
+  and U6. U9c is next.
+- The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
+  `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
+  The full `tla-ci.sh` does not run locally.
 - The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
   disk allowance, delete each step's output folder once it passes.
 - The owner reads the work in French. Everything committed is in English.

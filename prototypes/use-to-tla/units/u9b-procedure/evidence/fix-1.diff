@@ -1,0 +1,358 @@
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/MOperationCall.java b/use-core/src/main/java/org/tzi/use/uml/sys/MOperationCall.java
+index 0123f16..bfa2338 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MOperationCall.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MOperationCall.java
+@@ -455,6 +455,11 @@ public class MOperationCall {
+ 		this.varBindings = varBindings;
+ 	}
+ 	
++	/** @return the statement that made this call, or null when an expression made it */
++	public MStatement getCallerStatement() {
++		return fCallerStatement;
++	}
++
+ 	/**
+ 	 * Returns a String with information about the caller.
+ 	 * <p>The String has the following form:<br/>
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+index 73832f3..20dca26 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+@@ -166,21 +166,59 @@ public final class MSystem {
+ 		fDoneProcesses = new HashSet<>();
+ 	}
+ 
+-	/** A process between two steps: its call, its frame and its program counter, a label or a false await. */
++	/**
++	 * A process between two steps: its calls, the process call first and then
++	 * each open procedure call, each with its frame, and the program counter of
++	 * the last call, a label or a false await. Every other call is at the
++	 * statement that made the next call.
++	 */
+ 	private static final class HeldProcess {
+-		MOperationCall fCall;
+-		Map<String, Value> fFrame;
++		List<MOperationCall> fCalls = new ArrayList<>();
++		List<Map<String, Value>> fFrames = new ArrayList<>();
+ 		String fLabel;
+ 		org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+ 	}
+ 
++	/** The procedure calls a step runs on, each with the key it runs on from, taken by the call statements in order. */
++	private final java.util.ArrayDeque<Map.Entry<MOperationCall, String>> fResuming = new java.util.ArrayDeque<>();
++
++	/** @return the next procedure call a resumed step runs on, with the key it runs on from */
++	public Map.Entry<MOperationCall, String> takeResumingCall() {
++		return fResuming.poll();
++	}
++
++	private static String resumeKey(MOperationCall call) {
++		return ((org.tzi.use.uml.sys.soil.MObjectOperationCallStatement) call.getCallerStatement()).resumeKey();
++	}
++
+ 	private Map<MObject, HeldProcess> fHeldProcesses;
+ 
+ 	private Set<MObject> fDoneProcesses;
+ 
+-	/** @return whether the only open call runs a process operation, so that a label ends the step */
++	/**
++	 * @return whether the first open call runs a process operation and every
++	 *         other open call runs a procedure, so that a label ends the step
++	 */
+ 	public boolean inProcessStep() {
+-		return fCallStack.size() == 1 && fCallStack.peek().getOperation().isProcess();
++		if (fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
++			return false;
++		}
++		for (MOperationCall call : fCallStack) {
++			if (call != fCallStack.peekLast() && !org.tzi.use.uml.sys.soil.MProcessStep.isProcedure(call.getOperation())) {
++				return false;
++			}
++		}
++		return true;
++	}
++
++	/** @return whether an open call runs the operation */
++	public boolean isCallOpen(org.tzi.use.uml.mm.MOperation op) {
++		for (MOperationCall call : fCallStack) {
++			if (call.getOperation() == op) {
++				return true;
++			}
++		}
++		return false;
+ 	}
+ 
+ 	/** @return the process operation of a class, or null */
+@@ -213,10 +251,15 @@ public final class MSystem {
+ 		if (fDoneProcesses.contains(o)) {
+ 			return name + " is done.";
+ 		}
++		StringBuilder in = new StringBuilder();
++		for (int i = held == null ? 0 : held.fCalls.size() - 1; i > 0; i--) {
++			org.tzi.use.uml.mm.MOperation proc = held.fCalls.get(i).getOperation();
++			in.append(" in ").append(proc.cls().name()).append("::").append(proc.name());
++		}
+ 		if (held != null && held.fAwait != null) {
+-			return name + " blocked at " + held.fAwait + ".";
++			return name + " blocked at " + held.fAwait + in + ".";
+ 		}
+-		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + ".";
++		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + in + ".";
+ 	}
+ 
+ 	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
+@@ -247,28 +290,31 @@ public final class MSystem {
+ 			}
+ 			from = org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement());
+ 		} else {
+-			call = held.fCall;
+-			fVariableEnvironment.pushFrame(false);
+-			fVariableEnvironment.assign(held.fFrame);
+-			fCallStack.push(call);
++			call = held.fCalls.get(0);
++			for (int i = 0; i < held.fCalls.size(); i++) {
++				fVariableEnvironment.pushFrame(false);
++				fVariableEnvironment.assign(held.fFrames.get(i));
++				fCallStack.push(held.fCalls.get(i));
++			}
+ 			if (held.fAwait != null) {
+ 				boolean holds;
+ 				try {
+ 					holds = held.fAwait.holds(context);
+ 				} catch (EvaluationFailedException e) {
+-					fCallStack.pop();
+-					fVariableEnvironment.popFrame();
++					popHeld(held);
+ 					throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
+ 				}
+ 				if (!holds) {
+-					fCallStack.pop();
+-					fVariableEnvironment.popFrame();
++					popHeld(held);
+ 					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
+ 				}
+-				from = held.fAwait.resumeKey();
+-			} else {
+-				from = held.fLabel;
+ 			}
++			String top = held.fAwait != null ? held.fAwait.resumeKey() : held.fLabel;
++			for (int i = 1; i < held.fCalls.size(); i++) {
++				String pc = i + 1 < held.fCalls.size() ? resumeKey(held.fCalls.get(i + 1)) : top;
++				fResuming.add(new java.util.AbstractMap.SimpleEntry<>(held.fCalls.get(i), pc));
++			}
++			from = held.fCalls.size() > 1 ? resumeKey(held.fCalls.get(1)) : top;
+ 		}
+ 		String end;
+ 		try {
+@@ -282,6 +328,8 @@ public final class MSystem {
+ 			call.setExecutionFailed(true);
+ 			exitCurrentNonQueryOperation(context, result);
+ 			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
++		} finally {
++			fResuming.clear();
+ 		}
+ 		if (end == null) {
+ 			try {
+@@ -302,16 +350,24 @@ public final class MSystem {
+ 
+ 	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+ 		HeldProcess held = new HeldProcess();
+-		held.fCall = call;
+ 		held.fLabel = label;
+ 		held.fAwait = await;
+-		held.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
+-		fCallStack.pop();
+-		fVariableEnvironment.popFrame();
++		while (!fCallStack.isEmpty()) {
++			held.fFrames.add(0, new HashMap<>(fVariableEnvironment.getCurrentMappings()));
++			held.fCalls.add(0, fCallStack.pop());
++			fVariableEnvironment.popFrame();
++		}
+ 		fHeldProcesses.put(self, held);
+ 		return describeProcess(self, call.getOperation());
+ 	}
+ 
++	private void popHeld(HeldProcess held) {
++		for (int i = 0; i < held.fCalls.size(); i++) {
++			fCallStack.pop();
++			fVariableEnvironment.popFrame();
++		}
++	}
++
+ 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
+ 	public static final class BlockedCall {
+ 		private final int fId;
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+index d3d6385..64d0d32 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+@@ -92,6 +92,35 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
+         return fOperation.resultType();
+     }
+ 
++    private static final java.util.concurrent.atomic.AtomicInteger KEYS = new java.util.concurrent.atomic.AtomicInteger();
++
++    /** Not an identifier, so no label can have it: a held process runs on from this call with it. */
++    private final String fKey = "#call" + KEYS.incrementAndGet();
++
++    /** Set by {@link MProcessStep#checkBody}: a label, a goto or the end of a turn or body follows this call. */
++    private boolean fStepEndsAfter;
++
++    void setStepEndsAfter(boolean stepEndsAfter) {
++        fStepEndsAfter = stepEndsAfter;
++    }
++
++    /** @return the label-like key under which a held process runs on inside the procedure this statement called */
++    public String resumeKey() {
++        return fKey;
++    }
++
++    /** Runs on the procedure call that a held process made here, then reports a match so the caller runs on after it. */
++    @Override
++    public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++            throws EvaluationFailedException {
++        if (!fKey.equals(label)) {
++            return false;
++        }
++        java.util.Map.Entry<MOperationCall, String> held = context.getSystem().takeResumingCall();
++        runCall(context, result, held.getKey(), held.getKey().getOperation().getStatement(), held.getValue(), true);
++        return true;
++    }
++
+     @Override
+     public Value execute(SoilEvaluationContext context, StatementEvaluationResult result) throws EvaluationFailedException {
+ 
+@@ -104,6 +133,24 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
+             throw new EvaluationFailedException("Operation `" + operation.cls().name() + "::" + operation.name()
+                     + "' is the body of a process; run its steps with `step " + self.name() + "'.");
+         }
++        boolean procedure = context.getSystem().inProcessStep() && MProcessStep.isProcedure(operation);
++        if (procedure) {
++            String name = "Procedure `" + operation.cls().name() + "::" + operation.name() + "'";
++            String error = MProcessStep.checkProcedureBody(operationBody);
++            if (error != null) {
++                throw new EvaluationFailedException("In procedure `" + operation.cls().name() + "::" + operation.name() + "': " + error + ".");
++            }
++            if (operation.hasResultType()) {
++                throw new EvaluationFailedException(name + " has a result type; a procedure returns no value.");
++            }
++            if (context.getSystem().isCallOpen(operation)) {
++                throw new EvaluationFailedException(name + " is already open in this process; a procedure cannot call itself.");
++            }
++            if (!fStepEndsAfter) {
++                throw new EvaluationFailedException(name + " is called from `" + shellCommand()
++                        + "', which no label, goto or end of a loop turn or body follows; label the statement after the call.");
++            }
++        }
+ 
+         // evaluate arguments
+         Value[] arguments = new Value[fArguments.length];
+@@ -124,12 +171,17 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
+         } catch (MSystemException e1) {
+             throw new EvaluationFailedException(e1);
+         }
++        return runCall(context, result, operationCall, operationBody, null, procedure);
++    }
+ 
++    /** Runs an entered call's body from its start, or from label, to its end, then exits the call unless a procedure step holds it. */
++    private Value runCall(SoilEvaluationContext context, StatementEvaluationResult result, MOperationCall operationCall,
++            MStatement operationBody, String label, boolean procedure) throws EvaluationFailedException {
+         Value resultValue = null;
+         boolean blocked = false;
+         
+         try {
+-            MGotoStatement.runBody(operationBody, context, result);
++            MGotoStatement.runBody(operationBody, label, context, result);
+ 
+             if (fOperation.hasResultType()) {
+                 resultValue = context.getVarEnv().lookUp("result");
+@@ -137,7 +189,14 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
+             } else {
+             	return null;
+             }
++        } catch (MProcessStep.Yield y) {
++            blocked = true;
++            throw y;
+         } catch (MAwaitStatement.Blocked b) {
++            if (procedure) {
++                blocked = true;
++                throw b;
++            }
+             if (context.getSystem().blockCall(this, operationCall, operationBody, b.getAwait())) {
+                 blocked = true;
+                 return null;
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
+index 65c1ce6..e22140e 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
+@@ -93,18 +93,41 @@ public final class MProcessStep extends MStatement {
+ 		if (firstLabel(body) == null) {
+ 			return "the body of a process operation must start with a label";
+ 		}
+-		return check(body, false);
++		return check(body, false, true);
+ 	}
+ 
+-	private static String check(MStatement s, boolean labelled) {
++	/** @return whether a process step runs the operation as a PlusCal procedure: its body holds a label */
++	public static boolean isProcedure(org.tzi.use.uml.mm.MOperation op) {
++		return op.getStatement() != null && holdsLabel(op.getStatement());
++	}
++
++	/** Checks the labelling rules of {@link #checkBody} on a procedure body. @return the first broken rule, or null */
++	public static String checkProcedureBody(MStatement body) {
++		if (firstLabel(body) == null) {
++			return "the body of a procedure must start with a label";
++		}
++		String error = check(body, false, true);
++		return error == null ? null : error.replace("process body", "procedure body");
++	}
++
++	/**
++	 * @param stepEndsAfter whether a step ends right after s: a label or a goto
++	 *        follows, or the end of a while turn or of the body. A call records it,
++	 *        because a call of a procedure must be followed by one (PlusCal rule 18).
++	 */
++	private static String check(MStatement s, boolean labelled, boolean stepEndsAfter) {
++		if (s instanceof MObjectOperationCallStatement) {
++			((MObjectOperationCallStatement) s).setStepEndsAfter(stepEndsAfter);
++			return null;
++		}
+ 		if (s instanceof MLabelledStatement) {
+-			return check(((MLabelledStatement) s).getStatement(), true);
++			return check(((MLabelledStatement) s).getStatement(), true, stepEndsAfter);
+ 		}
+ 		if (s instanceof MWhileStatement) {
+ 			if (!labelled) {
+ 				return "a while loop in a process body must be labelled";
+ 			}
+-			return check(((MWhileStatement) s).getBody(), false);
++			return check(((MWhileStatement) s).getBody(), false, true);
+ 		}
+ 		if (s instanceof MIterationStatement) {
+ 			if (holdsLabel(((MIterationStatement) s).getBody())) {
+@@ -113,18 +136,20 @@ public final class MProcessStep extends MStatement {
+ 			return null;
+ 		}
+ 		if (s instanceof MBlockStatement) {
+-			return check(((MBlockStatement) s).getBody(), false);
++			return check(((MBlockStatement) s).getBody(), false, stepEndsAfter);
+ 		}
+ 		if (s instanceof MConditionalExecutionStatement) {
+ 			MConditionalExecutionStatement c = (MConditionalExecutionStatement) s;
+-			String error = check(c.getThenStatement(), false);
+-			return error != null ? error : check(c.getElseStatement(), false);
++			String error = check(c.getThenStatement(), false, stepEndsAfter);
++			return error != null ? error : check(c.getElseStatement(), false, stepEndsAfter);
+ 		}
+ 		if (s instanceof MSequenceStatement) {
+ 			java.util.List<MStatement> statements = ((MSequenceStatement) s).getStatements();
+ 			for (int i = 0; i < statements.size(); i++) {
+ 				MStatement current = statements.get(i);
+-				String error = check(current, false);
++				boolean next = i + 1 < statements.size() ? statements.get(i + 1) instanceof MLabelledStatement
++						|| statements.get(i + 1) instanceof MGotoStatement : stepEndsAfter;
++				String error = check(current, false, next);
+ 				if (error != null) {
+ 					return error;
+ 				}
