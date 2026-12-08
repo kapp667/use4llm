@@ -11,4 +11,4 @@ ts	phase	decision	why	evidence	result
 2026-12-08T10:09:00Z	0	exit: every judge of units 1 to 3 passes on the production build	the owner's new exit criteria	evidence/owner-exit.txt	set
 2026-12-08T10:10:00Z	4	gate: the worktree has no prototype path and no brief names one	step 4 gate	evidence/ls-files.txt	pass
 2026-12-08T10:11:00Z	4	replan: no change	the barrier holds	evidence/ls-files.txt	kept
-2026-12-08T10:12:00Z	0	copy-check: format=java prototype=proto production=prod	copy check of step 4	proto,prod	set
+2026-12-08T10:12:00Z	4	copy-check: format=java prototype=proto production=prod	copy check of step 4	proto,prod	set

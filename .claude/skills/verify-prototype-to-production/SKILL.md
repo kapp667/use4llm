@@ -1,6 +1,7 @@
 ---
 name: verify-prototype-to-production
-description: Check that a run of the prototype-to-production playbook followed its steps, by reading the run's decision log and evidence files and running the playbook's jscpd copy check. Logged deviations pass and silent ones fail. Use at each re-planning point of a prototype-to-production run, and before you report the run done.
+description: Check that a run of the prototype-to-production playbook followed its steps, by reading the run's decision log and evidence files and running a jscpd copy check. Logged deviations pass and silent ones fail. Use at each re-planning point of a prototype-to-production run, and before you report the run done.
+disable-model-invocation: true
 ---
 
 # Verify a prototype-to-production run
@@ -24,16 +25,16 @@ The first word of the `decision` cell, before a colon, gives the row kind. The c
 | `gate:` | step | The step's gate ran. A `result` that starts with `pass` passes it. |
 | `deviation:` | step | The gate was skipped. The `why` cell gives the reason. |
 | `replan:` | step | The re-planning point. The `result` is `kept` or `changed`, and `why` gives the reason. |
-| `copy-check:` | 0 | `format=<jscpd format> prototype=<dir> production=<dir>`, with the dirs relative to the run dir. Log one row per language. |
+| `copy-check:` | 4 | `format=<jscpd format> prototype=<dir> production=<dir>`, with the dirs relative to the run dir. Log one row per language. |
 
 ## Rules it checks
 
-- `goal` and `exit`. Each has a row. A later row with other text passes only when the row just before it is an `owner` row.
+- `goal` and `exit`. Each has a row. A row whose text differs from the previous row of its kind passes only when the row just before it is an `owner` row.
 - `step N`, for each step from 1 to the highest step in the log. The step has a passing `gate` row whose evidence paths all exist, or a `deviation` row with a reason. A deviation at step 4 or step 8 also needs an `owner` row in that step whose evidence exists. After the step's last `gate` or `deviation` row, a `replan` row says `kept` or `changed` with a reason.
-- `copy-check`. For each row, the jscpd command of the playbook's step 4 exits 0. Without `npx`, the check prints a `NOTE` line and skips the copy check.
+- `copy-check`. For each row, jscpd exits 0 with the options in `check-run.py`. Without `npx`, the check prints a `NOTE` line and skips the copy check.
 
-The check cannot see a renamed or reordered copy, a brief that names a prototype path, or whether a reason is true. The lead and the playbook's gates own those.
+The check cannot see a renamed or reordered copy, a brief that names a prototype path, a unit of step 7 with no `replan` row of its own, a claim dropped with no `owner` row, or whether a reason is true. The lead and the playbook's gates own those.
 
 ## Prove the check
 
-`scripts/selftest.sh` runs the check on each run dir under `scripts/fixtures/` and exits 1 when any result differs from the expected one. `good/` holds a correct run with one justified deviation and an exit change after an owner row. It must pass. `skipped/` has no gate row for step 3, and `copied/` has a production file copied from the prototype. `no-owner/`, `goal-drift/`, and `no-replan/` each break one more rule. Each fixture other than `good/` must fail on its own line. Run the selftest after any change to `check-run.py`.
+`scripts/selftest.sh` runs the check on each run dir under `scripts/fixtures/` and exits 1 when any result differs from the expected one. `good/` holds a correct run with one justified deviation and an exit change after an owner row. It must pass. `skipped/` has no gate row for step 3, and `copied/` has a production file copied from the prototype. `no-owner/`, `goal-drift/`, and `no-replan/` each break one more rule. `exit-restated/` restates an exit that an owner row changed, and must pass. `exit-reverted/` reverts that exit with no owner row. Each fixture other than `good/` and `exit-restated/` must fail on its own line. Run the selftest after any change to `check-run.py`.

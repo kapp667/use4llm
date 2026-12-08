@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-12-08T10:00:00Z	0	goal: production translator from USE to TLA+ with no prototype code	the owner's goal	../good/evidence/owner-goal.txt	set
+2026-12-08T10:01:00Z	0	exit: every judge of the handover passes on the production build	the owner's exit criteria	../good/evidence/owner-goal.txt	set
+2026-12-08T10:02:00Z	0	owner: the owner narrowed the exit criteria to the judges of units 1 to 3	owner message	../good/evidence/owner-exit.txt	recorded
+2026-12-08T10:03:00Z	0	exit: every judge of units 1 to 3 passes on the production build	the owner's new exit criteria	../good/evidence/owner-exit.txt	set
+2026-12-08T10:04:00Z	0	exit: every judge of units 1 to 3 passes on the production build	restated after the owner row	../good/evidence/owner-exit.txt	set
