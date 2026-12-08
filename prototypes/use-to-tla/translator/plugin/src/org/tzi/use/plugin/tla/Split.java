@@ -994,7 +994,7 @@ final class Split {
 			String cap = Character.toUpperCase(s.label().charAt(0)) + s.label().substring(1);
 			b.append("\n  ").append(procOpName(l, q, s)).append("()\n  begin\n    ").append(code(q, s.body(), ren, "    "))
 					.append("\n  end\n  pre at").append(cap).append(": self.pc = '").append(s.label()).append("'\n");
-			if (!s.body().isEmpty() && s.body().get(0) instanceof Guard g)
+			if (s.body().size() > 0 && s.body().get(0) instanceof Guard g)
 				b.append("  pre when").append(cap).append(": ").append(rewrite(q, g.cFrom(), g.cTo(), ren, "  ")).append('\n');
 		}
 		return b.toString();
