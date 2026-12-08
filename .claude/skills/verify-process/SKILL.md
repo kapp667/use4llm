@@ -1,6 +1,6 @@
 ---
 name: verify-process
-description: Check that the shell command `step p` runs PlusCal steps of `process` operations exactly as TLC does, by running every schedule of two processes (a race on a counter, the same with a lock taken by `await`, and both again with PlusCal procedures) through the real USE jar in one batch and comparing the set of states reached with TLC's states of the PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla. Use after any change to MProcessStep, MSystem.runProcessStep, holdProcess or inProcessStep, the yield in MLabelledStatement, MWhileStatement or MGotoStatement, the process refusal or the procedure calls in MObjectOperationCallStatement, or cmdStep in Shell. It also checks that under a `refines atomic` map USE accepts exactly the steps that TLC's refinement check of LockedRight.tla, LockedWrong.tla and RaceRefines.tla accepts. Use it as well after any change to brokenRefinement, atomicRun or MModel.refinement. It also checks that the PlusCal choices `either` and `with`, picked by the numbers of `step p c1 c2`, reach exactly TLC's states of Choice.tla. Use it as well after any change to MEitherStatement, MWithStatement, MSystem.choose or the choice numbers of MProcessStep.
+description: Check that the shell command `step p` runs PlusCal steps of `process` operations exactly as TLC does, by running every schedule of two processes (a race on a counter, the same with a lock taken by `await`, and both again with PlusCal procedures) through the real USE jar in one batch and comparing the set of states reached with TLC's states of the PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla. Use after any change to MProcessStep, MSystem.runProcessStep, holdProcess or inProcessStep, the yield in MLabelledStatement, MWhileStatement or MGotoStatement, the process refusal or the procedure calls in MObjectOperationCallStatement, or cmdStep in Shell. It also checks that under a `refines atomic` map USE accepts exactly the steps that TLC's refinement check of LockedRight.tla, LockedWrong.tla and RaceRefines.tla accepts. Use it as well after any change to brokenRefinement, atomicRun or MModel.refinement. It also checks that the PlusCal choices `either` and `with`, picked by the numbers of `step p c1 c2`, reach exactly TLC's states of Choice.tla. Use it as well after any change to MEitherStatement, MWithStatement, MSystem.choose or the choice numbers of MProcessStep. It also checks that `p.oclIsEnabled()` equals TLC's `ENABLED` of the process action in every reachable state of Lock.tla. Use it as well after any change to MSystem.isEnabled, tryStep, disabled or Op_oclIsEnabled.
 ---
 
 # Verify process
@@ -25,13 +25,13 @@ No verifier runs on the USE Java code, so the check tests the real jar with ever
 	python3 -I .claude/skills/verify-process/process_check.py check
 	```
 
-	Use `--jar J` to test another build, and `--keep DIR` to keep `model.use`, `cmds.cmd` and `transcript.txt`. It takes about 20 seconds. `--keep DIR` puts the refinement run in `DIR/refines` and the choice run in `DIR/choice`.
+	Use `--jar J` to test another build, and `--keep DIR` to keep `model.use`, `cmds.cmd` and `transcript.txt`. It takes about 30 seconds. `--keep DIR` puts the refinement run in `DIR/refines`, the choice run in `DIR/choice` and the `oclIsEnabled` run in `DIR/enabled`.
 
 It prints one of three results and exits with the matching code.
 
-- `PASS 3768 schedules (race 13 states over 16 schedules of length 4, locked 17 states over 256 schedules of length 8, procrace 17 states over 64 schedules of length 6, proc 39 states over 3432 schedules of length 14) in one USE run of 186009 commands, 13s; refines atomic: 528 schedules (lockright 16 steps accepted, 0 refused over 256 schedules of length 8, lockwrong 0 steps accepted, 2 refused over 256 schedules of length 8, racelast 12 steps accepted, 2 refused over 16 schedules of length 4) in one USE run of 17217 commands; either and with: 128 schedules (choice 7 states over 64 schedules of 2 steps, 72 steps refused, choiceone 3 states over 64 schedules of 2 steps, 100 steps refused) in one USE run of 2049 commands`. A step counts once per state and process, and an accepted step counts only when it changes the state. Exit 0.
+- `PASS 3768 schedules (race 13 states over 16 schedules of length 4, locked 17 states over 256 schedules of length 8, procrace 17 states over 64 schedules of length 6, proc 39 states over 3432 schedules of length 14) in one USE run of 186009 commands, 13s; refines atomic: 528 schedules (lockright 16 steps accepted, 0 refused over 256 schedules of length 8, lockwrong 0 steps accepted, 2 refused over 256 schedules of length 8, racelast 12 steps accepted, 2 refused over 16 schedules of length 4) in one USE run of 17217 commands; either and with: 128 schedules (choice 7 states over 64 schedules of 2 steps, 72 steps refused, choiceone 3 states over 64 schedules of 2 steps, 100 steps refused) in one USE run of 2049 commands; oclIsEnabled: 4096 schedules (enabled 9 states over 4096 schedules of length 6, 13958 steps refused) in one USE run of 139265 commands`. A step counts once per state and process, and an accepted step counts only when it changes the state. Exit 0.
 - `FAIL N findings ...`, then one line per finding that names the condition (`extra`, `missing`, `refused`) and the schedule. Exit 1.
-- `USE did not start`, `cannot read the transcript` or `cannot read the TLC states` or `cannot run the refinement scopes` or `cannot run the choice scopes`. Exit 2. The environment is wrong, not USE.
+- `USE did not start`, `cannot read the transcript` or `cannot read the TLC states` or `cannot run the refinement scopes` or `cannot run the choice scopes` or `cannot run the enabled scope`. Exit 2. The environment is wrong, not USE.
 
 ## What is checked
 
@@ -78,6 +78,22 @@ A third USE run loads a model where two processes `w1` and `w2` share a `Pool p`
 
 `choice` sets `p.free` to `Set{1, 2}`, and `choiceone` to `Set{1}`. A schedule is a word of two steps, each `step wX c1 c2` with `wX` in `{w1, w2}` and both choices in `{1, 2}`: 64 schedules per scope. These are every branch of the `either` and every element of a range of at most two elements, so every successor of every reachable state is tried. The other steps are refused and undone: a branch whose `await` is false, a choice past the end of the range, an empty range, and a step of a done process. Each step is followed by `step` and `?Tuple{x = p.x, held = p.held}`, and the state before the first step is read too. A USE state is `(x, held, pc1, pc2)`, with `held` sorted and pc `A` or `done`. The oracle is TLC's states of `Choice.tla` with `Choice.cfg` (`Free = {1, 2}`, 7 states) and `ChoiceOne.cfg` (`Free = {1}`, 3 states), in `Choice-states.txt` and `ChoiceOne-states.txt`, made with `tlc2.TLC -deadlock -dump` and the conjuncts of each dumped state joined in one line. The conditions are `extra`, `missing` and `refused`, as above.
 
+## The enabled scope
+
+A fourth USE run loads the toy of `Lock.tla`. Two processes `p1` and `p2` of class `W` share a `Lock l` with `free = true` and `n = 0`:
+
+	label Acq: await self.l.free; self.l.free := false;
+	label Crit: either await self.l.n = 0; with v in Set{5, 7, 9} do await v > 8; self.l.n := v end | await self.l.n = 1; self.l.n := 0 end;
+	label Rel: self.l.free := true
+
+A schedule is every word of length 6 over `step p1`, `step p1 1 3`, `step p2` and `step p2 1 3`: 4096 schedules. Six steps take both processes to the end, and `1 3` is the only choice list that runs `Crit` (`9` is the third element in USE's printed order of the range). The other steps are refused and undone. After each step, and before the first, the run prints `step`, then `?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled(), n = l.n, free = l.free}`, then `step` again. A USE state is `(pc1, pc2, n, free)`, with pc mapped as in the first four scopes. The oracle is `Lock-states.txt`, the 9 lines that the invariant `Show` of `Lock.tla` prints with `Lock.cfg`: each TLC state with `ENABLED W("p1")` and `ENABLED W("p2")`. To remake it, run `pcal.trans` on `Lock.tla`, then `tlc2.TLC -config Lock.cfg Lock` with the pinned `tla2tools.jar`, and keep the printed tuples.
+
+Five conditions:
+
+8. `enabled`: in a TLC state, the two values of `oclIsEnabled()` differ from TLC's `ENABLED`.
+9. `moved`: the listing after the query differs from the listing before it. The trial step left a process held, done or moved.
+10. `extra`, `missing` and `refused`, as above. A trial that leaks its copy of the state shows as `extra`, because the query reads `n` and `free` after the two `oclIsEnabled()` calls.
+
 ## Read a failure
 
 Rerun with `--keep DIR` and find the schedule in `DIR/transcript.txt` after its `reset`.
@@ -93,6 +109,8 @@ Rerun with `--keep DIR` and find the schedule in `DIR/transcript.txt` after its 
 - `missing` in `choice` alone, with `held = {2}`: a choice of `with` does not bind the element it names. Suspect `MWithStatement.execute` and `MSystem.choose`. With `x = 2` or `x = 4` missing, suspect the branch that `MEitherStatement.execute` runs.
 - `refused` in `choice` or `choiceone`: a disabled choice, an empty range or a missing number left a change. Suspect the undo of a failed step in `MSystem.runProcessStep`.
 - `state` after a refused step: the undo left a change, a held frame, or the process in the done set. Suspect the broken branch of `runProcessStep`.
+- `enabled` with `false` where TLC has `TRUE`: the search of choice lists in `MSystem.isEnabled` misses a list, or `tryStep` counts a step that runs as disabled. With `true` where TLC has `FALSE`: `tryStep` counts a step that blocks at an await as enabled, or a done process is tried.
+- `moved`, or `extra` in `enabled` alone: the trial ran on the live state or kept a held or done process. Suspect the save and restore in `MSystem.tryStep` and the `fTrial` return in `runProcessStep`.
 
 Do not weaken a condition or drop a TLC state to make a finding pass. Report the schedule and the transcript.
 
@@ -115,6 +133,10 @@ On a copy of the jar at 0a8965c with one recompiled class, never committed:
 
 - A `with` that always binds the first element: `MWithStatement.execute` assigns `elements.get(0)` instead of `elements.get(k)`. FAIL, 2 findings, `missing: choice: TLC state ('2', '2', 'a', 'done') is reached by no schedule` and the same with `('2', '2', 'done', 'a')`. Exit 1.
 
+On a copy of the jar at 6a05336 with one recompiled class, never committed:
+
+- An `oclIsEnabled()` that tries only the first option of each choice point: `MSystem.isEnabled` loops `for (int i = Math.min(needed, 1); i >= 1; i--)`. FAIL, 1932 findings, first `enabled: after enabled step p1 USE is in ('crit', 'acq', '0', 'false') with oclIsEnabled() ('false', 'false'), TLC's ENABLED is ('true', 'false')`. Exit 1.
+
 The unbroken jar prints PASS and exits 0.
 
 ## Not covered
@@ -125,6 +147,7 @@ The unbroken jar prints PASS and exits 0.
 - Pre- and postconditions of a process operation, a step that fails at run time, `write` and its replay, `undo` after a step, and the compile errors. The `process` and `process-bad` journeys of `verify-use` drive the refusals, `write` and one compile error.
 - Nested procedures, a tail call, a procedure called from a callee with no label, the procedure refusals (no first label, a result type, recursion, a call that no label follows) and the values of a procedure's parameters and locals. The spec's claims 3 and 4 measure them, and the `process-procedure` journey of `verify-use` drives the first refusal.
 - Nested `either` and `with`, an `either` of more than two branches, a range that is not a `Set`, `either` and `with` outside a process step, a label inside a branch, the text of the choice errors, and `write` of the choice numbers. The spec's claims 2 to 14 measure them, and the `process-choice` journey of `verify-use` drives the missing choice, the empty range and the printed order of the range.
+- `oclIsEnabled()` in a SOIL body, a pre or postcondition, a query operation and an `await`, a step that fails for another reason, an undefined object, the invariant `check`, a step that breaks `refines atomic`, and a range order other than USE's printed one. The spec's claims 3 to 6 measure them, and the `process-enabled` journey of `verify-use` drives the query operation and the class without a process.
 - Liveness: TLC's fairness properties are the translator's job. USE only records `fair`.
 
 ## Coverage record
@@ -144,7 +167,10 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java` | `execute`: the element a choice names, in the printed order of the range, and the empty range |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java` and `MSystem.java` | the choice numbers of `step p c1 c2`, `choose`, and the undo of a step that a choice disables |
 | `use-core/src/main/java/org/tzi/use/uml/mm/MModel.java` | `refinement()`: the map of `refines atomic`, or none |
+| `use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java` | `isEnabled`, `tryStep`, `disabled`, the count of missing options in `choose`, and the `fTrial` return of `runProcessStep`: `oclIsEnabled()` |
+| `use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsObject.java` | `Op_oclIsEnabled` |
+| `use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java` and `MWithStatement.java` | the disabled failures, thrown through `MSystem.disabled` |
 
-Sync commit: `0a8965cbe1d20771cc36256ab15758cf1c0f16ed`. The check was written for 9e5f065 and passed on its jar. The procedure change (9ba7da7) adds a stack of calls to each process, so the scopes `procrace` and `proc` were added from its spec's probes, and the four scopes passed on its jar. The refinement change (1b0926f) adds the check of `refines atomic` to `runProcessStep`, so the refinement scopes were added from its spec's probes, and the seven scopes passed on its jar. The choice change (c994c39 to 0a8965c) adds `either` and `with` to a process step, so the choice scopes were added from its spec's probe `Choice.tla`, and the nine scopes passed on its jar.
+Sync commit: `6a0533609c9256f84e777fc87e075c5c5e03e01a`. The check was written for 9e5f065 and passed on its jar. The procedure change (9ba7da7) adds a stack of calls to each process, so the scopes `procrace` and `proc` were added from its spec's probes, and the four scopes passed on its jar. The refinement change (1b0926f) adds the check of `refines atomic` to `runProcessStep`, so the refinement scopes were added from its spec's probes, and the seven scopes passed on its jar. The choice change (c994c39 to 0a8965c) adds `either` and `with` to a process step, so the choice scopes were added from its spec's probe `Choice.tla`, and the nine scopes passed on its jar. The `oclIsEnabled()` change (e5201c3 to 6a05336) adds `MSystem.isEnabled`, which tries a step on a copy of the state, so the enabled scope was added from its spec's probe `Lock.tla`, and the ten scopes passed on its jar.
 
-To see whether the covered code changed since then, run `git diff 0a8965cbe1d20771cc36256ab15758cf1c0f16ed --` followed by the files of the table. When it shows a change, read it and confirm that the property and the mapping above still describe it, then run the check and see it pass. Move the sync commit forward only after both steps. `MSystem.java`, `Shell.java` and the statement classes also change for other reasons. When a diff leaves the process steps alone, rerun the check and move the sync commit.
+To see whether the covered code changed since then, run `git diff 6a0533609c9256f84e777fc87e075c5c5e03e01a --` followed by the files of the table. When it shows a change, read it and confirm that the property and the mapping above still describe it, then run the check and see it pass. Move the sync commit forward only after both steps. `MSystem.java`, `Shell.java` and the statement classes also change for other reasons. When a diff leaves the process steps alone, rerun the check and move the sync commit.

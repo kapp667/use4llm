@@ -10,6 +10,7 @@
 - `process-await` stops a process at a false await, refuses its next step while the condition is false, and runs it on once the condition holds.
 - `process-refused` refuses a step of a done process, a step of an object that is not a process, and a direct call of the process operation, and changes nothing.
 - `process-write` lists each `step p` that ran in the output of `write`, and leaves out the refused ones.
+- `process-enabled` answers `p.oclIsEnabled()` as TLA+'s `ENABLED` of the step of `p`, and moves nothing.
 - `process-refines` checks each step against the map of `refines atomic`, keeps a step that refines the atomic reading, and refuses and undoes one that does not.
 - `process-compile` refuses a process body that does not start with a label when the model loads.
 - `process-choice` runs `either S1 | S2 end` and `with v in S do T end` in a step, with the branch and the element named by the numbers of `step p c1 c2`.
@@ -75,6 +76,22 @@ For the promise that `step` reaches exactly the states TLC reaches on two proces
 The other errors (a choice out of range, too many choices, a choice that is not a number, `either` and `with` outside a step, a label inside a branch, a range that is not a `Set`) and `write` of the numbers have no journey here. The spec's claims cover them.
 
 For the promise that the choices reach exactly the states TLC reaches on `Choice.tla`, run `verify-process`.
+
+## oclIsEnabled
+
+`p.oclIsEnabled() : Boolean` is TLA+'s `ENABLED` of the step of process `p`. It is `true` when some list of choices runs one step of `p` with no failure and without a block at an await. Evaluating it changes neither the state, nor where each process stands, nor `write`. A done process gives `false`. It type-checks only on a class with a process operation. It is an error while an operation call or a process step is open, and when the step fails for a reason other than a disabled one.
+
+- **Run.** `drive.sh .claude/skills/verify-use/journeys/process-enabled <evidence>/process-enabled` must print `PASS`.
+- **Enabled.** At the start, `?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled()}` gives `-> Tuple{p1=true,p2=true} : Tuple(p1:Boolean,p2:Boolean)`.
+- **Blocked.** After `step p1` and `step p2` (`Process p2 blocked at await self.l.free.`), the query gives `Tuple{p1=true,p2=false,n=0,free=false}`. p1 at `Crit` is enabled, although only the choice list `1 3` runs its step. The listing that follows is unchanged.
+- **Done.** After `step p1 1 3` and `step p1` (`Process p1 is done.`), the query gives `Tuple{p1=false,p2=true,n=9,free=true}`. The listing still shows p2 blocked, and its await now holds.
+- **Call open.** `?l.ask(p2)`, a query operation, gives `-> Could not evaluate. oclIsEnabled() is evaluated only when no operation call or process step is open.`
+- **Not a process.** `?l.oclIsEnabled()` gives ``<input>:1:2: Undefined operation `Lock.oclIsEnabled()'.``
+- **Nothing moved.** `step` still lists `Process p1 is done.` and `Process p2 blocked at await self.l.free.`, and `write` lists exactly the four steps that ran.
+
+The refusals in a SOIL body and in an `await`, a step that fails for another reason, and the invariant `check` have no journey here. The spec's claims cover them.
+
+For the promise that `oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of `Lock.tla`, run `verify-process`.
 
 ## Gotchas
 

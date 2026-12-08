@@ -13,6 +13,7 @@ Each body of race and locked also copies its local t into the attribute tCopy at
 state shows each process's own frame. The PlusCal probes Race.tla, Locked.tla, ProcRace.tla and Proc.tla next to
 this file are the same algorithms, with TLC's reachable states in <probe>-states.txt (13, 17, 19 and 39).
 A third USE run checks the choices `either` and `with` against Choice.tla: see choice_check.
+A fourth USE run checks p.oclIsEnabled() against TLC's ENABLED on Lock.tla: see enabled_check.
 A schedule is a word over {p1, p2}: every word of length BOUND[scope] (4 for race, 8 for locked, 6 for procrace:
 the longest run of steps that are not refused), and for proc every word with 7 steps of each process. For each,
 `reset`, the setup, then each `step pX` followed by `step` (the listing gives each pc) and a query of the shared
@@ -311,22 +312,29 @@ def check(jar, home, keep):
 		print("cannot run the choice scopes: %s" % e)
 		return 2
 	findings += ch_findings
+	try:
+		en_findings, en_sched, en_cmds, en_text = enabled_check(jar, home, keep)
+	except (OSError, ValueError) as e:
+		print("cannot run the enabled scope: %s" % e)
+		return 2
+	findings += en_findings
 	n_sched = len(cases)
 	scope_text = ", ".join("%s %d states over %d schedules of length %d" % (s, len(expected[s]),
 		sum(1 for c in cases if c[0] == s), SCOPES[s][1]) for s in SCOPES)
 	if findings:
 		seen = set()
 		uniq = [f for f in findings if not (f in seen or seen.add(f))]
-		print("FAIL %d findings over %d schedules (%s), %d schedules (%s) and %d schedules (%s)" % (len(uniq),
-			n_sched, scope_text, ref_sched, ref_text, ch_sched, ch_text))
+		print("FAIL %d findings over %d schedules (%s), %d schedules (%s), %d schedules (%s) and %d schedules (%s)" % (
+			len(uniq), n_sched, scope_text, ref_sched, ref_text, ch_sched, ch_text, en_sched, en_text))
 		for f in uniq[:40]:
 			print("  " + f)
 		if len(uniq) > 40:
 			print("  ... %d more" % (len(uniq) - 40))
 		return 1
 	print("PASS %d schedules (%s) in one USE run of %d commands, %.0fs; refines atomic: %d schedules (%s) in one USE"
-		" run of %d commands; either and with: %d schedules (%s) in one USE run of %d commands" % (n_sched,
-		scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds, ch_sched, ch_text, ch_cmds))
+		" run of %d commands; either and with: %d schedules (%s) in one USE run of %d commands; oclIsEnabled: %d schedules"
+		" (%s) in one USE run of %d commands" % (n_sched, scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds,
+		ch_sched, ch_text, ch_cmds, en_sched, en_text, en_cmds))
 	return 0
 
 
@@ -686,6 +694,117 @@ def choice_check(jar, home, keep):
 			findings.append("missing: %s: TLC state %s is reached by no schedule" % (scope, st))
 	summary = ", ".join("%s %d states over %d schedules of 2 steps, %d steps refused" % (s, len(expected[s]),
 		sum(1 for c in cases if c[0] == s), refused[s]) for s in CHOICE_SCOPES)
+	return findings, len(cases), len(cmds), summary
+
+# TLA+'s ENABLED as p.oclIsEnabled(): a fourth model, one USE run. Two processes p1 and p2 share one Lock l, as in
+# the PlusCal probe Lock.tla, whose invariant Show prints each TLC state with ENABLED W("p1") and ENABLED W("p2").
+ENABLED_MODEL = """model EnabledCheck
+
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+end
+
+class W
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false;
+    label Crit: either await self.l.n = 0; with v in Set{5, 7, 9} do await v > 8; self.l.n := v end | await self.l.n = 1; self.l.n := 0 end;
+    label Rel: self.l.free := true
+  end
+end
+"""
+
+ENABLED_SETUP = ["!create l : Lock", "!l.free := true", "!l.n := 0", "!create p1, p2 : W", "!p1.l := l", "!p2.l := l"]
+ENABLED_QUERY = "?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled(), n = l.n, free = l.free}"
+ENABLED_STEPS = ["step p1", "step p1 1 3", "step p2", "step p2 1 3"]
+ENABLED_BOUND = 6
+
+
+def enabled_tlc_states():
+	"""{(pc1, pc2, n, free): (enabled1, enabled2)} from Lock-states.txt, TLC's Show line of each state."""
+	states = {}
+	with open(os.path.join(HERE, "Lock-states.txt")) as f:
+		for line in f:
+			m = re.fullmatch(r'<<"(\w+)", "(\w+)", (-?\d+), (TRUE|FALSE), (TRUE|FALSE), (TRUE|FALSE)>>', line.strip())
+			if not m:
+				raise ValueError("unreadable TLC state in Lock-states.txt: %s" % line.strip())
+			g = [x.lower() for x in m.groups()]
+			states[(g[0], g[1], g[2], g[3])] = (g[4], g[5])
+	return states
+
+
+def enabled_state(listing, query):
+	"""((pc1, pc2, n, free), (enabled1, enabled2)) from the output of `step` and of the query, or why not."""
+	pcs = {}
+	for line in listing:
+		m = re.fullmatch(r"Process (p\d) (?:at label (\w+)|blocked at await self\.l\.(free)|is (done))\.", line)
+		if not m:
+			return "unexpected listing line %r" % line
+		pcs[m.group(1)] = (m.group(2) or ("acq" if m.group(3) else m.group(4))).lower()
+	m = len(query) == 1 and re.fullmatch(r"-> Tuple\{p1=(true|false),p2=(true|false),n=(-?\d+),free=(true|false)\} : "
+		r"Tuple\(p1:Boolean,p2:Boolean,n:Integer,free:Boolean\)", query[0])
+	if sorted(pcs) != list(PROCS) or not m:
+		return "unexpected output %r %r" % (listing, query)
+	return (pcs["p1"], pcs["p2"], m.group(3), m.group(4)), (m.group(1), m.group(2))
+
+
+def build_enabled_commands():
+	cmds, cases = [], []
+	for word in itertools.product(ENABLED_STEPS, repeat=ENABLED_BOUND):
+		cmds += ["reset"] + ENABLED_SETUP + ["step", ENABLED_QUERY, "step"]
+		at = [len(cmds) - 3]
+		for s in word:
+			cmds += [s, "step", ENABLED_QUERY, "step"]
+			at.append(len(cmds) - 3)
+		cases.append((word, at))
+	cmds.append("exit")
+	return cmds, cases
+
+
+def enabled_check(jar, home, keep):
+	"""Findings, number of schedules and of commands, and a summary of the oclIsEnabled scope."""
+	expected = enabled_tlc_states()
+	cmds, cases = build_enabled_commands()
+	workdir = os.path.join(keep, "enabled") if keep else tempfile.mkdtemp(prefix="process-enabled-")
+	os.makedirs(workdir, exist_ok=True)
+	out, _ = run_use(jar, home, workdir, cmds, ENABLED_MODEL)
+	if out is None or "Process p1" not in out:
+		raise ValueError("USE did not start on the enabled model (see %s)" % os.path.join(workdir, "transcript.txt"))
+	outs = answers(out, cmds)
+	reached, findings, refused = set(), [], 0
+	for word, at in cases:
+		prev = None
+		for i, k in enumerate(at):
+			listing, query, after = outs[k], outs[k + 1], outs[k + 2]
+			done = "enabled %s" % ("; ".join(word[:i]) or "setup")
+			got = enabled_state(listing, query)
+			if isinstance(got, str):
+				findings.append("extra: after %s: %s" % (done, got))
+				continue
+			st, en = got
+			reached.add(st)
+			if after != listing:
+				findings.append("moved: after %s the query changed the listing %r to %r" % (done, listing, after))
+			if st not in expected:
+				findings.append("extra: after %s USE is in %s, not a TLC state" % (done, st))
+			elif en != expected[st]:
+				findings.append("enabled: after %s USE is in %s with oclIsEnabled() %s, TLC's ENABLED is %s" % (done,
+					st, en, expected[st]))
+			if i and outs[k - 1][:1] and outs[k - 1][0].startswith("Error"):
+				refused += 1
+				if st != prev:
+					findings.append("refused: %s printed %r and changed %s to %s" % (done, outs[k - 1][0], prev, st))
+			prev = st
+	for st in sorted(set(expected) - reached):
+		findings.append("missing: enabled: TLC state %s is reached by no schedule" % (st,))
+	summary = "enabled %d states over %d schedules of length %d, %d steps refused" % (len(expected), len(cases),
+		ENABLED_BOUND, refused)
 	return findings, len(cases), len(cmds), summary
 
 
