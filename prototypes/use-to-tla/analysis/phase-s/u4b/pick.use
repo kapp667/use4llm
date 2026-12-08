@@ -1,0 +1,54 @@
+-- Unit U4b: any on a Set and on a Bag, written as CHOOSE over the matches when there is exactly
+-- one. A worker adds the elements of 1..3 to s, one per step, in any order. Each step stores in ok
+-- whether s->any(x | x > 2) is above 2, and in n the element picked. Only 3 is above 2, so every
+-- reachable any has one match or none. The invariants use any on a Set and on a Bag with one match
+-- or none.
+@tla(init="World::setup", invariants="every-state")
+model Pick
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare p : Pool, w : Worker;
+    p := new Pool;
+    p.s := Set{};
+    w := new Worker;
+    w.p := p
+  end
+end
+
+@tla(objects="1")
+class Pool
+attributes
+  s : Set(Integer)
+  ok : Boolean
+  n : Integer
+end
+
+@tla(objects="1")
+class Worker
+attributes
+  p : Pool
+operations
+  process run()
+  begin
+    label A: with v in Set{1, 2, 3} - self.p.s do self.p.s := self.p.s->including(v);
+      self.p.ok := self.p.s->any(x | x > 2) > 2; self.p.n := self.p.s->any(x | x > 2) end;
+    label B: with v in Set{1, 2, 3} - self.p.s do self.p.s := self.p.s->including(v);
+      self.p.ok := self.p.s->any(x | x > 2) > 2; self.p.n := self.p.s->any(x | x > 2) end;
+    label C: with v in Set{1, 2, 3} - self.p.s do self.p.s := self.p.s->including(v);
+      self.p.ok := self.p.s->any(x | x > 2) > 2; self.p.n := self.p.s->any(x | x > 2) end
+  end
+end
+
+constraints
+context Pool
+  inv picked: self.s->exists(x | x > 2) implies self.s->any(x | x > 2) > 2
+  inv emptyMatch: self.s->any(x | x > 2).isUndefined() = not self.s->exists(x | x > 2)
+  inv member: self.s->exists(x | x > 2) implies self.s->includes(self.s->any(x | x > 2))
+  inv okDefined: self.ok.isUndefined() = not self.s->exists(x | x > 2)
+  inv bagOne: Bag{1, 2, 2}->any(x | x > 1) = 2
+  inv bagNone: Bag{1, 1}->any(x | x > 1).isUndefined()
+  inv bagUndefined: oclUndefined(Bag(Integer))->any(x | x > 1).isUndefined()

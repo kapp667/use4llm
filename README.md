@@ -25,10 +25,11 @@ Each row is one addition to USE on the fork's `TLA+` branch. The unit folder hol
 | `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](prototypes/use-to-tla/units/u9c-refines/) |
 | `either S1 \| S2 end` and `with v in S do T end`, in a process step | `step p n m` names the branch of each `either` and the element of each `with`. A false `await` in the chosen branch or an empty range disables the step. | PlusCal `either` and `with`, TLA+ `\/` and `\E` | [`units/u4a-either/`](prototypes/use-to-tla/units/u4a-either/) |
 
-Two more unit folders change the translator, not the USE language:
+Three more unit folders change the translator, not the USE language:
 
 - [`units/phase1/`](prototypes/use-to-tla/units/phase1/) holds the briefs of the translator units S1 to S6: sequence operators, tuples and records, `UNION` and bags, macros, configuration annotations and a real-time bound probe.
 - [`units/review-1/`](prototypes/use-to-tla/units/review-1/) fixes the three weaknesses that the first blind review found (#195, #196 and #197). Since then, a call runs through an `await` that holds.
+- [`units/u4b-choose/`](prototypes/use-to-tla/units/u4b-choose/) writes `s->any(x | p)` on a Set or a Bag as a `CHOOSE` over the matches when exactly one element matches, and as `Undef` when none does. With several matches, USE and TLC may pick different elements, so TLC stops with an explicit error instead of a verdict.
 
 The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](prototypes/use-to-tla/README.md).
 
@@ -53,10 +54,9 @@ It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpack
 
 The units left run in this order, from [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md):
 
-1. U4b: a deterministic `any`, translated to `CHOOSE`.
-2. U7: `enabled`.
-3. U5: a `Map` type and its literal.
-4. U6: a quantifier over the function set `Map(S, T)`.
+1. U7: `enabled`.
+2. U5: a `Map` type and its literal.
+3. U6: a quantifier over the function set `Map(S, T)`.
 
 When a unit closes, it adds its row or line to this README. The check `prototypes/use-to-tla/ci/readme-units.py` fails when a folder under `prototypes/use-to-tla/units/` has no mention here.
 
