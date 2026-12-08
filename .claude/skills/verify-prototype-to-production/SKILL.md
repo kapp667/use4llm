@@ -1,6 +1,7 @@
 ---
 name: verify-prototype-to-production
 description: Check that a run of the prototype-to-production playbook followed its steps, by reading the run's decision log and evidence files and running the playbook's jscpd copy check. Logged deviations pass and silent ones fail. Use at each re-planning point of a prototype-to-production run, and before you report the run done.
+disable-model-invocation: true
 ---
 
 # Verify a prototype-to-production run

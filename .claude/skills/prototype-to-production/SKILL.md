@@ -1,6 +1,7 @@
 ---
 name: prototype-to-production
 description: Move a prototype to production code that reuses none of the prototype's code and carries over only what it learned. Use when a prototype has settled its hypothesis and the work turns to the real build, or when asked to productionize, harden or rewrite a prototype.
+disable-model-invocation: true
 ---
 
 # Prototype to production
