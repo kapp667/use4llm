@@ -72,6 +72,8 @@ singleStat returns [ASTStatement n]
   | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
   | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
   | (keyAwait inSoilExpression)=> aws = awaitStat { $n = $aws.n; } // await cond
+  | (keyEither stat BAR)=> eis = eitherStat { $n = $eis.n; } // either S1 | S2 end
+  | (keyWith IDENT 'in')=> wis = withStat { $n = $wis.n; } // with v in S do T end
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
@@ -370,6 +372,44 @@ awaitStat returns [ASTAwaitStatement n]
   cond = inSoilExpression
 
   { $n = new ASTAwaitStatement($start, $cond.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// either statement: either S1 | S2 | ... end
+// with statement: with v in S do T end
+// PlusCal's nondeterministic statements. A process step names the branch or
+// the element with a choice. `either` and `with` stay ordinary identifiers.
+////////////////////////////////////////////////////////////////////////////////
+keyEither:
+  {input.LT(1).getText().equals("either")}? IDENT ;
+
+eitherStat returns [ASTEitherStatement n]
+@init {
+  List<ASTStatement> branches = new ArrayList<ASTStatement>();
+}
+:
+  keyEither
+  s1 = statOrImplicitBlock { branches.add($s1.n); }
+  ( BAR s2 = statOrImplicitBlock { branches.add($s2.n); } )+
+  'end'
+
+  { $n = new ASTEitherStatement($start, branches); }
+;
+
+keyWith:
+  {input.LT(1).getText().equals("with")}? IDENT ;
+
+withStat returns [ASTWithStatement n]
+:
+  keyWith
+  var = IDENT
+  'in'
+  set = inSoilExpression
+  'do'
+  s = statOrImplicitBlock
+  'end'
+
+  { $n = new ASTWithStatement($start, $var.text, $set.n, $s.n); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////

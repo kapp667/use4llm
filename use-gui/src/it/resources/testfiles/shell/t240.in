@@ -1,0 +1,22 @@
+!create p : Pool
+!p.x := 0
+!p.free := Set{1, 2}
+!p.held := Set{}
+!create w1, w2 : Worker
+!w1.p := p
+!w2.p := p
+step w1 2 2
+*Process w1 is done.
+?Tuple{x = p.x, held = p.held}
+*-> Tuple{x=2,held=Set{2}} : Tuple(x:Integer,held:Set(Integer))
+step
+*Process w1 is done.
+*Process w2 at label A.
+step w2 2 1
+*Process w2 is done.
+?Tuple{x = p.x, held = p.held}
+*-> Tuple{x=4,held=Set{1,2}} : Tuple(x:Integer,held:Set(Integer))
+step
+*Process w1 is done.
+*Process w2 is done.
+exit

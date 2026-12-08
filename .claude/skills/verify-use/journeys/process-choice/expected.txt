@@ -1,0 +1,49 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create p : Pool
+commands.cmd> !p.x := 0
+commands.cmd> !p.free := Set{1}
+commands.cmd> !p.held := Set{}
+commands.cmd> !create w1, w2 : Worker
+commands.cmd> !w1.p := p
+commands.cmd> !w2.p := p
+commands.cmd> !create b : Box
+commands.cmd> !b.s := Set{5, 7, 9}
+commands.cmd> step
+Process b at label P.
+Process w1 at label A.
+Process w2 at label A.
+commands.cmd> step w1
+Error: The step needs a choice at `either': 1 for await (self.p.x > 0); self.p.x := (self.p.x - 1), 2 for self.p.x := (self.p.x + 2). The step of w1 is undone.
+commands.cmd> step w1 2
+Error: The step needs a choice at `with v in (self.p.free - self.p.held)': 1 for 1. The step of w1 is undone.
+commands.cmd> ?Tuple{x = p.x, held = p.held}
+-> Tuple{x=0,held=Set{}} : Tuple(x:Integer,held:Set(Integer))
+commands.cmd> step
+Process b at label P.
+Process w1 at label A.
+Process w2 at label A.
+commands.cmd> step w1 2 1
+Process w1 is done.
+commands.cmd> ?Tuple{x = p.x, held = p.held}
+-> Tuple{x=2,held=Set{1}} : Tuple(x:Integer,held:Set(Integer))
+commands.cmd> step w2 2 1
+Error: The range of `with v in (self.p.free - self.p.held)' is empty: the step is disabled. The step of w2 is undone.
+commands.cmd> ?Tuple{x = p.x, held = p.held}
+-> Tuple{x=2,held=Set{1}} : Tuple(x:Integer,held:Set(Integer))
+commands.cmd> step
+Process b at label P.
+Process w1 is done.
+Process w2 at label A.
+commands.cmd> ?b.s
+-> Set{5,7,9} : Set(Integer)
+commands.cmd> step b
+Error: The step needs a choice at `with v in self.s': 1 for 5, 2 for 7, 3 for 9. The step of b is undone.
+commands.cmd> step b 1
+Process b is done.
+commands.cmd> ?b.got
+-> 5 : Integer
+commands.cmd> step
+Process b is done.
+Process w1 is done.
+Process w2 at label A.
+commands.cmd> exit

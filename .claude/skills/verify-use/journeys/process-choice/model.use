@@ -1,0 +1,30 @@
+model Choice
+
+class Pool
+attributes
+  x : Integer
+  free : Set(Integer)
+  held : Set(Integer)
+end
+
+class Worker
+attributes
+  p : Pool
+operations
+  process run()
+  begin
+    label A: either await self.p.x > 0; self.p.x := self.p.x - 1 | self.p.x := self.p.x + 2 end;
+    with v in self.p.free - self.p.held do self.p.held := self.p.held->including(v) end
+  end
+end
+
+class Box
+attributes
+  s : Set(Integer)
+  got : Integer
+operations
+  process pick()
+  begin
+    label P: with v in self.s do self.got := v end
+  end
+end

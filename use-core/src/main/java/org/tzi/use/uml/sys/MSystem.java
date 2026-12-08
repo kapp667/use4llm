@@ -209,6 +209,48 @@ public final class MSystem {
 	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
 	private boolean fAtomicRun = false;
 
+	/** The choices left to the running process step, or null outside a step. */
+	private java.util.Deque<Integer> fChoices;
+
+	/** How many either branches and with bodies are running. */
+	private int fBranchDepth;
+
+	/**
+	 * Takes the next choice of the running process step for a choice point.
+	 * @return the index of the option chosen, from 0
+	 */
+	public int choose(String point, List<String> options) throws EvaluationFailedException {
+		if (fChoices == null) {
+			throw new EvaluationFailedException(inQuotes(point) + " runs only in a process step, which names its choice.");
+		}
+		if (fChoices.isEmpty()) {
+			StringBuilder b = new StringBuilder("The step needs a choice at " + inQuotes(point) + ":");
+			for (int i = 0; i < options.size(); i++) {
+				b.append(i == 0 ? " " : ", ").append(i + 1).append(" for ").append(options.get(i));
+			}
+			throw new EvaluationFailedException(b.append(".").toString());
+		}
+		int k = fChoices.poll();
+		if (k < 1 || k > options.size()) {
+			throw new EvaluationFailedException("Choice " + k + " at " + inQuotes(point) + " is not between 1 and "
+					+ options.size() + ".");
+		}
+		return k - 1;
+	}
+
+	public void enterBranch() {
+		fBranchDepth++;
+	}
+
+	public void exitBranch() {
+		fBranchDepth--;
+	}
+
+	/** @return whether an either branch or a with body is running, where a false await disables the step */
+	public boolean inBranch() {
+		return fBranchDepth > 0;
+	}
+
 	public boolean inProcessStep() {
 		if (fAtomicRun || fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
 			return false;
@@ -273,7 +315,7 @@ public final class MSystem {
 	}
 
 	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
-	public void runProcessStep(MObject self, MStatement step, SoilEvaluationContext context, StatementEvaluationResult result)
+	public void runProcessStep(MObject self, MStatement step, List<Integer> choices, SoilEvaluationContext context, StatementEvaluationResult result)
 			throws EvaluationFailedException {
 		org.tzi.use.uml.mm.MOperation op = processOperation(self.cls());
 		String name = "Process " + self.name();
@@ -328,6 +370,8 @@ public final class MSystem {
 			from = held.fCalls.size() > 1 ? resumeKey(held.fCalls.get(1)) : top;
 		}
 		String end;
+		int unused;
+		fChoices = new java.util.ArrayDeque<>(choices);
 		try {
 			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), from, context, result);
 			end = null;
@@ -341,6 +385,8 @@ public final class MSystem {
 			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
 		} finally {
 			fResuming.clear();
+			unused = fChoices.size();
+			fChoices = null;
 		}
 		if (end == null) {
 			try {
@@ -352,15 +398,16 @@ public final class MSystem {
 			fDoneProcesses.add(self);
 			end = name + " is done.";
 		}
-		String broken = pre == null ? null : brokenRefinement(pre, step);
-		if (broken != null) {
+		String broken = unused > 0 || pre == null ? null : brokenRefinement(pre, step);
+		if (unused > 0 || broken != null) {
 			if (held != null) {
 				fHeldProcesses.put(self, held);
 			} else {
 				fHeldProcesses.remove(self);
 			}
 			fDoneProcesses.remove(self);
-			throw new EvaluationFailedException("Step of " + self.name() + " does not refine atomic: " + broken
+			throw new EvaluationFailedException((unused > 0 ? "Step of " + self.name() + " used " + (choices.size() - unused)
+					+ " of its " + choices.size() + " choices." : "Step of " + self.name() + " does not refine atomic: " + broken)
 					+ " The step of " + self.name() + " is undone.");
 		}
 		fWrittenHistory.addAll(getEvaluatedStatements());

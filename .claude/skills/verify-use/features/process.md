@@ -12,6 +12,7 @@
 - `process-write` lists each `step p` that ran in the output of `write`, and leaves out the refused ones.
 - `process-refines` checks each step against the map of `refines atomic`, keeps a step that refines the atomic reading, and refuses and undoes one that does not.
 - `process-compile` refuses a process body that does not start with a label when the model loads.
+- `process-choice` runs `either S1 | S2 end` and `with v in S do T end` in a step, with the branch and the element named by the numbers of `step p c1 c2`.
 - `process-procedure` runs a call to an operation that holds a label, made in a process step, as a PlusCal procedure. Its labels and awaits end steps, its locals live in its own frame, and its end returns to the caller. A callee whose body does not start with a label, has a result type, or is already open is refused when the call runs, and the step is undone.
 
 ## How to get to it (user POV)
@@ -60,6 +61,20 @@ A model-level clause `refines atomic`, after the classes, with optional lines `m
 The other compile refusals (a map of an unknown class, a map of the wrong type, a map given twice, `refines` onto another model, a model with associations, no process operation, a process operation with a pre- or postcondition) and changes outside steps have no journey here. The spec's claims cover them.
 
 For the promise that `step` reaches exactly the states TLC reaches on two processes, and accepts exactly the steps TLC's refinement check accepts, run `verify-process`.
+
+## Either and with
+
+`either S1 | S2 | ... end` and `with v in S do T end` are PlusCal's `either` and `with` inside a process step. The shell command `step p c1 c2 ...` takes one number per `either` and `with` that the step runs, in the order they run. For `either`, the number names a branch. For `with`, it names an element of `S` in the order that `?S` prints. A step that reaches a choice with no number left prints the options and is undone. A false `await` in the chosen branch, a number out of range and an empty range each print an error and undo the step.
+
+- **Run.** `drive.sh .claude/skills/verify-use/journeys/process-choice <evidence>/process-choice` must print `PASS`. The model is the `Choice.tla` toy of `verify-process`, with `p.free = Set{1}`, and a process `b` that runs `with v in self.s do self.got := v end`.
+- **No choice.** `step w1` prints ``Error: The step needs a choice at `either': 1 for await (self.p.x > 0); self.p.x := (self.p.x - 1), 2 for self.p.x := (self.p.x + 2). The step of w1 is undone.`` `step w1 2` prints ``Error: The step needs a choice at `with v in (self.p.free - self.p.held)': 1 for 1. The step of w1 is undone.`` The query still gives `Tuple{x=0,held=Set{}}`, and the listing still shows `Process w1 at label A.`
+- **Full step.** `step w1 2 1` prints `Process w1 is done.`, and the query gives `Tuple{x=2,held=Set{1}}`.
+- **Empty range.** `step w2 2 1` prints ``Error: The range of `with v in (self.p.free - self.p.held)' is empty: the step is disabled. The step of w2 is undone.`` The query still gives `Tuple{x=2,held=Set{1}}`, and the listing shows `Process w2 at label A.`
+- **Printed order.** `?b.s` gives `-> Set{5,7,9} : Set(Integer)`. `step b` prints ``Error: The step needs a choice at `with v in self.s': 1 for 5, 2 for 7, 3 for 9. The step of b is undone.`` `step b 1` prints `Process b is done.`, and `?b.got` gives `-> 5 : Integer`.
+
+The other errors (a choice out of range, too many choices, a choice that is not a number, `either` and `with` outside a step, a label inside a branch, a range that is not a `Set`) and `write` of the numbers have no journey here. The spec's claims cover them.
+
+For the promise that the choices reach exactly the states TLC reaches on `Choice.tla`, run `verify-process`.
 
 ## Gotchas
 
