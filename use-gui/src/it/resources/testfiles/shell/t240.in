@@ -6,6 +6,7 @@
 !w1.p := p
 !w2.p := p
 step w1 2 2
+*Process w1 is done.
 ?Tuple{x = p.x, held = p.held}
 *-> Tuple{x=2,held=Set{2}} : Tuple(x:Integer,held:Set(Integer))
 step
