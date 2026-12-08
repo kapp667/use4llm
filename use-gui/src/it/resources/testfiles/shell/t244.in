@@ -21,6 +21,7 @@ check
 *checking invariants...
 *checking invariant (1) `Lock::SomeoneCanMove': FAILED.
 *  -> false : Boolean
+*checked 1 invariant, 1 failure.
 reset
 !create l : Lock
 !l.free := true
@@ -41,4 +42,5 @@ check
 *checking invariants...
 *checking invariant (1) `Lock::SomeoneCanMove': FAILED.
 *  -> false : Boolean
+*checked 1 invariant, 1 failure.
 exit
