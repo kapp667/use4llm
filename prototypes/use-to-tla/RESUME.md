@@ -36,9 +36,12 @@ to run the work again.
   process step, `step p n m ...` takes one choice per `either` and `with`, in order, and a `with`
   numbers the elements of its set in the order that `?S` prints. The translator writes a step
   body as the set of its end configurations, `\cup` for `either` and `UNION` over the range for
-  `with`. U4b, a deterministic `any` translated to `CHOOSE`, changes the translator only.
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U4b, U7, U5
-  and U6. U4b is next.
+  `with`. U4b is closed (`units/u4b-choose/`) and changes the translator only: `any` on a Set
+  or a Bag is `Undef` with no match, `CHOOSE` with one match, and an explicit TLC `Assert`
+  error with several, because USE's `any` and TLC's `CHOOSE` may pick different elements
+  (plugins issue 216).
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U7, U5 and U6.
+  U7 is next.
 - The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
   `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
   The full `tla-ci.sh` does not run locally.
