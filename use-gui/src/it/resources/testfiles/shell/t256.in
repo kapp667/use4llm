@@ -1,0 +1,15 @@
+? Set{1}->excluding(1)->functions(Set{'a'})
+*-> Set{Map{}} : Set(Map(Integer, String))
+? Set{1, 2}->functions(Set{'a'}->excluding('a'))
+*-> Set{} : Set(OclVoid)
+? Set{1}->excluding(1)->functions(Set{'a'}->excluding('a'))
+*-> Set{Map{}} : Set(Map(Integer, String))
+? Set{1, 2}->functions(Set{1..256})->size()
+*-> 65536 : Integer
+? Set{1, 2}->functions(Set{1..257})->size()
+*-> Could not evaluate. functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements; the limit is 65536 elements.
+? Set{1, null}->functions(Set{'a'})
+*-> null : OclVoid
+? Set{1}->functions(Set{'a', null})
+*-> null : OclVoid
+exit

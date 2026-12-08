@@ -11,6 +11,10 @@ One batch run of the USE shell evaluates, for each map m written as a literal M,
     ?M->put(k, v)    k in 0..4, v in a,b   put       the printed map (k :> v) @@ m
     ?M->put(k, v) = M                     putequal  true exactly when Python's dicts are equal
 and the check compares every answer with a Python dict.
+It also evaluates, for every subset S of the keys {0,1,2} and every subset T of the values {'a','b','c'},
+empty sets included (64 pairs),
+    ?S->functions(T)           functions  every total map from S to T, in USE's order, as Python enumerates them
+    ?S->functions(T)->size()   fsize      |T|^|S|
 
     python3 -I map_check.py check [--jar J] [--use-home H] [--keep DIR]
 
@@ -37,6 +41,8 @@ PROBE_KEYS = range(5)  # key 4 is never in a map
 VALUES = ("a", "b")
 CMD_NAME = "cmds.cmd"
 TYPE = "Map(Integer, String)"
+FKEYS = range(3)  # the functions scope
+FVALUES = ("a", "b", "c")
 
 
 def all_maps():
@@ -55,8 +61,35 @@ def printed(m):
 	return lit(sorted(m.items()))
 
 
+def subsets(xs):
+	for r in range(len(xs) + 1):
+		yield from itertools.combinations(xs, r)
+
+
+def set_lit(xs, fmt, empty):
+	"""A Set literal of xs; the empty set is written `empty`, a typed set minus its element."""
+	return "Set{" + ", ".join(fmt % x for x in xs) + "}" if xs else empty
+
+
+def functions_queries():
+	"""s->functions(t): every total map from s to t. Within one result every map has the key set s, so
+	MapValue.compareTo orders them by their values in key order, which is the order of the tuples below.
+	An empty result prints the type Set(OclVoid), as spec claim 9 measured."""
+	queries = []
+	for s in subsets(FKEYS):
+		for t in subsets(FVALUES):
+			maps = [dict(zip(s, vals)) for vals in sorted(itertools.product(t, repeat=len(s)))]
+			want = ("-> Set{%s} : Set(%s)" % (",".join(printed(m) for m in maps), TYPE) if maps
+				else "-> Set{} : Set(OclVoid)")
+			q = "?%s->functions(%s)" % (set_lit(s, "%d", "Set{0}->excluding(0)"),
+				set_lit(t, "'%s'", "Set{'a'}->excluding('a')"))
+			queries.append(("functions", want, q))
+			queries.append(("fsize", "-> %d : Integer" % len(t) ** len(s), q + "->size()"))
+	return queries
+
+
 def build_commands():
-	queries = []  # (kind, expected answer line, query)
+	queries = functions_queries()  # (kind, expected answer line, query)
 	for m in all_maps():
 		ms = printed(m)
 		rev = lit(sorted(m.items(), reverse=True))
@@ -137,6 +170,7 @@ def check(jar, home, keep):
 	if not keep:
 		shutil.rmtree(workdir, ignore_errors=True)
 	nmaps = sum(1 for _ in all_maps())
+	npairs = sum(1 for kind, _, _ in queries if kind == "functions")
 	if failures:
 		print("FAIL %d findings over %d maps (%.0fs)" % (len(failures), nmaps, seconds))
 		for f in failures[:40]:
@@ -144,9 +178,11 @@ def check(jar, home, keep):
 		if len(failures) > 40:
 			print("  ... %d more" % (len(failures) - 40))
 		return 1
-	print("PASS %d maps from keys 0..%d to %s, keys probed 0..%d, %d queries in one USE run "
-		"(literal, order, dup, equal, keys, get, put, putequal), %.0fs"
-		% (nmaps, max(KEYS), "{" + ",".join(VALUES) + "}", max(PROBE_KEYS), len(queries), seconds))
+	print("PASS %d maps from keys 0..%d to %s, keys probed 0..%d, and functions(t) for %d pairs of subsets "
+		"of keys 0..%d and of %s, %d queries in one USE run "
+		"(literal, order, dup, equal, keys, get, put, putequal, functions, fsize), %.0fs"
+		% (nmaps, max(KEYS), "{" + ",".join(VALUES) + "}", max(PROBE_KEYS), npairs, max(FKEYS),
+			"{" + ",".join(FVALUES) + "}", len(queries), seconds))
 	return 0
 
 

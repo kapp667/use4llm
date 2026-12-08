@@ -90,12 +90,12 @@ The unbroken jar prints PASS and exits 0.
 | `use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsSet.java` | class `Op_set_powerset`: `matches`, `eval`, `MAX_SIZE`, and its registration in `registerTypeOperations` |
 | `use-core/src/main/java/org/tzi/use/uml/ocl/value/SetValue.java` | construction of a set from a list, which removes equal elements |
 
-Sync commit: `a8b1021b070cffa7641ea7d35cc5c0a0be1c9e4d`. No covered file changed after it when this skill was written.
+Sync commit: `570e41c4e20757b96dfe0a21445f4a88415964af`. The U6 commit before it adds `Op_set_functions` and its registration to `StandardOperationsSet.java`, and leaves `Op_set_powerset` and `SetValue` unchanged, so the check's steps are unchanged. The check passed again at this commit.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff a8b1021b070cffa7641ea7d35cc5c0a0be1c9e4d -- use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsSet.java use-core/src/main/java/org/tzi/use/uml/ocl/value/SetValue.java
+git diff 570e41c4e20757b96dfe0a21445f4a88415964af -- use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsSet.java use-core/src/main/java/org/tzi/use/uml/ocl/value/SetValue.java
 ```
 
 When it shows a change, read the change and confirm that the conditions above still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. If the change gives `powerset` another meaning, such as multisets or a different limit, rewrite the conditions and the boundary queries before you run the check again.
