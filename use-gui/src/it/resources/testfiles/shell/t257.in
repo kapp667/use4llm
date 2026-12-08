@@ -1,0 +1,7 @@
+? Set{1}->functions(3)
+*<input>:1:8: Undefined operation `Set(Integer)->functions(Integer)'.
+? Bag{1}->functions(Set{'a'})
+*<input>:1:8: Undefined operation `Bag(Integer)->functions(Set(String))'.
+? Set{1}->functions(Sequence{'a'})
+*<input>:1:8: Undefined operation `Set(Integer)->functions(Sequence(String))'.
+exit

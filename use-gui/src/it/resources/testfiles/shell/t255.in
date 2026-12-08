@@ -1,0 +1,12 @@
+? Set{1, 2}->powerset()->size()
+*-> 4 : Integer
+? Map{1 |-> 'a'}->get(1)
+*-> 'a' : String
+!create s : Sys
+!s.pc := Map{1 |-> 'a', 2 |-> 'b'}
+? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+*-> true : Boolean
+!s.pc := Map{1 |-> 'a'}
+? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+*-> false : Boolean
+exit
