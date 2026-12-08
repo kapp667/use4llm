@@ -1,0 +1,20 @@
+# claim 4: a procedure that calls a procedure keeps both open; both return in one step
+!create l : Lock
+!l.free := false
+!l.n := 0
+!create p7 : P
+!p7.l := l
+!p7.which := 7
+step p7
+*Process p7 at label O in Lock::outer.
+step p7
+*Process p7 at label A in Lock::add in Lock::outer.
+step
+*Process p7 at label A in Lock::add in Lock::outer.
+step p7
+*Process p7 at label Fin.
+?l.n
+*-> 1 : Integer
+step
+*Process p7 at label Fin.
+exit

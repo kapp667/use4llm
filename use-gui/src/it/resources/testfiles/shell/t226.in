@@ -1,0 +1,55 @@
+# claim 1: a lock taken inside a procedure blocks the process there, and the steps inside procedures are single steps
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create p1, p2 : Inc
+!p1.l := l
+!p2.l := l
+step
+*Process p1 at label Start.
+*Process p2 at label Start.
+step p1
+*Process p1 at label Acq in Lock::acquire.
+step p1
+*Process p1 at label Crit.
+step p2
+*Process p2 at label Acq in Lock::acquire.
+step p2
+*Process p2 blocked at await self.free in Lock::acquire.
+step
+*Process p1 at label Crit.
+*Process p2 blocked at await self.free in Lock::acquire.
+?l.n
+*-> 0 : Integer
+step p1
+*Process p1 at label Read in Lock::add.
+step p1
+*Process p1 at label Write in Lock::add.
+step p1
+*Process p1 at label Leave.
+step p2
+*Error: Process p2 is still blocked: `self.free' is false.
+step p1
+*Process p1 at label Rel in Lock::release.
+step p1
+*Process p1 is done.
+step p2
+*Process p2 at label Crit.
+step p2
+*Process p2 at label Read in Lock::add.
+step p2
+*Process p2 at label Write in Lock::add.
+step p2
+*Process p2 at label Leave.
+step p2
+*Process p2 at label Rel in Lock::release.
+step p2
+*Process p2 is done.
+step p1
+*Error: Process p1 is done.
+step
+*Process p1 is done.
+*Process p2 is done.
+?l.n
+*-> 2 : Integer
+exit
