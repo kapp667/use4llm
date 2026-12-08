@@ -214,4 +214,19 @@ rule19|split refused Inc::run: the procedure call `self.l.add()' is followed by 
 tail|split refused Lock::outer: the procedure call `self.add()' ends the procedure's body (a tail call), which is not translated
 M
 
+echo "== 8. a call on an undefined receiver: the step fails and the process stays at its label"
+toy nul "$add" 'label S: self.l.add();
+    goto T;
+    label T: self.l.n := 7'
+sed -i '/p.l := l/d' "$d/nul.use"
+gen "$d" "$d/nul.use" nul
+grep -q ' 0 refused' "$d/nul-msg.txt" || { cat "$d/nul-msg.txt"; fail "nul: the toy has refused rows"; }
+grep -q 'No error has been found' "$d/nul/tlc.txt" || { tail -20 "$d/nul/tlc.txt"; fail "nul: TLC on the generated spec"; }
+grep -q ' 1 distinct states found' "$d/nul/tlc.txt" || { grep 'distinct states' "$d/nul/tlc.txt"; fail "nul: the generated spec leaves the label S"; }
+printf '!create w : World\n!w.setup()\nstep Inc1\nstep Inc1\n' >"$d/nul-use.cmd"
+usecmd "$d/nul.use" "$d/nul-use.cmd" >"$d/nul-use.txt"
+[ "$(grep -c 'self.l. is undefined. The step of Inc1 is undone.' "$d/nul-use.txt")" = 2 ] \
+  || { cat "$d/nul-use.txt"; fail "nul: USE does not undo the step"; }
+echo "  nul: USE undoes each step of Inc1, and the generated spec has 1 state, at S"
+
 echo "ALL U9b CHECKS PASS"

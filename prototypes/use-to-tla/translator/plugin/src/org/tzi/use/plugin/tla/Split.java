@@ -1010,7 +1010,8 @@ final class Split {
 			throw refuse(l.cls(), l.op(), "the procedure call `" + text.substring(toks.get(t.from()).start(), toks.get(t.to()).end()) + "' ends the procedure's body (a tail call), which is not translated");
 		int o = t.from() + 2;
 		while (!(toks.get(o).is("(") && close(o) == t.to())) o++;
-		List<String> s = new ArrayList<>(List.of("self." + prefix(q) + "self := " + rewrite(l, t.from(), o - 3, ren, ind)));
+		String r = rewrite(l, t.from(), o - 3, ren, ind); // an undefined receiver fails the step, as USE fails the call
+		List<String> s = new ArrayList<>(List.of("(if (" + r + ").isDefined() then self else null endif)." + prefix(q) + "self := " + r));
 		List<VarDecl> ps = new ArrayList<>();
 		for (VarDecl d : q.op().paramList()) ps.add(d);
 		int a = o + 1;
