@@ -52,7 +52,7 @@ public class MWithStatement extends MStatement {
 			options.add(element.toString());
 		}
 		if (elements.isEmpty()) {
-			throw context.getSystem().disabled("The range of " + StringUtil.inQuotes(point)
+			throw new EvaluationFailedException("The range of " + StringUtil.inQuotes(point)
 					+ " is empty: the step is disabled.");
 		}
 		int k = context.getSystem().choose(point, options);
