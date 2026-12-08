@@ -58,6 +58,9 @@ to run the work again.
   behind two guards: `Undef` when `s` or `t` holds `Undef`, and an `Assert` failure past the
   bound when `s` is not empty. 80 of 81 constructs are complete.
 - Every unit of `analysis/roadmap.md` is closed. What comes next is the owner's decision.
+- Moving from this prototype to the production plugin follows the playbook
+  `.claude/skills/prototype-to-production/playbook.md`, checked by
+  `verify-prototype-to-production`. The translator's code is throwaway; the changes to USE stay.
 - Before the implementer of a change to USE starts, the lead runs
   `ci/tests-on-tried-diff.sh` on the test commit with the spec's tried diff. Run the shared fork
   only under `ci/forklock`, which is reentrant.
