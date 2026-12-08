@@ -4,6 +4,7 @@ The lead picks these by walking pstack's poteto-mode before each brief. Each bri
 
 | Task | Playbook or skill | Principle skills |
 |---|---|---|
+| Handover, step 3 | `show-me-your-work` for the inventory rows, `technical-writing`, `unslop` | `encode-lessons-in-structure`, `test-behavior-not-implementation`, `explain-the-number`, `build-the-lever` |
 | Production shape, step 5 | `architect`, then `arena` with 3 runners | `foundational-thinking`, `redesign-from-first-principles`, `exhaust-the-design-space`, `model-the-domain`, `type-system-discipline`, `boundary-discipline`, `minimize-reader-load` |
 | Blind check of the shape, step 5 | `architect`, `interrogate` when a finding is contested | `boundary-discipline`, `type-system-discipline`, `minimize-reader-load` |
 | Unit plan, step 6 | Multi-phase plan playbook | `sequence-verifiable-units`, `subtract-before-you-add`, `outcome-oriented-execution`, `foundational-thinking` |
