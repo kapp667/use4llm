@@ -46,6 +46,7 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
    Gate: every claim of step 3 belongs to a unit, or an `owner` row drops it.
 
 7. **Build each unit.** Run the **Feature** playbook for the unit. Separate agents write the spec, the failing tests with hidden checks per the **tdd** skill, and the code. No agent writes both the tests and the code. Use the repository's own procedure where it has one. Then run the project's verification skills that cover the unit. When none drives the production tool, write one with the **create-verification-skill** skill, or the **create-formal-verification-skill** skill for a promise that tests rarely reach. When a change touches a shared file or language, use the **blast-radius** skill. Verify on the real artifact, per the **prove-it-works** principle skill.
+   Close each unit per the lead procedure of the repository, such as "Close a unit" in `use-mode`, verification skills and formal verification skills included.
    The unit fails when any of these holds:
    - a test or judge restates the production code's rule instead of the expected result,
    - a failure path or an undefined path has no test,
