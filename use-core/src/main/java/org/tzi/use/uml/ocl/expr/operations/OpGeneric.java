@@ -95,6 +95,9 @@ public abstract class OpGeneric {
 		StandardOperationsBag.registerTypeOperations(opmap);
 		StandardOperationsSequence.registerTypeOperations(opmap);
 		StandardOperationsOrderedSet.registerTypeOperations(opmap);
+
+		// Maps
+		StandardOperationsMap.registerTypeOperations(opmap);
 	}
 	
 	/**

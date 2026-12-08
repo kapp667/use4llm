@@ -266,6 +266,14 @@ public abstract class AbstractCoverageVisitor implements ExpressionVisitor {
 	}
 
 	@Override
+	public void visitMapLiteral(ExpMapLiteral exp) {
+		for (int i = 0; i < exp.getKeys().length; i++) {
+			exp.getKeys()[i].processWithVisitor(this);
+			exp.getValues()[i].processWithVisitor(this);
+		}
+	}
+
+	@Override
 	public void visitTupleLiteral(ExpTupleLiteral exp) {
 		for (ExpTupleLiteral.Part part : exp.getParts()) {
 			part.getExpression().processWithVisitor(this);

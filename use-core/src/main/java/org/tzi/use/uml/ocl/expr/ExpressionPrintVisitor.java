@@ -473,6 +473,24 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 	}
 
 	@Override
+	public void visitMapLiteral(ExpMapLiteral exp) {
+		writer.write(keyword("Map", exp));
+		writer.write(operator("{", exp));
+		for (int i = 0; i < exp.getKeys().length; i++) {
+			if (i > 0) {
+				writer.write(operator(",", exp));
+				writer.write(ws());
+			}
+			exp.getKeys()[i].processWithVisitor(this);
+			writer.write(ws());
+			writer.write(operator("|->", exp));
+			writer.write(ws());
+			exp.getValues()[i].processWithVisitor(this);
+		}
+		writer.write(operator("}", exp));
+	}
+
+	@Override
 	public void visitTupleLiteral(ExpTupleLiteral exp) {
 		writer.write(keyword("Tuple", exp));
 		writer.write(operator("{", exp));

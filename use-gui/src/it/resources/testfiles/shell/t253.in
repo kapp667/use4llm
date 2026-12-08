@@ -1,0 +1,13 @@
+? Map{1 |-> 'a'}->get('x')
+*<input>:1:16: Undefined operation `Map(Integer, String).get(String)'.
+? Map{1 |-> 'a'}->put(1, 2)
+*<input>:1:16: Undefined operation `Map(Integer, String).put(Integer, Integer)'.
+? Map{}
+*<input>:line 1:4 no viable alternative at input '}'
+? Map{p in Set{1} | 0}
+*<input>:line 1:6 mismatched input 'in' expecting |
+? Set{1, 2}
+*-> Set{1,2} : Set(Integer)
+? Tuple{a = 1}
+*-> Tuple{a=1} : Tuple(a:Integer)
+exit

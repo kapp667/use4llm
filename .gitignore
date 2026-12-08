@@ -132,6 +132,7 @@ use-gui/*_results.csv
 !.claude/skills/verify-label-transparency/
 !.claude/skills/verify-assert-transparency/
 !.claude/skills/verify-powerset/
+!.claude/skills/verify-map/
 !.claude/skills/verify-constants/
 !.claude/skills/verify-goto/
 !.claude/skills/verify-await/
