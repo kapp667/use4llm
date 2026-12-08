@@ -455,6 +455,11 @@ public class MOperationCall {
 		this.varBindings = varBindings;
 	}
 	
+	/** @return the statement that made this call, or null when an expression made it */
+	public MStatement getCallerStatement() {
+		return fCallerStatement;
+	}
+
 	/**
 	 * Returns a String with information about the caller.
 	 * <p>The String has the following form:<br/>

@@ -1,0 +1,28 @@
+# claim 2: steps inside a procedure interleave, so two processes lose an update
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create r1, r2 : Racer
+!r1.l := l
+!r2.l := l
+step r1
+*Process r1 at label Read in Lock::add.
+step r2
+*Process r2 at label Read in Lock::add.
+step r1
+*Process r1 at label Write in Lock::add.
+step r2
+*Process r2 at label Write in Lock::add.
+step
+*Process r1 at label Write in Lock::add.
+*Process r2 at label Write in Lock::add.
+step r1
+*Process r1 is done.
+step r2
+*Process r2 is done.
+?l.n
+*-> 1 : Integer
+step
+*Process r1 is done.
+*Process r2 is done.
+exit
