@@ -28,6 +28,5 @@ step
 *Process p2 at label Acq.
 *Process s at label S.
 ?Tuple{p1 = p1.oclIsEnabled(), s = s.oclIsEnabled()}
-*-> Could not evaluate. oclIsEnabled(): Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
-*  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+*-> Tuple{p1=true,s=false} : Tuple(p1:Boolean,s:Boolean)
 exit
