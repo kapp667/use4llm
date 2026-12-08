@@ -1,7 +1,7 @@
 ---- MODULE Pick ----
 \* The hand-written judge of unit U4b: the worker of pick.use in plain TLA+. Each step adds one
 \* element of 1..3 to s, then stores in n the unique element of s above 2, or Undef when there is
-\* none, and in ok whether that element is above 2. The judge does not copy the translator's rule:
+\* none, and in ok whether that element is above 2. The judge does not copy the generated spec's rule:
 \* it names the match by its uniqueness, so a state with several matches would make TLC fail.
 EXTENDS Integers, FiniteSets, TLC
 
