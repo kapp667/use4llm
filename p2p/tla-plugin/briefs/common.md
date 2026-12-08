@@ -2,6 +2,10 @@
 
 Every brief of this run points here first. The run follows the playbook in `.claude/skills/prototype-to-production/playbook.md` and the repository's own procedure in `.claude/skills/use-mode/SKILL.md`.
 
+## Order of procedures
+
+The owner's word comes first, then `use-mode`, then the prototype-to-production playbook, then pstack's `poteto-mode` and its skills. See "Order of procedures" in `.claude/skills/use-mode/SKILL.md`.
+
 ## The goal
 
 The production plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. Every generated spec, verdict or answer is right, or an explicit error with a message. A warning followed by a result counts as silent. An unproven construct stays an explicit refusal.

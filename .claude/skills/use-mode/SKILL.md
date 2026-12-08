@@ -27,6 +27,17 @@ work, USE 7.5 and the ModelValidator are not the reference: the transformed USE 
 hand-written probe in the target language as an independent judge. A derived artifact, such as a
 TLA+ spec, is generated from the USE model and never maintained by hand.
 
+## Order of procedures
+
+When two procedures apply, the higher one decides:
+
+1. The owner's word: an owner row in a log, or the owner's standing rules.
+2. This skill: the goal, the ambitions, the three roles, the gates, shipping and decisions.
+3. A project playbook that runs inside this skill, such as `prototype-to-production`. Its steps and gates all run. None is skipped because this skill exists.
+4. pstack's `poteto-mode` and the skills it names: the method inside each step.
+
+A lower procedure adds to a higher one and never weakens it. Where a lower step contradicts a higher rule, follow the higher rule and log a `deviation` row that names it.
+
 ## You lead, agents do the work
 
 - Your tokens are for orchestration. You plan, cut the work into lots, write briefs, read the

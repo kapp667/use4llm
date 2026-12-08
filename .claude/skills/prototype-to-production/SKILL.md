@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Prototype to production
 
-Run the steps of [the playbook](playbook.md).
+Run the steps of [the playbook](playbook.md). Where the repository has a lead procedure, such as `use-mode`, that procedure comes first and this playbook runs inside it, as its "Order of procedures" says.
 
 ## Start
 
