@@ -32,8 +32,13 @@ to run the work again.
 - The `await` slice settled the open question of the widened hypothesis: USE stops a body at a
   top-level `await` and `resume N` continues it, and USE, the generated spec and a hand-written
   PlusCal judge reach the same states (`analysis/phase-s/run-await.sh`).
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U9, U4, U7, U5
-  and U6. U4 is next.
+- U4 is split in two units. U4a `either` and `with` is closed (`units/u4a-either/`): inside a
+  process step, `step p n m ...` takes one choice per `either` and `with`, in order, and a `with`
+  numbers the elements of its set in the order that `?S` prints. The translator writes a step
+  body as the set of its end configurations, `\cup` for `either` and `UNION` over the range for
+  `with`. U4b, a deterministic `any` translated to `CHOOSE`, changes the translator only.
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U4b, U7, U5
+  and U6. U4b is next.
 - The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
   `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
   The full `tla-ci.sh` does not run locally.

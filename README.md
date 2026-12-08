@@ -23,6 +23,7 @@ Each row is one addition to USE on the fork's `TLA+` branch. The unit folder hol
 | `process go()`, `fair process go()`, `fair+ process go()`, and the shell command `step p` | Makes the instances of the class a process set. `step p` runs one PlusCal step of the process `p`. | `process`, `WF_vars`, `SF_vars` | [`units/u9a-process/`](prototypes/use-to-tla/units/u9a-process/) |
 | A call, inside a process step, of an operation that holds a label | Runs the callee as a procedure: it takes steps, it can block on an `await`, and it returns to the caller. | `procedure`, `call`, `return` | [`units/u9b-procedure/`](prototypes/use-to-tla/units/u9b-procedure/) |
 | `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](prototypes/use-to-tla/units/u9c-refines/) |
+| `either S1 \| S2 end` and `with v in S do T end`, in a process step | `step p n m` names the branch of each `either` and the element of each `with`. A false `await` in the chosen branch or an empty range disables the step. | PlusCal `either` and `with`, TLA+ `\/` and `\E` | [`units/u4a-either/`](prototypes/use-to-tla/units/u4a-either/) |
 
 Two more unit folders change the translator, not the USE language:
 
@@ -52,11 +53,10 @@ It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpack
 
 The units left run in this order, from [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md):
 
-1. U4a: `either` and `with`, translated to `\/` and `\E`.
-2. U4b: a deterministic `any`, translated to `CHOOSE`.
-3. U7: `enabled`.
-4. U5: a `Map` type and its literal.
-5. U6: a quantifier over the function set `Map(S, T)`.
+1. U4b: a deterministic `any`, translated to `CHOOSE`.
+2. U7: `enabled`.
+3. U5: a `Map` type and its literal.
+4. U6: a quantifier over the function set `Map(S, T)`.
 
 When a unit closes, it adds its row or line to this README. The check `prototypes/use-to-tla/ci/readme-units.py` fails when a folder under `prototypes/use-to-tla/units/` has no mention here.
 

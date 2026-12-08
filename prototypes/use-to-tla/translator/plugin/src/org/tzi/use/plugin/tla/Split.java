@@ -24,6 +24,8 @@ import org.tzi.use.uml.sys.soil.MBlockStatement;
 import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
 import org.tzi.use.uml.sys.soil.MIterationStatement;
 import org.tzi.use.uml.sys.soil.MAwaitStatement;
+import org.tzi.use.uml.sys.soil.MEitherStatement;
+import org.tzi.use.uml.sys.soil.MWithStatement;
 import org.tzi.use.uml.sys.soil.MGotoStatement;
 import org.tzi.use.uml.sys.soil.MLabelledStatement;
 import org.tzi.use.uml.sys.soil.MSequenceStatement;
@@ -429,9 +431,19 @@ final class Split {
 		if (nested && hasLabel(s)) throw refuse(c, op, "a label inside a for or a nested block with declarations is not handled");
 		if (nested && hasGoto(s)) throw refuse(c, op, "a goto inside a for or a nested block with declarations is not handled");
 		if (s instanceof MBlockStatement && awaits(s) > 0) throw refuse(c, op, "an await inside a nested block is not handled");
+		if ((s instanceof MEitherStatement || s instanceof MWithStatement) && endsInside(s))
+			throw refuse(c, op, "a label or goto inside either or with is not translated: USE fails a step that would end inside them");
 		if (s instanceof MLabelledStatement l) out.add(l.getName());
 		if (s instanceof MGotoStatement g) gotos.add(g.getName());
 		for (MStatement k : children(s)) labels(k, out, gotos, c, op);
+	}
+
+	/** Whether s holds a label or a goto, the branches of either and the body of with included. */
+	private static boolean endsInside(MStatement s) {
+		if (s instanceof MLabelledStatement || s instanceof MGotoStatement) return true;
+		List<MStatement> l = s instanceof MEitherStatement e ? e.getBranches() : s instanceof MWithStatement w ? List.of(w.getBody()) : children(s);
+		for (MStatement x : l) if (endsInside(x)) return true;
+		return false;
 	}
 
 	private static boolean hasGoto(MStatement s) {
@@ -518,7 +530,7 @@ final class Split {
 			int e = k + (cn == null ? 2 : 3);
 			int f = e;
 			int depth = 0;
-			while (!(depth == 0 && endsClause(f))) depth += delta(toks.get(f++));
+			while (!(depth == 0 && endsClause(f))) depth += delta(f++);
 			clauses.add(new Clause(pre, cn, e, f - 1));
 			k = f;
 		}
@@ -747,7 +759,7 @@ final class Split {
 		int j = i;
 		int depth = 0;
 		while (j < toks.size() - 1 && !(depth == 0 && (toks.get(j).is(";") || toks.get(j).is("end") || toks.get(j).is("else"))))
-			depth += delta(toks.get(j++));
+			depth += delta(j++);
 		return new Plain(i, j - 1);
 	}
 
@@ -756,7 +768,7 @@ final class Split {
 		int depth = 0;
 		while (!(depth == 0 && toks.get(i).is(w))) {
 			if (i >= toks.size() - 1) throw new IllegalArgumentException("split: no " + w + " after offset " + toks.get(i).start());
-			depth += delta(toks.get(i++));
+			depth += delta(i++);
 		}
 		return i;
 	}
@@ -799,7 +811,7 @@ final class Split {
 			if ((toks.get(i).is("class") || toks.get(i).is("associationclass")) && toks.get(i + 1).is(c.name())) {
 				int j = i + 2;
 				int depth = 0;
-				while (!(depth == 0 && toks.get(j).is("end"))) depth += delta(toks.get(j++));
+				while (!(depth == 0 && toks.get(j).is("end"))) depth += delta(j++);
 				return new int[] { i + 1, j };
 			}
 		throw new IllegalArgumentException("split: class " + c.name() + " is not found in the model text");
@@ -819,6 +831,22 @@ final class Split {
 		return t.is(".") || t.is("->") || t.is("::");
 	}
 
+	/** The depth change at token j: delta of its text, plus one for an either or with statement, which end closes. */
+	private int delta(int j) {
+		return delta(toks.get(j)) + (choiceOpens(j) ? 1 : 0);
+	}
+
+	/** Whether token j starts USE's either statement (either at a statement start, not assigned or called) or its with (with x in). */
+	private boolean choiceOpens(int j) {
+		Tok t = toks.get(j);
+		if (t.kind() != Kind.IDENT || j == 0 || j + 2 >= toks.size()) return false;
+		if (t.is("with")) return toks.get(j + 1).kind() == Kind.IDENT && toks.get(j + 2).is("in");
+		if (!t.is("either")) return false;
+		Tok n = toks.get(j + 1);
+		return Set.of("begin", ";", "then", "else", "do", "|", ":").contains(toks.get(j - 1).text()) && toks.get(j - 1).kind() != Kind.STRING
+				&& !n.is(":=") && !isAccess(n);
+	}
+
 	private static int delta(Tok t) {
 		if (t.kind() == Kind.STRING) return 0;
 		switch (t.text()) {
@@ -831,7 +859,7 @@ final class Split {
 	private int close(int open) {
 		int depth = 0;
 		for (int i = open; i < toks.size(); i++) {
-			depth += delta(toks.get(i));
+			depth += delta(i);
 			if (depth == 0) return i;
 		}
 		throw new IllegalArgumentException("split: unbalanced text after offset " + toks.get(open).start());
@@ -1017,7 +1045,7 @@ final class Split {
 		int a = o + 1;
 		for (int i = 0; i < ps.size(); i++) {
 			int e = a, depth = 0;
-			while (!(depth == 0 && (toks.get(e).is(",") || e == t.to()))) depth += delta(toks.get(e++));
+			while (!(depth == 0 && (toks.get(e).is(",") || e == t.to()))) depth += delta(e++);
 			s.add("self." + prefix(q) + ps.get(i).name() + " := " + rewrite(l, a, e - 1, ren, ind));
 			a = e + 1;
 		}

@@ -2,6 +2,7 @@ package org.tzi.use.plugin.tla;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -758,6 +759,7 @@ final class Ops {
 			if (op == null) throw new Translator.Refusal("no operation", init);
 			if (!op.paramList().isEmpty()) throw new Translator.Refusal("init operation with parameters", qn(op));
 			operation(op);
+			if (nondet.contains(op)) throw new Translator.Refusal("either or with in the init operation", qn(op));
 			return "\\* The initial state (settings: init " + init + "): a new " + cn + ", then " + qn(op) + " on it.\n"
 					+ "InitObj == CHOOSE x \\in Pool_" + cn + " : TRUE\n"
 					+ "InitRun == Run_" + done.get(op) + "(New_" + cn + "(EmptyState, InitObj), InitObj)\n"
@@ -799,20 +801,26 @@ final class Ops {
 		List<String> doms = new ArrayList<>();
 		for (int i = 0; i < ps.size(); i++) doms.add(domain(op, i, s.kind.equals("new-call") ? "s1" : "st"));
 		String args = ps.isEmpty() ? "" : ", " + String.join(", ", argNames(ps));
+		boolean nd = impls.keySet().stream().anyMatch(nondet::contains); // a body with either or with: Run_ is a set of results
+		if (nd && !s.kind.equals("call")) throw new Translator.Refusal("either or with in a step that creates its receiver", s.cls + "::" + s.op);
 		StringBuilder disp = new StringBuilder();
 		for (Map.Entry<MOperation, Set<String>> e : impls.entrySet()) {
+			boolean wrap = nd && !nondet.contains(e.getKey());
 			StringBuilder set = new StringBuilder();
 			for (String n : e.getValue()) set.append(set.length() == 0 ? "" : ", ").append(q(n));
 			disp.append(disp.length() == 0 ? "" : " [] ").append("s.cls[self] \\in {").append(set).append("} -> [op |-> ").append(q(qn(e.getKey())))
-					.append(", r |-> Run_").append(done.get(e.getKey())).append("(s, self").append(args).append(")]");
+					.append(", r |-> ").append(wrap ? "{" : "").append("Run_").append(done.get(e.getKey())).append("(s, self").append(args).append(wrap ? ")}]" : ")]");
 		}
 		String call = "\\* step " + s.toString().substring(5) + ": the call on self in state s, the operation its class resolves\nCall_" + tag
 				+ "(s, self" + args + ") == CASE " + disp + "\n";
 		String rec = ", self |-> self, args |-> <<" + String.join(", ", argNames(ps)) + ">>";
 		String out = outRecord(impls.keySet());
-		String a, quant, rec1; // rec1: the step on one given record self, for the fairness of a call class
+		String a = null, quant, rec1; // rec1: the step on one given record self, for the fairness of a call class
+		if (s.kind.equals("call") && nd) // PlusCal's either and with: the step is enabled for each result r that is no Fail
+			a = call + "Step_" + tag + "(self" + args + ") ==\n  LET x == Call_" + tag + "(st, self" + args + ") IN\n  \\E r \\in x.r :\n    /\\ r # Fail\n    /\\ st' = r.s\n"
+					+ "    /\\ last' = [step |-> \"call\", op |-> x.op" + rec + ", pre |-> st" + out.replace("x.r", "r") + "]\n\n";
 		if (s.kind.equals("call")) {
-			a = call + "Step_" + tag + "(self" + args + ") ==\n  LET x == Call_" + tag + "(st, self" + args + ") IN\n  /\\ x.r # Fail\n  /\\ st' = x.r.s\n"
+			if (!nd) a = call + "Step_" + tag + "(self" + args + ") ==\n  LET x == Call_" + tag + "(st, self" + args + ") IN\n  /\\ x.r # Fail\n  /\\ st' = x.r.s\n"
 					+ "  /\\ last' = [step |-> \"call\", op |-> x.op" + rec + ", pre |-> st" + out + "]\n\n";
 			StringBuilder qf = new StringBuilder("\\E self \\in {o \\in st.objs : st.cls[o] \\in " + Translator.classSet(c) + "}");
 			for (int i = 0; i < ps.size(); i++) qf.append(", ").append(argNames(ps).get(i)).append(" \\in ").append(doms.get(i));
@@ -938,6 +946,10 @@ final class Ops {
 		} else if (s instanceof MConditionalExecutionStatement) {
 			collect(((MConditionalExecutionStatement) s).getThenStatement(), vars, assigned);
 			collect(((MConditionalExecutionStatement) s).getElseStatement(), vars, assigned);
+		} else if (s instanceof MEitherStatement e) for (MStatement x : e.getBranches()) collect(x, vars, assigned);
+		else if (s instanceof MWithStatement w) {
+			vars.add(withVar(w));
+			collect(w.getBody(), vars, assigned);
 		}
 	}
 
@@ -973,10 +985,19 @@ final class Ops {
 				c0.append(", v_").append(v).append(" |-> ").append(init);
 			}
 			c0.append("]");
-			String body = stmt(op.getStatement(), "c0", vars, "  ");
+			boolean nd = choice(op.getStatement());
+			if (nd && !(op.cls() instanceof MClass k && process(k) != null))
+				throw new Translator.Refusal("either or with outside a process step", qn(op) + ": USE runs them only in a process step, which names its choice");
+			if (nd && op.hasResultType()) throw new Translator.Refusal("either or with in an operation with a result", qn(op));
+			String body = nd ? sstmt(op.getStatement(), "c0", vars, "  ") : stmt(op.getStatement(), "c0", vars, "  ");
 			b.append("Body_").append(n).append(sig).append(" ==\n  LET c0 == ").append(c0).append(" IN\n").append(body).append("\n");
 			// A declared result must be assigned (MSystem.assertResultValueValid).
 			String fin = op.hasResultType() && !mutant("result") ? "IF r = Fail THEN Fail ELSE IF r.v_result = Unset THEN Fail ELSE r" : "r"; // result: an unset result is no failure
+			if (nd) { // the set of the configurations the step can end in, Fail among them
+				b.append("Run_").append(n).append(sig).append(" == IF Pre_").append(n).append(sig).append(" THEN Body_").append(n).append(sig)
+						.append(" ELSE {Fail}\n\n");
+				nondet.add(op);
+			} else
 			b.append("Run_").append(n).append(sig).append(" == IF Pre_").append(n).append(sig).append(" THEN (LET r == Body_")
 					.append(n).append(sig).append(" IN ").append(fin).append(") ELSE Fail\n\n");
 			posts(op);
@@ -1217,13 +1238,112 @@ final class Ops {
 			return ind + "LET " + b + " == " + expr(as.getCondition(), read, null, env) + " IN\n" + ind + "IF " + b + " = TRUE THEN " + c
 					+ " ELSE IF Assert(FALSE, " + q(text) + ") THEN Fail ELSE Fail";
 		}
-		if (s instanceof MAwaitStatement aw && atomic) // the atomic reading: a false await disables Run, as USE's atomicRun
+		if (s instanceof MAwaitStatement aw && (atomic || inChoice > 0)) // in a branch of either or a with body, USE fails the step on a false await; the atomic reading: a false await disables Run, as USE's atomicRun
 			return ind + "IF " + expr(aw.getCondition(), read, null, env) + " = TRUE THEN " + c + " ELSE Fail";
 		if (s instanceof MAwaitStatement) throw new Translator.Refusal("await outside the top level of a split body", s.toString());
 		if (s instanceof MObjectDestructionStatement) throw new Translator.Refusal("destroy in a body", s.toString());
 		if (s instanceof MNewLinkObjectStatement) throw new Translator.Refusal("new link object in a body", s.toString());
 		if (s instanceof MLibraryOperationCallStatement) throw new Translator.Refusal("library operation call (ReadLine, WriteLine...)", s.toString());
 		throw new Translator.Refusal("statement " + s.getClass().getSimpleName(), s.toString());
+	}
+
+	/** The operations whose body holds either or with: Run_ gives the set of the configurations they can end in. */
+	private final Set<MOperation> nondet = new HashSet<>();
+
+	/** The depth of either branches and with bodies being translated. */
+	private int inChoice = 0;
+
+	/** Whether s holds USE's either or with (PlusCal's either and with). */
+	private static boolean choice(MStatement s) {
+		if (s instanceof MEitherStatement || s instanceof MWithStatement) return true;
+		for (MStatement x : parts(s)) if (choice(x)) return true;
+		return false;
+	}
+
+	private static List<MStatement> parts(MStatement s) {
+		List<MStatement> l = new ArrayList<>();
+		if (s instanceof MSequenceStatement q) l.addAll(q.getStatements());
+		else if (s instanceof MLabelledStatement x) l.add(x.getStatement());
+		else if (s instanceof MBlockStatement b) l.add(b.getBody());
+		else if (s instanceof MConditionalExecutionStatement ce) {
+			l.add(ce.getThenStatement());
+			if (ce.getElseStatement() != null) l.add(ce.getElseStatement());
+		} else if (s instanceof MWhileStatement w) l.add(w.getBody());
+		else if (s instanceof MIterationStatement f) l.add(f.getBody());
+		else if (s instanceof MEitherStatement e) l.addAll(e.getBranches());
+		else if (s instanceof MWithStatement w) l.add(w.getBody());
+		return l;
+	}
+
+	/** A private field of the fork's MWithStatement, which has no getter for its variable and range. */
+	private static Object withField(MWithStatement w, String name) {
+		try {
+			java.lang.reflect.Field f = MWithStatement.class.getDeclaredField(name);
+			f.setAccessible(true);
+			return f.get(w);
+		} catch (ReflectiveOperationException x) {
+			throw new Translator.Refusal("with statement of an unknown USE version", x.toString());
+		}
+	}
+
+	private static String withVar(MWithStatement w) {
+		return (String) withField(w, "fVarName");
+	}
+
+	/**
+	 * The set of the configurations statement s can end in from configuration c, Fail among them,
+	 * for a step whose body holds either or with. either S1 | S2 end is the union of its branches,
+	 * one disjunct each; with v in S do T end is the union of T over v \in S, PlusCal's \E v \in S.
+	 * A false await in a branch, and an undefined or empty range, give Fail: USE fails and undoes
+	 * the step, so that choice has no successor, as in PlusCal.
+	 */
+	private String sstmt(MStatement s, String c, Set<String> vars, String ind) {
+		if (!choice(s)) return ind + "{(\n" + stmt(s, c, vars, ind + "  ") + ")}";
+		if (s instanceof MLabelledStatement l) return sstmt(l.getStatement(), c, vars, ind);
+		if (s instanceof MSequenceStatement q) return sseq(q.getStatements(), 0, c, vars, ind);
+		if (s instanceof MBlockStatement bl) {
+			if (bl.getVariableDeclarations().isEmpty()) return sstmt(bl.getBody(), c, vars, ind);
+			List<String> ex = new ArrayList<>();
+			for (VarDecl d : bl.getVariableDeclarations()) ex.add("!.v_" + d.name() + " = Undef");
+			String nx = fresh("c");
+			return ind + "LET " + nx + " == [" + c + " EXCEPT " + String.join(", ", ex) + "] IN\n" + sstmt(bl.getBody(), nx, vars, ind);
+		}
+		if (s instanceof MConditionalExecutionStatement ce) {
+			String b = fresh("b");
+			return ind + "LET " + b + " == " + expr(ce.getCondition(), c + ".s", null, envOf(c, vars)) + " IN\n" + ind + "IF " + b + " = TRUE THEN\n"
+					+ sstmt(ce.getThenStatement(), c, vars, ind + "  ") + "\n" + ind + "ELSE\n" + sstmt(ce.getElseStatement(), c, vars, ind + "  ");
+		}
+		inChoice++;
+		try {
+			if (s instanceof MEitherStatement e) {
+				StringBuilder b = new StringBuilder();
+				for (MStatement x : e.getBranches())
+					b.append(b.length() == 0 ? ind + "(\n" : "\n" + ind + ") \\cup (\n").append(sstmt(x, c, vars, ind + "  "));
+				return b.append("\n").append(ind).append(")").toString();
+			}
+			if (s instanceof MWithStatement w) {
+				String r = fresh("r"), e = fresh("e"), cv = fresh("c");
+				String range = expr((org.tzi.use.uml.ocl.expr.Expression) withField(w, "fSet"), c + ".s", null, envOf(c, vars));
+				return ind + "LET " + r + " == " + range + " IN\n" + ind + "IF " + r + " = Undef THEN {Fail} ELSE IF " + r + " = {} THEN {Fail} ELSE\n"
+						+ ind + "UNION {(LET " + cv + " == [" + c + " EXCEPT !.v_" + withVar(w) + " = " + e + "] IN\n" + sstmt(w.getBody(), cv, vars, ind + "  ")
+						+ ") :\n" + ind + "  " + e + " \\in " + r + "}";
+			}
+		} finally {
+			inChoice--;
+		}
+		throw new Translator.Refusal("either or with inside " + s.getClass().getSimpleName(), s.toString());
+	}
+
+	/** The statements l from i on, from configuration c, as a set of configurations. */
+	private String sseq(List<MStatement> l, int i, String c, Set<String> vars, String ind) {
+		if (l.isEmpty()) return ind + "{" + c + "}";
+		if (i == l.size() - 1) return sstmt(l.get(i), c, vars, ind);
+		String nx = fresh("c");
+		if (!choice(l.get(i)))
+			return ind + "LET " + nx + " ==\n" + stmt(l.get(i), c, vars, ind + "    ") + "\n" + ind + "IN IF " + nx + " = Fail THEN {Fail} ELSE\n"
+					+ sseq(l, i + 1, nx, vars, ind);
+		return ind + "UNION {(IF " + nx + " = Fail THEN {Fail} ELSE\n" + sseq(l, i + 1, nx, vars, ind + "  ") + ") :\n" + ind + "  " + nx + " \\in\n"
+				+ sstmt(l.get(i), c, vars, ind + "    ") + "}";
 	}
 
 	/** The operations being translated, innermost first: a call back into one is a recursion. */
@@ -1257,6 +1377,7 @@ final class Ops {
 		if (!(callee.cls() instanceof MClass oc)) throw new Translator.Refusal("operation of a non-class", what);
 		if (labelled(callee.getStatement())) throw new Translator.Refusal("call of an operation with labels (a PlusCal procedure) in a body", what);
 		if (callee.hasResultType()) throw new Translator.Refusal("call statement of an operation with a result in a body", what);
+		if (choice(callee.getStatement())) throw new Translator.Refusal("call of an operation with either or with in a body", what);
 		if (!callee.postConditions().isEmpty()) throw new Translator.Refusal("call of an operation with a postcondition in a body", what);
 		if (active.contains(callee)) throw new Translator.Refusal("recursive call in a body", what);
 		for (MClass k : concrete(oc))

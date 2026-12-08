@@ -1,0 +1,25 @@
+model Box
+
+class Box
+attributes
+  n : Integer
+  log : Integer
+  s : Set(Integer)
+operations
+  process run()
+  begin
+    label A: either self.n := 1 | either self.n := 2 | self.n := 3 end end;
+    with v in self.s do self.log := v end
+  end
+end
+
+class Gate
+attributes
+  log : Integer
+  s : Set(Integer)
+operations
+  process run()
+  begin
+    label A: with v in self.s do await v > 6; self.log := v end
+  end
+end
