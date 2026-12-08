@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{1..256})->size()
+-> 65536 : Integer
