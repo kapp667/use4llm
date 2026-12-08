@@ -18,6 +18,12 @@
 
 package org.tzi.use.parser.use;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.mm.MOperation;
+import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.parser.Symtable;
 import org.antlr.runtime.Token;
 import org.tzi.use.parser.Context;
 import org.tzi.use.parser.ImportContext;
@@ -83,6 +89,84 @@ public class ASTModel extends ASTAnnotatable {
 
     public void addConstant(Token name, ASTType type) {
         fConstants.add(new ConstantDecl(name, type));
+    }
+
+    private record RefinementMap(Token cls, Token attr, ASTExpression expr) {}
+    private final List<Token> fRefines = new ArrayList<>();
+    private final List<RefinementMap> fRefinementMaps = new ArrayList<>();
+
+    public void addRefines(Token target) {
+        fRefines.add(target);
+    }
+
+    public void addRefinementMap(Token cls, Token attr, ASTExpression expr) {
+        fRefinementMaps.add(new RefinementMap(cls, attr, expr));
+    }
+
+    /** Checks `refines atomic' and its maps, and gives them to the model. */
+    private void genRefinement(Context ctx, MModel model) {
+        if (fRefines.isEmpty()) {
+            return;
+        }
+        Token t = fRefines.get(0);
+        if (fRefines.size() > 1) {
+            ctx.reportError(fRefines.get(1), "The model declares `refines' more than once.");
+        }
+        if (!t.getText().equals("atomic")) {
+            ctx.reportError(t, "`refines " + t.getText() + "': only `refines atomic', the atomic reading of this model, is supported.");
+            return;
+        }
+        boolean hasProcess = model.classes().stream().anyMatch(c -> c.operations().stream().anyMatch(MOperation::isProcess));
+        if (!hasProcess) {
+            ctx.reportError(t, "`refines atomic' needs a process operation; the model has none.");
+        }
+        if (!model.associations().isEmpty()) {
+            ctx.reportError(t, "`refines atomic' does not map links; the model has associations.");
+        }
+        for (MClass c : model.classes()) {
+            for (MOperation op : c.operations()) {
+                if (op.isProcess() && (!op.preConditions().isEmpty() || !op.postConditions().isEmpty())) {
+                    ctx.reportError(t, "`refines atomic' does not read pre- or postconditions; process operation `"
+                            + c.name() + "::" + op.name() + "' has one.");
+                }
+            }
+        }
+        Map<MAttribute, Expression> map = new LinkedHashMap<>();
+        for (RefinementMap m : fRefinementMaps) {
+            MClass cls = model.getClass(m.cls().getText());
+            if (cls == null) {
+                ctx.reportError(m.cls(), "`refines atomic' maps an attribute of `" + m.cls().getText() + "', which is not a class.");
+                continue;
+            }
+            MAttribute a = cls.attribute(m.attr().getText(), false);
+            if (a == null) {
+                ctx.reportError(m.attr(), "`refines atomic' maps `" + cls.name() + "::" + m.attr().getText() + "', which is not an attribute of `" + cls.name() + "'.");
+                continue;
+            }
+            if (map.containsKey(a)) {
+                ctx.reportError(m.attr(), "`refines atomic' maps `" + cls.name() + "::" + a.name() + "' more than once.");
+                continue;
+            }
+            Symtable vars = ctx.varTable();
+            vars.enterScope();
+            try {
+                vars.add("self", cls, null);
+                ctx.exprContext().push("self", cls);
+                Expression e = m.expr().gen(ctx);
+                if (!e.type().conformsTo(a.type())) {
+                    ctx.reportError(m.attr(), "The map of `" + cls.name() + "::" + a.name() + "' has type `" + e.type()
+                            + "', which does not conform to the attribute's type `" + a.type() + "'.");
+                } else {
+                    map.put(a, e);
+                }
+            } catch (SemanticException ex) {
+                ctx.reportError(ex);
+            } finally {
+                ctx.exprContext().pop();
+                vars.exitScope();
+            }
+        }
+        model.setRefinement(map);
     }
 
     public void addAssumption(Token name, ASTExpression expr) {
@@ -460,6 +544,9 @@ public class ASTModel extends ASTAnnotatable {
                 ctx.reportError(ex);
             }
         }
+
+        // (5c) check refines atomic, once every pre- and postcondition is known
+        genRefinement(ctx, model);
 
         // Gen transitions
         for (ASTClass c : fClasses) {
