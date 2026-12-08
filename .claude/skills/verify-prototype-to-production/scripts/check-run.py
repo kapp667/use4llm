@@ -42,7 +42,7 @@ def check_direction(rows, out):
         if not found:
             out.append(("FAIL", f"{kind}: no {kind} row"))
             continue
-        bad = [r for r in found[1:] if r["text"] != found[0]["text"]
+        bad = [r for prev, r in zip(found, found[1:]) if r["text"] != prev["text"]
                and (r["i"] == 0 or rows[r["i"] - 1]["kind"] != "owner")]
         if bad:
             out.append(("FAIL", f"{kind}: row {bad[0]['i'] + 2} changes it with no owner row just before"))
