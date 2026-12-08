@@ -47,8 +47,12 @@ to run the work again.
   writes it in an invariant as `ENABLED` of the disjunction of p's label steps and refuses it
   elsewhere. `run-u7.sh` checks USE, the generated spec and the PlusCal judges `Lock.tla`
   (9 states) and `LockFail.tla` (5 states).
-- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U5, then U6.
-  U5 is next.
+- U5 is closed (`units/u5-map/`). USE has `Map(K, V)`, the literal `Map{k |-> v, ...}` and
+  `->get`, `->keys` and `->put`. The translator writes a Map attribute as a TLA+ function: a
+  literal and `put` as `k :> v` joined by `@@` (never `EXCEPT` alone, which TLC applies to a
+  missing key without error), `get` as `IF k \in DOMAIN m THEN m[k] ELSE Undef`, and `keys` as
+  `DOMAIN m`. The comprehension `Map{p in S | e}` and the empty map are refused.
+- The order of the units left is in `analysis/roadmap.md` (owner, 2026-12-07): U6 is the last.
 - Before the implementer of a change to USE starts, the lead runs
   `ci/tests-on-tried-diff.sh` on the test commit with the spec's tried diff. Run the shared fork
   only under `ci/forklock`, which is reentrant.
@@ -115,6 +119,7 @@ verification skills and the translator.
 | U1 `powerset` | about $7.5 |
 | U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
 | U7 `oclIsEnabled()` | about $22 (measured agent costs plus lead): U7 USE side $6.3, translator $3.0, blind check $1.1, U7b fix of its finding $6.5 |
+| U5 `Map` | about $16 (measured agent costs plus lead): spec $3.7, tests $0.8, code $0.03, skills $1.8, translator $3.0, blind check $1.1 |
 
 ## Open items
 

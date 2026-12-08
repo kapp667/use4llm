@@ -22,6 +22,7 @@ import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.ocl.expr.*;
 import org.tzi.use.uml.ocl.type.CollectionType;
 import org.tzi.use.uml.ocl.type.EnumType;
+import org.tzi.use.uml.ocl.type.MapType;
 import org.tzi.use.uml.ocl.type.Type;
 
 /**
@@ -42,7 +43,7 @@ final class Translator {
 	}
 
 	/** The TLA+ representation family of a USE type. */
-	enum K { BOOL, INT, STR, ENUM, OBJ, VOID, TUP, SET, BAG, SEQ, OSET }
+	enum K { BOOL, INT, STR, ENUM, OBJ, VOID, TUP, MAP, SET, BAG, SEQ, OSET }
 
 	/** A deliberate translation bug (-Dtla.mutant=name), to show the comparison can fail. */
 	static final String MUTANT = System.getProperty("tla.mutant", "");
@@ -131,6 +132,11 @@ final class Translator {
 		if (t.isTypeOfTupleType()) { // a TLA+ record, one field per part
 			for (org.tzi.use.uml.ocl.type.TupleType.Part p : ((org.tzi.use.uml.ocl.type.TupleType) t).getParts().values()) kind(p.type());
 			return K.TUP;
+		}
+		if (t instanceof MapType) { // a TLA+ function, DOMAIN f the keys
+			kind(((MapType) t).keyType());
+			kind(((MapType) t).valueType());
+			return K.MAP;
 		}
 		if (t.isTypeOfOclAny()) throw new Refusal("OclAny-typed expression", t.toString());
 		if (t.isTypeOfDataType()) throw new Refusal("DataType", t.toString());
@@ -291,6 +297,19 @@ final class Translator {
 			return k == K.SET ? "{}" : k == K.BAG ? "EmptyBag" : "<<>>";
 		}
 		if (e instanceof ExpCollectionLiteral) return literal((ExpCollectionLiteral) e, env);
+		if (e instanceof ExpMapLiteral) { // Map{k1 |-> v1, ..., kn |-> vn}: undefined if a key or a value is, the last value of a key wins
+			Expression[] ks = ((ExpMapLiteral) e).getKeys(), vs = ((ExpMapLiteral) e).getValues();
+			Expression[] kv = new Expression[2 * ks.length];
+			for (int i = 0; i < ks.length; i++) {
+				kv[2 * i] = ks[i];
+				kv[2 * i + 1] = vs[i];
+			}
+			return strict(kv, env, n -> {
+				String f = "(" + n[0] + " :> " + n[1] + ")";
+				for (int i = 2; i < n.length; i += 2) f = "((" + n[i] + " :> " + n[i + 1] + ") @@ " + f + ")";
+				return f;
+			});
+		}
 		if (e instanceof ExpForAll || e instanceof ExpExists) return quantifier((ExpQuery) e, env, e instanceof ExpExists);
 		if (e instanceof ExpSelect || e instanceof ExpReject) return select((ExpQuery) e, env, e instanceof ExpSelect);
 		if (e instanceof ExpCollect) return collect((ExpCollect) e, env);
@@ -800,6 +819,12 @@ final class Translator {
 			if ((op.equals("+") || op.equals("concat")) && k1 == K.STR) return strict(a, env, n -> n[0] + " \\o " + n[1]);
 			if (op.equals("size") && a.length == 1) return strict(a, env, n -> "Len(" + n[0] + ")");
 			throw new Refusal("String operation " + op, e.toString());
+		}
+		if (k0 == K.MAP) { // a TLA+ function; put is (k :> v) @@ m, as EXCEPT does not add a key outside DOMAIN m
+			if (op.equals("get") && a.length == 2) return strict(a, env, n -> "IF " + n[1] + " \\in DOMAIN " + n[0] + " THEN " + n[0] + "[" + n[1] + "] ELSE Undef");
+			if (op.equals("keys") && a.length == 1) return strict(a, env, n -> "DOMAIN " + n[0]);
+			if (op.equals("put") && a.length == 3) return strict(a, env, n -> "((" + n[1] + " :> " + n[2] + ") @@ " + n[0] + ")");
+			throw new Refusal("Map operation " + op, e.toString());
 		}
 		if (k0 != null && isColl(k0)) return collOp(e, op, a, k0, k1, env);
 		throw new Refusal("operation " + op + (k0 == null ? "" : " on " + k0), e.toString());

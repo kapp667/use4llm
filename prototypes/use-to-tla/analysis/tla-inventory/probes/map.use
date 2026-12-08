@@ -1,0 +1,21 @@
+-- Probe: a Map-valued attribute and the literal Map{k |-> v}, written as a TLA+ function with :> and @@.
+@tla(domain_Integer="0..2", invariants="every-state")
+model MapProbe
+
+@tla(objects="1", step="new")
+class Reg
+attributes
+  m : Map(Integer, String)
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  map_literal()
+  begin
+    self.n := Map{1 |-> 'a', 2 |-> 'b'}->keys()->size()
+  end
+  @tla(step="call")
+  map_type(k : Integer)
+  begin
+    self.m := Map{0 |-> 'a'}->put(k, 'b')
+  end
+end

@@ -1,0 +1,2 @@
+claims.cmd> ? Map{1 |-> 'a'}->get(3)
+-> null : OclVoid
