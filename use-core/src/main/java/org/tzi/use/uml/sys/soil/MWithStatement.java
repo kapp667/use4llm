@@ -1,6 +1,7 @@
 package org.tzi.use.uml.sys.soil;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import org.tzi.use.uml.ocl.expr.Expression;
@@ -39,9 +40,14 @@ public class MWithStatement extends MStatement {
 		if (set.isUndefined()) {
 			throw new EvaluationFailedException("The range of " + StringUtil.inQuotes(point) + " is undefined.");
 		}
+		// Number the elements in the order the value prints them: a set or a bag
+		// sorted, a sequence or an ordered set as stored.
+		CollectionValue collection = (CollectionValue) set;
+		Collection<Value> ordered = set.isSet() || set.isBag() ? collection.getSortedElements()
+				: collection.collection();
 		List<Value> elements = new ArrayList<>();
 		List<String> options = new ArrayList<>();
-		for (Value element : (CollectionValue) set) {
+		for (Value element : ordered) {
 			elements.add(element);
 			options.add(element.toString());
 		}
