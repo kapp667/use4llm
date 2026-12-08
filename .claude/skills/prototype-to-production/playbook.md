@@ -1,0 +1,66 @@
+### Prototype to production
+
+**You own what crosses from the prototype. Its code never crosses. Production code is written fresh from what the prototype learned.**
+
+This playbook starts after a prototype has run. Building the prototype is the **Prototype** playbook of poteto-mode. Keeping code and changing its structure is the **Refactoring** playbook. Every skill named in bold lives in the pstack plugin.
+
+The owner is the human who set the goal. The agent that runs this playbook is never the owner. A standing rule that the owner wrote counts as the owner's word for the cases it names.
+
+Three rules hold at every step.
+
+- **Log every decision** in one decision log, per the **show-me-your-work** skill. Put the step number in the `phase` cell. The verification skill `verify-prototype-to-production` reads this log, and its SKILL.md gives the row kinds.
+- **Re-plan at the end of each step, and at the end of each unit of step 7.** Compare the result with the plan. Log one `replan` row that says `kept` or `changed`, with the reason. Log one more row for each change, such as a new unit or a new order. A silent change fails the step.
+- **Change the direction only with the owner's word.** The goal, the exit criteria, and a dropped claim change only with an `owner` row. Scope and product choices go to the owner. Settle language, design, and architecture questions yourself and log them. When an experiment can settle a choice, run it per the **Prototype** playbook and log a recommendation. When the owner corrects you, use the **correct** skill.
+
+A gate is skipped only by a `deviation` row that names the gate and the reason. The gates of step 4 and step 8 are skipped only with an `owner` row in the same step. The lead's word alone never skips them.
+
+A failed gate can show that an earlier step was wrong. Then log a return to step 3 or step 5, fix that step, and run every later gate again.
+
+1. **Close the prototype.** Write the hypothesis verdict first: proved, refuted, or partial. Under it, list the runs and the numbers that prove it, each with a path a reader can rerun. For a partial verdict, list what stays unproven. The owner decides whether any verdict other than proved goes to production.
+   Gate: the verdict and its evidence are written and committed. A summary without a rerunnable run is not evidence.
+
+2. **Sort the prototype's artifacts by kind.** Write one table, one row per artifact, each in exactly one bin.
+   - **Stays.** Production code already. An artifact enters only when its row names the review and the test runs that show it was built through the full procedure of step 7, outside the prototype's rules, with its own tests. Step 7 re-verifies it: run its verification skills and its gates again. Step 7 does not rebuild it.
+   - **Throwaway.** Everything else built during the prototype. That includes the prototype's code, its internal names, and every judge, golden, or expected output derived from that code.
+   - **Knowledge.** What crosses in step 3.
+   A judge is an independent check: a probe, golden, or acceptance script that states the expected result. A judge crosses only when it was written from the specification and not from the code. For each judge, an agent that reads the judge and the prototype code writes a verdict, `independent` or `restates the code`, with the line that shows it. That agent writes no production code. A judge written by an agent that saw the prototype code needs that verdict too.
+   Gate: every artifact has one bin, and each crossing judge has an `independent` verdict on file. A judge without that verdict goes to throwaway.
+
+3. **Write the handover as checks first.** Turn each lesson into something that runs:
+   - judges that state the expected result, each with its pass predicate,
+   - hidden checks that the production test writer does not see,
+   - one failing test per behavior, per the **test-behavior-not-implementation** principle skill,
+   - invariants and edge cases, each as a check,
+   - one broken variant per claim that its check must reject.
+   Then write a short inventory for what no check fits. That covers decisions, refusal boundaries, tool traps with pinned versions, known mistakes, and open issues. Mark each open issue fix, carry, or drop. Give each row an example of the failure it prevents, per the **encode-lessons-in-structure** principle skill. Mark each measured number binding or free to move. Give each binding number its fail threshold and its noise floor. Add the defect classes that the prototype's blind checks kept finding. Step 7 turns them into gates. When a claim is contested, rerun the prototype run that backs it.
+   Gate: each inventory row names its check or says why none fits. No row names a prototype function, file, or internal name.
+
+4. **Separate the production worktree from the prototype's code.** The barrier covers throwaway code. Code in stays is production code already. Production agents work in a fresh worktree from trunk. Their briefs carry the handover of step 3 and never a path into the prototype's code. When the handover misses a case, the spec writer may run the prototype as a black box and log its output as a question. The spec writer never reads the prototype's code, and the spec decides the answer. Each later step checks for copies with this command, once per language of the code:
+
+       npx --yes jscpd@4.0.5 --format java --min-tokens 50 --min-lines 5 --mode mild --threshold 0 --skipLocal <prototype-dir> <production-dir>
+
+   It catches a verbatim copy. It misses a copy with renamed identifiers or reordered lines, so the worktree and the briefs are the barrier, and jscpd checks them.
+   Gate: `git ls-files <prototype-dir>` prints nothing in the production worktree, and no brief names a prototype code path.
+
+5. **Settle the production shape before code.** Use the **architect** skill. Apply the **redesign-from-first-principles** and **foundational-thinking** principle skills. The prototype's design enters only through the handover of step 3. The author of the shape does not open the prototype's code. When two shapes stay open, or the choice is hard to undo, use the **arena** skill.
+   Gate: the shape, its data types, its boundaries, and its unit list are written down before any production code exists.
+
+6. **Plan the units.** Put the scaffold unit first, then the riskiest units. Cut the build per the **sequence-verifiable-units**, **subtract-before-you-add**, and **outcome-oriented-execution** principle skills. Each unit names the handover claims it covers. When the build needs more than two PRs, write the plan per the **Multi-phase plan** playbook. Start it on the owner's go.
+   Gate: every claim of step 3 belongs to a unit, or an `owner` row drops it.
+
+7. **Build each unit.** Run the **Feature** playbook for the unit. Separate agents write the spec, the failing tests with hidden checks, and the code. No agent writes both the tests and the code. Use the repository's own procedure where it has one. Then run the project's verification skills that cover the unit. When none drives the production tool, write one with the **create-verification-skill** skill, or the **create-formal-verification-skill** skill for a promise that tests rarely reach. When a change touches a shared file or language, use the **blast-radius** skill. Verify on the real artifact, per the **prove-it-works** principle skill.
+   The unit fails when any of these holds:
+   - a test or judge restates the production code's rule instead of the expected result,
+   - a failure path or an undefined path has no test,
+   - a check reads a proxy instead of the real tool's output, such as a regex on generated text,
+   - a refusal claim is wider than what the tests show,
+   - the unit's handover claims give a different verdict than the prototype's judges, with no logged reason,
+   - the jscpd command of step 4 exits 1.
+
+8. **Run the differential check.** Run every judge from step 3 against the production build. Each verdict must match the prototype's verdict. A difference is one of three things. It is a logged decision that changed the expected result, a prototype bug that a step 3 issue marked fix, or a production bug. Check each binding number against its fail threshold and noise floor from step 3, per the **explain-the-number** principle skill. Use the **benchmark-checklist** skill for a performance number.
+   Gate: no difference without a log row, and no binding number past its threshold. A bug found here goes back to step 7.
+
+9. **Retire the prototype.** Move its callers first: CI steps, scripts, docs, and skills that run its code. Then delete its code, or archive it where the repository has an archive rule. Keep its records: the verdict, the handover, and the decision log. Do this per the **migrate-callers-then-delete-legacy-apis** principle skill. Run the **maintain-verification-skill** skill on the verification skills that step 7 changed.
+   Gate: step 8 passed, the jscpd command of step 4 exits 0, and no caller in the repository runs the prototype's code.
+
+**Reply:** the verdict and its evidence, the artifact table, the handover with its checks and its inventory, the production shape, each unit with its gate results, the differential result, every logged deviation, what the owner still has to decide, and the log audit and the "Attention" section of the **show-me-your-work** skill.
