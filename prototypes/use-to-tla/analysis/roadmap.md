@@ -150,6 +150,7 @@ Each USE unit has four boxes besides its own:
 - [ ] Result: each branch gives its own successor state, and `CHOOSE` over a set translates.
 - [ ] Verify: probes `noform:either_or`, `noform:with_in`, `expr:op_choose_any_set` flip. The `verify-use` predicate is that each branch run gives one state of the successor set. Judge: PlusCal `either` and `with`, with equal TLC successor states. For `CHOOSE`, a property true for every element, since TLC picks its own. Broken variant: a missing branch fails the successor-set check.
 - [ ] Rows: `either/or`, `with`, `CHOOSE x \in S`. Closes both sides for the first two and only the TLA+ side for `CHOOSE x \in S`, which USE evaluates today. Complete 70 to 73.
+- [x] U4a, rows `either/or` and `with`, both sides. USE writes `either S1 | S2 end` and `with v in S do T end` in a process step, and `step p n m` names each choice. The translator writes the step's body as the set of its results. `either` is the union of its branches, and `with` is the union of its body over `v \in S`. The step is `\E r \in Run` with `r # Fail`. The probes `noform:either_or` and `noform:with_in` are replaced by `choice:run_A`. `run-u4a.sh` shows that USE over every choice, the generated spec and the PlusCal judge `u4a/Choice.tla` reach the same 7 states with `Free = {1, 2}` and the same 3 with `Free = {1}`. A dropped branch gives 6 states and a `with` reduced to its first element gives 5. Both fail the comparison. Complete 74 to 76 of 81.
 
 ### U5 Map type and literal
 - [ ] Depends on: none. Cost $15 to $30 [inferred], the largest unit.

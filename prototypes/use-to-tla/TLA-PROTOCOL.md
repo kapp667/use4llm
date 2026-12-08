@@ -181,6 +181,7 @@ The owner widened the goal: a USE language that contains TLA+'s modeling subset,
   - [x] U9b: a call to a labelled operation inside a process step translates as a PlusCal procedure (`run-u9b.sh`: USE, the generated spec and the judges reach the same 39 and 19 states, U9b OK)
   - [x] U9c: the model's `refines atomic` and its maps translate as `INSTANCE ... WITH` and `PROPERTY Refines` (`run-u9c.sh`: TLC and USE give the judges' verdicts on the lock with and without the map and on the race, U9c OK)
 - [ ] Phase 2, U4: `either`, `with`, deterministic `any`
+  - [x] U4a: `either` and `with` in a process step translate as a union of branches and a union over the range (`run-u4a.sh`: USE, the generated spec and the PlusCal judge reach the same 7 and 3 states, U4a OK)
 - [ ] Phase 2, U7: `enabled`
 - [ ] Phase 2, U5 then U6: `Map` and the function set quantifier
 - Found on the way and not fixed: USE has no Integer power, so a bare `pow` is refused; a TLC run whose initial states are empty reports "No error has been found" (measured on a hand-written spec), a gap to weigh once the TLA+ plugin exists

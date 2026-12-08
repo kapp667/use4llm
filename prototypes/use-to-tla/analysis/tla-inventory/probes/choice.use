@@ -1,0 +1,41 @@
+-- Probe: USE's either and with in a process step, PlusCal's either and with. run_A is the step of
+-- each worker. It takes an either branch, then an element of free - held.
+@tla(init="World::setup", invariants="every-state")
+model Choice
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare p : Pool, w : Worker;
+    p := new Pool;
+    p.x := 0;
+    p.free := Set{1, 2};
+    p.held := Set{};
+    w := new Worker;
+    w.p := p;
+    w := new Worker;
+    w.p := p
+  end
+end
+
+@tla(objects="1")
+class Pool
+attributes
+  x : Integer
+  free : Set(Integer)
+  held : Set(Integer)
+end
+
+@tla(objects="2")
+class Worker
+attributes
+  p : Pool
+operations
+  process run()
+  begin
+    label A: either await self.p.x > 0; self.p.x := self.p.x - 1 | self.p.x := self.p.x + 2 end;
+    with v in self.p.free - self.p.held do self.p.held := self.p.held->including(v) end
+  end
+end
