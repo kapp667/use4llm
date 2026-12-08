@@ -2,3 +2,5 @@ ts	phase	decision	why	evidence	result
 2026-12-08T21:20:00Z	0	goal: a production USE plugin that generates a TLA+ spec from a transformed USE model, with no prototype code, whose verdicts agree with the transformed USE and with hand-written TLA+ or PlusCal judges	the owner invoked the playbook; the goal restates the protocol goal for the plugin	evidence/owner-go.txt	set
 2026-12-08T21:21:00Z	0	exit: every judge that crosses in the handover passes on the production plugin, run in CI on TLA+	proposed by the lead, pending owner confirmation	evidence/owner-go.txt	set
 2026-12-08T21:25:00Z	0	owner: budget of $120 for steps 1 to 9	the owner answered the budget question	evidence/owner-budget.txt	recorded
+2026-12-08T21:45:00Z	1	gate: verdict partial written with 26 rerunnable claims citing green CI run 48158681633 at 0412c09	step 1 gate	evidence/verdict.md	pass
+2026-12-08T21:46:00Z	1	replan: the verdict is partial, so the owner decides whether it goes to production before step 2	playbook step 1: a verdict other than proved needs the owner	evidence/verdict.md	kept
