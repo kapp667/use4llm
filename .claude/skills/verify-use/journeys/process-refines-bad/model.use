@@ -1,0 +1,42 @@
+model Refines
+
+class Counter
+attributes
+  n : Integer
+  free : Boolean
+end
+
+class Locked
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.c.free;
+    self.c.free := false;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    label Rel: self.c.free := true
+  end
+end
+
+class Gate
+attributes
+  free : Boolean
+end
+
+class Guard
+attributes
+  g : Gate
+operations
+  process run()
+  begin
+    label Acq: await self.g.free;
+    self.g.free := false;
+    label Rel: self.g.free := true
+  end
+end
+
+refines atomic
+  map Counter::m = true

@@ -202,9 +202,9 @@ def build_commands():
 	return cmds, cases
 
 
-def run_use(jar, home, workdir, cmds):
+def run_use(jar, home, workdir, cmds, model=MODEL):
 	with open(os.path.join(workdir, "model.use"), "w", newline="\n") as f:
-		f.write(MODEL)
+		f.write(model)
 	with open(os.path.join(workdir, CMD_NAME), "w", newline="\n") as f:
 		f.write("\n".join(cmds) + "\n")
 	t0 = time.time()
@@ -298,20 +298,271 @@ def check(jar, home, keep):
 	for scope in SCOPES:
 		for st in sorted(expected[scope] - reached[scope]):
 			findings.append("missing: %s: TLC state %s is reached by no schedule" % (scope, st))
+	try:
+		ref_findings, ref_sched, ref_cmds, ref_text = refine_check(jar, home, keep)
+	except (OSError, ValueError) as e:
+		print("cannot run the refinement scopes: %s" % e)
+		return 2
+	findings += ref_findings
 	n_sched = len(cases)
 	scope_text = ", ".join("%s %d states over %d schedules of length %d" % (s, len(expected[s]),
 		sum(1 for c in cases if c[0] == s), SCOPES[s][1]) for s in SCOPES)
 	if findings:
 		seen = set()
 		uniq = [f for f in findings if not (f in seen or seen.add(f))]
-		print("FAIL %d findings over %d schedules (%s)" % (len(uniq), n_sched, scope_text))
+		print("FAIL %d findings over %d schedules (%s) and %d schedules (%s)" % (len(uniq), n_sched, scope_text,
+			ref_sched, ref_text))
 		for f in uniq[:40]:
 			print("  " + f)
 		if len(uniq) > 40:
 			print("  ... %d more" % (len(uniq) - 40))
 		return 1
-	print("PASS %d schedules (%s) in one USE run of %d commands, %.0fs" % (n_sched, scope_text, len(cmds), secs))
+	print("PASS %d schedules (%s) in one USE run of %d commands, %.0fs; refines atomic: %d schedules (%s) in one USE"
+		" run of %d commands" % (n_sched, scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds))
 	return 0
+
+
+# The refinement map `refines atomic`: a second model, one USE run. Each scope has two processes p1 and p2 that
+# step on one object c, and a map onto the atomic reading (every process body run as one step, labels ignored).
+REFINE_MODEL = """model RefinesCheck
+
+class Counter
+attributes
+  n : Integer
+  free : Boolean
+end
+
+class Gate
+attributes
+  n : Integer
+  free : Boolean
+end
+
+class Tally
+attributes
+  n : Integer
+  last : Inc
+end
+
+class LockR
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.c.free;
+    self.c.free := false;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    label Rel: self.c.free := true
+  end
+end
+
+class LockW
+attributes
+  c : Gate
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.c.free;
+    self.c.free := false;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    label Rel: self.c.free := true
+  end
+end
+
+class Inc
+attributes
+  c : Tally
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    self.c.last := self
+  end
+end
+
+refines atomic
+  map Counter::free = true
+"""
+
+REFUSAL = ("Error: Step of %s does not refine atomic: the mapped value of c.%s goes from %s to %s, and no process "
+	"body run atomically from the mapped state before the step gives the mapped state after it. "
+	"The step of %s is undone.")
+
+
+def lock_step(st, p):
+	"""The concrete step of the lock body (Locked.tla) from st = {n, free, pc: {p: pc}, t: {p: t}}, or None when
+	USE refuses it for another reason (a done process). A false await leaves the state as it is."""
+	pc = st["pc"][p]
+	s = {"n": st["n"], "free": st["free"], "pc": dict(st["pc"]), "t": dict(st["t"])}
+	if pc == "done":
+		return None
+	if pc == "acq":
+		if not st["free"]:
+			return s
+		s["free"], s["pc"][p] = False, "read"
+	elif pc == "read":
+		s["t"][p], s["pc"][p] = st["n"], "write"
+	elif pc == "write":
+		s["n"], s["pc"][p] = st["t"][p] + 1, "rel"
+	else:
+		s["free"], s["pc"][p] = True, "done"
+	return s
+
+
+def race_step(st, p):
+	"""The concrete step of the race body with `last` (RaceLast.tla), as lock_step."""
+	pc = st["pc"][p]
+	s = {"n": st["n"], "last": st["last"], "pc": dict(st["pc"]), "t": dict(st["t"])}
+	if pc == "done":
+		return None
+	if pc == "read":
+		s["t"][p], s["pc"][p] = st["n"], "write"
+	else:
+		s["n"], s["last"], s["pc"][p] = st["t"][p] + 1, p, "done"
+	return s
+
+
+def lock_run(m, q):
+	"""Run(q) of LockedAtomic.tla on a mapped state (n, free), or None when disabled."""
+	return (m[0] + 1, True) if m[1] else None
+
+
+def race_run(m, q):
+	"""Run(q) of RaceAtomic.tla on a mapped state (n, last)."""
+	return (m[0] + 1, q)
+
+
+# scope: (step, map onto the abstract state, Run, second attribute, bound, TLC verdict of the probe: None when TLC
+#         finds no error, else the schedule of its counterexample, whose last step violates the action property)
+REFINE_SCOPES = {
+	"lockright": (lock_step, lambda s: (s["n"], True), lock_run, "free", 8, None),
+	"lockwrong": (lock_step, lambda s: (s["n"], s["free"]), lock_run, "free", 8, ("p1",)),
+	"racelast": (race_step, lambda s: (s["n"], s["last"]), race_run, "last", 4, ("p1", "p2", "p1", "p2")),
+}
+REFINE_SETUP = {
+	"lockright": ("Counter", "LockR", ["!c.free := true"]),
+	"lockwrong": ("Gate", "LockW", ["!c.free := true"]),
+	"racelast": ("Tally", "Inc", []),
+}
+REFINE_PROBES = {"lockright": "LockedRight", "lockwrong": "LockedWrong", "racelast": "RaceRefines"}
+
+
+def refine_init(scope):
+	st = {"n": 0, "pc": {p: "read" if scope == "racelast" else "acq" for p in PROCS}, "t": {p: None for p in PROCS}}
+	st["last" if scope == "racelast" else "free"] = None if scope == "racelast" else True
+	return st
+
+
+def refine_oracle(scope, st, p):
+	"""(state after, the error line USE must print or None) for `step p` from st."""
+	step, absmap, run, attr = REFINE_SCOPES[scope][:4]
+	after = step(st, p)
+	if after is None:
+		return st, "Error: Process %s is done." % p
+	before_m, after_m = absmap(st), absmap(after)
+	if before_m == after_m or any(run(before_m, q) == after_m for q in PROCS):
+		return after, None
+	names = sorted([("n", 0), (attr, 1)])
+	name, k = next((a, k) for a, k in names if before_m[k] != after_m[k])
+	show = lambda v: ("null" if v is None else str(v).lower())
+	return st, REFUSAL % (p, name, show(before_m[k]), show(after_m[k]), p)
+
+
+def refine_view(scope, st):
+	attr = REFINE_SCOPES[scope][3]
+	v = st[attr]
+	return (str(st["n"]), "null" if v is None else str(v).lower(), st["pc"]["p1"], st["pc"]["p2"])
+
+
+def build_refine_commands():
+	cmds, cases = [], []
+	for scope in REFINE_SCOPES:
+		counter, cls, extra = REFINE_SETUP[scope]
+		attr = REFINE_SCOPES[scope][3]
+		query = "?Tuple{n = c.n, %s = c.%s}" % (attr, attr)
+		setup = ["!create c : " + counter, "!c.n := 0"] + extra + ["!create p1, p2 : " + cls, "!p1.c := c", "!p2.c := c"]
+		for word in itertools.product(PROCS, repeat=REFINE_SCOPES[scope][4]):
+			cmds += ["reset"] + setup + ["step", query]
+			steps = [len(cmds) - 2]
+			for p in word:
+				cmds += ["step " + p, "step", query]
+				steps.append(len(cmds) - 3)
+			cases.append((scope, word, steps))
+	cmds.append("exit")
+	return cmds, cases
+
+
+def refine_view_use(listing, query, attr):
+	pcs = {}
+	for line in listing:
+		m = re.fullmatch(r"Process (\w+) (?:at label (\w+)|blocked at await self\.c\.free|is (done))\.", line)
+		if not m:
+			return "unexpected listing line %r" % line
+		pcs[m.group(1)] = "done" if m.group(3) else (m.group(2) or "Acq").lower()
+	if sorted(pcs) != list(PROCS) or len(query) != 1 or not query[0].startswith("-> Tuple{"):
+		return "unexpected output %r %r" % (listing, query)
+	vals = dict(re.findall(r"(\w+)=(\w+)", query[0].split(" : ")[0]))
+	return (vals.get("n", "?"), vals.get(attr, "?").lower(), pcs["p1"], pcs["p2"])
+
+
+def refine_check(jar, home, keep):
+	"""Findings of the refinement scopes, and a summary. Raises OSError or ValueError on an unusable run."""
+	findings = []
+	# The Python oracle must give TLC's verdict on each probe.
+	for scope, (_, _, _, _, _, trace) in REFINE_SCOPES.items():
+		st, refused = refine_init(scope), []
+		for p in trace or ():
+			st, err = refine_oracle(scope, st, p)
+			refused.append(err is not None)
+		if trace and refused != [False] * (len(trace) - 1) + [True]:
+			findings.append("oracle: %s does not refuse exactly the last step of TLC's counterexample of %s.tla %s"
+				% (scope, REFINE_PROBES[scope], trace))
+	right = tlc_states("Locked", False)
+	right = {(s[0], s[5], s[3], s[4]) for s in right}
+	cmds, cases = build_refine_commands()
+	workdir = os.path.join(keep, "refines") if keep else tempfile.mkdtemp(prefix="process-refines-")
+	os.makedirs(workdir, exist_ok=True)
+	out, _ = run_use(jar, home, workdir, cmds, REFINE_MODEL)
+	if out is None or "Process p1" not in out:
+		raise OSError("USE did not start on the refinement model (see %s)" % os.path.join(workdir, "transcript.txt"))
+	outs = answers(out, cmds)
+	reached, accepted, refused = {s: set() for s in REFINE_SCOPES}, {s: set() for s in REFINE_SCOPES}, {s: set() for s in REFINE_SCOPES}
+	for scope, word, steps in cases:
+		attr = REFINE_SCOPES[scope][3]
+		st = refine_init(scope)
+		for i, at in enumerate(steps):
+			listing, query = (outs[at + 1], outs[at + 2]) if i else (outs[at], outs[at + 1])
+			done = "%s %s" % (scope, "; ".join("step " + p for p in word[:i]) or "setup")
+			err = None
+			if i:
+				before = refine_view(scope, st)
+				st, err = refine_oracle(scope, st, word[i - 1])
+				got = [l for l in outs[at] if l.startswith("Error")]
+				if err and "refine" in err:
+					refused[scope].add((before, word[i - 1]))
+				if (got[:1] or [None])[0] != err and not (err is None and got and "still blocked" in got[0]):
+					findings.append("step: after %s USE printed %r, the oracle %r" % (done, got[:1], err))
+				elif err is None and before != refine_view(scope, st):
+					accepted[scope].add((before, word[i - 1]))
+			view = refine_view_use(listing, query, attr)
+			reached[scope].add(view)
+			if view != refine_view(scope, st):
+				findings.append("state: after %s USE is in %s, the oracle in %s" % (done, view, refine_view(scope, st)))
+	if reached["lockright"] != right:
+		findings.append("lockright: the states USE reaches and TLC's states of Locked.tla, projected on (n, free, pc1,"
+			" pc2), differ in %s" % sorted(reached["lockright"] ^ right))
+	if refused["lockright"]:
+		findings.append("lockright: %d steps refused, TLC finds no error in LockedRight.tla" % len(refused["lockright"]))
+	summary = ", ".join("%s %d steps accepted, %d refused over %d schedules of length %d" % (s, len(accepted[s]),
+		len(refused[s]), sum(1 for c in cases if c[0] == s), REFINE_SCOPES[s][4]) for s in REFINE_SCOPES)
+	return findings, len(cases), len(cmds), summary
 
 
 def main():

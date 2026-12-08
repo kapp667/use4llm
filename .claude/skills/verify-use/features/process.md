@@ -10,6 +10,7 @@
 - `process-await` stops a process at a false await, refuses its next step while the condition is false, and runs it on once the condition holds.
 - `process-refused` refuses a step of a done process, a step of an object that is not a process, and a direct call of the process operation, and changes nothing.
 - `process-write` lists each `step p` that ran in the output of `write`, and leaves out the refused ones.
+- `process-refines` checks each step against the map of `refines atomic`, keeps a step that refines the atomic reading, and refuses and undoes one that does not.
 - `process-compile` refuses a process body that does not start with a label when the model loads.
 - `process-procedure` runs a call to an operation that holds a label, made in a process step, as a PlusCal procedure. Its labels and awaits end steps, its locals live in its own frame, and its end returns to the caller. A callee whose body does not start with a label, has a result type, or is already open is refused when the call runs, and the step is undone.
 
@@ -46,7 +47,19 @@ A call to an operation whose body holds a label, made in a process step, is a Pl
 
 The other refusals (a result type, a recursive call, and a call that no label follows) and nested procedures have no journey here. The spec's claims cover them.
 
-For the promise that `step` reaches exactly the states TLC reaches on two processes, run `verify-process`.
+## Refinement map
+
+A model-level clause `refines atomic`, after the classes, with optional lines `map C::a = <OCL>`, declares that each `step p` refines the atomic reading: every process body run as one step, labels ignored. An attribute with no map maps to itself. After each step that succeeds, USE accepts it when the mapped state is unchanged, or when some process body run atomically from the mapped state before the step gives the mapped state after it. Otherwise `step p` prints an error and undoes the step.
+
+- **Run.** `drive.sh .claude/skills/verify-use/journeys/process-refines <evidence>/process-refines` must print `PASS`. The model maps `Counter::free = true` and leaves `Gate::free` unmapped.
+- **Right map.** The lock processes `q1` and `q2` step as in the `process` journey, from `at label Read.` to `is done.`, with no refinement error, and the query gives `Tuple{n=2,free=true}`.
+- **Wrong map.** `step g1` takes the unmapped gate and prints `Error: Step of g1 does not refine atomic: the mapped value of g.free goes from true to false, and no process body run atomically from the mapped state before the step gives the mapped state after it. The step of g1 is undone.` `?g.free` still gives `-> true : Boolean`, the listing still shows `Process g1 at label Acq.`, and the next `step g1` prints the same error.
+- **Write.** `write` prints the setup and the 9 steps of `q1` and `q2` that ran. Neither `step g1` is in it.
+- **Compile error.** `drive.sh .claude/skills/verify-use/journeys/process-refines-bad <evidence>/process-refines-bad` must print `PASS`. Loading prints ``model.use:42:15: `refines atomic' maps `Counter::m', which is not an attribute of `Counter'.`` and USE exits with status 1.
+
+The other compile refusals (a map of an unknown class, a map of the wrong type, a map given twice, `refines` onto another model, a model with associations, no process operation, a process operation with a pre- or postcondition) and changes outside steps have no journey here. The spec's claims cover them.
+
+For the promise that `step` reaches exactly the states TLC reaches on two processes, and accepts exactly the steps TLC's refinement check accepts, run `verify-process`.
 
 ## Gotchas
 
