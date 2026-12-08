@@ -17,7 +17,7 @@ Run the steps of [the playbook](playbook.md). This file says how to drive them.
 
 1. Do the step. Delegate the writing to agents. Production agents get the handover of step 3 and never the prototype's code.
 2. Run the step's gate. Copy its evidence into the run dir and log a `gate` row, or log a `deviation` row per the playbook's rule on skips.
-3. When the gate fails, fix the step, or log a return to the earlier step it shows wrong. Do not start the next step.
+3. When the gate fails, fix the step, or log a return to the earlier step that the failure shows wrong. Do not start the next step.
 4. Tick the step only with its evidence.
 
 ## At each re-planning point
@@ -30,8 +30,8 @@ Stop at the end of each step, and at the end of each unit of step 7.
 
        python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py <run dir>
 
-   A FAIL line stops the next step until you fix it with a new row.
-4. When a change needs the owner's word, per the playbook, ask the owner. Pause only the work the change touches.
+   A `FAIL` line stops the next step until you fix the failure with a new row.
+4. When the playbook says a change needs the owner's word, ask the owner. Pause only the work that the change touches.
 
 ## Reply
 
