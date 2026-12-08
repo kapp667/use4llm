@@ -1,0 +1,4 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+badwith.use:14:10: 
+Could not compile soil defined operation `run()' due to the following error:
+badwith.use:17:4: The range of with must be a Set, found `Sequence(Integer)'.
