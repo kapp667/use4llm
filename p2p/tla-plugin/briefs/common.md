@@ -20,10 +20,13 @@ Oracles may move: goldens, earlier outputs and the prototype's own results. A ga
 
 ## Rules
 
-- The production code never copies the prototype's code. A production agent never opens `prototypes/use-to-tla/translator/` and gets the handover instead.
+- The production code never copies the prototype's code. For this run, the prototype's code of step 4 is `prototypes/use-to-tla/translator/`. A production agent never opens it and gets the handover instead. The prototype's process tooling, `ci/`, `githooks/` and the unit records, stays in use and is not behind this barrier.
 - One agent never writes both the tests and the code of a change. The spec writer, the test writer and the implementer are three agents.
 - A change to USE itself follows use-mode's "Changes to USE itself" with no shortcut, down to the verification skills.
-- Keep every file's line endings. Commit only what your brief asks.
+- Keep every file's line endings.
+- The lead opens draft PRs to `TLA+` with use-mode's headings. Agents commit only what their brief asks and open no PR.
+- The scaffold unit of step 6 sets the plugin's gate command, and every later brief names it. Until that command exists, the gate is CI on `TLA+`.
+- The run's decisions live in `p2p/tla-plugin/decisions.tsv`. `prototypes/use-to-tla/tla-protocol-log.tsv` gets one row per closed step that points to it. A D2 to D4 decision carries its triage in the `why` cell, as use-mode's "Decide without asking" lists it.
 - No session link, local path or personal data in any file, commit or post.
 - Do not touch the ModelValidator.
 

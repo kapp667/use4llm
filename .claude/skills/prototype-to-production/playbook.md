@@ -55,6 +55,8 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
    - the unit's handover claims give a different verdict than the prototype's judges, with no logged reason,
    - a `copy-check` line of `check-run.py` fails.
 
+   A fresh agent that wrote no part of the unit checks these conditions blind, and any hit fails the unit.
+
 8. **Run the differential check.** Run every judge from step 3 against the production build. Each verdict must match the prototype's verdict. A difference is one of three things: a logged decision that changed the expected result, a prototype bug that a step 3 issue marked fix, or a production bug. Check each binding number against its fail threshold and noise floor from step 3, per the **explain-the-number** principle skill. Use the **benchmark-checklist** skill for a performance number.
    Gate: no difference without a log row, and no binding number past its threshold. A bug found here goes back to step 7.
 

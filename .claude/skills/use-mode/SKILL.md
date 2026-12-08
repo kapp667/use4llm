@@ -36,7 +36,9 @@ When two procedures apply, the higher one decides:
 3. A project playbook that runs inside this skill, such as `prototype-to-production`. Its steps and gates all run. None is skipped because this skill exists.
 4. pstack's `poteto-mode` and the skills it names: the method inside each step.
 
-A lower procedure adds to a higher one and never weakens it. Where a lower step contradicts a higher rule, follow the higher rule and log a `deviation` row that names it.
+A lower procedure adds to a higher one and never weakens it. Where a lower step contradicts a higher rule, follow the higher rule and log an `override` row that names it. The lower step still needs its own `gate` or `deviation` row.
+
+The model of a role named in this skill comes from this skill. The owner's pstack model rule sets the models of pstack's own roles only.
 
 ## You lead, agents do the work
 
@@ -92,7 +94,7 @@ from it, and a gap in it costs a failed implementation downstream.
 2. **Test writer.** Sonnet at high effort. From the spec alone, it follows the pstack `tdd` skill
    and the `principle-test-behavior-not-implementation` skill. It commits a failing JUnit test
    on its own, shown failing for the intended reason. It also writes the end-to-end journeys
-   (see Gates) as hidden checks, shown failing on `develop`. It writes no production code.
+   (see Gates) as hidden checks, shown failing on the base branch. It writes no production code.
 3. **Implementer.** Haiku at medium effort, or high when the fix spans several places. It gets
    the spec, the JUnit tests and the tried diff, never the journeys. It applies the diff first,
    and writes its own fix only where the diff fails a test. It runs `ci/gate.sh` without journeys
@@ -121,7 +123,7 @@ Hidden checks stay hidden until their unit is merged:
   one. A hidden check of a closed unit tells a later implementer nothing about its own unit.
 
 One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
-aside, show it to no later agent, and restart the lot at the spec writer on a fresh `develop`.
+aside, show it to no later agent, and restart the lot at the spec writer on a fresh copy of the base branch.
 A feature follows the same roles as a bug: the spec measures today's behavior and states the
 required behavior as claims.
 
@@ -193,6 +195,7 @@ folder, the journeys judged with `.claude/skills/verify-modelvalidator`. Read it
 arguments and the journey format. A run counts only after the script prints `ALL GATES PASS`.
 `ci/lead-gate.sh <worktree> <out dir>` runs it with the USE release, the JUnit jars and the USE test corpus fetched into `$MV_CACHE`, and with the journeys in `ci/journeys`, so a fresh clone reruns the whole lead gate with one command.
 Before you trust a changed gate, run it on `develop` and see each gate pass there.
+`ci/gate.sh` is the ModelValidator's gate. TLA+ work uses its own gate, named in its briefs.
 
 ## Shipping
 
