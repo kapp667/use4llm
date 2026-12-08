@@ -35,6 +35,7 @@ step() { # <name> <command...>: run in the out dir, log to <name>.log
 }
 
 step decision_rates python3 -I "$here/decision-rates.py"
+step decision_rates_p2p python3 -I "$here/decision-rates.py" "$here/../../../p2p/tla-plugin/decisions.tsv"
 step readme_units python3 -I "$here/readme-units.py"
 step tla_reference "$here/../../../.claude/skills/tla-reference/check.sh"
 step probe "$an/tla-inventory/probe.sh" "$out/probe"
