@@ -54,6 +54,9 @@ final class Translator {
 	/** Inside operations: a call on an object that does not exist in the state it reads is undefined
 	 * (ExpObjOp.eval). Invariants keep the translation the corpus comparison checked. */
 	boolean live = false;
+	/** In an invariant only: per process class, its step operators on one process self (Ops fills
+	 * it, a class absent when one of its steps is refused). Null elsewhere, where oclIsEnabled() is refused. */
+	Map<String, List<String>> processSteps = null;
 
 	/** The state expression e reads. */
 	private String st(Expression e) {
@@ -759,6 +762,14 @@ final class Translator {
 		case "isDefined": return "(" + tr(a[0], env) + " # Undef)";
 		case "isUndefined":
 		case "oclIsUndefined": return "(" + tr(a[0], env) + " = Undef)";
+		case "oclIsEnabled": { // TLA+'s ENABLED of the step action of process p: the disjunction of its label steps
+			if (processSteps == null) throw new Refusal("oclIsEnabled() outside an invariant", "ENABLED of a process step is translated in an invariant only");
+			MClass k = (MClass) a[0].type();
+			if (!k.allChildren().isEmpty()) throw new Refusal("oclIsEnabled() on a class with subclasses", k.name());
+			List<String> steps = processSteps.get(k.name());
+			if (steps == null) throw new Refusal("oclIsEnabled() of a process without its translated steps", k.name());
+			return strict(a, env, n -> "ENABLED (" + String.join(" \\/ ", steps).replace("(self)", "(" + n[0] + ")") + ")");
+		}
 		default:
 		}
 		if (a.length == 2 && k0 == K.INT && k1 == K.INT) {

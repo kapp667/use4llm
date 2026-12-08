@@ -893,6 +893,8 @@ final class Split {
 		for (Labelled l : ops) {
 			if (l.process()) {
 				StringBuilder po = new StringBuilder(segmentOps(l));
+				// oclIsEnabled() type-checks only on a class with a process operation: keep an empty one, which no step runs.
+				if (text.contains("oclIsEnabled")) po.append("\n  process ").append(l.op().name()).append("()\n  begin\n    label Stub: self.pc := self.pc\n  end\n");
 				for (Labelled q : procsOf(l)) po.append(procedureOps(l, q));
 				edits.add(new Edit(lineStart(toks.get(l.from()).start()), lineEnd(toks.get(l.to()).end()), po.toString()));
 				int[] span = classSpan(l.cls());
