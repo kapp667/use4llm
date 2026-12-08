@@ -1,28 +1,72 @@
-# use4llm-plugins
+# use4llm-plugins, branch `TLA+`: deriving TLA+ specs from USE models
 
-Plugins for [USE](https://github.com/useocl/use), the UML-based Specification Environment, maintained alongside [use4llm](https://github.com/kapp667/use4llm). This repository continues [useocl/use_plugins](https://github.com/useocl/use_plugins), whose last commit is `3cc4e61` (2021-09-30).
+This branch holds a prototype that generates a TLA+ specification from a [USE](https://github.com/useocl/use) model. The `develop` branch keeps the README of the plugins fork.
 
-## Why a fork
+## The hypothesis
 
-The work centers on the ModelValidator. It searches for an object diagram that satisfies a model, or shows that none exists within given bounds. When an LLM agent or a CI job acts on that verdict, the ModelValidator must never report a model as satisfiable, or a configuration as valid, when it is not. Several paths in the original code did that, often with only a WARN or with no message at all. This fork fixes them one at a time, each with a test that fails first.
+The prototype decides one claim: a TLA+ spec generated from a USE model means what the transformed USE does with that model.
 
-## What this fork changes
+The prototype transforms USE so that its language holds what TLA+ and PlusCal need. The changes to USE live on branch `TLA+` of the USE fork [kapp667/use4llm](https://github.com/kapp667/use4llm). A translator, written as a USE plugin under [`prototypes/use-to-tla/translator/`](prototypes/use-to-tla/translator/), writes the spec from the model. The current USE 7.5 and the ModelValidator are not the reference. Each construct is judged against the transformed USE and against a TLA+ or PlusCal probe written by hand.
 
-- The ModelValidator and Filmstrip plugins build against USE 7.5.
-- A SAT verdict is printed only after USE's `check` accepts the state ([#148](https://github.com/kapp667/use4llm-plugins/issues/148)). An UNSAT run clears the state that an earlier run showed, so a later `check` cannot accept it ([#162](https://github.com/kapp667/use4llm-plugins/issues/162)).
-- A solution that USE refuses, or whose diagram cannot be built, no longer counts as accepted. The retry that follows stops after 10 refused solutions, with an error ([#143](https://github.com/kapp667/use4llm-plugins/issues/143), [#146](https://github.com/kapp667/use4llm-plugins/issues/146), [#147](https://github.com/kapp667/use4llm-plugins/issues/147)).
-- The translation to the solver keeps what it used to drop: undefined values in `closure` ([#121](https://github.com/kapp667/use4llm-plugins/issues/121)), the Bag or Sequence that `collect()` returns ([#117](https://github.com/kapp667/use4llm-plugins/issues/117)), and the multiplicity of a derived association end ([#132](https://github.com/kapp667/use4llm-plugins/issues/132)).
-- Bag, Sequence and OrderedSet literals give an exact verdict or an error, instead of a WARN followed by an unchecked verdict ([#135](https://github.com/kapp667/use4llm-plugins/issues/135)).
-- Reading a state keeps collection values of objects and enums, nested collections, and the given values of attributes that the solver does not handle ([#103](https://github.com/kapp667/use4llm-plugins/issues/103), [#133](https://github.com/kapp667/use4llm-plugins/issues/133)).
-- `mv -vc` no longer calls an invalid configuration valid ([#68](https://github.com/kapp667/use4llm-plugins/issues/68), [#137](https://github.com/kapp667/use4llm-plugins/issues/137), [#139](https://github.com/kapp667/use4llm-plugins/issues/139), [#142](https://github.com/kapp667/use4llm-plugins/issues/142)).
-- One command no longer changes the next one. `mv -invIndep` restores invariant states and log levels, and the literals of a `mv ?` query no longer bound the next search ([#134](https://github.com/kapp667/use4llm-plugins/issues/134), [#136](https://github.com/kapp667/use4llm-plugins/issues/136)).
-- CI compares the OCL translation with USE's evaluator, runs the ModelValidator on two model corpora, and drives end-to-end journeys in the real USE shell ([#127](https://github.com/kapp667/use4llm-plugins/issues/127), [#174](https://github.com/kapp667/use4llm-plugins/pull/174)). The corpus check counts a SAT line followed by a refusal as an error ([#172](https://github.com/kapp667/use4llm-plugins/pull/172)).
+## USE language added so far
 
-The full list is in the [closed issues](https://github.com/kapp667/use4llm-plugins/issues?q=is%3Aissue+is%3Aclosed). The [roadmap](https://github.com/kapp667/use4llm-plugins/issues/171) orders the remaining work, starting with the bugs that can let a CI job conclude "valid" when the model is not.
+Each row is one addition to USE on the fork's `TLA+` branch. The unit folder holds the spec, the measured claims and the hidden checks of the change.
 
-## Builds
+| USE form | What USE does with it | TLA+ or PlusCal construct | Unit |
+| --- | --- | --- | --- |
+| `s->powerset()` | Returns the set of all subsets of `s`. | `SUBSET s` | [`units/u1-powerset/`](prototypes/use-to-tla/units/u1-powerset/) |
+| Model `constants` and `assume` | Accepts the values given to the constants only when every `assume` holds, and names the first false `assume` when it refuses them. | `CONSTANT`, `ASSUME` | [`units/u2-constants/`](prototypes/use-to-tla/units/u2-constants/) |
+| `label L: stmt` | Changes nothing. The operation still runs as one call. | A PlusCal label, which ends an atomic step | [`units/label/`](prototypes/use-to-tla/units/label/) |
+| `assert cond` | Does nothing when `cond` is true. Fails the call and undoes it when `cond` is false or undefined. | PlusCal `assert`, TLC's `Assert` | [`units/u3a-assert/`](prototypes/use-to-tla/units/u3a-assert/) |
+| `goto L` | Jumps to the label `L` of the same body. | PlusCal `goto` | [`units/u3b-goto/`](prototypes/use-to-tla/units/u3b-goto/) |
+| `await cond`, and the shell command `resume N` | Stops the call at a false `await`. `resume N` runs the call on from there. Since U8, an `await` may stand at any depth of one body. | PlusCal `await` | [`units/await-slice/`](prototypes/use-to-tla/units/await-slice/), [`units/u8-await/`](prototypes/use-to-tla/units/u8-await/) |
+| `process go()`, `fair process go()`, `fair+ process go()`, and the shell command `step p` | Makes the instances of the class a process set. `step p` runs one PlusCal step of the process `p`. | `process`, `WF_vars`, `SF_vars` | [`units/u9a-process/`](prototypes/use-to-tla/units/u9a-process/) |
+| A call, inside a process step, of an operation that holds a label | Runs the callee as a procedure: it takes steps, it can block on an `await`, and it returns to the caller. | `procedure`, `call`, `return` | [`units/u9b-procedure/`](prototypes/use-to-tla/units/u9b-procedure/) |
+| `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](prototypes/use-to-tla/units/u9c-refines/) |
 
-Each green build of the `develop` branch publishes the plugin jars in the [latest-develop](https://github.com/kapp667/use4llm-plugins/releases/tag/latest-develop) release. Each publish also starts a new build of the use4llm distribution, which ships this ModelValidator.
+Two more unit folders change the translator, not the USE language:
+
+- [`units/phase1/`](prototypes/use-to-tla/units/phase1/) holds the briefs of the translator units S1 to S6: sequence operators, tuples and records, `UNION` and bags, macros, configuration annotations and a real-time bound probe.
+- [`units/review-1/`](prototypes/use-to-tla/units/review-1/) fixes the three weaknesses that the first blind review found (#195, #196 and #197). Since then, a call runs through an `await` that holds.
+
+The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](prototypes/use-to-tla/README.md).
+
+## How a construct is judged
+
+Each unit has a script `analysis/phase-s/run-<unit>.sh` that runs four checks:
+
+1. The USE jar built from the fork runs a small model and records the states it reaches.
+2. The translator writes the TLA+ spec of the same model, and TLC explores it.
+3. TLC explores a TLA+ or PlusCal judge written by hand for the same model.
+4. Broken variants of the spec or the judge must fail.
+
+The unit passes when USE, the generated spec and the judge reach the same states, and every broken variant fails. One command reruns every check, in order:
+
+```sh
+prototypes/use-to-tla/ci/tla-ci.sh <out dir>
+```
+
+It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpacked USE 7.5.0) and `TLA2TOOLS` (the path of `tla2tools.jar`). The workflow `.github/workflows/tla.yml` runs it on each pull request to `TLA+`. A full run writes about 3.5 GB.
+
+## What comes next
+
+The units left run in this order, from [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md):
+
+1. U4a: `either` and `with`, translated to `\/` and `\E`.
+2. U4b: a deterministic `any`, translated to `CHOOSE`.
+3. U7: `enabled`.
+4. U5: a `Map` type and its literal.
+5. U6: a quantifier over the function set `Map(S, T)`.
+
+When a unit closes, it adds its row or line to this README. The check `prototypes/use-to-tla/ci/readme-units.py` fails when a folder under `prototypes/use-to-tla/units/` has no mention here.
+
+## Where to start reading
+
+- [`RESUME.md`](prototypes/use-to-tla/RESUME.md) says where the work stands and how to set up a machine to rerun it.
+- [`TLA-PROTOCOL.md`](prototypes/use-to-tla/TLA-PROTOCOL.md) is the plan, with a box per step and its evidence. [`tla-protocol-log.tsv`](prototypes/use-to-tla/tla-protocol-log.tsv) has one row per decision.
+- The [unit folders](prototypes/use-to-tla/units/) hold the spec, the claims and the evidence of each change.
+
+Branch `TLA+` takes `develop` by a merge and is never rebased. Nothing from this work goes into `develop` until the owner decides.
 
 ## Credits
 
