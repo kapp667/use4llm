@@ -11,6 +11,7 @@
 - `process-refused` refuses a step of a done process, a step of an object that is not a process, and a direct call of the process operation, and changes nothing.
 - `process-write` lists each `step p` that ran in the output of `write`, and leaves out the refused ones.
 - `process-compile` refuses a process body that does not start with a label when the model loads.
+- `process-procedure` runs a call to an operation that holds a label, made in a process step, as a PlusCal procedure. Its labels and awaits end steps, its locals live in its own frame, and its end returns to the caller. A callee whose body does not start with a label, has a result type, or is already open is refused when the call runs, and the step is undone.
 
 ## How to get to it (user POV)
 
@@ -32,6 +33,18 @@ Preconditions:
 - **Lock.** `step q1` takes the lock and prints `Process q1 at label Read.`. `step q2` prints `Process q2 blocked at await self.c.free.` and the query gives `Tuple{n=0,free=false}`. The next `step q2` prints ``Error: Process q2 is still blocked: `self.c.free' is false.``. After q1 steps to `Rel` and to its end, q2 steps through `Read`, `Write` and `Rel` to `Process q2 is done.`, and the query gives `Tuple{n=2,free=true}`. No update is lost.
 - **Write.** `write` prints the setup, then exactly the 13 steps that ran, each as `step p` without `!`. The refused steps are not in it.
 - **Compile error.** `drive.sh .claude/skills/verify-use/journeys/process-bad <evidence>/process-bad` must print `PASS`. Loading prints ``model.use:5:10: In process operation `run': the body of a process operation must start with a label.`` and USE exits with status 1.
+
+## Procedures
+
+A call to an operation whose body holds a label, made in a process step, is a PlusCal procedure. The call ends the step at the callee's first label. The callee's labels, labelled `while` turns, `goto` statements and false awaits end steps. Its parameters and locals stay in its own frame between steps. The end of its body returns to the caller, which runs on in the same step to its next label or its end. The listing names each open procedure, innermost first, as in `Process p1 at label Read in Lock::add.` A callee with no label runs to its end inside the step, as before.
+
+- **Run.** `drive.sh .claude/skills/verify-use/journeys/process-procedure <evidence>/process-procedure` must print `PASS`.
+- **Call.** `step p1` prints `Process p1 at label Acq in Lock::acquire.` The next `step p1` takes the lock, returns and prints `Process p1 at label Crit.`
+- **Blocked inside.** `step p2` prints `Process p2 at label Acq in Lock::acquire.`, then `Process p2 blocked at await self.free in Lock::acquire.` The query gives `Tuple{n=0,free=false}`. The next `step p2` prints ``Error: Process p2 is still blocked: `self.free' is false.``
+- **Steps inside.** The steps of p1 print `at label Read in Lock::add.`, `at label Write in Lock::add.`, `at label Leave.`, `at label Rel in Lock::release.`, then `is done.` p2 then runs from `Crit` to `is done.` in the same way, and the query gives `Tuple{n=2,free=true}`.
+- **Refused procedure.** The callee `late()` of process `b` starts with an assignment. `step b` prints ``Error: In procedure `Lock::late': the body of a procedure must start with a label. The step of b is undone.`` The listing still shows `Process b at label Start.`, and the query still gives `Tuple{n=2,free=true}`. USE undid the assignment before the label.
+
+The other refusals (a result type, a recursive call, and a call that no label follows) and nested procedures have no journey here. The spec's claims cover them.
 
 For the promise that `step` reaches exactly the states TLC reaches on two processes, run `verify-process`.
 

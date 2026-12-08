@@ -1,0 +1,50 @@
+model Procedure
+
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+operations
+  acquire()
+  begin
+    label Acq: await self.free;
+    self.free := false
+  end
+  add(k : Integer)
+  begin
+    declare t : Integer;
+    label Read: t := self.n;
+    label Write: self.n := t + k
+  end
+  release()
+  begin
+    label Rel: self.free := true
+  end
+  late()
+  begin
+    self.n := 100;
+    label L: self.n := 200
+  end
+end
+
+class Inc
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Start: self.l.acquire();
+    label Crit: self.l.add(1);
+    label Leave: self.l.release()
+  end
+end
+
+class Bad
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Start: self.l.late()
+  end
+end
