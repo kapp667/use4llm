@@ -3,30 +3,48 @@
 
 Remove it, with its settings entry, once the TLA+ plugin exists and the owner merges into develop.
 
-Every PR made during the TLA+ work targets the `TLA+` branch, and nothing is merged into
-`develop` until the plugin exists (session rules, tla-protocol.md; use-mode Shipping).
-A showcase PR to `develop` is allowed only when its title says "do not merge".
+Every PR of the TLA+ work targets `TLA+`, and nothing is merged into `develop` until the plugin
+exists. On a `gh api` call it refuses a PR created or retargeted to `develop`, unless its title
+says "do not merge", and a merge of a PR whose base is not `TLA+`.
 """
-import json, sys
+import json, os, re, subprocess, sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from ghapi import calls, field
+
+PULL = re.compile(r"repos/([^/]+)/([^/]+)/pulls(?:/(\d+))?(/merge)?/?$")
+
+
+def deny(reason):
+	print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+		"permissionDecision": "deny", "permissionDecisionReason": "tla-pr-target: " + reason}}))
+	sys.exit(0)
+
+
+def pr_base(owner, repo, number, cwd):
+	r = subprocess.run(["gh", "api", f"repos/{owner}/{repo}/pulls/{number}", "--jq", ".base.ref"],
+		capture_output=True, text=True, timeout=20, cwd=cwd)
+	return r.stdout.strip() if r.returncode == 0 else None
+
 
 ev = json.load(sys.stdin)
-tool = ev.get("tool_name", "")
-inp = ev.get("tool_input", {}) or {}
-base = inp.get("base")
-title = (inp.get("title") or "").lower()
-reason = None
-if tool.endswith("create_pull_request") and base == "develop" and "do not merge" not in title:
-    reason = "a PR made during the TLA+ work targets `TLA+`, not `develop`; only a showcase PR titled 'do not merge' may target develop"
-elif tool.endswith("update_pull_request") and base == "develop":
-    reason = "do not retarget a PR to `develop` during the TLA+ work; PRs target `TLA+`"
-elif tool.endswith("merge_pull_request"):
-    reason = None  # checked below on the PR's base, which the call does not carry
-if tool.endswith("merge_pull_request") and inp.get("repo") in ("use4llm", "use4llm-plugins"):
-    # The merge call has no base; a merge into develop is refused unless the lead names TLA+.
-    msg = (inp.get("commit_title") or "") + " " + (inp.get("commit_message") or "")
-    if "into TLA+" not in msg:
-        reason = "during the TLA+ work a merge needs commit_title naming 'into TLA+'; nothing is merged into develop until the plugin exists"
-if reason:
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-        "permissionDecision": "deny", "permissionDecisionReason": "tla-pr-target: " + reason}}))
+command = (ev.get("tool_input") or {}).get("command") or ""
+if not re.search(r"\bgh\s+api\b", command):
+	sys.exit(0)
+try:
+	found = calls(command)
+except ValueError as e:
+	deny(f"cannot parse the gh api command ({e})")
+for c in found:
+	m = PULL.search(c["path"] or "")
+	if c["method"] == "GET" or not m:
+		continue
+	owner, repo, number, merge = m.groups()
+	if merge:
+		base = pr_base(owner, repo, number, ev.get("cwd") or None)
+		if base != "TLA+":
+			deny(f"PR {number} has base {base or '(unreadable)'}; during the TLA+ work only a PR to `TLA+` is merged")
+	elif field(c, "base") == "develop" and "do not merge" not in (field(c, "title") or "").lower():
+		deny("a PR of the TLA+ work targets `TLA+`, not `develop`; only a PR titled 'do not merge' may target develop")
 sys.exit(0)
