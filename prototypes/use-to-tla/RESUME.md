@@ -39,6 +39,8 @@ to run the work again.
   The full `tla-ci.sh` does not run locally.
 - The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
   disk allowance, delete each step's output folder once it passes.
+- Each unit's close adds its row or line to the root `README.md`, and `ci/readme-units.py`
+  fails while a folder under `units/` has no mention there.
 - The owner reads the work in French. Everything committed is in English.
 
 ## Branches
