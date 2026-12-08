@@ -9,6 +9,9 @@
 # give the 9 rows of the table of the unit's spec. SomeoneCanMove fails in USE and in TLC, as both
 # reach the states where no worker can move. Two mutant translators, patched in copies of the source
 # in the out dir, change the table: TRUE in place of ENABLED, and ENABLED of the first label step only.
+# Section 8 (U7b): in u7/fail.use, step Rel fails (other is undefined) and USE undoes it, so oclIsEnabled() is false
+# there. The generated spec writes the step as Fail, so ENABLED is false. In the 5 reachable states USE, the generated
+# spec and the judge LockFail.tla agree on oclIsEnabled() and ENABLED and on the verdict of each invariant. No translator change.
 # Usage: analysis/phase-s/run-u7.sh <out dir>
 # Env: USE_FORK, USE_RELEASE, TLA2TOOLS as for analysis/tla-inventory/probe.sh. Exits 1 when a verdict is missing.
 set -euo pipefail
@@ -124,4 +127,41 @@ for m in true first; do
   cmp -s "$d/gen-$m.txt" "$d/table.txt" && fail "the mutant $m gives the table"
   echo "  $m: $(diff "$d/gen-$m.txt" "$d/table.txt" | grep -c '^<') rows differ from the table"
 done
+
+echo "== 8. a step that fails: oclIsEnabled() is false in USE, ENABLED is false in TLC, and the verdicts agree"
+f="$out/f"; mkdir -p "$f/judge"; cp "$here/u7/fail.use" "$here/u7/fail.cmd" "$f/"
+gen "$f" fail.use gen
+grep -q ' 0 refused' "$f/gen-msg.txt" || { cat "$f/gen-msg.txt"; fail "the failing variant has refused rows"; }
+show4() { # <spec dir>: like show, with the values of all four invariants
+  cat >"$1/PerState.tla" <<'TLA'
+---- MODULE PerState ----
+EXTENDS UseOps, TLC
+P(i) == CHOOSE o \in ProcSet_W : st.att["W::id"][o] = i
+L == CHOOSE o \in st.objs : st.cls[o] = "Lock"
+ShowEnabled == PrintT(<<st.att["W::pc"][P("p1")], st.att["W::pc"][P("p2")], st.att["Lock::n"][L], st.att["Lock::free"][L],
+  Inv_Lock_EnP1_value(st), Inv_Lock_EnP2_value(st), Inv_Lock_SomeoneCanMove_value(st), Inv_Lock_NoStuck_value(st)>>)
+====
+TLA
+  { grep -v '^INVARIANT' "$1/UseOps.cfg"; echo "INVARIANT ShowEnabled"; } >"$1/PerState.cfg"
+  tlc "$1" PerState PerState.cfg show.txt
+  grep -q 'No error has been found' "$1/show.txt" || { tail -20 "$1/show.txt"; fail "TLC with ShowEnabled on $1"; }
+}
+cp "$here/u7/LockFail.tla" "$f/judge/"; grep -v '^INVARIANT SomeoneCanMove' "$here/u7/LockFail.cfg" >"$f/judge/Show.cfg"
+tlc "$f/judge" LockFail Show.cfg show.txt
+grep -q ' 5 distinct states found' "$f/judge/show.txt" || { tail -20 "$f/judge/show.txt"; fail "the failing judge does not reach 5 distinct states"; }
+
+cp "$here/u7/LockFail.cfg" "$f/judge/"; tlc "$f/judge" LockFail LockFail.cfg inv.txt
+grep -q 'Invariant SomeoneCanMove is violated' "$f/judge/inv.txt" || fail "the failing judge does not violate SomeoneCanMove"
+python3 -I "$here/u7/fproj.py" judge "$f/judge/show.txt" >"$f/judge.txt"
+show4 "$f/gen"; python3 -I "$here/u7/fproj.py" tlc "$f/gen/show.txt" >"$f/gen.txt"
+(cd "$f" && usecmd fail.use fail.cmd) >"$f/use.txt"
+python3 -I "$here/u7/fproj.py" use "$f/use.txt" >"$f/use-rows.txt"
+[ "$(wc -l <"$f/judge.txt")" = 5 ] || fail "the failing judge projects to $(wc -l <"$f/judge.txt") rows, not 5"
+cmp -s "$f/gen.txt" "$f/judge.txt" || { diff "$f/gen.txt" "$f/judge.txt"; fail "the generated spec differs from the failing judge"; }
+cmp -s "$f/use-rows.txt" "$f/judge.txt" || { diff "$f/use-rows.txt" "$f/judge.txt"; fail "USE differs from the failing judge"; }
+grep -v '^INVARIANT' "$f/gen/UseOps.cfg" >"$f/gen/one.cfg"; echo "INVARIANT Inv_Lock_SomeoneCanMove" >>"$f/gen/one.cfg"; tlc "$f/gen" UseOps one.cfg one.txt
+grep -q 'Invariant Inv_Lock_SomeoneCanMove is violated' "$f/gen/one.txt" || { tail -20 "$f/gen/one.txt"; fail "TLC does not report SomeoneCanMove violated on the failing variant"; }
+gs="$(grep -oE '[0-9]+ distinct states found' "$f/gen/show.txt" | cut -d' ' -f1)"
+[ "$gs" = 5 ] || fail "TLC finds $gs distinct states of the generated spec, the judge 5"
+echo "  the failing variant: 5 states, the same oclIsEnabled()/ENABLED and invariant verdicts in USE, the generated spec and the judge"
 echo "U7 OK"
