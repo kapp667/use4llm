@@ -16,4 +16,9 @@ step p1
 ?l.oclIsEnabled()
 step
 write
+!create f : F
+?f.oclIsEnabled()
+step f
+?Tuple{f = f.oclIsEnabled(), p2 = p2.oclIsEnabled()}
+step
 exit
