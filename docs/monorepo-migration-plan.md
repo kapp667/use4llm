@@ -84,14 +84,13 @@ P2 ──┘              │              ├── P8 ──┼── P11
 
 ## Decisions this plan takes
 
-Each decision names its evidence. "Measured" means a run made for this plan or by the lead in
-the same session. "Read" names the file.
+Each decision names its evidence. "Measured" means a run made for this plan. "Read" names the file.
 
 1. **Import by a move commit and a merge, not by `git subtree add`.** Both give the same tree and
    the same `git blame`. Only the move commit lets `git log --follow` reach the history from
    before the import (measured, see "Throwaway runs").
 2. **Plugin source folders go under `plugins/`. Repository-level folders go to the root.** The
-   brief asks for a subdirectory, and it keeps the boundary between USE and the plugins visible
+   goal asks for a subdirectory, and it keeps the boundary between USE and the plugins visible
    to the check map and to upstream merges. Moving `prototypes/` and `p2p/` to the root keeps
    every path that use-mode, the protocol and the unit records cite. The cost is 36 live files
    that name a plugin source path, such as `ModelValidator/trunk/` or `TlaPlugin/` (measured with
@@ -102,7 +101,7 @@ the same session. "Read" names the file.
    the plugin modules. Each plugin module takes `org.tzi.use:use` as its parent, so it inherits
    the version, 7.5.0 today, and moves in lockstep with USE. No new POM becomes the parent of
    USE's own POMs. A plain `mvn verify` at the root, which upstream's `release.yml` runs on a
-   version tag, then builds the whole product. The lead proved an aggregator above use4llm.
+   version tag, then builds the whole product. A run proved an aggregator above use4llm builds the same USE jars.
    That layout does not exist in a monorepo, so P5 proves this one.
 4. **The reactor builds two plugins from source: the ModelValidator and the TLA+ plugin.** The
    other four plugin jars in `use-assembly/src/main/resources/plugins/` are upstream's committed
@@ -307,7 +306,7 @@ does not change yet.
 - [ ] Change: every week the job fetches `useocl/use` main. When it has new commits, the job merges them on a branch `upstream-merge/<date>` and opens a PR to `TLA+`. On a merge conflict, it opens an issue that lists the conflicting files instead. The owner plans to delete CLI features, which gives modify/delete conflicts. After two failures in a row, either conflicts or a red CI, the issue says to switch to sorted cherry-picks, as the intake policy decides. The job opens the PR with a fine-grained token stored as `UPSTREAM_MERGE_TOKEN`, because a PR opened with the workflow's own token starts no workflow run (from memory). The owner creates the token. `ci/tla-base-check.sh` fetches `useocl/use` main and exempts from rule b a merge whose second parent is an ancestor of it.
 - [ ] Result: upstream changes arrive as a PR that the full plugin checks judge.
 - [ ] Unit: `ci/test-tla-base-check.sh` builds small repositories. An upstream merge passes, a unit cut from `develop` is still refused, and a merge whose second parent only looks like upstream is refused.
-- [ ] Live: `workflow_dispatch` of the job opens a PR that merges upstream PR #153, or reports that `TLA+` is up to date. The PR's checks are green. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured by the lead, locally).
+- [ ] Live: `workflow_dispatch` of the job opens a PR that merges upstream PR #153, or reports that `TLA+` is up to date. The PR's checks are green. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured locally).
 - [ ] Perf: the job's own time, without the PR's checks. Fail above 10 minutes.
 
 ## P10. Branch rules, guards and agent documents for one repository
@@ -321,7 +320,7 @@ does not change yet.
   - `prototypes/use-to-tla/TLA-PROTOCOL.md`, sections "Branches" and "Push guard", and `prototypes/use-to-tla/RESUME.md`, sections "Branches" and "Set up a container".
   - `p2p/tla-plugin/plan.md` and `p2p/tla-plugin/shape.md`, where they name the second repository.
   - The `README.md` files at the root and in `plugins/`.
-- [ ] Files outside the repository. The lead proposes these with `update_environment` once P4 lands:
+- [ ] Files outside the repository. These change once P4 lands:
   - The setup script of the environment "use4llm TLA+". Its archive holds the session hook, which keeps the guards worktree from use4llm-plugins' `origin/TLA+` and writes `use-mode-full.md` from there. Both move to use4llm.
   - The owner's rules file in that archive, `tla-protocol.md`. Its sections "Branches and merges" and "Environment" name two repositories.
   - The environment's repository list drops kapp667/use4llm-plugins after P11.
