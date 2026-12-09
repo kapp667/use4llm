@@ -26,7 +26,7 @@ No verifier runs on the plugin's Java code, so the check runs the real artifacts
 python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--limit N] [--keep DIR]
 ```
 
-It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. A full run judges 7524 cases in 279 bodies and takes about 40 minutes on 4 cores with `--jobs 4`, because chunks of cases each start a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
+It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. `--store FILE` sends a chunk to TLC only when its digest is not in `FILE`, and adds the digest of each chunk that passes. `--always N`, 40 by default, sends the chunks of the first N bodies to TLC on every run. A full run judges 7524 cases in 279 bodies and takes about 40 minutes on 4 cores with `--jobs 4`, because chunks of cases each start a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
 
 ## The scope
 
@@ -55,6 +55,25 @@ The spec asks for every body of depth 2 or less. The check builds a subset of th
    - A USE assert fails: TLC stops with an `Assert` error whose text holds the same condition. Each such case runs as its own TLC run.
    - Any other USE error: TLC must have no successor or stop with an `Assert`. A successor is a finding.
    - USE creates a second `D` or links two `D` objects: the pool of `D` holds one object, so TLC must stop with the pool-is-full `Assert`. This is the documented bound of the plugin. The check counts it as agreement.
+
+## How the CI selects chunks
+
+`ci.sh` runs `steps_check.py` with `--always 40` and a store of digests. A chunk is 20 bodies that share one generated module.
+
+1. USE runs every chunk, as in step 1 of "How a case is judged". For the 14 chunks of the scope, this takes about 15 seconds on 4 cores.
+2. The script computes the chunk's digest from every input of the chunk's verdicts:
+   - every file that the plugin wrote to `out/`, which holds `K<k>.tla` and `K<k>.cfg`;
+   - the USE results that the script parsed, and the chunk's bodies;
+   - `steps_check.py`, the Python version, `tla2tools.jar` with any `CommunityModules.jar` or `CommunityModules-deps.jar` beside it, and the output of `java -version`.
+3. The chunks of the first 40 bodies go to TLC on every run, so that a run never judges 0 cases.
+4. Any other chunk goes to TLC only when its digest is not in the store. The store is `$STEPS_STORE`, by default `~/.cache/tla-plugin-steps/passed.txt`. With no store, every chunk goes to TLC.
+5. The script adds the digest of each chunk that passed to the store.
+
+The run prints one line per chunk, with its digest and the reason why the chunk went to TLC or not. Then it prints the number of skipped cases.
+
+A skip is safe because a chunk's verdicts depend on nothing outside its digest. TLC reads `K<k>.tla`, `J.tla`, `J.cfg` and the standard modules in its own jar. The script writes `J.tla` and `J.cfg` from digested inputs only. A change to the plugin, USE, the judge, TLC or the JVM that alters a digested input changes the digest. A change that alters none of them cannot change a verdict. A refactoring that leaves the emitted text unchanged, such as the rename of a Java method, leaves every digest unchanged. The run then sends only the first 40 bodies to TLC. When you make TLC read another file, add that file to `chunk_digest` or `judge_identity`.
+
+The workflow `.github/workflows/tla.yml` restores the store from the last passing run of the branch, or else of the base branch. It saves the store when the job passes. The push to `TLA+` that merges a pull request cannot read the pull request's store, so that push sends the changed chunks to TLC again.
 
 ## Findings of the real plugin
 

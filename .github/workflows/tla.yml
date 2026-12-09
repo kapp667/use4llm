@@ -111,7 +111,7 @@ jobs:
       TLA_RELEASE: tla2tools-2.0-2026-11-28
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
-      # Full history: the sync check and the steps check diff covered files against older commits.
+      # Full history: the sync check diffs covered files against older commits.
       - uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
@@ -193,11 +193,17 @@ jobs:
             | tee "$RUNNER_TEMP/plugin-gate.txt"
           echo "USE_HOME=$home" >> "$GITHUB_ENV"
 
-      # The script layer of every verify-tla-plugin* skill, on the jar the gate built. The steps check runs
-      # its whole scope only when its covered files differ from the base branch.
+      # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
+      # from the last passing run of this branch, else of the base branch. The post step saves it on success.
+      - name: Restore the steps check's store of passed chunks
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/tla-plugin-steps
+          key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: steps-passed-
+
+      # The script layer of every verify-tla-plugin* skill, on the jar the gate built.
       - name: Run the plugin verification skills
-        env:
-          TLA_BASE: origin/${{ github.base_ref || 'TLA+' }}
         run: |
           ci/plugin-skills.sh "$USE_HOME" "$RUNNER_TEMP/plugin-work/TlaPlugin.jar" \
             "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-skills"
