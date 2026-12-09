@@ -2,7 +2,6 @@ package org.tzi.use.tla.core;
 
 import java.util.Set;
 import org.tzi.use.tla.api.GeneratedSpec;
-import org.tzi.use.tla.api.InternalError;
 import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Outcome;
@@ -13,18 +12,16 @@ public final class CoreTestPort {
 	private CoreTestPort() {
 	}
 
-	@SuppressWarnings("DoNotCallSuggester") // a stub of U1: its callers are real, the body lands in a later unit
 	public static Outcome<Program> plan(LoweredModel input, Set<RefusalCode> disabled) {
-		throw new InternalError("check planning lands in U3");
+		return CheckPlanner.plan(input, disabled);
 	}
 
-	@SuppressWarnings("DoNotCallSuggester") // a stub of U1: its callers are real, the body lands in a later unit
+	/** The program with another model, the names and the plan kept. */
 	public static Program withModel(Program program, Ir.Model changed) {
-		throw new InternalError("check planning lands in U3");
+		return new Program(new CheckedModel(changed, program.model().names()), program.plan(), program.prelude());
 	}
 
-	@SuppressWarnings("DoNotCallSuggester") // a stub of U1: its callers are real, the body lands in a later unit
 	public static GeneratedSpec emit(Program program) {
-		throw new InternalError("emitting lands in U3");
+		return CheckPlanner.emit(program);
 	}
 }

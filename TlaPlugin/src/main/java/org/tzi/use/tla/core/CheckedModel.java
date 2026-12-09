@@ -1,7 +1,7 @@
 package org.tzi.use.tla.core;
 
-/** The IR that the whole-model rules passed. U1 has no rules yet, so it holds nothing. */
-public final class CheckedModel {
-	private CheckedModel() {
-	}
+import org.tzi.use.tla.api.Ir;
+
+/** The IR that the whole-model rules passed, with the identifiers they gave to its elements. */
+public record CheckedModel(Ir.Model ir, Names names) {
 }
