@@ -1,6 +1,6 @@
 # Brief for the spec writer of a fix in USE itself (kapp667/use4llm, a fork of USE 7.5)
 
-Variables: `$MV_CACHE` is the cache folder of `ci/lead-gate.sh` (default `$HOME/.cache/use4llm-gate`; it holds `use/use-7.5.0` (the USE 7.5.0 release), `junit` and `use-tests`). `$WORK` is your scratch folder outside the worktree. `<worktree>` is the git worktree the prompt names. `<evidence>` is the evidence folder the prompt names.
+Variables: as `brief-common.md` defines them.
 
 Goal: the ModelValidator plugin is faithful to OCL as USE 7.5 evaluates it and never wrong in silence. The plugin and its scripts trust USE's own answers (`check`, the evaluator, exit codes), so USE must never report success or a value wrongly. Every answer is right, or an explicit error.
 
