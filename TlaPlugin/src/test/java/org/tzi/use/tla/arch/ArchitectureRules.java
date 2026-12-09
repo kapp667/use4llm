@@ -40,11 +40,12 @@ final class ArchitectureRules {
 	}
 
 	private static DescribedPredicate<JavaClass> isTestPort() {
+		List<String> ports = ArchParameters.load().testPorts();
 		return new DescribedPredicate<>("a test port") {
 			@Override
 			public boolean test(JavaClass c) {
 				String n = c.getName();
-				return isPort(n, "org.tzi.use.tla.read.ReadTestPort") || isPort(n, "org.tzi.use.tla.core.CoreTestPort");
+				return ports.stream().anyMatch(port -> isPort(n, port));
 			}
 		};
 	}
@@ -60,7 +61,7 @@ final class ArchitectureRules {
 
 	/** R5: only the USE adapter and the shell use USE. */
 	static ArchRule useOnlyInAdapterAndShell() {
-		return noClasses().that().resideOutsideOfPackages("org.tzi.use.tla.read..", "org.tzi.use.tla.shell..")
+		return noClasses().that().resideOutsideOfPackages(ArchParameters.load().useAllowed().toArray(String[]::new))
 				.should().dependOnClassesThat(resideInAPackage("org.tzi.use..").and(not(resideInAPackage("org.tzi.use.tla.."))))
 				.allowEmptyShould(true);
 	}
@@ -74,7 +75,7 @@ final class ArchitectureRules {
 			}
 		};
 		return fields().that().arePublic().and().areStatic().and().areFinal().and(primitiveOrString)
-				.should().beDeclaredInClassesThat().resideInAPackage("org.tzi.use.tla.api..").allowEmptyShould(true);
+				.should().beDeclaredInClassesThat().resideInAPackage(ArchParameters.load().constantsIn()).allowEmptyShould(true);
 	}
 
 	/** Every rule that applies to a set of classes, by name. */

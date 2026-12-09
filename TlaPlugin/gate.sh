@@ -93,6 +93,32 @@ if ! javac --release 21 -encoding UTF-8 -proc:none -cp "$WORK/main:$USE_CP:$ARCH
 fi
 step_ok test-compile
 
+# Step 3b: drift. Regenerate each file of the self-model into a scratch folder and compare bytes with the committed file.
+GENERATED_FILES=(
+	src/test/resources/components.tsv
+	src/test/resources/arch-rules.tsv
+	src/test/resources/port-signatures.tsv
+	src/main/java/org/tzi/use/tla/api/RefusalCode.java
+)
+rm -rf "$WORK/generated" && mkdir -p "$WORK/generated"
+generate_status=0
+java -cp "$WORK/test:$WORK/main:$USE_CP" org.tzi.use.tla.model.SelfModelGenerator \
+	"$USE_HOME" "$HERE/model" "$WORK/generated" || generate_status=$?
+if [ "$generate_status" -eq 1 ]; then
+	step_failed generate
+fi
+drift=0
+for f in "${GENERATED_FILES[@]}"; do
+	if [ ! -f "$HERE/$f" ] || ! cmp -s "$WORK/generated/$f" "$HERE/$f"; then
+		echo "gate: drift TlaPlugin/$f differs from the file generated from TlaPlugin/model/tla-plugin.use; regenerate it with SelfModelGenerator and commit it" >&2
+		drift=1
+	fi
+done
+if [ "$drift" -ne 0 ] || [ "$generate_status" -ne 0 ]; then
+	step_failed drift
+fi
+step_ok drift
+
 # Step 4: the plugin jar. Its manifest names the plugin main class, which USE's runtime loads.
 (cd "$WORK/main" && cp "$HERE/useplugin.xml" . && jar cfe "$WORK/TlaPlugin.jar" org.tzi.use.tla.shell.TlaPlugin -C "$WORK/main" .)
 step_ok jar
