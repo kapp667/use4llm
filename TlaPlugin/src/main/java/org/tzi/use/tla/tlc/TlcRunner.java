@@ -118,7 +118,7 @@ public final class TlcRunner {
 	}
 
 	/** The TLC command line. It holds the fixed flags and never -deadlock. */
-	public static List<String> commandLine(SpecFiles files, Path jar, Path metadir, TlcRunOptions options) {
+	static List<String> commandLine(SpecFiles files, Path jar, Path metadir, TlcRunOptions options) {
 		List<String> command = new ArrayList<>(List.of("java", "-XX:+UseParallelGC", "-cp", jar.toString(),
 				"tlc2.TLC", "-workers", "1", "-tool", "-metadir", metadir.toString()));
 		if (options.dumpGraph()) {
@@ -129,7 +129,7 @@ public final class TlcRunner {
 	}
 
 	/** Reads the verdict from the tool-mode messages of one TLC run. Output outside a message is SANY's notes. */
-	public static Outcome<TlcVerdict> parse(String toolOutput, String mainModule) {
+	static Outcome<TlcVerdict> parse(String toolOutput, String mainModule) {
 		List<Refusal> refusals = new ArrayList<>();
 		long distinct = -1;
 		long initial = -1;
