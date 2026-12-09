@@ -83,10 +83,10 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `2d554e3c`. To see whether the covered code changed since then, run this command.
+Sync commit: `f9ed363e`. Its change to `Emitter.java` left every journey and case passing. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 2d554e3c -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
 ```
 
 When it shows a change, read the change and confirm that the three conditions still describe it. Then run the check and see the expected result. Move the sync commit forward only after both steps.

@@ -111,10 +111,14 @@ jobs:
       TLA_RELEASE: tla2tools-2.0-2026-11-28
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
-      # Full history: the steps check diffs its covered files against the merge base with the base branch.
+      # Full history: the sync check and the steps check diff covered files against older commits.
       - uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
+
+      # Fails fast, before any build, when a skill's covered files changed after its sync commit.
+      - name: Check the plugin verification skills are in sync
+        run: ci/plugin-skill-sync.sh
 
       - uses: actions/checkout@v4.2.2
         with:

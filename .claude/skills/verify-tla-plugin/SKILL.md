@@ -82,10 +82,10 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 | `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `2d554e3c`. To see whether the covered code changed since then, run this command.
+Sync commit: `f9ed363e`. Its change to `Emitter.java` left every journey and case passing. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 2d554e3c -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
+git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.
