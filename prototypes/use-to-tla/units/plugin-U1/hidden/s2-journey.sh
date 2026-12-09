@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Hidden journey of claim S2: mapempty.use is given to `open`, then `tla out` runs in the real USE shell.
+# Public journey: .claude/skills/verify-tla-plugin/journeys/no-model-parse-error
 # Usage: s2-journey.sh <USE home> <use-gui.jar of the fork> <plugin jar or "none"> <mapempty.use>
 # Prints the transcript without the JVM "Picked up" lines, then "exit=<code>" and "out-files=<n>".
 set -u

@@ -15,6 +15,8 @@ import sys
 KINDS = {"goal", "exit", "gate", "deviation", "replan", "owner", "copy-check", "unit-close"}
 CLOSE_ITEMS = ("gate", "verify", "formal", "upkeep", "reviewer", "corrections", "ship", "records")
 SKILL_ITEMS = ("verify", "formal")
+HIDDEN_SUFFIXES = (".sh", ".py")
+JOURNEY = re.compile(r"^#\s*Public journey:\s*(\S+)\s*$")
 OWNER_STEPS = {4, 8}
 JSCPD = ["npx", "--yes", "jscpd@4.0.5", "--min-tokens", "50", "--min-lines", "5",
          "--mode", "mild", "--threshold", "0", "--skipLocal",
@@ -110,6 +112,52 @@ def close_item_problem(root, key, value):
     return f"{key}: no SKILL.md in " + ", ".join(missing) if missing else None
 
 
+def hidden_dirs(run_dir, row):
+    """The hidden/ folder next to each evidence/ folder that the row's evidence lies in."""
+    dirs = []
+    for item in (e.strip() for e in (row.get("evidence") or "").split(",") if e.strip()):
+        parts = os.path.normpath(os.path.join(run_dir, item)).split(os.sep)
+        if "evidence" in parts:
+            unit = os.sep.join(parts[:len(parts) - 1 - parts[::-1].index("evidence")])
+            hidden = os.path.join(unit, "hidden")
+            if os.path.isdir(hidden) and hidden not in dirs:
+                dirs.append(hidden)
+    return dirs
+
+
+def first_fields(path):
+    with open(path, encoding="utf-8") as f:
+        return {line.split("\t")[0].strip() for line in f}
+
+
+def journey_problems(root, run_dir, row, items):
+    """Each hidden check must name, in a '# Public journey: <path>[#<case>]' line, a journey of the
+    unit's verify= or formal= skill, so the check stays replayable after the unit closes."""
+    if root is None:
+        return []
+    skills = [d.strip().rstrip("/") + "/" for k in SKILL_ITEMS for d in items.get(k, "").split(",") if d.strip()]
+    problems = []
+    for hidden in hidden_dirs(run_dir, row):
+        for base, _, files in os.walk(hidden):
+            for name in sorted(f for f in files if f.endswith(HIDDEN_SUFFIXES)):
+                path = os.path.join(base, name)
+                rel = os.path.relpath(path, root)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    refs = [m.group(1) for m in map(JOURNEY.match, f) if m]
+                if not refs:
+                    problems.append(f"hidden check {rel} names no public journey (add '# Public journey: <path>')")
+                for ref in refs:
+                    target, _, case = ref.partition("#")
+                    full = os.path.join(root, target)
+                    if not any(target.startswith(s) for s in skills):
+                        problems.append(f"hidden check {rel}: journey {target} is not in the unit's verify or formal skill")
+                    elif not os.path.exists(full):
+                        problems.append(f"hidden check {rel}: journey {target} does not exist")
+                    elif case and (os.path.isdir(full) or case not in first_fields(full)):
+                        problems.append(f"hidden check {rel}: no case {case} in {target}")
+    return problems
+
+
 def check_units(run_dir, rows, out):
     root = repo_root(run_dir)
     units = {}
@@ -126,7 +174,7 @@ def check_units(run_dir, rows, out):
         items = dict(re.findall(r"([\w-]+)=(.*?)(?=\s+[\w-]+=|\s*$)", row.get("result") or ""))
         problems = [f"{k} missing" if k not in items else close_item_problem(root, k, items[k])
                     for k in CLOSE_ITEMS]
-        problems = [p for p in problems if p]
+        problems = [p for p in problems if p] + journey_problems(root, run_dir, row, items)
         ok, missing = evidence_ok(run_dir, row)
         if not ok:
             problems.append("evidence missing: " + ", ".join(missing))

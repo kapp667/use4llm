@@ -14,7 +14,7 @@ import org.tzi.use.tla.api.NonEmptyList;
 import org.tzi.use.uml.mm.MModel;
 
 /** The loaded model and its constant values, the only holder of USE objects that the read component passes on. */
-public record Source(MModel model, ConstantValues constants) {
+record Source(MModel model, ConstantValues constants) {
 	/** Checks that a model is loaded and that every constant has a value. Each check is one rule that disabled may skip. */
 	public static Outcome<Source> of(Optional<MModel> model, ConstantValues constants, Set<RefusalCode> disabled) {
 		if (model.isEmpty()) {

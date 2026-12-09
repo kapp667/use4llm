@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.tzi.use.tla.api.AssumptionFalse;
 import org.tzi.use.tla.api.EvaluationError;
-import org.tzi.use.tla.api.InternalError;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.TlcVerdict;
@@ -21,7 +21,7 @@ final class Reporter {
 		}
 	}
 
-	static void internal(String stage, InternalError error) {
+	static void internal(String stage, PluginError error) {
 		Log.error("tla: INTERNAL_ERROR " + stage + ": " + error.getMessage());
 	}
 

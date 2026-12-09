@@ -49,6 +49,11 @@ Hidden checks stay hidden until their unit is merged:
   `prototypes/use-to-tla/ci/save-unit.py <unit scratch dir> <unit name>`, in the same change
   that closes the unit. The script replaces local paths and refuses a file that still holds
   one. A hidden check of a closed unit tells a later implementer nothing about its own unit.
+- Give each hidden check a public journey in the unit's verification skill, and name it in the
+  check's header with a line `# Public journey: <path>[#<case>]`. `check-run.py` fails the unit
+  close of a hidden check without that line, and CI runs `check-run.py` on the plugin run.
+- While the unit is open, push its records to a side branch with
+  `prototypes/use-to-tla/ci/save-open-unit.sh`, as the protocol's "Branches" section says.
 
 One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
 aside, show it to no later agent, and restart the lot at the spec writer on a fresh copy of the base branch.

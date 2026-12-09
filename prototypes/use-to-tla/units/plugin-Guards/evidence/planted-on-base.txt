@@ -1,0 +1,7 @@
+gate: fetch ok
+gate: main-compile ok
+gate: test-compile ok
+gate: drift ok
+gate: jar ok
+gate: planted-errorprone needs ERRORPRONE_PLUGIN, the -Xplugin:ErrorProne argument of the main compile, set in gate.sh
+gate: planted-errorprone FAILED

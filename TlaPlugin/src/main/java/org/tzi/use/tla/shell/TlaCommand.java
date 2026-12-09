@@ -7,7 +7,7 @@ import org.tzi.use.main.Session;
 import org.tzi.use.main.shell.runtime.IPluginShellCmd;
 import org.tzi.use.runtime.shell.IPluginShellCmdDelegate;
 import org.tzi.use.tla.api.GeneratedSpec;
-import org.tzi.use.tla.api.InternalError;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Ok;
 import org.tzi.use.tla.api.Outcome;
@@ -43,7 +43,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		}
 		try {
 			run(session, name, args);
-		} catch (InternalError e) {
+		} catch (PluginError e) {
 			Reporter.internal(stageOf(e), e);
 			clear(name, args.outDir());
 		}
@@ -76,8 +76,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	private void checkWith(SpecFiles files, Args args, Optional<String> name) {
 		Path jar = args.tlcJar().orElse(null);
 		if (jar == null) {
-			refuse(List.of(new Refusal(RefusalCode.TLC_JAR_MISMATCH, Site.none(),
-					RefusalCode.TLC_JAR_MISMATCH.format())), name, args.outDir());
+			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.none())), name, args.outDir());
 			return;
 		}
 		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(false, TIMEOUT_SECONDS));
@@ -109,7 +108,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		return Refusal.of(RefusalCode.TLA_USAGE, Site.none());
 	}
 
-	private static String stageOf(InternalError error) {
+	private static String stageOf(PluginError error) {
 		return error.getMessage() != null && error.getMessage().contains("U3") ? "core" : "plugin";
 	}
 
