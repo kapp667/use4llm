@@ -41,11 +41,11 @@ public final class Env {
 
 	/** The handover folder with claims-a.tsv, claims-b.tsv and models/. */
 	public static Path handover() {
-		return Path.of(System.getProperty("tla.handover", "../p2p/tla-plugin/handover")).toAbsolutePath().normalize();
+		return Path.of(System.getProperty("tla.handover", "../../p2p/tla-plugin/handover")).toAbsolutePath().normalize();
 	}
 
 	public static Path planFile() {
-		return Path.of(System.getProperty("tla.plan", "../p2p/tla-plugin/plan.md")).toAbsolutePath().normalize();
+		return Path.of(System.getProperty("tla.plan", "../../p2p/tla-plugin/plan.md")).toAbsolutePath().normalize();
 	}
 
 	public static Path model(String relative) {

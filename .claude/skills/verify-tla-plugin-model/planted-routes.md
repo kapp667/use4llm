@@ -2,7 +2,7 @@
 
 This page is a how-to for a reader with no other context. It shows that the plugin's gate refuses code that goes around the architecture the self-model states. You plant three bad pieces of code in a copy of the plugin, run the gate on the copy, and read one failure line for each.
 
-The plugin is the Java code under `TlaPlugin/`. Its design is the USE model `TlaPlugin/model/tla-plugin.use`, which names the components `shell`, `read`, `core`, `store`, `tlc` and `api`. The gate is `TlaPlugin/gate.sh`. Its rules read tables that the build generates from that model, so the code cannot drift from the model without a failure.
+The plugin is the Java code under `plugins/TlaPlugin/`. Its design is the USE model `plugins/TlaPlugin/model/tla-plugin.use`, which names the components `shell`, `read`, `core`, `store`, `tlc` and `api`. The gate is `plugins/TlaPlugin/gate.sh`. Its rules read tables that the build generates from that model, so the code cannot drift from the model without a failure.
 
 ## What you need
 
@@ -33,7 +33,7 @@ The gate stops at its first failing step, and `main-compile` runs before `junit`
 	done
 	```
 
-2. Plant routes 1 and 5 in `<work>/route15`. Create `TlaPlugin/src/main/java/org/tzi/use/tla/core/CoreWritesFile.java` in that copy with this content.
+2. Plant routes 1 and 5 in `<work>/route15`. Create `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CoreWritesFile.java` in that copy with this content.
 
 	```java
 	package org.tzi.use.tla.core;
@@ -49,14 +49,14 @@ The gate stops at its first failing step, and `main-compile` runs before `junit`
 	}
 	```
 
-	Then add a public nested class to the port `store.SpecWriter`. In `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` of the copy, put these two lines right after the line `public final class SpecWriter {`.
+	Then add a public nested class to the port `store.SpecWriter`. In `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` of the copy, put these two lines right after the line `public final class SpecWriter {`.
 
 	```java
 		public static final class Raw {
 		}
 	```
 
-3. Plant route 8 in `<work>/route8`. Create `TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java` in that copy with this content.
+3. Plant route 8 in `<work>/route8`. Create `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java` in that copy with this content.
 
 	```java
 	package org.tzi.use.tla.core;
@@ -71,8 +71,8 @@ The gate stops at its first failing step, and `main-compile` runs before `junit`
 4. Run the gate on each copy. Give both runs the same `<work>/gate` folder, so the jars download once. Each run exits 1.
 
 	```sh
-	<work>/route8/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work>/gate
-	<work>/route15/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work>/gate
+	<work>/route8/plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work>/gate
+	<work>/route15/plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work>/gate
 	```
 
 ## What you see

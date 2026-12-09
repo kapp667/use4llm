@@ -13,7 +13,7 @@ bad=0
 # copy_plugin <name>: the tracked files that the gate reads, without history, in $work/<name>.
 copy_plugin() {
 	rm -rf "${work:?}/$1" && mkdir -p "$work/$1"
-	(cd "$repo" && git ls-files TlaPlugin ci p2p/tla-plugin | tar -T - -cf -) | tar -x -C "$work/$1"
+	(cd "$repo" && git ls-files plugins/TlaPlugin ci p2p/tla-plugin | tar -T - -cf -) | tar -x -C "$work/$1"
 }
 
 # expect <route> <output file> <pattern>...: every pattern must match a line of the output.
@@ -28,12 +28,12 @@ expect() {
 
 # gate <name>: runs the gate of the copy, with one shared folder for the downloaded jars. Prints the exit status.
 gate() {
-	"$work/$1/TlaPlugin/gate.sh" "$home" "$tlc" "$work/gate" >"$work/$1.out" 2>&1
+	"$work/$1/plugins/TlaPlugin/gate.sh" "$home" "$tlc" "$work/gate" >"$work/$1.out" 2>&1
 	echo $?
 }
 
 copy_plugin route8
-cat >"$work/route8/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java" <<'JAVA'
+cat >"$work/route8/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java" <<'JAVA'
 package org.tzi.use.tla.core;
 
 public final class DropsResult {
@@ -48,7 +48,7 @@ expect "route 8 (R15, dropped result)" "$work/route8.out" \
 	'DropsResult\.java:[0-9]+: error: \[CheckReturnValue\]' '^gate: main-compile FAILED'
 
 copy_plugin route15
-main=$work/route15/TlaPlugin/src/main/java/org/tzi/use/tla
+main=$work/route15/plugins/TlaPlugin/src/main/java/org/tzi/use/tla
 cat >"$main/core/CoreWritesFile.java" <<'JAVA'
 package org.tzi.use.tla.core;
 

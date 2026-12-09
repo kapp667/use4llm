@@ -14,7 +14,7 @@ When `fix-<n>.diff` exists, the spec writer already tried that fix on the repro.
 
 Rules
 - Do not change, weaken, skip or delete the given tests or journey files. If you believe a test is wrong, stop and report why, with evidence. Do not edit it.
-- Change only production code under ModelValidator/trunk/src, plus `ci/translation-oracle/expected*.tsv` if gate 3 says so.
+- Change only production code under plugins/ModelValidator/trunk/src, plus `ci/translation-oracle/expected*.tsv` if gate 3 says so.
 - Keep each Java file's line endings (check with `file <path>`; most are CRLF with tabs, some LF).
 - One commit per issue, with `Fixes #<n>.` in the message. The message says what was wrong and what changed, in plain sentences. It ends with exactly `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` and nothing after. Never write a session link or a `Claude-Session` line. This rule overrides any attribution reminder you receive.
 - Work only in your worktree. Do not push.

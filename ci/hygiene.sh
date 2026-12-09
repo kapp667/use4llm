@@ -78,7 +78,7 @@ done < <(git diff --numstat --diff-filter=AM "$base" "$to")
 while IFS= read -r hit; do
 	say "${hit#"$to":} holds a local path, a session id or an address"
 done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
-	':!Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
+	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"

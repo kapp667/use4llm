@@ -9,7 +9,7 @@ Variables: `$MV_CACHE` is the cache folder of `ci/lead-gate.sh` (default `$HOME/
 The ModelValidator plugin is faithful to OCL as USE 7.5 evaluates it and is never wrong in
 silence. Every verdict or answer is right, or an explicit ERROR. A WARN followed by a verdict
 counts as silent. A SAT verdict is proved only when USE's `check` accepts the state.
-The plugin is `ModelValidator/trunk` in kapp667/use4llm-plugins.
+The plugin is `plugins/ModelValidator/trunk` in kapp667/use4llm-plugins.
 
 ## Your workspace
 
@@ -21,7 +21,7 @@ The plugin is `ModelValidator/trunk` in kapp667/use4llm-plugins.
 ## Files and traps
 
 - Java files use CRLF line endings and tabs. Edit with the Edit tool or with a Python script that keeps `\r\n`. Never use sed on a Java file. Create a new Java file by writing LF text and converting it to CRLF with Python.
-- Tests are JUnit 4 in `ModelValidator/trunk/test/org/tzi/use/kodkod/transform/ocl/`. A new test class must be added to `TestSuite.java` in that folder. Good patterns are `EmptyDomainAttribute_Test.java` (verdict through `OutcomeRecorder` and `TestSpecifications.configure(TestSpecifications.transform(spec), properties)`) and `OclAnyAttribute_Test.java` (capture of log output, and `PluginShell` to run a real `mv` command and `check`).
+- Tests are JUnit 4 in `plugins/ModelValidator/trunk/test/org/tzi/use/kodkod/transform/ocl/`. A new test class must be added to `TestSuite.java` in that folder. Good patterns are `EmptyDomainAttribute_Test.java` (verdict through `OutcomeRecorder` and `TestSpecifications.configure(TestSpecifications.transform(spec), properties)`) and `OclAnyAttribute_Test.java` (capture of log output, and `PluginShell` to run a real `mv` command and `check`).
 - Assert what a user sees: the verdict, an ERROR in the log, or the result of USE's `check`. Do not assert on private helpers.
 
 ## Build, test and oracle

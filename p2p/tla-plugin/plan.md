@@ -1,6 +1,6 @@
 # Unit plan of the TLA+ plugin
 
-Goal: the production TLA+ plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. It cuts the build of `TlaPlugin/` into 13 units. Each unit ends in a check that a script runs.
+Goal: the production TLA+ plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. It cuts the build of `plugins/TlaPlugin/` into 13 units. Each unit ends in a check that a script runs.
 
 Check the claim placement with `python3 p2p/tla-plugin/plan-check.py`. It exits 1 when a claim of `handover/claims-a.tsv`, `handover/claims-b.tsv` or the new claims below is missing, sits in two units, or sits in a row that names no unit.
 
@@ -14,7 +14,7 @@ Check the claim placement with `python3 p2p/tla-plugin/plan-check.py`. It exits 
 
 ## The gate of every unit
 
-`TlaPlugin/gate.sh`, built in U1, runs in the GitHub CI of the unit's PR to `TLA+`. It compiles the main code with `-Xlint:all -Werror` and Error Prone, runs JUnit (the ArchUnit tests, the coverage test and `ClaimHarness`), runs ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, and, from U2, runs the drift check of the generated files and the conformance tests. Its last line is `claims live=L pending=P failed=0 surviving-mutants=0`.
+`plugins/TlaPlugin/gate.sh`, built in U1, runs in the GitHub CI of the unit's PR to `TLA+`. It compiles the main code with `-Xlint:all -Werror` and Error Prone, runs JUnit (the ArchUnit tests, the coverage test and `ClaimHarness`), runs ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, and, from U2, runs the drift check of the generated files and the conformance tests. Its last line is `claims live=L pending=P failed=0 surviving-mutants=0`.
 
 A pass is exit 0 with `L` equal to the unit's "Live after" count and `P = 76 - L`. A live claim is a row of `coverage.tsv` whose unit has closed. The harness runs it and its broken variant. A pending row is skipped and counted. From U13, the gate fails on any pending row.
 
@@ -25,7 +25,7 @@ Skill folders are under `.claude/skills/`. "C" means the unit creates the skill 
 | # | Unit | Builds or extends | Claims | Closes | Live after | Verification skill | Formal verification skill |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | U1 | Scaffold | All six components: ports, port types, `TlaCommand`, `Reporter`, `SessionReader`, `SettingsParser`, `Lowering` that refuses every construct, `TlaGenerator`, `CoreTestPort`, `SpecWriter`, `TlcRunner`. `ClaimHarness`, ArchUnit tests, build, lint | a-17, b-7 | #230, #201, #207, #191 | 2 | C `verify-tla-plugin` | C `verify-tla-plugin-pipeline` |
-| U2 | Self-model | `TlaPlugin/model/`, its generators, the drift check, `ModelConformanceTest` | | | 2 | M `verify-tla-plugin` | C `verify-tla-plugin-model` |
+| U2 | Self-model | `plugins/TlaPlugin/model/`, its generators, the drift check, `ModelConformanceTest` | | | 2 | M `verify-tla-plugin` | C `verify-tla-plugin-model` |
 | U3 | Settings steps | USE adapter: `StateLowering` with the whole allow-list, `BodyLowering` for unlabelled bodies, `ExprLowering` with the undefined rule. Core: `ModelAnalysis` and `Naming`, `CheckPlanner` with `Safety`, `Emitter`, `Prelude.Undef` | b-3, b-4, b-5, b-12, b-13, b-14, b-15, b-16, b-29, b-33, b-34, b-36 | #244, #190 | 14 | M `verify-tla-plugin` | C `verify-tla-plugin-steps` |
 | U4 | Fairness and liveness | `CheckPlanner` with `Liveness` and the fairness map. `Emitter` for `WF`, `SF`, `<<A>>_v` and `PROPERTY`. `TlcRunner` for `PropertyViolated` | b-21, b-22, b-23, b-30, b-32 | | 19 | M `verify-tla-plugin` | C `verify-tla-plugin-liveness` |
 | U5 | Labelled bodies and await | `BodyLowering` step cutting: labels, `goto`, labelled `while`, `await`, `ConcurrentCalls`. `Emitter` program counters per call record | b-19, b-20, b-38, b-39, b-43, b-44, b-45, b-46, b-48 | #212, #198 | 28 | M `verify-tla-plugin` | C `verify-tla-plugin-labels` |
@@ -63,7 +63,7 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 ### U1 Scaffold
 
 - [ ] Depends on: `origin/TLA+`.
-- [ ] Files: `TlaPlugin/**`, `TlaPlugin/gate.sh`, the CI workflow job that runs it, `ci/**/*.py` and `ci/**/*.sh` for lint fixes only, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
+- [ ] Files: `plugins/TlaPlugin/**`, `plugins/TlaPlugin/gate.sh`, the CI workflow job that runs it, `ci/**/*.py` and `ci/**/*.sh` for lint fixes only, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
 - [ ] Change: the build with plain javac as `ci/build-and-test.sh` builds the other plugins, plus Error Prone as a javac plugin, with no Ant, Maven or Gradle file. The ArchUnit tests with the 13 fixture cases of the shape and two more: a rule that matches no class fails without `allowEmptyShould(true)`, and a `static final` constant read across components. If ArchUnit cannot see that constant, add a rule that a component reads constants only from `api`. ruff and shellcheck pinned, with today's findings fixed. `ClaimHarness` with `ClaimParser`, the typed predicate column and the `unit` column of `coverage.tsv`, `Mutation`, and the live and pending count. `SettingsParser` with the meaning of every annotation key, written by the spec writer from `prototypes/use-to-tla/TLA-PROTOCOL.md`. It parses every key, the view and action-constraint keys of b-25 and b-26 included, and raises the refusals of its contract, 2.21 for a Map parameter and 2.25 included. A later stage that meets a setting or a construct of a unit not yet closed refuses it with the `UNKNOWN_*` code of its `default` branch, or throws `InternalError` in the core, as the shape's empty `Lowering` does. Each unit removes the branches it replaces.
 - [ ] Measure each item the shape marks "from memory", with one line of evidence each: the TLC flags `-workers`, `-tool`, `-metadir` and the state-dump flag, the meaning of `-deadlock`, the ArchUnit default on an empty rule, javac's inlining of a `static final` constant, and the USE names `org.tzi.use.runtime`, `org.tzi.use.main`, `org.tzi.use.util.Log`, `org.tzi.use.uml`, `IPluginShellCmdDelegate`, `IPluginShellCmd`, `Session` and `MSystem.constantValue`.
 - [ ] Result: `tla out` on `probe-constants.use` with no constant values prints one `CONSTANTS_UNSET` error, the `-q` run exits 2, and `out/` holds no `.tla` or `.cfg` file.
@@ -75,8 +75,8 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 ### U2 Self-model
 
 - [ ] Depends on: U1.
-- [ ] Files: `TlaPlugin/model/**`, `TlaPlugin/src/test/resources/components.tsv` (now generated), the generated `RefusalCode.java` and `port-signatures.tsv`, `ModelConformanceTest`, `TlaPlugin/gate.sh`, `.claude/skills/verify-tla-plugin-model/`.
-- [ ] Change: `TlaPlugin/model/tla-plugin.use` holds the components, ports and allowed dependencies as an object diagram that its `init` operation builds, R1 to R5 as OCL invariants, and the pipeline's refusal semantics as settings steps. A generator writes `components.tsv`, the parameters of the ArchUnit rules, `RefusalCode.java` with each message template, and `port-signatures.tsv`. A reflection test compares the compiled ports with `port-signatures.tsv`. The gate regenerates every file into a scratch folder and fails on any byte difference.
+- [ ] Files: `plugins/TlaPlugin/model/**`, `plugins/TlaPlugin/src/test/resources/components.tsv` (now generated), the generated `RefusalCode.java` and `port-signatures.tsv`, `ModelConformanceTest`, `plugins/TlaPlugin/gate.sh`, `.claude/skills/verify-tla-plugin-model/`.
+- [ ] Change: `plugins/TlaPlugin/model/tla-plugin.use` holds the components, ports and allowed dependencies as an object diagram that its `init` operation builds, R1 to R5 as OCL invariants, and the pipeline's refusal semantics as settings steps. A generator writes `components.tsv`, the parameters of the ArchUnit rules, `RefusalCode.java` with each message template, and `port-signatures.tsv`. A reflection test compares the compiled ports with `port-signatures.tsv`. The gate regenerates every file into a scratch folder and fails on any byte difference.
 - [ ] The model uses only constructs that the plugin lowers by U11: classes, attributes of type `Integer`, `Boolean`, `String` and `Set(String)`, binary associations, the `init` operation, settings steps with unlabelled bodies, and the OCL rows of a-1, a-2, a-5 and a-8. No enum, generalization, `Real` or `OrderedSet`, which the allow-list refuses.
 - [ ] Result: an edit to an allowed dependency in the model fails the gate until the regenerated `components.tsv` is committed.
 - [ ] Unit: `gate.sh` passes with `live=2`. `ModelConformanceTest` passes, and the drift step prints `gate: drift ok`. The per-edge conformance cases and their coverage start at U11, because no TLC run of the self-model exists before then.
@@ -87,7 +87,7 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 ### U3 Settings steps
 
 - [ ] Depends on: U2.
-- [ ] Files: `TlaPlugin/src/**/read/**`, `TlaPlugin/src/**/core/**`, `TlaPlugin/src/**/api/**`, `coverage.tsv`, the b-12 model copy under `TlaPlugin/src/test/resources/`, `TlaPlugin/model/**`, `.claude/skills/verify-tla-plugin-steps/`.
+- [ ] Files: `plugins/TlaPlugin/src/**/read/**`, `plugins/TlaPlugin/src/**/core/**`, `plugins/TlaPlugin/src/**/api/**`, `coverage.tsv`, the b-12 model copy under `plugins/TlaPlugin/src/test/resources/`, `plugins/TlaPlugin/model/**`, `.claude/skills/verify-tla-plugin-steps/`.
 - [ ] Change: the statements of the U3 models (assignment, `if`, `skip`, `assert`, object creation, link insertion) and the refusals `OUTPUT_STATEMENT`, `UNLABELLED_WHILE`, `FOR_LOOP` and `NESTED_BLOCK`. Every allow-list code of `StateLowering` with its own test, and the reflection test over `MModel`. The b-12 copy keeps only `op_assign`, `op_if_else`, `op_empty_statement` and the creation step, and the unit logs its oracle gap (issue 239, items 4 and 12). b-5 runs through `ReadTestPort` (item 6). An `init:` expression that reads `self` or an attribute is refused, which no proved claim's model does (measured by grep). An invariant added at run time gets its allow-list row (item 15). The token-level clone check between a judge and the generated spec (#244, item 1).
 - [ ] Unit: `gate.sh` passes with `live=14`.
 - [ ] Live: `probe-constants.use` with `N = 3` and `K = Set{1, 2}`, then `tla -check out`. Pass: `NoError`, and the reachable values of `n` are `{0, 1, 2, 3}`.
@@ -97,7 +97,7 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 ### Guard unit (between U3 and U4)
 
 - [x] Depends on: U3, and the architecture study the owner asked for.
-- [x] Files: `TlaPlugin/model/`, `TlaPlugin/gate.sh`, `TlaPlugin/libs.tsv`, `TlaPlugin/checkstyle.xml`, `TlaPlugin/src/`, `.claude/skills/verify-tla-plugin*/`, `.claude/skills/verify-prototype-to-production/`, `ci/`, `.github/workflows/tla.yml`, `prototypes/use-to-tla/githooks/`, `prototypes/use-to-tla/ci/save-open-unit.sh`.
+- [x] Files: `plugins/TlaPlugin/model/`, `plugins/TlaPlugin/gate.sh`, `plugins/TlaPlugin/libs.tsv`, `plugins/TlaPlugin/checkstyle.xml`, `plugins/TlaPlugin/src/`, `.claude/skills/verify-tla-plugin*/`, `.claude/skills/verify-prototype-to-production/`, `ci/`, `.github/workflows/tla.yml`, `prototypes/use-to-tla/githooks/`, `prototypes/use-to-tla/ci/save-open-unit.sh`.
 - [x] Change: the self-model declares each component's effects and the shell's entries. The build generates ArchUnit allow and deny rules from them (R7 to R10, R13, R14), runs Error Prone `CheckReturnValue` and `UnusedVariable` at ERROR, and bans `@SuppressWarnings` and `unused` names with Checkstyle. `Refusal` derives its message from its code's template. CI replays each plugin verification skill's scripts, fails a skill behind its covered code, and checks that every saved hidden check names a public journey.
 - [x] Unit: `gate.sh` passes with `live=14`, and the planted Error Prone and Checkstyle steps pass.
 - [x] Live: three routes planted in real classes (file I/O in `core`, a public nested class on a port, a dropped `Outcome`) make the gate fail with one line per route that names the rule and the class.
@@ -283,7 +283,7 @@ Each row goes to `p2p/tla-plugin/decisions.tsv` with the plan. No row ran pstack
 3. "Unit list", last paragraph: refusing `either` and `with` everywhere would refuse a-14 and b-60. Drop the "otherwise" branch.
 4. "Coverage": a-14 is answered by `BodyLowering` too. a-17 is answered by `SessionReader` with `NO_MODEL`.
 5. "The check seam": `coverage.tsv` gains the `unit` and typed `predicate` columns. The coverage test fails on a live row with no `Mutation`, and on any pending row from U13. Step 3 of the seam follows the run path decided above.
-6. "The architecture test": `components.tsv` is generated from `TlaPlugin/model/` from U2 on, and is no longer the one copy.
+6. "The architecture test": `components.tsv` is generated from `plugins/TlaPlugin/model/` from U2 on, and is no longer the one copy.
 7. "Emitter": if U12 extends the `Bags` module for a-11, the `EXTENDS` line and `Naming`'s reserved names change.
 
 ## Gaps found and not fixed

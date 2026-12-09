@@ -1,6 +1,6 @@
 ---
 name: verify-modelvalidator
-description: Drive the real ModelValidator plugin (mv -validate, mv ?, mv -vc and USE's own check) inside the USE shell and capture judged evidence. Use when a change touches ModelValidator/trunk and a unit test is not enough proof, or when asked to confirm a verdict, a bound, a translation or a configuration rule in the real tool.
+description: Drive the real ModelValidator plugin (mv -validate, mv ?, mv -vc and USE's own check) inside the USE shell and capture judged evidence. Use when a change touches plugins/ModelValidator/trunk and a unit test is not enough proof, or when asked to confirm a verdict, a bound, a translation or a configuration rule in the real tool.
 ---
 
 # Verify the ModelValidator plugin in USE
@@ -32,7 +32,7 @@ USE and a build are needed once per checkout state; there is no server to keep a
 
 `.claude/skills/verify-modelvalidator/scripts/doctor.sh <work>` is read-only and takes seconds. Run it before
 the first drive and whenever a result looks odd. It checks Java 21 or later, one copy of each plugin jar in
-`<work>/use/lib/plugins` identical to `<work>/jars`, no source of `ModelValidator/trunk` newer than the jar
+`<work>/use/lib/plugins` identical to `<work>/jars`, no source of `plugins/ModelValidator/trunk` newer than the jar
 (a stale build is the most common false result), and that USE lists `mv -validate`, `mv ?`, `mv -vc`,
 `mv -config`, `mv -invIndep` and `mv -scrolling` once each. Any FAIL line: rerun `setup.sh`.
 

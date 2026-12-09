@@ -19,7 +19,7 @@ No verifier runs on the plugin's Java code with the USE shell around it, so the 
 
 ## Run it
 
-1. Build the plugin jar with `TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`.
+1. Build the plugin jar with `plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`.
 2. Run the check from the repository root. It needs no privilege and gives the same result for root and for a normal user.
 
 	```sh

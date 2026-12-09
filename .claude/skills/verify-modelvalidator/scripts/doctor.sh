@@ -34,9 +34,9 @@ else
 fi
 
 # A jar older than a source file means the build under test is not this checkout.
-stale="$(find "$root/ModelValidator/trunk/src" "$root/ModelValidator/trunk/resources" "$root/ModelValidator/trunk/useplugin.xml" \
+stale="$(find "$root/plugins/ModelValidator/trunk/src" "$root/plugins/ModelValidator/trunk/resources" "$root/plugins/ModelValidator/trunk/useplugin.xml" \
   -type f -newer "$work/jars/ModelValidatorPlugin.jar" 2>/dev/null | sed -n 1p)"
-if [ -z "$stale" ]; then ok "the jar is newer than every source of ModelValidator/trunk"; else no "stale jar: ${stale#"$root"/} is newer; rerun setup.sh"; fi
+if [ -z "$stale" ]; then ok "the jar is newer than every source of plugins/ModelValidator/trunk"; else no "stale jar: ${stale#"$root"/} is newer; rerun setup.sh"; fi
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

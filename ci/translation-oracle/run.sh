@@ -35,7 +35,7 @@ usegui="$(find "$1" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | 
 cp="$out/build/mv/classes:$usecore:$usegui:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
 tc="$out/classes"
 mkdir -p "$tc"
-find "$root/ModelValidator/trunk/test" -name '*.java' >"$out/sources.txt"
+find "$root/plugins/ModelValidator/trunk/test" -name '*.java' >"$out/sources.txt"
 echo "$here/TranslationOracle.java" >>"$out/sources.txt"
 javac -nowarn -encoding UTF-8 --release 21 -proc:none -cp "$cp" -d "$tc" @"$out/sources.txt"
 
@@ -49,7 +49,7 @@ split -n "r/$shards" -d "$out/expressions.txt" "$out/shard-"
 pids=()
 for s in "$out"/shard-[0-9]*; do
   # The plugin reads its configuration relative to the working directory.
-  (cd "$root/ModelValidator/trunk" && exec java -Djava.awt.headless=true -Xss8m -cp "$tc:$cp" \
+  (cd "$root/plugins/ModelValidator/trunk" && exec java -Djava.awt.headless=true -Xss8m -cp "$tc:$cp" \
     org.tzi.use.kodkod.transform.ocl.TranslationOracle "$here/model.use" "$here/model.properties" \
     "$s" "${ORACLE_MAX_STATES:-400}" "$describe" "$s.tsv" >"$s.log" 2>&1) &
   pids+=("$!")

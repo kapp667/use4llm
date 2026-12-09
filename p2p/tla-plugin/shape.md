@@ -1,6 +1,6 @@
 # Production shape of the TLA+ plugin
 
-This document fixes the shape of the plugin that generates a TLA+ spec from a transformed USE model. It holds no code. The plugin lives in `TlaPlugin/` of kapp667/use4llm-plugins. It is a USE plugin jar with a `useplugin.xml`, built against the use-core and use-gui jars of the fork's `TLA+` branch, on Java 21. Every claim below is labelled. "Read" means a file of the handover or the USE checkout says it. "Inferred" means this document concludes it and no run backs it.
+This document fixes the shape of the plugin that generates a TLA+ spec from a transformed USE model. It holds no code. The plugin lives in `plugins/TlaPlugin/` of kapp667/use4llm-plugins. It is a USE plugin jar with a `useplugin.xml`, built against the use-core and use-gui jars of the fork's `TLA+` branch, on Java 21. Every claim below is labelled. "Read" means a file of the handover or the USE checkout says it. "Inferred" means this document concludes it and no run backs it.
 
 ## The rule every module follows
 
@@ -104,7 +104,7 @@ The USE adapter keeps the parse from USE's classes into `Ir`. Every rule over th
 
 The architecture test is an ArchUnit test, `com.tngtech.archunit:archunit-junit5:1.3.0`, the version that the fork pins in `use-core/pom.xml` and `use-gui/pom.xml` (read). ArchUnit reads the compiled classes, not the source text. It therefore sees a call to a class of the same package that has no import. It sees no comment and no unused import. Its package pattern `org.tzi.use.uml..` matches `org.tzi.use.uml` and its subpackages, and stops at a dot, so it does not match `org.tzi.use.umlx`.
 
-The component table becomes `TlaPlugin/src/test/resources/components.tsv` in U1. From U2 on, a generator writes it from the self-model in `TlaPlugin/model/`, and the gate fails when the committed file differs from the regenerated one. The generated file sorts its rows by component name. The test builds its rules from these rows:
+The component table becomes `plugins/TlaPlugin/src/test/resources/components.tsv` in U1. From U2 on, a generator writes it from the self-model in `plugins/TlaPlugin/model/`, and the gate fails when the committed file differs from the regenerated one. The generated file sorts its rows by component name. The test builds its rules from these rows:
 
 ```
 component	package	ports_used	may_use
@@ -119,7 +119,7 @@ tlc	org.tzi.use.tla.tlc
 A `ports_used` entry is the full name of one class. A `may_use` entry that ends in `..` is a package and its subpackages, and any other entry is the full name of one class. Every row may also use `java..`, `org.tzi.use.tla.api..` and its own package.
 
 ```java
-// TlaPlugin/src/test/java/org/tzi/use/tla/arch/
+// plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/
 record ComponentRow(String name, String pkg, Set<String> portsUsed, Set<String> mayUse)
 final class ComponentTable {
 	static List<ComponentRow> load()                                  // throws on a malformed row
@@ -149,7 +149,7 @@ R5 repeats part of R2 on purpose. An edit to a row of `components.tsv` cannot op
 
 Each rule calls `allowEmptyShould(true)`. A case imports one or two classes, so most rules match no class, and ArchUnit 1.3.0 fails such a rule by default (measured). javac copies a `static final` constant of a primitive or `String` type into the class that reads it, so no rule sees a dependency through such a constant (measured). Rule R6 checks the declaring side. Such a constant may only be declared in `org.tzi.use.tla.api`.
 
-Each case below is one class in the fixture source set `TlaPlugin/src/test/fixtures/java`, compiled with the test classes and never packed in the plugin jar. `ImportOption.DoNotIncludeTests` keeps the fixtures out of `ArchitectureTest`. `ArchitectureCaseTest` imports the case's classes with `new ClassFileImporter().importClasses(...)`, runs the five rules, and asserts the failing rules and the class that the fixture depends on, or no violation. The fixture packages are relative to `org.tzi.use.tla`.
+Each case below is one class in the fixture source set `plugins/TlaPlugin/src/test/fixtures/java`, compiled with the test classes and never packed in the plugin jar. `ImportOption.DoNotIncludeTests` keeps the fixtures out of `ArchitectureTest`. `ArchitectureCaseTest` imports the case's classes with `new ClassFileImporter().importClasses(...)`, runs the five rules, and asserts the failing rules and the class that the fixture depends on, or no violation. The fixture packages are relative to `org.tzi.use.tla`.
 
 | Case | Fixture class | Fixture depends on | Expected |
 | --- | --- | --- | --- |
@@ -177,8 +177,8 @@ Each tool runs in the gate and fails it on one finding.
 | Tool | Runs on | Rule it enforces | What fails |
 | --- | --- | --- | --- |
 | ArchUnit 1.3.0 | the main classes and the fixture classes | R1 to R5 of the architecture test | `ArchitectureTest` or `ArchitectureCaseTest`, so the test build |
-| javac `-Xlint:all -Werror` | `TlaPlugin/src/main/java` | no compiler warning, such as an unchecked conversion, a raw type, a fall-through `case` or a deprecated USE method | the main compile |
-| Error Prone, the release that the scaffold unit pins, checked on Java 21 | `TlaPlugin/src/main/java`, as a javac plugin in the same compile | the checks that Error Prone enables by default. Under `-Werror` a check at level WARNING fails as one at level ERROR does | the main compile |
+| javac `-Xlint:all -Werror` | `plugins/TlaPlugin/src/main/java` | no compiler warning, such as an unchecked conversion, a raw type, a fall-through `case` or a deprecated USE method | the main compile |
+| Error Prone, the release that the scaffold unit pins, checked on Java 21 | `plugins/TlaPlugin/src/main/java`, as a javac plugin in the same compile | the checks that Error Prone enables by default. Under `-Werror` a check at level WARNING fails as one at level ERROR does | the main compile |
 | ruff, the version that the scaffold unit pins | `ci/**/*.py`, 2 files today | ruff's default rule set | `ruff check ci` exits non-zero, so the gate step |
 | shellcheck, the version that the scaffold unit pins | `ci/**/*.sh`, 18 files today | every shellcheck warning at its default severity | `shellcheck` exits non-zero, so the gate step |
 
@@ -499,7 +499,7 @@ every outcome -> Reporter
 
 ## The check seam
 
-U1 builds a differential harness, `ClaimHarness`, in `TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
+U1 builds a differential harness, `ClaimHarness`, in `plugins/TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
 
 1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records, and gives each claim the `unit` and the typed `predicate` of its `coverage.tsv` row. A row is live when its unit has closed, and pending otherwise. The harness skips and counts a pending row. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)` or `Refused(code, element)`. A predicate the parser cannot place fails the harness.
 2. **Run USE.** The harness runs the claim's scenario in the real USE build, `java -jar use-gui.jar -nogui -q`, with a timeout (trap 3.21). It fails on any error line in the output, not on the exit code alone (trap 3.17), and it counts an `N/A` invariant as a failure (trap 3.18).
@@ -516,7 +516,7 @@ record DisableRule(RefusalCode code)                  // a refused claim: in the
 
 A `ProgramChange` edits the IR, the plan or the prelude. A change to the IR builds its `Program` with `CoreTestPort.withModel`. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the harness writes the spec with `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 no refusal names `op_print` or `Buf::blockwait` (inventory 4.7).
 
-The coverage table below becomes `TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. Each row has a `unit` column and a typed `predicate` column. The coverage test fails when the ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, when a live row has no `Mutation`, and, from U13, on any pending row. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim with no shell run to compare. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
+The coverage table below becomes `plugins/TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. Each row has a `unit` column and a typed `predicate` column. The coverage test fails when the ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, when a live row has no `Mutation`, and, from U13, on any pending row. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim with no shell run to compare. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
 
 Claims b-12 to b-14 share `models/b/probe-soil.use` with the refused b-15 and b-16, and a refusal writes no spec. Their harness cases therefore run on a copy of the model without the refused operations and the `for` loops. The copy also drops the `Color` enum with its attribute `col`, and the attribute `os : OrderedSet(Integer)`, because the allow-list refuses both types and no claim proves either. Dropping `col` and `os` narrows b-12's "every other attribute and link keeps its value" to the attributes the copy keeps. The copy and both narrowings are one oracle gap with the claim files, tracked by issue 239. The unit that lands b-12 logs it in `p2p/tla-plugin/decisions.tsv` with the oracle, the file, the line and the ambition "nothing wrong in silence". A claim with judge `use` compares the plugin's verdict with USE's check output only. A claim with judge `none: a check of TLC against itself` (b-27, b-28) compares two plugin runs.
 
@@ -629,7 +629,7 @@ USE computes `div` as Java's `i1 / i2` and `mod` as `i1 % i2` (read: `Op_integer
 `p2p/tla-plugin/plan.md` cuts the build into 13 units and gives each unit its claims, files and checks. `python3 p2p/tla-plugin/plan-check.py` checks where each claim sits. This list gives what each unit builds. The units land in this order.
 
 1. **U1 Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser` with every key, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `PluginError` until U3. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile, with the Error Prone release pinned and checked on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at pinned versions, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars.
-2. **U2 Self-model.** `TlaPlugin/model/`, the generators of `components.tsv`, the ArchUnit rule parameters, `RefusalCode.java` and `port-signatures.tsv`, the drift check, and `ModelConformanceTest`. Until U11, the self-model's formal check runs USE's `check` and the ModelValidator only. No skill or brief runs the prototype translator on the self-model.
+2. **U2 Self-model.** `plugins/TlaPlugin/model/`, the generators of `components.tsv`, the ArchUnit rule parameters, `RefusalCode.java` and `port-signatures.tsv`, the drift check, and `ModelConformanceTest`. Until U11, the self-model's formal check runs USE's `check` and the ModelValidator only. No skill or brief runs the prototype translator on the self-model.
 3. **U3 Settings steps.** USE adapter: `StateLowering` with the whole allow-list, `BodyLowering` for unlabelled bodies, and `ExprLowering` with the undefined rule. Core: `ModelAnalysis`, `Naming`, `CheckPlanner` with `Safety`, `Emitter` and `Prelude.Undef`.
 4. **U4 Fairness and liveness.** Core: `CheckPlanner` with `Liveness` and the fairness map, and `Emitter` for `WF`, `SF`, `<<A>>_v` and `PROPERTY`. Model checker: `TlcRunner` for `PropertyViolated`.
 5. **U5 Labelled bodies and await.** USE adapter: step cutting in `BodyLowering` for labels, `goto`, labelled `while` and `await`, and concurrent calls. Core: a program counter per call record in `Emitter`.

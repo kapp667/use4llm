@@ -5,7 +5,7 @@ description: Check that the TLA+ the plugin generates for a settings step means 
 
 # Verify that a generated settings step means what the USE call does
 
-Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
+Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `plugins/TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
 
 ## The promise
 
@@ -19,7 +19,7 @@ No verifier runs on the plugin's Java code, so the check runs the real artifacts
 
 ## Run it
 
-1. Build the jar with `TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`. Java 21 is required.
+1. Build the jar with `plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`. Java 21 is required.
 2. Run the check. It needs no privilege and writes only to a temporary folder.
 
 ```sh

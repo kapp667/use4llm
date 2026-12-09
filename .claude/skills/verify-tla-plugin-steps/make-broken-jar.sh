@@ -33,7 +33,7 @@ overwrite)
 	exit 2
 	;;
 esac
-src=$repo/TlaPlugin/src/main/java/org/tzi/use/tla/$rel
+src=$repo/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/$rel
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"

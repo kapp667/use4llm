@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin
-description: Drive the real USE shell with the TLA+ plugin jar (use-gui.jar -nogui, the plugin in lib/plugins) on a model and a command file, and judge the whole transcript, the exit status and the files left in the output folder against a reviewed expectation. Use after any change under TlaPlugin/, or when asked to confirm what the `tla` command prints, refuses, writes or deletes.
+description: Drive the real USE shell with the TLA+ plugin jar (use-gui.jar -nogui, the plugin in lib/plugins) on a model and a command file, and judge the whole transcript, the exit status and the files left in the output folder against a reviewed expectation. Use after any change under plugins/TlaPlugin/, or when asked to confirm what the `tla` command prints, refuses, writes or deletes.
 ---
 
 # Verify the TLA+ plugin in the USE shell
@@ -14,7 +14,7 @@ A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a
 USE is a short-lived process here. Launch means build the plugin jar once per source change.
 
 1. Build the jar with the gate. It needs Java 21 and a USE home of the fork's `TLA+` build.
-	`TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`
+	`plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`
 	The gate ends with `claims live=... failed=0 surviving-mutants=0`. The jar is `<work dir>/TlaPlugin.jar`.
 2. Ready means that the doctor prints `doctor: worth driving`.
 

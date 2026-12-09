@@ -100,8 +100,8 @@ jobs:
           path: ${{ runner.temp }}/tla-out/*.log
           if-no-files-found: ignore
 
-  # The gate of the production plugin (TlaPlugin/). It builds the fork's USE jars, lays them over the USE 7.5
-  # release, and runs TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
+  # The gate of the production plugin (plugins/TlaPlugin/). It builds the fork's USE jars, lays them over the USE 7.5
+  # release, and runs plugins/TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
   tla-plugin:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -189,7 +189,7 @@ jobs:
           cp "$GITHUB_WORKSPACE"/use4llm/use-core/target/use-core-*.jar "$home/lib/"
           # gate.sh checks its own claims line; pipefail keeps its exit status through tee.
           set -o pipefail
-          TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
+          plugins/TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
             | tee "$RUNNER_TEMP/plugin-gate.txt"
           echo "USE_HOME=$home" >> "$GITHUB_ENV"
 

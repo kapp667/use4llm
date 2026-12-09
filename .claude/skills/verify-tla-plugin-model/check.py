@@ -123,7 +123,7 @@ def main():
     ap.add_argument("mv_jar")
     ap.add_argument("evidence")
     ap.add_argument(
-        "--model", default=str(ROOT / "TlaPlugin" / "model" / "tla-plugin.use")
+        "--model", default=str(ROOT / "plugins" / "TlaPlugin" / "model" / "tla-plugin.use")
     )
     args = ap.parse_args()
     use_home, mv_jar, evidence = (

@@ -1,6 +1,6 @@
 ---
 name: verify-ocl-translation
-description: Check that the ModelValidator's translation of OCL to Kodkod gives the value USE 7.5's evaluator gives, for every expression of a small grammar in every state of a small model. Use after any change to ModelValidator/trunk/src/org/tzi/use/kodkod/transform/ocl, src/org/tzi/kodkod/ocl, src/org/tzi/kodkod/model, src/org/tzi/use/kodkod/solution or KodkodQueryCmd, or when an OCL construct may be translated wrongly.
+description: Check that the ModelValidator's translation of OCL to Kodkod gives the value USE 7.5's evaluator gives, for every expression of a small grammar in every state of a small model. Use after any change to plugins/ModelValidator/trunk/src/org/tzi/use/kodkod/transform/ocl, src/org/tzi/kodkod/ocl, src/org/tzi/kodkod/model, src/org/tzi/use/kodkod/solution or KodkodQueryCmd, or when an OCL construct may be translated wrongly.
 ---
 
 # Verify the OCL translation against USE

@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-model
-description: Check the promise of the TLA+ plugin's self-model, TlaPlugin/model/tla-plugin.use, with the real USE shell and the real ModelValidator. The object diagram after init satisfies R1 to R7, R10, R14 and the run invariants, each invariant group rejects its own broken variant, and no state of a stated scope has a port used by a component other than the shell, a console effect outside the shell, or a second shell command. Use after any change to TlaPlugin/model/tla-plugin.use, or when asked whether the plugin's design still holds its own architecture rules.
+description: Check the promise of the TLA+ plugin's self-model, plugins/TlaPlugin/model/tla-plugin.use, with the real USE shell and the real ModelValidator. The object diagram after init satisfies R1 to R7, R10, R14 and the run invariants, each invariant group rejects its own broken variant, and no state of a stated scope has a port used by a component other than the shell, a console effect outside the shell, or a second shell command. Use after any change to plugins/TlaPlugin/model/tla-plugin.use, or when asked whether the plugin's design still holds its own architecture rules.
 ---
 
 # Verify the self-model of the TLA+ plugin

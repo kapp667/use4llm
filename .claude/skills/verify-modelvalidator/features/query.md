@@ -39,7 +39,7 @@ Preconditions:
 - A comparison is skipped, with `Not compared`, when the expression has a string literal the solution has no atom
   for (`p.nick = 'Rex'` when the solver chose `'Tom'`: `the solution has no atom for String_Rex`), when it
   yields a Bag (`collect` gives `WARN: Collect operation ... unsupported type Bag` and the translation uses a
-  Set), and when it calls `any()` (refused, see `ModelValidator/trunk/README` section 4).
+  Set), and when it calls `any()` (refused, see `plugins/ModelValidator/trunk/README` section 4).
 - The cache matches the kept solution by the content of the state (objects, attribute values, links), not by
   events (`KodkodQueryCache.evaluatorFor`). A change to the content (`!create`, `!insert`, another
   `mv -validate`) makes the state differ from the solution. The plugin then logs

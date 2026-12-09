@@ -6,7 +6,7 @@ The verification chain runs a USE model through the forked USE, the translator t
 
 - Branch `TLA+` of kapp667/use4llm-plugins holds the throwaway prototype and its protocol.
 - Branch `TLA+` of kapp667/use4llm holds the changes to USE, starting with the `label` statement.
-- The plugin will be a clean rewrite next to `ModelValidator/` and `FilmstripTransformation/`.
+- The plugin will be a clean rewrite next to `plugins/ModelValidator/` and `plugins/FilmstripTransformation/`.
 
 ## Settle the concurrency question first
 

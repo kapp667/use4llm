@@ -12,7 +12,7 @@ This folder is the maintained source for verifying what a user of the TLA+ plugi
 ## Baseline preconditions
 
 - A USE 7.5.0 home with the fork's `use-gui.jar` and `use-core-*.jar` of the `TLA+` branch.
-- The plugin jar that `TlaPlugin/gate.sh` builds, `<work dir>/TlaPlugin.jar`.
+- The plugin jar that `plugins/TlaPlugin/gate.sh` builds, `<work dir>/TlaPlugin.jar`.
 - `scripts/doctor.sh <USE home> <plugin jar> [tla2tools.jar]` prints `doctor: worth driving`.
 
 ## Driving conventions

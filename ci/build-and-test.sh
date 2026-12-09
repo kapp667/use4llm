@@ -39,7 +39,7 @@ echo "USE core: $usecore"
 echo "USE gui:  $usegui"
 
 build_mv() {
-  local mv="$root/ModelValidator/trunk" b="$out/mv"
+  local mv="$root/plugins/ModelValidator/trunk" b="$out/mv"
   mkdir -p "$b/classes"
   local cp
   cp="$usecp:$(find "$mv/lib" -name '*.jar' | sort | tr '\n' ':')"
@@ -56,7 +56,7 @@ build_mv() {
 }
 
 build_fs() {
-  local fs="$root/FilmstripTransformation/trunk" b="$out/fs"
+  local fs="$root/plugins/FilmstripTransformation/trunk" b="$out/fs"
   mkdir -p "$b/classes"
   find "$fs/src" -name '*.java' >"$b/sources.txt"
   javac -nowarn -Xmaxerrs 500 -encoding UTF-8 --release 21 -proc:none -cp "$usecp" -d "$b/classes" @"$b/sources.txt"
@@ -67,7 +67,7 @@ build_fs() {
 }
 
 run_junit() {
-  local mv="$root/ModelValidator/trunk" tc="$out/mv/test-classes"
+  local mv="$root/plugins/ModelValidator/trunk" tc="$out/mv/test-classes"
   local cp="$out/mv/classes:$usecp:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
   mkdir -p "$tc"
   find "$mv/test" -name '*.java' >"$out/mv/test-sources.txt"
@@ -91,7 +91,7 @@ run_junit() {
 # Only the plugin's own packages (org/tzi) are measured, not the libraries unpacked into the same folder.
 # The Filmstrip plugin has no tests, so it is left out.
 report_coverage() {
-  local mv="$root/ModelValidator/trunk" cli
+  local mv="$root/plugins/ModelValidator/trunk" cli
   cli="$(find "$jacoco" -name 'org.jacoco.cli-*-nodeps.jar' | sort | sed -n 1p)"
   mkdir -p "$out/coverage"
   java -jar "$cli" report "$out/jacoco.exec" --classfiles "$out/mv/classes/org/tzi" --sourcefiles "$mv/src" \
