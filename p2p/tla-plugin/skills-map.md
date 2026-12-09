@@ -3,7 +3,7 @@
 ## Run settings
 
 - Trunk is `origin/TLA+`.
-- The prototype's code of step 4 is `prototypes/use-to-tla/translator/`. The prototype's process tooling, `ci/`, `githooks/` and the unit records, stays in use and is not behind the barrier.
+- The barrier of step 4 is in `briefs/common.md`, section "Rules".
 
 ## Skills per task
 
