@@ -15,6 +15,16 @@
 				]
 			},
 			{
+				"matcher": "Agent|Write|Edit|NotebookEdit|SubagentHandback",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
+						"timeout": 30
+					}
+				]
+			},
+			{
 				"matcher": "Bash",
 				"hooks": [
 					{
@@ -33,6 +43,28 @@
 						"type": "command",
 						"if": "Bash(gh api *)",
 						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tla-pr-target.py",
+						"timeout": 30
+					}
+				]
+			}
+		],
+		"SubagentStop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
+						"timeout": 30
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
 						"timeout": 30
 					}
 				]
