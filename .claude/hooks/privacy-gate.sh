@@ -32,12 +32,25 @@ if grep -qE '(^|[^[:alnum:]_-])git[[:space:]]+push([[:space:]]|$)' <<<"$cmd"; th
 		base="$(git merge-base HEAD origin/HEAD 2>/dev/null)" ||
 		block "cannot find what this push adds: no upstream, no origin/TLA+ and no origin/develop"
 	if [ -n "$(git rev-list "$base..HEAD")" ]; then
-		"$here/../../ci/hygiene.sh" "$base..HEAD" >&2 || block "ci/hygiene.sh found the problems above in the commits to push"
+		hygiene="$(git rev-parse --show-toplevel)/ci/hygiene.sh"
+		[ -f "$hygiene" ] || hygiene="$here/../../ci/hygiene.sh"
+		bash "$hygiene" "$base..HEAD" >&2 || block "ci/hygiene.sh found the problems above in the commits to push"
+		# The imported plugin history (ci/imported-plugins-tip) is already public in use4llm-plugins.
+		# Skip its commits, and read plugins/ from that tip, so only what is new gets checked.
+		tip="$(sed -n 1p "$(git rev-parse --show-toplevel)/ci/imported-plugins-tip" 2>/dev/null)"
+		if [ -n "$tip" ] && git cat-file -e "$tip^{commit}" 2>/dev/null && ! git merge-base --is-ancestor "$tip" "$base"; then
+			skip=("^$tip") paths=(-- . ':(exclude)plugins')
+		else
+			skip=() paths=()
+		fi
 		content="$content${content:+$'\n'}$(
 			echo "## Commit messages"
-			git log --format='--- commit %h%n%B' "$base..HEAD"
+			git log --format='--- commit %h%n%B' "$base..HEAD" "${skip[@]}"
 			echo "## Lines added by the diff"
-			git diff --unified=0 --no-color "$base..HEAD" | grep -E '^(\+\+\+ |\+)' | grep -v '^+++ /dev/null'
+			{
+				git diff --unified=0 --no-color "$base..HEAD" "${paths[@]}"
+				[ "${#skip[@]}" -eq 0 ] || git diff --unified=0 --no-color "$tip..HEAD" -- plugins
+			} | grep -E '^(\+\+\+ |\+)' | grep -v '^+++ /dev/null'
 		)"
 		what="$what${what:+ and }a git push of the commits $(git rev-parse --short "$base")..$(git rev-parse --short HEAD)"
 	fi
