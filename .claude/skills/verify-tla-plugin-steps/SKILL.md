@@ -28,6 +28,17 @@ python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plu
 
 It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. `--store FILE` sends a chunk to TLC only when its digest is not in `FILE`, and adds the digest of each chunk that passes. `--always N`, 40 by default, sends the chunks of the first N bodies to TLC on every run. A full run judges 7524 cases in 279 bodies and takes about 40 minutes on 4 cores with `--jobs 4`, because chunks of cases each start a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
 
+### JVM flags
+
+Each TLC run is tiny, so its cost is JVM start-up and JIT. `run_tlc` starts `java -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:SharedArchiveFile=<archive>`. `TieredStopAtLevel=1` keeps the C1 compiler only. The archive is an AppCDS archive of TLC's classes. `build_cds` makes it once per run, in the work folder, from one TLC run on a small spec. When it cannot build the archive, it prints a line and TLC runs without it. Every case still gets its own JVM, and no state is shared between runs.
+
+The flags change no verdict. The dump of each case's TLC result on the first 40 bodies (kind, successor set or assert text) was identical to the dump with `-XX:+UseParallelGC` alone, in 15 runs of 672 cases. Medians on 4 cores, before and after:
+
+- 20 bodies, `--jobs 1`, 5 runs per side. Wall 36.4 s, then 24.8 s. CPU 82.7 s, then 45.2 s.
+- 40 bodies, `--jobs 4`, 6 and 5 runs. Wall 171.8 s, then 100.4 s. CPU 449 s, then 220 s.
+
+`-XX:+UseSerialGC` and `-Xms64m -Xmx256m` gave no gain beyond the noise, so they are not set. The flags are part of `steps_check.py`, so a change to them changes every chunk digest.
+
 ## The scope
 
 - Model: class `C` with `objects="1"`, attributes `n : Integer` and `b : Boolean`, and no `init:`. Class `D` with `objects="1"`. Association `CD` between `C[*]` and `D[0..1]`. Chunks of operations go into one model, each called `op<k>`.
