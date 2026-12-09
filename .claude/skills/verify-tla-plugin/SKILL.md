@@ -30,7 +30,7 @@ It checks Java 21, the USE jars, the plugin jar's `useplugin.xml` and `TlaComman
 
 `.claude/skills/verify-tla-plugin/scripts/drive.sh <USE home> <plugin jar> <journey dir> <evidence> [tla2tools.jar]`
 
-Each folder under `journeys/` is one journey. The header of `drive.sh` lists its files: `in/`, `cmds`, `mode`, `expected.txt`, `expected-exit`, and `expected-files.txt`. The feature map in `features/README.md` says which journey proves which feature. To run all journeys, use this loop.
+Each folder under `journeys/` is one journey. The header of `drive.sh` lists its files: `in/`, `in-repo`, `cmds`, `mode`, `expected.txt`, `expected-exit`, and `expected-files.txt`. The feature map in `features/README.md` says which journey proves which feature. To run all journeys, use this loop.
 
 ```sh
 for j in .claude/skills/verify-tla-plugin/journeys/*/; do
@@ -60,7 +60,7 @@ When the change was intended, read the spec of the change and the new transcript
 
 ## Shown to fail
 
-On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys pass on both jars. All eight pass on the unbroken jar.
+On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys of that run pass on both jars. All eight pass on the unbroken jar. The ninth journey, `self-model-refused`, was added later and was run on the unbroken jar only.
 
 ## Coverage record
 
@@ -70,11 +70,13 @@ On a copy of the repository built in a scratch folder and never committed, `TlaC
 | `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, and the U1 form of `Lowering` |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
+| `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `f40b347e`. To see whether the covered code changed since then, run this command.
+Sync commit: `a9f875df`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff f40b347e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read
+git diff a9f875df -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

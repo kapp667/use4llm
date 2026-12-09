@@ -5,6 +5,8 @@
 #   in/            files copied into a fresh run folder (models, a prefilled out/)
 #   cmds           the shell commands, one per line; @TLC_JAR@ stands for the tla2tools.jar argument and
 #                  @RUN@ for the run folder (USE resolves a relative path of `open` against another folder)
+#   in-repo        optional: repository paths, one per line, copied into the run folder under their base names.
+#                  A journey that needs a file of the repository reads it from there, so no copy can drift
 #   mode           "stdin" (no model file, commands on stdin) or "spec <model file in in/>"
 #   expected.txt   the normalized transcript of the run without -q
 #   expected-exit  the exit status: of the -q run in spec mode, of the only run in stdin mode
@@ -22,6 +24,7 @@ name=$(basename "$journey")
 ev=$(mkdir -p "$4/$name" && cd "$4/$name" && pwd)
 tlc=${5:-}
 here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../../../.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 "$here/use-home.sh" "$use_home" "$2" "$scratch/home"
@@ -33,6 +36,9 @@ prepare() {
 	rm -rf "$scratch/run"
 	mkdir -p "$scratch/run"
 	if [ -d "$journey/in" ]; then cp -a "$journey/in/." "$scratch/run/"; fi
+	if [ -f "$journey/in-repo" ]; then
+		while read -r path; do cp "$repo/$path" "$scratch/run/"; done < "$journey/in-repo"
+	fi
 	sed -e "s|@TLC_JAR@|$tlc|g" -e "s|@RUN@|$scratch/run|g" "$journey/cmds" > "$scratch/run/cmds.cmd"
 }
 # Lists every file under out/ with its sha256, relative to the run folder.
