@@ -110,7 +110,6 @@ jobs:
       USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
       TLA_RELEASE: tla2tools-2.0-2026-11-28
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
-      CLAIMS_PASS_LINE: 'claims live=2 pending=74 failed=0 surviving-mutants=0'
     steps:
       - uses: actions/checkout@v4.2.2
 
@@ -175,6 +174,7 @@ jobs:
           home="$(dirname "$(dirname "$jar")")"
           cp "$GITHUB_WORKSPACE/use4llm/use-gui/target/use-gui.jar" "$home/lib/use-gui.jar"
           cp "$GITHUB_WORKSPACE"/use4llm/use-core/target/use-core-*.jar "$home/lib/"
+          # gate.sh checks its own claims line; pipefail keeps its exit status through tee.
+          set -o pipefail
           TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
             | tee "$RUNNER_TEMP/plugin-gate.txt"
-          [ "$(tail -n 1 "$RUNNER_TEMP/plugin-gate.txt")" = "$CLAIMS_PASS_LINE" ]
