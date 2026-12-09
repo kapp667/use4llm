@@ -29,6 +29,8 @@ git config --worktree core.hooksPath prototypes/use-to-tla/githooks
 
 A dry-run push to `develop` is refused, and one to this branch goes through (measured).
 
+In this repository, the hook also runs the privacy check. It refuses a push when a new commit's message or added line matches `ci/leak.pattern`, and it names the commit and the file. The fork's copy of the hook does not run this check yet.
+
 ## Goal
 
 USE is what we transform. The current USE and the ModelValidator are not the reference.
