@@ -44,6 +44,14 @@ EXACT = {
 	],
 	".claude/skills/verify-tla-plugin-model/check.py": [(b'ROOT / "TlaPlugin"', b'ROOT / "plugins" / "TlaPlugin"')],
 	"plugins/README.md": [(b"](prototypes/", b"](../prototypes/")],
+	# The list of units is in plugins/README.md. The root README.md is the README of USE.
+	"prototypes/use-to-tla/ci/readme-units.py": [
+		(b"the root README.md mentions", b"plugins/README.md mentions"),
+		(b"(default: README.md at the repository root)", b"(default: plugins/README.md)"),
+		(b'"..", "..", "..", "README.md"', b'"..", "..", "..", "plugins", "README.md"'),
+	],
+	# The log keeps its past, but check-run.py reads the production folder of its copy-check rows.
+	"p2p/tla-plugin/decisions.tsv": [(b"production=../../TlaPlugin\t", b"production=../../plugins/TlaPlugin\t")],
 }
 
 
