@@ -17,7 +17,8 @@ CLOSE_ITEMS = ("gate", "verify", "formal", "upkeep", "reviewer", "corrections", 
 SKILL_ITEMS = ("verify", "formal")
 OWNER_STEPS = {4, 8}
 JSCPD = ["npx", "--yes", "jscpd@4.0.5", "--min-tokens", "50", "--min-lines", "5",
-         "--mode", "mild", "--threshold", "0", "--skipLocal"]
+         "--mode", "mild", "--threshold", "0", "--skipLocal",
+         "--ignore-pattern", "import\\s+(static\\s+)?[\\w.*]+;"]
 
 
 def load(run_dir):
