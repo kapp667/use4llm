@@ -1,0 +1,4 @@
+scope: 279 bodies, 7524 cases judged (USE ok 3296, refused 798, assert 886, other error 2544)
+PASS 7524 cases
+real	40m6.336s
+rc=0

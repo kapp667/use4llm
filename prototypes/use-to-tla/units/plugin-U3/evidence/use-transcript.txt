@@ -1,0 +1,89 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+java.lang.UnsatisfiedLinkError: no natGNUReadline in java.library.path: /usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib
+Apparently, the GNU readline library is not available on your system.
+The program will continue using a simple readline implementation.
+You can turn off this warning message by using the switch -nr
+u.cmd> !create c : C
+u.cmd> ?c.n = c.n
+-> true : Boolean
+u.cmd> ?c.n = 1
+-> false : Boolean
+u.cmd> ?c.n + 1
+-> null : OclVoid
+u.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `C::Pos': FAILED.
+  -> false : Boolean
+checked 1 invariant in 0.015s, 1 failure.
+u.cmd> !c.tIf()
+u.cmd> ?c.n
+-> 2 : Integer
+u.cmd> !c.tPre()
+u.cmd> ?c.n
+-> 7 : Integer
+u.cmd> !c.tAssert()
+Error: Assertion `self.b' is undefined.
+u.cmd> ?c.n
+-> 7 : Integer
+u.cmd> !c.tEmpty()
+u.cmd> !c.b := true
+u.cmd> !c.tIf()
+u.cmd> ?c.n
+-> 1 : Integer
+u.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `C::Pos': OK.
+checked 1 invariant in 0.003s, 0 failures.
+u.cmd> exit
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+v.cmd> !create c : C
+v.cmd> ?c.n > 0
+-> null : OclVoid
+v.cmd> ?not (c.n > 0)
+-> null : OclVoid
+v.cmd> ?(c.n > 0).isUndefined()
+-> true : Boolean
+v.cmd> ?Set{1,2}->includes(c.n)
+-> false : Boolean
+v.cmd> ?true or c.n > 0
+-> true : Boolean
+v.cmd> ?false or c.n > 0
+-> null : OclVoid
+v.cmd> ?false and c.n > 0
+-> false : Boolean
+v.cmd> ?c.n.isUndefined()
+-> true : Boolean
+v.cmd> ?Set{1,2}->forAll(k | k <= c.n)
+-> false : Boolean
+v.cmd> !c.tPre()
+[Error] 1 precondition in operation call `C::tPre(self:c)' does not hold:
+  p: (self.n > 0)
+    self : C = c
+    self.n : OclVoid = null
+    (self.n > 0) : OclVoid = null
+
+  call stack at the time of evaluation:
+    1. C::tPre(self:c) [caller: c.tPre()@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+v.cmd> ?c.n
+<input>:1:0: Undefined variable `c'.
+v.cmd> exit
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+v.cmd> 
+Error: precondition false in operation call `C::tPre(self:c)'.
+v.cmd> 
+use> 
