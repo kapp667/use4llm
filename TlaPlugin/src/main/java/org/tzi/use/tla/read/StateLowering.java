@@ -147,16 +147,6 @@ final class StateLowering {
 		}
 	}
 
-	/** The init expression of an attribute that has one. USE hands it back in a Guava Optional, read here by name. */
-	private static Expression initExpression(MAttribute attr) {
-		Object holder = attr.getInitExpression();
-		try {
-			return (Expression) Class.forName("com.google.common.base.Optional").getMethod("get").invoke(holder);
-		} catch (ReflectiveOperationException e) {
-			throw new org.tzi.use.tla.api.InternalError("cannot read the init expression of " + attr.name());
-		}
-	}
-
 	private Optional<Ir.AttrVar> attribute(MClass cls, MAttribute attr) {
 		String element = cls.name() + "::" + attr.name();
 		if (attr.isDerived()) {
@@ -169,7 +159,7 @@ final class StateLowering {
 		}
 		Optional<Ir.Expr> init = Optional.empty();
 		if (attr.hasInitExpression()) {
-			Optional<Ir.Expr> lowered = new ExprLowering(refusals, element).lower(initExpression(attr));
+			Optional<Ir.Expr> lowered = new ExprLowering(refusals, element).lower(attr.getInitExpression().get());
 			if (lowered.isEmpty()) {
 				return Optional.empty();
 			}
