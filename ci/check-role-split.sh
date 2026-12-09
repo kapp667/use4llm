@@ -6,6 +6,8 @@
 #   Role-split-exception: <reason>; expires YYYY-MM-DD; approved-by: <owner login>
 # which is honoured only while today (UTC) is before the expiry date.
 # Also fail when a commit flips the line endings (CRLF <-> LF) of a file it modifies.
+# Commits reachable from the hash in ci/imported-plugins-tip are skipped: they are the imported
+# use4llm-plugins history, which predates these rules.
 # Usage: ci/check-role-split.sh [base] [head]   (defaults: origin/develop and HEAD)
 # Prints one PASS or FAIL line per commit, then ROLE SPLIT OK, or exits 1.
 set -uo pipefail
@@ -15,6 +17,8 @@ base="${1:-origin/develop}"; head="${2:-HEAD}"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
 git rev-parse --verify -q "$head^{commit}" >/dev/null || { echo "unknown head: $head" >&2; exit 2; }
+tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"
+[ -z "$tip" ] || git rev-parse --verify -q "$tip^{commit}" >/dev/null || { echo "ci/imported-plugins-tip: $tip is not a commit" >&2; exit 2; }
 
 prod_re='(^|/)src/main/'
 test_re='(^|/)src/(test|it)/'
@@ -24,7 +28,7 @@ bad=0
 cr_count() { git cat-file blob "$1" | tr -cd '\r' | wc -c; }
 is_binary() { [ "$(git cat-file blob "$1" | wc -c)" != "$(git cat-file blob "$1" | tr -d '\000' | wc -c)" ]; }
 
-for c in $(git rev-list --reverse --no-merges "$base..$head"); do
+for c in $(git rev-list --reverse --no-merges "$base..$head" ${tip:+"^$tip"}); do
 	short="$(git rev-parse --short "$c")"
 	subject="$(git show -s --format=%s "$c")"
 	files="$(git diff-tree -r --no-commit-id --name-only --root "$c")"
