@@ -91,6 +91,7 @@ run cite-no-file 0 yes "$home" "$(stop Stop "$tmp/prove.jsonl" 'Build the Lever.
 # The committed tables match the installed pstack's, when pstack is installed.
 if HOME="$real_home" python3 -I - "$hook" "$(cd "$here/../.." && pwd)" <<'EOF'; then echo "PASS pstack-tables"; else fails=$((fails + 1)); fi
 import importlib.util, json, re, subprocess, sys
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("acts", sys.argv[1])
 acts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(acts)
