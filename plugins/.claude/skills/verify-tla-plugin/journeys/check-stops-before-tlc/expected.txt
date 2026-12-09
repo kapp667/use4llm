@@ -1,0 +1,28 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
+Error: tla: UNKNOWN_EXPRESSION Component::R1_OnePackageEach: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R1_OnePackageEach: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R2_OnlyShellUsesPorts: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R4_NoTestPortUsed: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R5_UseOnlyInAdapterAndShell: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R6_OneConstantsHome: operation size(Set(Component)) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R7_EffectsClosed: operation includes(Set(String), String) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R7_PureCoreAndApi: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R7_EffectHomes: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Entry::R10_EntryInShell: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Entry::R10_OneMainOneCommand: operation size(Set(Entry)) is not supported.
+Error: tla: UNKNOWN_OPERATION Entry::R10_CommandIsThePortAndItsUsage: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Refusal::UniqueCode: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Refusal::UniqueCode: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Method::UniqueMethod: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Method::UniqueMethod: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Run::RefusedLeavesNoSpec: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Run::DoneHasSpec: operation implies(Boolean, Boolean) is not supported.
+cmds.cmd> 
+use> 

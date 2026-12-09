@@ -1,0 +1,7 @@
+# Doubtful judges of group b
+
+Each line keeps or drops one judge. A dropped judge is not in `judges/b/`.
+
+- `ops-probe/Civstat.tla`: drop. Its header says it was written "the way a deterministic translator would", and it encodes translator choices: an `Undef` model value, a `last` record of the previous operation and an `AtomicBirth` constant. It also translates the `civstat.use` of USE 7.5, not the transformed USE. The rows it backed, `[A]_v` and PlusCal algorithm, now rest on b-17 and on the two-process race, whose judges are hand-written PlusCal.
+- `phase-s/s4/Judge.tla`: drop. It writes `k := 3` where the model computes `k := n + m`, and its comment says a macro reads the state from the start of the step. PlusCal does not do that. With `k := n + m`, `pcal.trans` writes `k' = n' + m'` and TLC reaches the same 3 states (measured). The constant hides the read-after-call that the claim must test, and a spec that reads the values from before the call also reaches 3 states. The macro claim now takes its expected result from USE's sequential semantics: after `run()`, `(n, m, k) = (1, 2, 3)`.
+- `phase-s/u9c/LockedAtomic.tla` and `phase-s/u9c/RaceAtomic.tla`: keep. Each `Run(p)` is the effect of the whole process body taken as one step, read from the USE body. That is the meaning the transformed USE gives `refines atomic`, since USE refuses a step whose mapped change is neither a stutter nor such a run. Neither module names a generated identifier or copies the generated state encoding.

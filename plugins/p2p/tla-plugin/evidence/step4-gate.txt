@@ -1,0 +1,9 @@
+Step 4 gate, measured in the production worktree (sparse checkout of origin/TLA+ at f22d084):
+	git sparse-checkout set --no-cone '/*' '!/prototypes/use-to-tla/translator/'
+	translator files on disk: 0
+	index entries under the dir: 61
+	entries without the skip-worktree bit (git ls-files -t | grep -v '^S '): 0
+
+Briefs: every brief under p2p/tla-plugin/briefs/ that names prototypes/use-to-tla/translator/ names it
+only to forbid opening it (step3-claims.md line 17, step3-inventory.md line 17, common.md line 23).
+No brief gives it as a source to read.

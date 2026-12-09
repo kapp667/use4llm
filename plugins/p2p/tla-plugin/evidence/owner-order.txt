@@ -1,0 +1,1 @@
+2026-12-08: the owner set the order: use-mode procedures are the main axes and come before the prototype-to-production procedures, without weakening or invalidating them. The owner asked for a blind check of that order in the lead's documents.

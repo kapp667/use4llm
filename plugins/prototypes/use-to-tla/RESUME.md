@@ -1,0 +1,101 @@
+# Resume the TLA+ work in a fresh container
+
+Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.tsv`. Those files
+hold the plan, the ticked steps and every decision. This file holds what a new session needs
+to run the work again.
+
+## Where the work stands (2026-12-09)
+
+- `python3 -I analysis/tla-inventory/coverage.py` prints how many constructs are complete. Each
+  closed unit has its box in `TLA-PROTOCOL.md` and its records under `units/`.
+- Every unit of `analysis/roadmap.md` is closed. What comes next is the owner's decision.
+- The move from this prototype to the production plugin follows the playbook
+  `.claude/skills/prototype-to-production/playbook.md`. The `verify-prototype-to-production`
+  skill checks the run. The translator's code is throwaway. The changes to USE stay.
+- The run of that playbook on this prototype lives in `p2p/tla-plugin/`. Read its `decisions.tsv`
+  (the run's one decision log), `briefs/common.md` (the shared rules) and
+  `skills-map.md` first. Steps 1 to 5 are closed: the verdict is partial, the owner consented to
+  the proved scope with explicit refusals, 16 changes to USE stay, 114 of 182 judges cross, and
+  the handover holds 74 public claims and an inventory. The hidden claims live only in the lead's
+  scratch folder (issue #232). The production code goes in `TlaPlugin/`. Production agents work
+  in a sparse worktree without `prototypes/use-to-tla/translator/`, and the lead runs
+  `check-run.py` from a full checkout (issue #237). The production shape is `p2p/tla-plugin/shape.md`; its open points are issues #239, #241 and #242. Step 6 is closed: the unit plan is `p2p/tla-plugin/plan.md`, 13 units, checked by `plan-check.py`. Step 7 has started: unit U1 (scaffold) is closed, with `TlaPlugin/gate.sh` as the plugin's gate, the skills `verify-tla-plugin` and `verify-tla-plugin-pipeline`, and its records in `prototypes/use-to-tla/units/plugin-U1/`. Unit U2 (self-model) is closed: `TlaPlugin/model/tla-plugin.use` is the one source of the plugin's structure, with the skill `verify-tla-plugin-model`, and its records are in `prototypes/use-to-tla/units/plugin-U2/`. Unit U3 (settings steps) is closed: the plugin lowers constants, assumes, attributes, SOIL step bodies and invariants, with the skill `verify-tla-plugin-steps`, and its records are in `prototypes/use-to-tla/units/plugin-U3/`. The guard unit is closed: the self-model declares each component's effects and the shell's entries, the build turns them into ArchUnit rules and runs Error Prone and Checkstyle, CI replays each plugin verification skill and fails a skill behind its covered code, and its records are in `prototypes/use-to-tla/units/plugin-Guards/`. use-mode now extends pstack: `SKILL.md` is a router to `playbooks/` and `reference/` (PR 277). `.claude/hooks/pstack-acts.py` refuses four measured agent mistakes, such as an `Agent` call with no `effort` (PR 279); its refusal is checked by `test-pstack-acts.sh` and not yet in a live session. A closed unit publishes only its hidden checks, its Markdown evidence and the evidence files its decision log cites (PR 281). The steps check judges only the chunks whose verdict inputs changed, and starts each TLC JVM with C1 only and a class archive (PRs 283 and 284): the whole scope takes about 15 minutes in CI, and a change that leaves the generated specs equal judges 2 of 14 chunks. Issue #282 is open: the steps check accepts any TLC `Assert` for a USE `error` case. Next: the role briefs (no retry cap, the leaves to read, the tried diff in the `*-use` briefs), then units U4 and U5.
+- The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
+  disk allowance, delete each step's output folder once it passes.
+- Each unit's close adds its row or line to the root `README.md`, and `ci/readme-units.py`
+  fails while a folder under `units/` has no mention there.
+- The owner reads the work in French. Everything committed is in English.
+
+## Branches
+
+| Repository | Branch | Holds |
+| --- | --- | --- |
+| kapp667/use4llm-plugins | `TLA+` | the prototype, this protocol, use-mode and its briefs |
+| kapp667/use4llm (the fork) | `TLA+` | the changes to USE, merged from feature branches built on `TLA+` |
+
+Each unit's changes to USE come from a branch built on a fresh `origin/TLA+` of the fork, such as
+`feat-model-constants`. The branch is merged into the fork's `TLA+` with `--no-ff`. Never
+rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
+
+## Set up a container
+
+1. Clone both repositories at `TLA+`. Set `USE_FORK` to the fork's checkout.
+2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of this
+   repository), and check their sha256, as the steps of
+   `.github/workflows/tla.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
+   `TLA2TOOLS` to the jar.
+3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
+4. Activate the push guard in each checkout, as `TLA-PROTOCOL.md` says under "Push guard".
+
+## Run the checks
+
+- Prototype: `prototypes/use-to-tla/ci/tla-ci.sh <out dir>` prints one line per step and ends
+  with `ALL TLA CHECKS PASS`. It takes about 11 minutes.
+- Fork: `ci/skill-checks.sh` runs the verification skills, and `ci/verification-sync.sh` prints
+  `IN SYNC` or `STALE` per formal skill. `ci/check-role-split.sh` checks that tests and
+  production code are in separate commits.
+
+## Unit records
+
+`units/<unit>/` keeps what each phase 2 unit used, with local paths replaced by `$SCRATCH`,
+`$FORK`, `$PLUGINS` and `$PSTACK`:
+
+- `briefs/`: the briefs given to the spec writer, the translator agent and the verification
+  agent. Copy them for the next unit. The shared rules of a translator unit are in
+  `.claude/skills/use-mode/briefs/brief-tla-translator.md`.
+- `evidence/`: the spec, the fix plan, the tried diff and the measured outputs.
+- `hidden/`: the hidden checks of a closed unit. use-mode says when a hidden check may enter
+  the repository.
+
+`units/phase1/briefs/` keeps the phase 1 briefs.
+
+## Measured cost per unit
+
+The cost of a phase 2 unit covers the spec, the tests, the code, the lead's checks, the
+verification skills and the translator.
+
+| Unit | Cost |
+| --- | --- |
+| U3a `assert` | about $10 |
+| U1 `powerset` | about $7.5 |
+| U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
+| U7 `oclIsEnabled()` | about $22 (measured agent costs plus lead): U7 USE side $6.3, translator $3.0, blind check $1.1, U7b fix of its finding $6.5 |
+| U5 `Map` | about $16 (measured agent costs plus lead): spec $3.7, tests $0.8, code $0.03, skills $1.8, translator $3.0, blind check $1.1 |
+| U6 `functions` | about $12 (measured agent costs plus lead): spec $2.1, tests $1.05, code $0.05, skills $1.8, translator $2.5, blind check $1.1, fix of its finding $0.5 |
+
+## Open items
+
+List the open issues of both repositories:
+
+```
+for r in use4llm-plugins use4llm; do
+	gh api "repos/kapp667/$r/issues?state=open&per_page=100" --paginate \
+		--jq '.[] | select(.pull_request == null) | "\(.html_url) \(.title)"'
+done
+```
+
+## The owner's local setup
+
+These files live in the owner's `~/.claude`, outside any repository. Restore them in a new
+container if they are gone: `rules/use-mode.md`, `rules/tla-protocol.md` and
+`rules/pstack-models.md`.

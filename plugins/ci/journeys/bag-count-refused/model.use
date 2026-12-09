@@ -1,0 +1,9 @@
+model Shop
+
+class Item
+attributes
+  qty : Integer
+end
+
+constraints
+context Item inv rule: Bag{3,3,1}->count(3) = 2

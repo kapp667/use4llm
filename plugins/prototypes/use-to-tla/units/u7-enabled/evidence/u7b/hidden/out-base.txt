@@ -1,0 +1,49 @@
+PASS control-identifiers
+PASS mid-element
+PASS shuffled-range
+PASS empty-range-false
+FAIL spy-false-ask-error (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+y1> !create l : Lock
+y1> !l.free := true
+y1> !l.n := 0
+y1> !create p1, p2 : W
+y1> !p1.l := l
+y1> !p2.l := l
+y1> !create s : Spy
+y1> !s.w := p1
+y1> ?Tuple{p1 = p1.oclIsEnabled(), s = s.oclIsEnabled()}
+-> Could not evaluate. oclIsEnabled(): Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
+  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+y1> ?l.ask(p1)
+-> Could not evaluate. oclIsEnabled() is evaluated only when no operation call or process step is open.
+y1> 
+use> )
+FAIL judge-five-states (got: Tuple{w1=true,w2=true,n=0,free=true}
+Tuple{w1=true,w2=false,n=0,free=false}
+Tuple{w1=false,w2=true,n=0,free=false})
+FAIL failing-steps-tuple (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+f1> !create x0 : A0
+f1> !x0.n := 0
+f1> !create x1 : A1
+f1> !x1.n := 0
+f1> !create x2 : A2
+f1> !x2.n := 0
+f1> !create x3 : A3
+f1> !x3.n := 0
+f1> !create x4 : A4
+f1> !x4.n := 0
+f1> !create x5 : A5
+f1> !x5.n := 0
+f1> !create x6 : A6
+f1> !x6.n := 0
+f1> ?Tuple{a0 = x0.oclIsEnabled(), a1 = x1.oclIsEnabled(), a2 = x2.oclIsEnabled(), a3 = x3.oclIsEnabled(), a4 = x4.oclIsEnabled(), a5 = x5.oclIsEnabled(), a6 = x6.oclIsEnabled()}
+-> Could not evaluate. oclIsEnabled(): Assertion `false' is false. The step of x0 is undone.
+f1> step x1
+Error: Assertion `false' is false. The step of x1 is undone.
+f1> ?x1.n
+-> 0 : Integer
+f1> 
+use> )
+PASS failed-write-undone
+PASS blocked-then-free
+SOME FAIL

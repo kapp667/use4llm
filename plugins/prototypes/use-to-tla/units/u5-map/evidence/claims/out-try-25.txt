@@ -1,0 +1,2 @@
+claims.cmd> !s.pc := Map{'x' |-> 'a'}
+<input>:1:0: Type mismatch in assignment expression. Expected type `Map(Integer, String)', found `Map(String, String)'.

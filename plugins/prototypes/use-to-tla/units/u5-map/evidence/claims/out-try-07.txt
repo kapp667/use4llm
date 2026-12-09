@@ -1,0 +1,2 @@
+claims.cmd> ? Map{1 |-> 'a', 2 |-> 'b'}->keys()
+-> Set{1,2} : Set(Integer)

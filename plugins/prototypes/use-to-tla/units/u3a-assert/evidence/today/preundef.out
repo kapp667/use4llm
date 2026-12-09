@@ -1,0 +1,24 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+preundef.cmd> !new C('c')
+preundef.cmd> !c.step()
+[Error] 1 precondition in operation call `C::step(self:c)' does not hold:
+  p: self.b
+    self : C = c
+    self.b : OclVoid = null
+
+  call stack at the time of evaluation:
+    1. C::step(self:c) [caller: c.step()@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+preundef.cmd> c
+Error: precondition false in operation call `C::step(self:c)'.
+preundef.cmd> ?c.n
+-> 0 : Integer
+preundef.cmd> 
+use> exit=0

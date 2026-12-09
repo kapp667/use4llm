@@ -1,0 +1,77 @@
+id	status	answered_by	unit	predicate	mutation	note
+a-1	PROVED	ExprLowering	U11	VerdictEquals	-	Nested if keeps the first arm whose guard holds
+a-2	PROVED	ExprLowering	U11	VerdictEquals	-	
+a-3	PROVED	ExprLowering	U11	VerdictEquals	-	BagMap, then asSet
+a-4	PROVED	ExprLowering,Prelude	U11	VerdictEquals	-	IntDiv and IntMod through UseDiv and UseMod
+a-5	PROVED	ExprLowering	U11	VerdictEquals	-	
+a-6	PROVED	ExprLowering	U11	VerdictEquals	-	FirstMatch: any on a Sequence picks the first match
+a-7	PROVED	ExprLowering,Prelude	U11	VerdictEquals	-	Undef
+a-8	PROVED	StateLowering,BodyLowering	U11	VerdictEquals	-	Attributes as functions, RECURSIVE query operators
+a-9	PROVED	ExprLowering	U12	VerdictEquals	-	
+a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	-	
+a-11	PROVED	ExprLowering	U12	VerdictEquals	-	
+a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Powerset
+a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	-	Guard stops TLC above 16 elements, and the runner reports EvaluationError
+a-14	PROVED	ExprLowering,BodyLowering,Prelude	U7	ReachableValuesEqual(s, ok, n)	-	AnyOf, and Either and With in a process step
+a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	-	MapLit, MapPut as :> and @@
+a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	MapGet on a missing key is Undef
+a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE refuses the model, and tla refuses with NO_MODEL
+a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	-	FunctionSet
+a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Undefined element gives Undef
+a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	-	Guard stops TLC past 65536 maps
+a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, -)	-	REAL_TYPE
+a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, -)	-	BARE_POW
+a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, -)	-	SORT_STRING_KEY
+b-1	PROVED	Emitter	U11	VerdictEquals	-	Module and EXTENDS
+b-2	PROVED	ExprLowering,Emitter	U11	ValuesPerStateEqual(query operations)	-	Query operations as operators
+b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	ConstantsChanged	CONSTANTS and their cfg values
+b-4	PROVED	CheckPlanner	U3	VerdictEquals	ConstRefEmptied	INVARIANT
+b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	AssumesEmptied	ASSUME, AssumptionFalse
+b-7	REFUSED	SessionReader	U1	Refused(CONSTANTS_UNSET, ConstProbe)	DisableConstantsUnset	CONSTANTS_UNSET
+b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	-	INSTANCE ... WITH and PROPERTY Refines
+b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	-	Empty map
+b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	-	REFINES_NON_PROCESS_STEP (2.13)
+b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	WriteAppended	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
+b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	BranchesSwapped	As b-12
+b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12
+b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	DisableOutputStatement	OUTPUT_STATEMENT. No spec is written, so it has no action for op_print
+b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
+b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
+b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
+b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	-	ConcurrentCalls, leads-to
+b-20	PROVED	BodyLowering	U5	VerdictEquals	-	
+b-21	PROVED	CheckPlanner	U4	VerdictEquals	-	<<A>>_v from angle
+b-22	PROVED	CheckPlanner	U4	VerdictEquals	-	
+b-23	PROVED	CheckPlanner	U4	VerdictEquals	-	Deadlock checking
+b-24	PROVED	CheckPlanner,Emitter	U6	VerdictEquals	-	Terminating stutter (1.11)
+b-25	PROVED	CheckPlanner	U13	VerdictEquals	-	Viewed
+b-26	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with an action constraint
+b-27	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with a state constraint from bound_T
+b-28	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with symmetry
+b-29	PROVED	ExprLowering,CheckPlanner	U3	VerdictEquals	PreconditionsEmptied	Clock attribute and invariant
+b-30	PROVED	CheckPlanner	U4	VerdictEquals	-	Liveness: always, eventually, leads-to
+b-32	PROVED	CheckPlanner	U4	VerdictEquals	-	
+b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the init operation
+b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
+b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
+b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	-	Jump to the opening label
+b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	-	UNLABELLED_WHILE_AWAIT
+b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	-	CHOICE_OUTSIDE_PROCESS
+b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	await in a labelled while
+b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	await in an if branch
+b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	Holding await adds no step boundary (1.7)
+b-46	REFUSED	BodyLowering	U5	Refused(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	-	AWAIT_IN_NESTED_BLOCK
+b-47	REFUSED	BodyLowering	U6	Refused(AWAIT_NOT_FIRST, -)	-	AWAIT_NOT_FIRST
+b-48	PROVED	BodyLowering	U5	ReachableValuesEqual(n)	-	
+b-50	PROVED	BodyLowering	U6	ReachableValuesEqual(n, pc)	-	
+b-51	PROVED	BodyLowering	U6	ReachableValuesEqual(n, free, pc, t)	-	
+b-52	PROVED	BodyLowering	U6	ReachableValuesEqual(all states)	-	
+b-53	REFUSED	ModelAnalysis	U6	Refused(LATE_PROCESS_CREATION, -)	-	LATE_PROCESS_CREATION
+b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	-	PROCESS_WITHOUT_INIT
+b-55	PROVED	BodyLowering,ModelAnalysis	U8	ReachableValuesEqual(full state with call frames)	-	Procedures and their stacks
+b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	-	RECURSIVE_PROCEDURE
+b-58	REFUSED	ModelAnalysis	U8	Refused(PROCEDURE_RESULT, -)	-	PROCEDURE_RESULT
+b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	-	Formula.EnabledOf
+b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	-	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
+n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	-	div and mod table
+n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	-	Either and With on full states

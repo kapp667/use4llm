@@ -1,0 +1,27 @@
+model Bank
+
+constants
+  N : Integer
+  Names : Set(String);
+  Debug : Boolean
+
+assume Positive: N > 0
+assume Enough: Names->size() <= N
+
+class Account
+attributes
+  balance : Integer
+operations
+  deposit(x : Integer)
+    begin
+      self.balance := self.balance + x;
+      if self.balance > N then self.balance := N end
+    end
+    pre small: x <= N
+    post capped: self.balance <= N
+  limit() : Integer = N * 2
+  shadow(N : Integer) : Integer = N
+end
+
+constraints
+context Account inv underCap: balance <= N

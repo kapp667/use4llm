@@ -1,0 +1,104 @@
+name: Oracle
+
+# Runs the ModelValidator end to end on two corpora, the examples of the USE release and the
+# test files of USE's sources at the same release, with the default bounds, with wide ones and,
+# for a model with a witness state, with the exact sizes of that state. Fails only when USE's
+# check rejects an object diagram the validator returned as a solution, when the validator finds
+# no solution within the sizes of a state USE's check accepts, or when a verdict differs from the
+# expected ones committed in ci/oracle/expected.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'ModelValidator/trunk/**'
+      - 'ci/oracle/**'
+      - '.github/workflows/oracle.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      USE_VERSION: 7.5.0
+      # SHA-256 of use-7.5.0-use-bin.zip
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      # The commit that tag v7.5.0 of useocl/use names
+      USE_COMMIT: af444c47534c4ef9254f24034757e5a499edf660
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      # USE's own test models: the parser and evaluator tests of use-core and the shell tests of
+      # use-gui, at the commit of the release.
+      - name: Download USE's test files
+        run: |
+          set -o pipefail
+          git init -q "${RUNNER_TEMP}/use-src"
+          cd "${RUNNER_TEMP}/use-src"
+          git fetch -q --depth 1 https://github.com/useocl/use.git "refs/tags/v${USE_VERSION}"
+          [ "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$USE_COMMIT" ] || { echo "tag v${USE_VERSION} does not name ${USE_COMMIT}" >&2; exit 1; }
+          mkdir "${RUNNER_TEMP}/use-tests"
+          git archive FETCH_HEAD use-core/src/test/resources use-gui/src/it/resources | tar -x -C "${RUNNER_TEMP}/use-tests"
+
+      - name: Build plugins
+        run: ci/build-and-test.sh --build-only "${RUNNER_TEMP}/use" "${RUNNER_TEMP}/build"
+
+      - name: Test the bounds check
+        run: ci/oracle/bounds-tests/run.sh
+
+      # The release zip may or may not have a top folder: the first corpus is its examples folder.
+      # The second corpus runs, and each run's verdicts are compared with the expected ones, even
+      # if the oracle fails on the first.
+      - name: Run the oracle
+        run: |
+          examples="$(find "${RUNNER_TEMP}/use" -type d -name examples -not -path '*/examples/*' | sort | sed -n 1p)"
+          [ -n "$examples" ] || { echo "examples folder not found" >&2; exit 1; }
+          status=0
+          for corpus in examples tests; do
+            if [ "$corpus" = examples ]; then dir="$examples"; else dir="${RUNNER_TEMP}/use-tests"; fi
+            ci/oracle/run.sh "${RUNNER_TEMP}/use" "${RUNNER_TEMP}/build" "$dir" "${RUNNER_TEMP}/oracle/$corpus" || status=1
+            ci/oracle/compare.sh "ci/oracle/expected/$corpus.tsv" "${RUNNER_TEMP}/oracle/$corpus/oracle.tsv" || status=1
+          done
+          exit "$status"
+
+      - name: Upload oracle results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle
+          path: |
+            ${{ runner.temp }}/oracle/*/oracle.tsv
+            ${{ runner.temp }}/oracle/*/metrics.tsv
+            ${{ runner.temp }}/oracle/*/cases/*/output.txt
+            ${{ runner.temp }}/oracle/*/cases/*/wide.txt
+            ${{ runner.temp }}/oracle/*/cases/*/replay.txt
+            ${{ runner.temp }}/oracle/*/cases/*/witness.txt
+            ${{ runner.temp }}/oracle/*/cases/*/*.properties
+          if-no-files-found: ignore

@@ -1,0 +1,5 @@
+# Phase D: settings for the refusal probes.
+objects Register 1
+domain Integer 1
+step new Register
+calls Register::incBy 2

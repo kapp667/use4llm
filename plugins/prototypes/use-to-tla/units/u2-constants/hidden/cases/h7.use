@@ -1,0 +1,9 @@
+model H7
+class C
+attributes
+  n : Integer
+operations
+  twice() : Integer = n * 2
+end
+constraints
+context C inv small: n < 100

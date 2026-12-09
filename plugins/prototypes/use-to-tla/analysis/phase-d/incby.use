@@ -1,0 +1,23 @@
+-- Phase D, unit D3: incBy of the notation, with two locals and a loop across a split.
+model IncBy
+
+class Register
+attributes
+  n : Integer init: 0
+operations
+  incBy(k : Integer)
+  begin
+    declare i : Integer, t : Integer;
+    label init:
+    i := 0;
+    label loop:
+    while i < k do
+      t := self.n;
+      label write:
+      self.n := t + 1;
+      i := i + 1
+    end
+  end
+  pre positive: k > 0
+  post added: self.n = self.n@pre + k
+end

@@ -1,0 +1,10 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+nest.use:8:2: 
+Could not compile soil defined operation `guarded(b : Boolean)' due to the following error:
+nest.use:12:6: await is allowed only as a top-level statement of an operation body
+nest.use:17:2: 
+Could not compile soil defined operation `consume()' due to the following error:
+nest.use:22:6: await is allowed only as a top-level statement of an operation body
+nest.use:28:2: 
+Could not compile soil defined operation `blockwait()' due to the following error:
+nest.use:35:15: await is allowed only as a top-level statement of an operation body

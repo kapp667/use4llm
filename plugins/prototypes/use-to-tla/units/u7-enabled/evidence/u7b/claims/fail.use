@@ -1,0 +1,40 @@
+model Lock
+
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+operations
+  setup()
+  begin
+    declare w : W;
+    self.free := true;
+    self.n := 0;
+    w := new W;
+    w.l := self;
+    w.id := 'p1';
+    w := new W;
+    w.l := self;
+    w.id := 'p2'
+  end
+end
+
+class W
+attributes
+  l : Lock
+  id : String
+  other : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false;
+    label Crit: either await self.l.n = 0; with v in Set{5, 7, 9} do await v > 8; self.l.n := v end | await self.l.n = 1; self.l.n := 0 end;
+    label Rel: self.other.free := true
+  end
+end
+
+constraints
+context Lock inv SomeoneCanMove: W.allInstances()->exists(w | w.oclIsEnabled())
+context Lock inv EnP1: W.allInstances()->exists(w | w.id = 'p1' and w.oclIsEnabled())
+context Lock inv NoStuck: W.allInstances()->forAll(w | w.oclIsEnabled() or not w.oclIsEnabled())

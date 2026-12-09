@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+nb.use:line 8:11 missing 'end' at 'self'
+nb.use:line 8:15 mismatched input '.' expecting (
+nb.use:line 8:17 mismatched input ',' expecting (
+nb.use:line 10:0 no viable alternative at input 'end'

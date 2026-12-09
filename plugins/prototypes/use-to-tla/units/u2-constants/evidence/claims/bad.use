@@ -1,0 +1,10 @@
+model X
+constants
+  R : Real
+  balance : Integer
+  balance : Integer
+assume Bad: 1
+class C
+attributes
+  balance : Integer
+end

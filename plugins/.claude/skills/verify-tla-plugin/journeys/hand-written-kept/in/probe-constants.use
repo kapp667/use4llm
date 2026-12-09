@@ -1,0 +1,26 @@
+-- Probe: model constants and assumptions. N and K are CONSTANTs of the spec, valued in the cfg
+-- from the constants line of constants.pre; the assume is an ASSUME. The invariant reads both.
+@tla(domain_Integer="0..5", invariants="every-state")
+model ConstProbe
+
+constants
+  N : Integer
+  K : Set(Integer)
+assume Positive: N > 0
+assume InRange: K->forAll(k | k <= N)
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < N
+end
+
+constraints
+context Counter inv Listed: self.n = 0 or K->includes(self.n) or self.n = N

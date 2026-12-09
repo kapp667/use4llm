@@ -1,0 +1,17 @@
+PASS control
+  missing (in order): ^Process r2 at label Read in Lock::add\.$
+FAIL mirror
+  missing (in order): ^Process r1 at label Read in Lock::add\.$
+FAIL serial
+  missing (in order): ^Process k at label Read in Lock::add\.$
+FAIL loop
+  missing (in order): ^Process p1 at label Acq in Lock::acquire\.$
+FAIL wr
+  missing (in order): ^Process p1 at label Read in Lock::add\.$
+FAIL wrreplay
+SOME FAIL
+outputs in /tmp/tmp.j4GV6dP3cY
+
+real	0m39.772s
+user	1m23.011s
+sys	0m3.437s

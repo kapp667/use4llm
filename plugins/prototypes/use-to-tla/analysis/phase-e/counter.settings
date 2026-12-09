@@ -1,0 +1,4 @@
+# Phase E, unit E1: one counter, created, then incremented.
+objects Counter 1
+step new Counter
+step call Counter::inc

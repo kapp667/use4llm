@@ -1,0 +1,8 @@
+Owner answer, 2026-12-08, to the step 4 question (header "Consent"):
+
+Question: the playbook's step 4 gate requires `git ls-files prototypes/use-to-tla/translator` to print
+nothing in the production worktree. In a worktree of the same repository git always lists the 61
+tracked files, even when none is on disk. Replace it with an equivalent check, logged as a deviation:
+no translator file on disk, and every index entry under the dir carries the skip-worktree bit.
+
+Answer: "Oui, contrôle équivalent (Recommended)", that is, yes, use the equivalent check.

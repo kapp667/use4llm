@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Refuse any push from the TLA+ branch to develop, main or master, and any push to TLA+ that
+# ci/tla-base-check.sh refuses (TLA+ behind develop, or a unit cut from develop). The TLA+ work stays off the
+# default branch until the hypothesis is proved and it becomes a plugin; then the owner merges it
+# and lifts this guard. Updates go the other way: merge develop into TLA+, never rebase.
+# It also refuses a push whose new commits hold a match of ci/leak.pattern (a local path, a session link or
+# id, or an address other than noreply@anthropic.com) in a commit message or in an added line.
+# The same hook lives on the TLA+ branch of kapp667/use4llm and of kapp667/use4llm-plugins.
+# Activate it in a checkout of this branch:
+#   git config extensions.worktreeConfig true
+#   git config --worktree core.hooksPath prototypes/use-to-tla/githooks
+set -euo pipefail
+
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+pattern=$repo/ci/leak.pattern
+# Prints one line per leak in the commits of "$@" (git rev-list arguments).
+leaks() {
+	local c
+	for c in $(git rev-list "$@"); do
+		git show -s --format=%B "$c" | sed 's/noreply@anthropic\.com//g' | grep -qE -f "$pattern" \
+			&& echo "commit $(git rev-parse --short "$c") message"
+		# grep exits 1 when it finds nothing, which is the normal case.
+		git show --format= --no-color -U0 "$c" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
+			| awk '/^\+\+\+ /{file=substr($0, 7); next} /^\+/{print file ": " substr($0, 2)}' \
+			| sed 's/noreply@anthropic\.com//g' | grep -E -f "$pattern" | sed "s/^/commit $(git rev-parse --short "$c") /" | cut -c1-200 || true
+	done
+}
+
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	if ! [[ $local_sha =~ ^0+$ ]]; then
+		if [[ $remote_sha =~ ^0+$ ]]; then found=$(leaks "$local_sha" --not --remotes); else found=$(leaks "$remote_sha..$local_sha"); fi
+		if [ -n "$found" ]; then
+			printf 'pre-push: refused, %s holds a match of ci/leak.pattern:\n%s\n' "$remote_ref" "$found" >&2
+			status=1
+		fi
+	fi
+	case "$remote_ref" in
+		refs/heads/develop | refs/heads/main | refs/heads/master)
+			echo "pre-push: refused, the TLA+ branch never pushes to ${remote_ref#refs/heads/} ($local_ref)" >&2
+			status=1
+			;;
+		refs/heads/TLA+)
+			if [[ $local_sha =~ ^0+$ ]]; then
+				continue
+			elif [[ $remote_sha =~ ^0+$ ]]; then
+				range=$local_sha
+			else
+				range=$remote_sha..$local_sha
+			fi
+			bash "$(git rev-parse --show-toplevel)/ci/tla-base-check.sh" "$range" >&2 || status=1
+			;;
+	esac
+done
+exit "$status"

@@ -1,0 +1,29 @@
+-- Probe: the cfg keys of TLC, as model annotations: deadlock checking, a view and an action constraint.
+@tla(init="C::setup", checkDeadlock="true", view="<<st.att[\"C::n\"]>>", actionConstraint="st'.att[\"C::k\"][O_C1] <= 1")
+model CfgProbe
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer init: 0
+  k : Integer init: 0
+operations
+  setup()
+  begin
+    self.n := 0
+  end
+
+  @tla(step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+
+  @tla(step="call")
+  tick()
+  begin
+    self.k := self.k + 1
+  end
+  pre kbelow: self.k < 2
+end

@@ -1,0 +1,15 @@
+model Names
+
+class N
+attributes
+  process : Integer
+  fair : Integer
+operations
+  process(x : Integer) : Integer = x + 1
+  fair() : Integer = 2
+  run()
+  begin
+    self.process := self.process(1);
+    self.fair := self.fair()
+  end
+end

@@ -1,0 +1,24 @@
+package org.tzi.use.tla.read;
+
+import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MClassInvariant;
+import org.tzi.use.uml.mm.MOperation;
+
+/** The annotated element that a key sits on. The unused parts are null: a model has no class, a class has no operation. */
+record Target(Kind kind, String element, MClass cls, MOperation op, MClassInvariant invariant) {
+	/** The kinds of element that a key row can accept. A query is an operation with a result type. */
+	enum Kind {
+		MODEL("the model"), CLASS("a class"), OPERATION("an operation without result"), QUERY("a query"),
+		INVARIANT("an invariant");
+
+		private final String text;
+
+		Kind(String text) {
+			this.text = text;
+		}
+
+		String text() {
+			return text;
+		}
+	}
+}

@@ -1,0 +1,13 @@
+-> 1 : Integer
+exit=0
+n=0 seconds=.522087861
+-> 65536 : Integer
+exit=0
+n=16 seconds=1.552831543
+-> 262144 : Integer
+exit=0
+n=18 seconds=8.762230948
+-> 1048576 : Integer
+exit=0
+n=20 seconds=148.306475799
+n=21 seconds=300.005024041

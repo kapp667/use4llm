@@ -1,0 +1,155 @@
+-- Probe: expression variants of the collection constructs, one operation each.
+model VariantProbe
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  b : Boolean init: true
+  st : Set(Integer) init: Set{1,2}
+operations
+  @tla(step="call")
+  op_bag_empty()
+  begin
+    self.n := Bag{}->size()
+  end
+
+  @tla(step="call")
+  op_bag_asBag_count()
+  begin
+    self.n := Set{1}->asBag()->count(1)
+  end
+
+  @tla(step="call")
+  op_bag_asBag_union()
+  begin
+    self.n := Sequence{1,1}->asBag()->union(Bag{})->size()
+  end
+
+  @tla(step="call")
+  op_flatten_seq()
+  begin
+    self.n := Sequence{Sequence{1},Sequence{2}}->flatten()->size()
+  end
+
+  @tla(step="call")
+  op_seq_at()
+  begin
+    self.n := Sequence{1,2}->at(2)
+  end
+
+  @tla(step="call")
+  op_seq_last_reverse()
+  begin
+    self.n := Sequence{1,2}->reverse()->first() + Sequence{1,2}->last()
+  end
+
+  @tla(step="call")
+  op_seq_including_prepend()
+  begin
+    self.n := Sequence{1}->including(2)->size() + Sequence{1}->prepend(0)->size()
+  end
+
+  @tla(step="call")
+  op_seq_indexOf()
+  begin
+    self.n := Sequence{1,2}->indexOf(2)
+  end
+
+  @tla(step="call")
+  op_seq_asSet()
+  begin
+    self.n := Sequence{1,2}->asSet()->size()
+  end
+
+  @tla(step="call")
+  op_set_asSequence()
+  begin
+    self.n := Set{1,2}->asSequence()->size()
+  end
+
+  @tla(step="call")
+  op_set_sum()
+  begin
+    self.n := Set{1,2}->sum()
+  end
+
+  @tla(step="call")
+  op_set_count_isEmpty()
+  begin
+    self.b := Set{1,2}->isEmpty() or Set{1}->notEmpty()
+  end
+
+  @tla(step="call")
+  op_set_iterate()
+  begin
+    self.n := Set{1,2}->iterate(x : Integer; acc : Integer = 0 | acc + x)
+  end
+
+  @tla(step="call")
+  op_set_one_unique()
+  begin
+    self.b := Set{1,2}->one(x | x > 1) and Set{1,2}->isUnique(x | x)
+  end
+
+  @tla(step="call")
+  op_set_sortedBy()
+  begin
+    self.n := Set{2,1}->sortedBy(x | x)->first()
+  end
+
+  @tla(step="call")
+  op_seq_sortedBy()
+  begin
+    self.n := Sequence{2,1}->sortedBy(x | x)->first()
+  end
+
+  @tla(step="call")
+  op_set_symdiff()
+  begin
+    self.n := Set{1,2}->symmetricDifference(Set{2})->size()
+  end
+
+  @tla(step="call")
+  op_string_cmp()
+  begin
+    self.b := 'a' < 'b'
+  end
+
+  @tla(step="call")
+  op_set_of_sets_includes()
+  begin
+    self.b := Set{Set{1}}->includes(Set{1})
+  end
+
+  @tla(step="call")
+  op_nested_quant()
+  begin
+    self.b := Set{1,2}->forAll(x | Set{1,2}->exists(y | x + y = 3))
+  end
+
+  @tla(step="call")
+  op_all_in_attr_set()
+  begin
+    self.b := self.st->includes(1)
+  end
+
+  @tla(step="call")
+  op_choose_from_allInstances()
+  begin
+    self.b := C.allInstances()->exists(c | c.n = 0)
+  end
+
+  @tla(step="call")
+  op_choose_seq_select_any()
+  begin
+    self.n := Sequence{1,2}->select(x | x > 1)->any(x | true)
+  end
+
+  @tla(step="call")
+  op_tuple_attr_use()
+  begin
+    self.n := self.n.max(1)
+  end
+
+end

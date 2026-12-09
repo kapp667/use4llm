@@ -1,0 +1,22 @@
+model Plain
+
+class Register
+attributes
+  n : Integer
+operations
+  incBy(k : Integer)
+  begin
+    declare i : Integer, t : Integer;
+    i := 0;
+    while i < k do
+      t := self.n;
+      self.n := t + 1;
+      i := i + 1
+    end;
+    if k > 2 then
+      self.n := self.n + 100
+    else
+      self.n := self.n
+    end
+  end
+end

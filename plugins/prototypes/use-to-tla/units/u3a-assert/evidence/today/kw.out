@@ -1,0 +1,19 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+kw.cmd> !new K('a')
+kw.cmd> !a.run()
+kw.cmd> ?a.assert
+-> 6 : Integer
+kw.cmd> !assert := 9
+kw.cmd> ?assert
+-> 9 : Integer
+kw.cmd> !assert := a
+kw.cmd> !assert.setAssert(40)
+kw.cmd> ?a.assert
+-> 40 : Integer
+kw.cmd> !assert.assert := 41
+kw.cmd> ?a.assert
+-> 41 : Integer
+kw.cmd> ?assert.assert(1)
+-> 2 : Integer
+kw.cmd> 
+use> exit=0

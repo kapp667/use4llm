@@ -1,0 +1,20 @@
+-- Phase D: a label inside an if is unit D3; Split refuses it.
+@tla(domain_Integer="1")
+model RefuseIf
+
+@tla(objects="1", step="new")
+class Register
+attributes
+  n : Integer
+operations
+  @tla(calls="2")
+  bump(k : Integer)
+  begin
+    declare t : Integer;
+    t := self.n;
+    if k > 0 then
+      label write:
+      self.n := t + k
+    end
+  end
+end

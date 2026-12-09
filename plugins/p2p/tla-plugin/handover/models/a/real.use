@@ -1,0 +1,14 @@
+-- A Real attribute. TLC cannot compute with reals, so no spec may be written.
+@tla(invariants="every-state")
+model RealAttr
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  r : Real init: 1.5
+end
+
+constraints
+context C
+  inv half: self.r > 1.0

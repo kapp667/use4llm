@@ -1,0 +1,9 @@
+model Sub
+class A
+attributes
+  s : Integer
+end
+class B < A
+end
+constraints
+context A inv sPositive: self.s > 0

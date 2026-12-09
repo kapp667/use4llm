@@ -1,0 +1,42 @@
+-- Race with a lock taken by await, as PlusCal probe Locked.tla.
+@tla(init="World::setup", invariants="every-state")
+model Locked
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    c.free := true;
+    p := new Inc;
+    p.c := c;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+  free : Boolean
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.c.free;
+    self.c.free := false;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    label Rel: self.c.free := true
+  end
+end

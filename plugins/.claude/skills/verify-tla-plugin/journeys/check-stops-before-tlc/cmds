@@ -1,0 +1,1 @@
+tla -check -tlc @TLC_JAR@ out

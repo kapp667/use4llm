@@ -1,0 +1,67 @@
+model Bad
+
+class A
+operations
+  process withParam(x : Integer)
+  begin
+    label L: x := 1
+  end
+end
+
+class B
+operations
+  process withResult() : Integer
+  begin
+    label L: result := 1
+  end
+end
+
+class C
+operations
+  process noLabel()
+  begin
+    declare x : Integer;
+    x := 1
+  end
+end
+
+class D
+operations
+  process loop()
+  begin
+    declare x : Integer;
+    label L: x := 0;
+    while x < 2 do x := x + 1 end
+  end
+end
+
+class E
+operations
+  process branch()
+  begin
+    declare x : Integer;
+    label L: if true then label M: x := 1 end;
+    x := 2
+  end
+end
+
+class F
+operations
+  process forLabel()
+  begin
+    declare x : Integer;
+    label L: for i in Set{1, 2} do label M: x := i end
+  end
+end
+
+class G
+operations
+  process one()
+  begin
+    label L: goto L
+  end
+  process two()
+  begin
+    label L: goto L
+  end
+end

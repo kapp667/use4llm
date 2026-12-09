@@ -1,0 +1,20 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+labelled.use:line 10:10 missing 'end' at 'init'
+labelled.use:line 10:14 mismatched input ':' expecting (
+labelled.use:line 11:6 no viable alternative at input ':='
+labelled.use:line 11:6 mismatched input ':=' expecting (
+labelled.use:line 12:10 missing ( at 'loop'
+labelled.use:line 13:4 no viable alternative at input 'while'
+labelled.use:line 13:12 mismatched input '<' expecting (
+labelled.use:line 13:16 mismatched input 'do' expecting (
+labelled.use:line 14:8 mismatched input ':=' expecting (
+labelled.use:line 14:15 mismatched input '.' expecting (
+labelled.use:line 14:17 mismatched input ';' expecting (
+labelled.use:line 15:12 missing ( at 'write'
+labelled.use:line 16:10 no viable alternative at input '.'
+labelled.use:line 16:13 mismatched input ':=' expecting (
+labelled.use:line 16:18 mismatched input '+' expecting (
+labelled.use:line 17:8 mismatched input ':=' expecting (
+labelled.use:line 17:13 mismatched input '+' expecting (
+labelled.use:line 18:7 no viable alternative at input ';'
+exit=1

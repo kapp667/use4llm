@@ -1,0 +1,36 @@
+# Lot B red evidence
+All 30 tests of core/StepsCoreTest fail in the read stage (lot A prerequisite): expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT class ...). Every model text compiles in USE. The core stages still throw InternalError('... lands in U3') (CoreStubsTest).
+[         0 tests successful      ]
+[        30 tests failed          ]
+│     ├─ C9_emitOfPlanEqualsGenerate(String, LoweredModel) ✘ expected Ok, got Refused[refusals=NonEmptyList[head
+│     │  ├─ C8 view ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, 
+│     │  ├─ C8 actionConstraint ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MOD
+│     │  ├─ C8 symmetry ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEME
+│     │  ├─ C8 bound_Integer ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_
+│     │  ├─ C8 property ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEME
+│     │  ├─ C8 fair ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, 
+│     │  └─ C8 at ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, si
+│     ├─ E7_anAssertFailsWithTheOperationAndTheMessage() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=R
+│     │  ├─ E5 op_assign ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEM
+│     │  ├─ E5 op_if_else ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELE
+│     │  └─ E5 op_empty_statement ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_M
+│     ├─ E14_anEqualityOfAnAttributeAndALiteralHasNoUndefinedGuard() ✘ expected Ok, got Refused[refusals=NonEmpt
+│     ├─ E2_everyAssumeIsDefinedByName() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKN
+│     ├─ C7_aModelNamedIntegersIsRefusedAsAReservedModuleName() ✘ expected Ok, got Refused[refusals=NonEmptyList
+│     ├─ C5_twoElementsThatMapToOneIdentifierAreRefusedNamingBoth() ✘ expected Ok, got Refused[refusals=NonEmpty
+│     ├─ E3_theCallStepRangesOverTheLiveObjectsWithItsPreconditionAsATruthTest() ✘ expected Ok, got Refused[refu
+│     ├─ E13_arithmeticOnTwoLiteralsHasNoUndefinedGuard() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=
+│     ├─ C10_withModelReplacesTheModelAndKeepsThePlan() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Re
+│     ├─ E15_aDisjunctionUsesTheThreeValuedOperator() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refu
+│     ├─ E16_aCreateInABodyFailsWithAnAssertWhenThePoolIsFull() ✘ expected Ok, got Refused[refusals=NonEmptyList
+│     ├─ E4_theTickStepLeavesTheObjectSetUnchanged() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refus
+│     ├─ E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec) ✘ expected Ok, got Refused[refusals=NonEmptyList
+│     ├─ C1_theProbeConstantsPlanChecksListedAndKeepsDeadlockOffForSettingsSteps() ✘ expected Ok, got Refused[re
+│     ├─ E8_theInitialStateOfTheInitModelIsOneStateWithItsLink() ✘ expected Ok, got Refused[refusals=NonEmptyLis
+│     ├─ E6_anIfElseTestsTheConditionAndWritesTheAttributeInBothBranches() ✘ expected Ok, got Refused[refusals=N
+│     ├─ C3_theInitModelChecksItsInvariantThenTheMultiplicityOfTheAssociation() ✘ expected Ok, got Refused[refus
+│     ├─ C2_aGivenCheckDeadlockTrueIsKept() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=U
+│     ├─ E1_constantsAndTheirCfgValues() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKN
+│     ├─ C6_anAttributeNamedPcIsAccepted() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UN
+│     ├─ E9_theMultiplicityCheckIsDefinedAndListedInTheCfg() ✘ expected Ok, got Refused[refusals=NonEmptyList[he
+│     └─ C4_anAttributeNamedInitIsRefusedAsReserved() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refu

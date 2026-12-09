@@ -1,0 +1,3 @@
+Owner message on the component diagram (French, quoted as written):
+
+"ce sont des modules, ou sont les composants qui encapusles ls modules derriere des contrats et des ports clairs ?"

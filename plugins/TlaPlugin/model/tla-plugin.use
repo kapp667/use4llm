@@ -1,0 +1,291 @@
+-- The self-model of the TLA+ plugin. Its components, ports, port methods, allowed dependencies and
+-- refusal codes are the object diagram that Plugin::build makes. R1 to R5 of the shape are invariants.
+-- Run models the pipeline's refusal semantics as settings steps.
+@tla(init="Plugin::build", invariants="every-state")
+model TlaPlugin
+
+@tla(objects="1")
+class Plugin
+operations
+  build()
+  begin
+    declare shell : Component, read : Component, core : Component, store : Component, tlc : Component, api : Component,
+      modelReader : Port, readTestPort : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
+      m : Method, r : Refusal, run : Run, e : Entry;
+    shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
+    shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
+    read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
+    read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};
+    core := new Component; core.name := 'core'; core.pkg := 'org.tzi.use.tla.core'; core.holdsConstants := false; core.mayUse := Set{};
+    store := new Component; store.name := 'store'; store.pkg := 'org.tzi.use.tla.store'; store.holdsConstants := false; store.mayUse := Set{};
+    tlc := new Component; tlc.name := 'tlc'; tlc.pkg := 'org.tzi.use.tla.tlc'; tlc.holdsConstants := false; tlc.mayUse := Set{};
+    api := new Component; api.name := 'api'; api.pkg := 'org.tzi.use.tla.api'; api.holdsConstants := true; api.mayUse := Set{};
+    read.effects := Set{'useModel'}; shell.effects := Set{'console'}; shell.effectOwner := 'org.tzi.use.tla.shell.Reporter';
+    store.effects := Set{'fs'}; tlc.effects := Set{'fs', 'process'}; core.effects := Set{}; api.effects := Set{};
+    read.effectOwner := ''; core.effectOwner := ''; store.effectOwner := ''; tlc.effectOwner := ''; api.effectOwner := '';
+    modelReader := new Port; modelReader.name := 'org.tzi.use.tla.read.ModelReader'; modelReader.test := false; insert (read, modelReader) into Offers;
+    readTestPort := new Port; readTestPort.name := 'org.tzi.use.tla.read.ReadTestPort'; readTestPort.test := true; insert (read, readTestPort) into Offers;
+    tlaGenerator := new Port; tlaGenerator.name := 'org.tzi.use.tla.core.TlaGenerator'; tlaGenerator.test := false; insert (core, tlaGenerator) into Offers;
+    coreTestPort := new Port; coreTestPort.name := 'org.tzi.use.tla.core.CoreTestPort'; coreTestPort.test := true; insert (core, coreTestPort) into Offers;
+    specWriter := new Port; specWriter.name := 'org.tzi.use.tla.store.SpecWriter'; specWriter.test := false; insert (store, specWriter) into Offers;
+    tlcRunner := new Port; tlcRunner.name := 'org.tzi.use.tla.tlc.TlcRunner'; tlcRunner.test := false; insert (tlc, tlcRunner) into Offers;
+    tlaCommand := new Port; tlaCommand.name := 'org.tzi.use.tla.shell.TlaCommand'; tlaCommand.test := false; insert (shell, tlaCommand) into Offers;
+    insert (shell, modelReader) into Uses;
+    insert (shell, tlaGenerator) into Uses;
+    insert (shell, specWriter) into Uses;
+    insert (shell, tlcRunner) into Uses;
+    m := new Method; m.name := 'read'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>'; m.params := 'org.tzi.use.main.Session'; insert (modelReader, m) into Declares;
+    m := new Method; m.name := 'modelName'; m.isStatic := true; m.returns := 'java.util.Optional<java.lang.String>'; m.params := 'org.tzi.use.main.Session'; insert (modelReader, m) into Declares;
+    m := new Method; m.name := 'read'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>'; m.params := 'java.util.Optional<org.tzi.use.uml.mm.MModel>,org.tzi.use.tla.read.ConstantValues,java.util.Set<org.tzi.use.tla.api.RefusalCode>'; insert (readTestPort, m) into Declares;
+    m := new Method; m.name := 'generate'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.GeneratedSpec>'; m.params := 'org.tzi.use.tla.api.LoweredModel'; insert (tlaGenerator, m) into Declares;
+    m := new Method; m.name := 'plan'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.core.Program>'; m.params := 'org.tzi.use.tla.api.LoweredModel,java.util.Set<org.tzi.use.tla.api.RefusalCode>'; insert (coreTestPort, m) into Declares;
+    m := new Method; m.name := 'withModel'; m.isStatic := true; m.returns := 'org.tzi.use.tla.core.Program'; m.params := 'org.tzi.use.tla.core.Program,org.tzi.use.tla.api.Ir$Model'; insert (coreTestPort, m) into Declares;
+    m := new Method; m.name := 'emit'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.GeneratedSpec'; m.params := 'org.tzi.use.tla.core.Program'; insert (coreTestPort, m) into Declares;
+    m := new Method; m.name := 'write'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.SpecFiles>'; m.params := 'org.tzi.use.tla.api.GeneratedSpec,java.nio.file.Path'; insert (specWriter, m) into Declares;
+    m := new Method; m.name := 'clear'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>'; m.params := 'java.lang.String,java.nio.file.Path'; insert (specWriter, m) into Declares;
+    m := new Method; m.name := 'check'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>'; m.params := 'org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions'; insert (tlcRunner, m) into Declares;
+    m := new Method; m.name := 'performCommand'; m.isStatic := false; m.returns := 'void'; m.params := 'org.tzi.use.main.shell.runtime.IPluginShellCmd'; insert (tlaCommand, m) into Declares;
+    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] <outDir>';
+    r := new Refusal; r.name := 'NO_MODEL'; r.template := 'no model is loaded';
+    r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command first';
+    r := new Refusal; r.name := 'SETTING_UNKNOWN_KEY'; r.template := 'unknown @tla key \'{}\'';
+    r := new Refusal; r.name := 'SETTING_BAD_VALUE'; r.template := '@tla key \'{}\' has the value \'{}\', expected {}';
+    r := new Refusal; r.name := 'SETTING_WRONG_ELEMENT'; r.template := '@tla key \'{}\' is not allowed on {}; it belongs on {}';
+    r := new Refusal; r.name := 'SETTING_UNRESOLVED'; r.template := '@tla key \'{}\' names \'{}\', which is not {} of the model';
+    r := new Refusal; r.name := 'SETTING_TWO_ROLES'; r.template := 'operation has two roles: {} and {}';
+    r := new Refusal; r.name := 'SETTING_UNSUPPORTED'; r.template := '@tla key \'{}\' with value \'{}\' is not supported';
+    r := new Refusal; r.name := 'FAIR_ON_CREATION'; r.template := 'fairness on the environment\'s creation step cannot be stated';
+    r := new Refusal; r.name := 'MAP_PARAMETER'; r.template := 'settings step with Map parameter \'{}\' has no finite domain';
+    r := new Refusal; r.name := 'UNKNOWN_MODEL_ELEMENT'; r.template := '{} is not lowered yet';
+    r := new Refusal; r.name := 'MODULE_NAME_RESERVED'; r.template := 'module name \'{}\' is the name of a standard module';
+    r := new Refusal; r.name := 'OUTPUT_UNWRITABLE'; r.template := 'output directory cannot be written';
+    r := new Refusal; r.name := 'OUTPUT_NOT_GENERATED'; r.template := 'file exists and was not generated by the plugin';
+    r := new Refusal; r.name := 'OUTPUT_MIXED'; r.template := 'spec files carry different digests';
+    r := new Refusal; r.name := 'TLC_JAR_MISMATCH'; r.template := 'TLC jar is missing or its sha256 is not df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469';
+    r := new Refusal; r.name := 'TLC_TIMEOUT'; r.template := 'TLC ran past {} seconds';
+    r := new Refusal; r.name := 'TLC_OUTPUT_UNKNOWN'; r.template := 'unknown TLC message {}: {}';
+    r := new Refusal; r.name := 'TLC_WARNING'; r.template := 'TLC warning {}: {}';
+    r := new Refusal; r.name := 'VACUOUS_RUN'; r.template := 'TLC found 0 distinct states; the initial predicate admits no state';
+    r := new Refusal; r.name := 'AWAIT_IN_NESTED_BLOCK'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'AWAIT_NOT_FIRST'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'BARE_POW'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'CHOICE_OUTSIDE_PROCESS'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ENABLED_OUTSIDE_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'FUNCTIONS_LIMIT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'LATE_PROCESS_CREATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'OUTPUT_STATEMENT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'POWERSET_LIMIT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'PROCEDURE_RESULT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'PROCESS_WITHOUT_INIT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'REAL_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'RECURSIVE_PROCEDURE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'REFINES_NON_PROCESS_STEP'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'SORT_STRING_KEY'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNLABELLED_WHILE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNLABELLED_WHILE_AWAIT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'IMPORTED_MODEL'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DATA_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'SIGNAL'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ENUM_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'GENERALIZATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ABSTRACT_CLASS'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'STATE_MACHINE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DERIVED_ATTRIBUTE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'INIT_READS_STATE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ASSOCIATION_CLASS'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NARY_ASSOCIATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'QUALIFIER'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ORDERED_END'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'AGGREGATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DERIVED_END'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'END_CONSTRAINT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'POSTCONDITION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'INACTIVE_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NEGATED_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'EXISTENTIAL_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_STATEMENT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_EXPRESSION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_OPERATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'FOR_LOOP'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NESTED_BLOCK'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NAME_CLASH'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NAME_RESERVED'; r.template := '{} is not supported.';
+    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaPlugin'; e.iface := 'org.tzi.use.runtime.IPlugin'; e.shellCmd := ''; e.label := 'TLA+ plugin'; e.help := ''; insert (shell, e) into Enters;
+    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (shell, e) into Enters;
+    run := new Run; run.stage := 'idle'; run.loaded := false; run.constantsSet := false; run.writable := false;
+    run.generates := false; run.files := false; run.reported := false; run.exitCode := 0
+  end
+end
+
+@tla(objects="6")
+class Component
+attributes
+  name : String
+  pkg : String
+  mayUse : Set(String)
+  holdsConstants : Boolean
+  -- The effects on the world that the component's code may have, from a closed list.
+  effects : Set(String)
+  -- The one class of the component that may use its effects, or '' for every class.
+  effectOwner : String
+end
+
+-- A class that USE's plugin runtime loads by name: the jar's main class or a shell command.
+@tla(objects="2")
+class Entry
+attributes
+  name : String
+  iface : String
+  shellCmd : String
+  label : String
+  help : String
+end
+
+@tla(objects="7")
+class Port
+attributes
+  name : String
+  test : Boolean
+end
+
+@tla(objects="11")
+class Method
+attributes
+  name : String
+  isStatic : Boolean
+  returns : String
+  params : String
+end
+
+@tla(objects="66")
+class Refusal
+attributes
+  name : String
+  template : String
+end
+
+@tla(objects="1")
+class Run
+attributes
+  stage : String
+  loaded : Boolean
+  constantsSet : Boolean
+  writable : Boolean
+  generates : Boolean
+  files : Boolean
+  reported : Boolean
+  exitCode : Integer
+operations
+  @tla(step="call")
+  start(loaded : Boolean, constantsSet : Boolean, writable : Boolean, generates : Boolean)
+  begin
+    self.loaded := loaded; self.constantsSet := constantsSet; self.writable := writable;
+    self.generates := generates; self.reported := false; self.stage := 'start'
+  end
+  pre idle: self.stage = 'idle' or self.stage = 'done' or self.stage = 'refused'
+  @tla(step="call")
+  readOk()
+  begin
+    self.stage := 'read'
+  end
+  pre canRead: self.stage = 'start' and self.loaded and self.constantsSet
+  @tla(step="call")
+  generateOk()
+  begin
+    self.stage := 'generated'
+  end
+  pre canGenerate: self.stage = 'read' and self.generates
+  @tla(step="call")
+  writeOk()
+  begin
+    self.files := true; self.exitCode := 0; self.stage := 'done'
+  end
+  pre canWrite: self.stage = 'generated' and self.writable
+  @tla(step="call")
+  refuse()
+  begin
+    self.files := false; self.reported := true; self.exitCode := 2; self.stage := 'refused'
+  end
+  pre mustRefuse: (self.stage = 'start' and not (self.loaded and self.constantsSet))
+    or (self.stage = 'read' and not self.generates)
+    or (self.stage = 'generated' and not self.writable)
+end
+
+association Offers between
+  Component [1] role owner
+  Port [*] role offered
+end
+
+association Uses between
+  Component [*] role user
+  Port [*] role used
+end
+
+association Enters between
+  Component [1] role home
+  Entry [*] role entries
+end
+
+association Declares between
+  Port [1] role port
+  Method [*] role methods
+end
+
+constraints
+-- R1: every port sits in exactly one component (the multiplicity of Offers), and no two components share a package.
+context Component inv R1_OnePackageEach:
+  Component.allInstances()->forAll(c | c <> self implies (c.pkg <> self.pkg and c.name <> self.name))
+-- R2: only the shell uses another component's port, and never a port of its own component.
+context Component inv R2_OnlyShellUsesPorts:
+  self.used->notEmpty() implies self.name = 'shell'
+context Component inv R2_NoOwnPort:
+  self.used->forAll(p | p.owner <> self)
+-- R3: no two components use each other's ports.
+context Component inv R3_NoCycle:
+  self.used->forAll(p | p.owner.used->forAll(q | q.owner <> self))
+-- R4: no component uses a test port.
+context Component inv R4_NoTestPortUsed:
+  self.used->forAll(p | not p.test)
+-- R5: only the USE adapter and the shell may depend on USE.
+context Component inv R5_UseOnlyInAdapterAndShell:
+  self.mayUse->notEmpty() implies (self.name = 'read' or self.name = 'shell')
+-- R6: constants are declared in one component, which offers no port.
+context Component inv R6_OneConstantsHome:
+  Component.allInstances()->select(c | c.holdsConstants)->size() = 1
+  and (self.holdsConstants implies self.offered->isEmpty())
+-- R7: effects come from a closed list; the core and the port types have none; each effect has its home components.
+context Component inv R7_EffectsClosed:
+  self.effects->forAll(e | Set{'console', 'useModel', 'fs', 'process'}->includes(e))
+context Component inv R7_PureCoreAndApi:
+  (self.name = 'core' or self.name = 'api') implies self.effects->isEmpty()
+context Component inv R7_EffectHomes:
+  (self.effects->includes('console') implies self.name = 'shell')
+  and (self.effects->includes('useModel') implies self.name = 'read')
+  and (self.effects->includes('process') implies self.name = 'tlc')
+  and (self.effects->includes('fs') implies (self.name = 'store' or self.name = 'tlc'))
+-- R14: the console has one owner class, inside the shell.
+context Component inv R14_ConsoleOwner:
+  (self.effects->includes('console') implies self.effectOwner <> '')
+  and (self.effectOwner <> '' implies (self.effectOwner.size() > self.pkg.size() + 1
+    and self.effectOwner.substring(1, self.pkg.size() + 1) = self.pkg.concat('.')))
+-- R10: the entries sit in the shell; one main class, one shell command, and the command is the shell's port.
+context Entry inv R10_EntryInShell:
+  self.home.name = 'shell'
+context Entry inv R10_OneMainOneCommand:
+  Entry.allInstances()->select(x | x.iface = 'org.tzi.use.runtime.IPlugin' and x.shellCmd = '')->size() = 1
+  and Entry.allInstances()->select(x | x.iface = 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate' and x.shellCmd <> '')->size() = 1
+  and Entry.allInstances()->forAll(x | x.iface = 'org.tzi.use.runtime.IPlugin' or x.iface = 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate')
+-- A second command is R10_OneMainOneCommand's failure alone, so this one holds for the sole command.
+context Entry inv R10_CommandIsThePortAndItsUsage:
+  (self.shellCmd <> '' and Entry.allInstances()->select(x | x.shellCmd <> '')->size() = 1) implies (self.home.offered->exists(p | p.name = self.name)
+    and Refusal.allInstances()->exists(r | r.name = 'TLA_USAGE' and r.template = 'usage: '.concat(self.help)))
+context Refusal inv UniqueCode:
+  Refusal.allInstances()->forAll(r | r <> self implies r.name <> self.name)
+context Method inv UniqueMethod:
+  self.port.methods->forAll(m | m <> self implies (m.name <> self.name or m.params <> self.params))
+-- Never wrong in silence: a refused run leaves no spec, reports, and exits 2; a done run leaves a spec and exits 0.
+context Run inv RefusedLeavesNoSpec:
+  self.stage = 'refused' implies (not self.files and self.reported and self.exitCode = 2)
+context Run inv DoneHasSpec:
+  self.stage = 'done' implies (self.files and not self.reported and self.exitCode = 0)

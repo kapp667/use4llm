@@ -1,0 +1,23 @@
+model Bad
+
+class Counter
+attributes
+  n : Integer
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    label A: self.c.n := self.c.n + 1
+  end
+end
+
+refines atomic
+  map Counter::m = 0
+  map Nope::n = 0
+  map Counter::n = true
+  map Counter::n = 0
+  map Counter::n = 1

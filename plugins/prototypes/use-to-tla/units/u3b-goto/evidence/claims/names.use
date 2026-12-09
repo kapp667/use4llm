@@ -1,0 +1,13 @@
+model G
+class C
+attributes
+  goto : Integer
+operations
+  goto(x : Integer) : Integer = x + 1
+  bump()
+  begin
+    declare goto : Integer;
+    goto := self.goto(1);
+    self.goto := goto + self.goto(self.goto)
+  end
+end
