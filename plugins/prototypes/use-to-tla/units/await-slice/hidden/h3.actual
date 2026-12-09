@@ -1,0 +1,10 @@
+!create c : C
+!c.n := 0
+!c.pass()
+?c.n
+-> 11 : Integer
+resume
+No blocked calls.
+undo
+?c.n
+-> 0 : Integer

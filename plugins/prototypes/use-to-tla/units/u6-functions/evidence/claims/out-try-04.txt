@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->keys() = Set{1, 2})
+-> true : Boolean

@@ -1,0 +1,14 @@
+== free = Set{1, 2}
+0 {} w1=A w2=A
+1 {1,2} w1=done w2=done
+2 {1} w1=A w2=done
+2 {1} w1=done w2=A
+2 {2} w1=A w2=done
+2 {2} w1=done w2=A
+4 {1,2} w1=done w2=done
+distinct: 7
+== free = Set{1}
+0 {} w1=A w2=A
+2 {1} w1=A w2=done
+2 {1} w1=done w2=A
+distinct: 3

@@ -1,0 +1,15 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+today.cmd> ?Set{1,2}->powerset()
+<input>:1:10: Undefined operation named `powerset' in expression `Set(Integer)->powerset()'.
+today.cmd> !create i1 : Item
+today.cmd> !create i2 : Item
+today.cmd> !set i1.powerset := 3
+today.cmd> ?i1.powerset
+-> 3 : Integer
+today.cmd> ?i1.powerset()
+-> 7 : Integer
+today.cmd> ?Set{i1,i2}->collect(x | x.powerset())
+-> Bag{7,7} : Bag(Integer)
+today.cmd> 
+use> 
+exit=0

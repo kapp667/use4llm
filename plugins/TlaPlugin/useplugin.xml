@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?use version="3.1.0"?>
+<plugin name="TLA+ plugin" version="0.1" publisher="use4llm">
+	<commands>
+		<command class="org.tzi.use.tla.shell.TlaCommand"
+			id="org.tzi.use.tla.shell.TlaCommand" shellcmd="tla"
+			label="Generate a TLA+ spec" help="tla [-check] [-tlc &lt;jar&gt;] &lt;outDir&gt;">
+		</command>
+	</commands>
+</plugin>

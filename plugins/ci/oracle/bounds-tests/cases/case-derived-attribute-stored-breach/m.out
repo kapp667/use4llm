@@ -1,0 +1,75 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=36433 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> mv -validate
+20:12:35 INFO: Start model transformation for `derivedElements'
+
+20:12:35 INFO: Invariant transformation successful
+
+20:12:35 INFO: Model transformation successful
+
+20:12:35 INFO: Translation time (USE to Kodkod): 17 ms
+
+20:12:35 INFO: Model configuration successful
+
+20:12:35 INFO: Model configuration successful
+
+20:12:35 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+20:12:35 INFO: Universe: 69 atoms, 21 of them Integer values
+
+20:12:35 INFO: SATISFIABLE
+
+20:12:35 INFO: Translation time (Kodkod to SAT): 44 ms; Solving time: 4 ms; SAT variables: 190 (45 primary); Clauses: 278
+
+20:12:35 INFO: Create object diagram
+
+commands.cmd> info state
+State: state#1
+class           : #objects + #objects in subclasses
+---------------------------------------------------
+Invoice         :        1                        1
+InvoiceLineItem :        1                        1
+---------------------------------------------------
+total           :        2                         
+
+association : #links
+--------------------
+HighValued  :      1
+LineItems   :      1
+--------------------
+total       :      2
+commands.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checked 0 invariants in 0.004s, 0 failures.
+commands.cmd> info model
+model derivedElements
+
+
+class Invoice
+attributes
+  total : Real derived : self.lineItem->collect( $elem0:InvoiceLineItem | ($elem0.amount * $elem0.price) )->sum()
+  total2 : Real
+end
+
+class InvoiceLineItem
+attributes
+  amount : Integer
+  price : Real
+end
+
+composition LineItems between
+  Invoice[1]
+  InvoiceLineItem[1..*] role lineItem ordered
+end
+
+association HighValued between
+  Invoice[0..1] role invoiceH
+  InvoiceLineItem[*] role highLineItem
+end
+
+constraints
+2 objects total in current state.
+commands.cmd> exit

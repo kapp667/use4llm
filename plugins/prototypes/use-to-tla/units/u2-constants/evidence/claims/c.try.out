@@ -1,0 +1,68 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+c.cmd> ?N
+Error: Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+c.cmd> ?1 + 1
+Error: Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+c.cmd> !create b : Account
+Error: Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+c.cmd> check
+Error: Error: The model constants N, Names, Debug have no values. Give them first with the command `constants'.
+c.cmd> constants N = 3, Names = Set{'a', 'b'}, Debug = false
+c.cmd> ?N + 1
+-> 4 : Integer
+c.cmd> ?Names
+-> Set{'a','b'} : Set(String)
+c.cmd> !create a : Account
+c.cmd> !a.balance := 0
+c.cmd> !a.deposit(2)
+c.cmd> ?a.balance
+-> 2 : Integer
+c.cmd> !a.deposit(2)
+c.cmd> ?a.balance
+-> 3 : Integer
+c.cmd> ?a.limit()
+-> 6 : Integer
+c.cmd> ?a.shadow(7)
+-> 7 : Integer
+c.cmd> ?let N = 9 in N
+-> 9 : Integer
+c.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Account::underCap': OK.
+checked 1 invariant in 0.011s, 0 failures.
+c.cmd> !a.balance := 10
+c.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Account::underCap': FAILED.
+  -> false : Boolean
+checked 1 invariant in 0.001s, 1 failure.
+c.cmd> constants N = 4, Names = Set{}, Debug = true
+Error: Error: The constants already have values. Use `reset' to give new values.
+c.cmd> !N := 8
+c.cmd> ?N
+-> 8 : Integer
+c.cmd> !a.deposit(5)
+[Error] 1 precondition in operation call `Account::deposit(self:a, x:5)' does not hold:
+  small: (x <= N)
+    x : Integer = 5
+    N : Integer = 3
+    (x <= N) : Boolean = false
+
+  call stack at the time of evaluation:
+    1. Account::deposit(self:a, x:5) [caller: a.deposit(5)@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+c.cmd> 
+Error: precondition false in operation call `Account::deposit(self:a, x:5)'.
+c.cmd> 
+use> 

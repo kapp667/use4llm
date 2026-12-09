@@ -1,0 +1,295 @@
+# Unit plan of the TLA+ plugin
+
+Goal: the production TLA+ plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. It cuts the build of `TlaPlugin/` into 13 units. Each unit ends in a check that a script runs.
+
+Check the claim placement with `python3 p2p/tla-plugin/plan-check.py`. It exits 1 when a claim of `handover/claims-a.tsv`, `handover/claims-b.tsv` or the new claims below is missing, sits in two units, or sits in a row that names no unit.
+
+## What changes
+
+- The shape's 8 units become 13. The order puts the scaffold first, then the self-model, then the thinnest slice that lets any claim run, then the riskiest units.
+- `CheckPlanner` lands in U3, before any unit that plans a check. Liveness lands in U4, before U5 and U6, whose claims b-17, b-18 and b-19 check a temporal property.
+- The shape's unit 2 (expressions) moves after the risky units and splits into U11 and U12. Each later unit adds the `StdOps` rows that its own models use, each row naming that unit's claim.
+- `either` and `with` are translated, not refused. Claims a-14 (`models/a/pick.use`, line 37) and b-60 (`models/b/u7-lock.use`, line 37) use them inside process steps, so a refusal would drop both proved claims.
+- a-14 moves to U7, a-17 to U1, and b-16 to U3. Each claim lands in the first unit whose components can run its model.
+
+## The gate of every unit
+
+`TlaPlugin/gate.sh`, built in U1, runs in the GitHub CI of the unit's PR to `TLA+`. It compiles the main code with `-Xlint:all -Werror` and Error Prone, runs JUnit (the ArchUnit tests, the coverage test and `ClaimHarness`), runs ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, and, from U2, runs the drift check of the generated files and the conformance tests. Its last line is `claims live=L pending=P failed=0 surviving-mutants=0`.
+
+A pass is exit 0 with `L` equal to the unit's "Live after" count and `P = 76 - L`. A live claim is a row of `coverage.tsv` whose unit has closed. The harness runs it and its broken variant. A pending row is skipped and counted. From U13, the gate fails on any pending row.
+
+## Units in build order
+
+Skill folders are under `.claude/skills/`. "C" means the unit creates the skill with pstack `create-verification-skill` or `create-formal-verification-skill`, and "M" means it maintains it with the `maintain-` skill. From U3, every unit also maintains `verify-tla-plugin-model` with the pipeline behavior it builds.
+
+| # | Unit | Builds or extends | Claims | Closes | Live after | Verification skill | Formal verification skill |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| U1 | Scaffold | All six components: ports, port types, `TlaCommand`, `Reporter`, `SessionReader`, `SettingsParser`, `Lowering` that refuses every construct, `TlaGenerator`, `CoreTestPort`, `SpecWriter`, `TlcRunner`. `ClaimHarness`, ArchUnit tests, build, lint | a-17, b-7 | #230, #201, #207, #191 | 2 | C `verify-tla-plugin` | C `verify-tla-plugin-pipeline` |
+| U2 | Self-model | `TlaPlugin/model/`, its generators, the drift check, `ModelConformanceTest` | | | 2 | M `verify-tla-plugin` | C `verify-tla-plugin-model` |
+| U3 | Settings steps | USE adapter: `StateLowering` with the whole allow-list, `BodyLowering` for unlabelled bodies, `ExprLowering` with the undefined rule. Core: `ModelAnalysis` and `Naming`, `CheckPlanner` with `Safety`, `Emitter`, `Prelude.Undef` | b-3, b-4, b-5, b-12, b-13, b-14, b-15, b-16, b-29, b-33, b-34, b-36 | #244, #190 | 14 | M `verify-tla-plugin` | C `verify-tla-plugin-steps` |
+| U4 | Fairness and liveness | `CheckPlanner` with `Liveness` and the fairness map. `Emitter` for `WF`, `SF`, `<<A>>_v` and `PROPERTY`. `TlcRunner` for `PropertyViolated` | b-21, b-22, b-23, b-30, b-32 | | 19 | M `verify-tla-plugin` | C `verify-tla-plugin-liveness` |
+| U5 | Labelled bodies and await | `BodyLowering` step cutting: labels, `goto`, labelled `while`, `await`, `ConcurrentCalls`. `Emitter` program counters per call record | b-19, b-20, b-38, b-39, b-43, b-44, b-45, b-46, b-48 | #212, #198 | 28 | M `verify-tla-plugin` | C `verify-tla-plugin-labels` |
+| U6 | Processes | `ProcessBody`, `ProcessStep`, the terminating stutter, the call-graph rules of `ModelAnalysis` (2.1 to 2.4), process fairness | b-17, b-18, b-24, b-47, b-50, b-51, b-52, b-53, b-54 | #202 | 37 | M `verify-tla-plugin` | C `verify-tla-plugin-process` |
+| U7 | Choice | `Either` and `With` in process steps, nested as `u7-lock.use` nests them. `Prelude.AnyOf` with its several-match `Assert` | a-14, b-41, n-2 | #213, #214, #217 | 40 | M `verify-tla-plugin` | M `verify-tla-plugin-process` |
+| U8 | Procedures | `ProcCall`, `InlineCall`, stacks and frames, procedure rules of `ModelAnalysis` (2.9 to 2.11) | b-55, b-57, b-58 | #204 | 43 | M `verify-tla-plugin` | M `verify-tla-plugin-process` |
+| U9 | Refinement | `refinement()` in `StateLowering`, limits 2.12 to 2.15 in `ModelAnalysis`, `Refines` in `CheckPlanner`, `INSTANCE ... WITH` and the atomic module in `Emitter` and `SpecWriter` | b-8, b-9, b-11 | #208 | 46 | M `verify-tla-plugin` | C `verify-tla-plugin-refines` |
+| U10 | ENABLED | `Formula` and `EnabledOf`, the b-62 rules of `Lowering`, `ENABLED` in `Emitter` | b-60, b-62 | #226 | 48 | M `verify-tla-plugin` | M `verify-tla-plugin-process` |
+| U11 | Scalar and set expressions | `StdOps` rows of `core.use` and `probe-query.use`, queries as operators, `IntDiv` and `IntMod` with `UseDiv` and `UseMod`. The plugin regenerates the self-model's spec | a-1, a-2, a-3, a-4, a-5, a-6, a-7, a-8, a-21, a-22, a-23, b-1, b-2, n-1 | | 62 | M `verify-tla-plugin` | C `verify-tla-plugin-expr` |
+| U12 | Collections and limits | `StdOps` rows of sequences, records, bags, maps and function sets. `Prelude` guards `PowersetGuard`, `FunctionsGuard` and `MapGet` | a-9, a-10, a-11, a-12, a-13, a-15, a-16, a-18, a-19, a-20 | #220, #223 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-expr` |
+| U13 | State reductions | `CheckPlanner` with `Viewed` and the reductions of `Safety`, for the settings `bound_T`, `symmetry`, the view and the action constraint | b-25, b-26, b-27, b-28 | #239, #241, #242, #199, #200 | 76 | M `verify-tla-plugin` | C `verify-tla-plugin-cfg` |
+
+## New claims
+
+| New claim | Construct | Judge | Predicate | Broken variant |
+| --- | --- | --- | --- |
+| n-1 | `a div b` and `a mod b` for every `a` in `-20..20` and `b` in `-5..5`, 0 included | USE's evaluator, through a model whose invariant compares each pair with a table | TLC's verdict on the table invariant equals USE's | `UseDiv` and `UseMod` replaced by `\div` and `%`. It must fail at `(-7, 2)` |
+| n-2 | `either` and `with` in a process step, compared on full states with the program counters | A PlusCal judge that the U7 spec writer writes from inventory 1.17, on `models/b/u4a-choice.use` | The full state sets of USE, TLC and the judge are equal, with program counters ordered by process name | A spec that takes one branch of `either` only |
+
+No claim is dropped.
+
+## Dependency graph and landing order
+
+Every unit starts from a fresh `origin/TLA+` after the previous unit merges, so the units land in table order. The table lists what each unit needs:
+
+- U2 needs U1. U3 needs U2. U4 needs U3.
+- U5 needs U4 (b-19 checks a leads-to property). U6 needs U5 (step cutting). U7 needs U6. U8 needs U6. U9 needs U6. U10 needs U7 (`u7-lock.use` holds `either` and `with`).
+- U11 needs U4. U12 needs U11. U13 needs U4.
+- U11, U12 and U13 do not depend on U5 to U10. They come last because they carry less risk.
+
+## Units
+
+Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-unit.md`. Each section lists what the table does not.
+
+### U1 Scaffold
+
+- [ ] Depends on: `origin/TLA+`.
+- [ ] Files: `TlaPlugin/**`, `TlaPlugin/gate.sh`, the CI workflow job that runs it, `ci/**/*.py` and `ci/**/*.sh` for lint fixes only, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
+- [ ] Change: the build with plain javac as `ci/build-and-test.sh` builds the other plugins, plus Error Prone as a javac plugin, with no Ant, Maven or Gradle file. The ArchUnit tests with the 13 fixture cases of the shape and two more: a rule that matches no class fails without `allowEmptyShould(true)`, and a `static final` constant read across components. If ArchUnit cannot see that constant, add a rule that a component reads constants only from `api`. ruff and shellcheck pinned, with today's findings fixed. `ClaimHarness` with `ClaimParser`, the typed predicate column and the `unit` column of `coverage.tsv`, `Mutation`, and the live and pending count. `SettingsParser` with the meaning of every annotation key, written by the spec writer from `prototypes/use-to-tla/TLA-PROTOCOL.md`. It parses every key, the view and action-constraint keys of b-25 and b-26 included, and raises the refusals of its contract, 2.21 for a Map parameter and 2.25 included. A later stage that meets a setting or a construct of a unit not yet closed refuses it with the `UNKNOWN_*` code of its `default` branch, or throws `InternalError` in the core, as the shape's empty `Lowering` does. Each unit removes the branches it replaces.
+- [ ] Measure each item the shape marks "from memory", with one line of evidence each: the TLC flags `-workers`, `-tool`, `-metadir` and the state-dump flag, the meaning of `-deadlock`, the ArchUnit default on an empty rule, javac's inlining of a `static final` constant, and the USE names `org.tzi.use.runtime`, `org.tzi.use.main`, `org.tzi.use.util.Log`, `org.tzi.use.uml`, `IPluginShellCmdDelegate`, `IPluginShellCmd`, `Session` and `MSystem.constantValue`.
+- [ ] Result: `tla out` on `probe-constants.use` with no constant values prints one `CONSTANTS_UNSET` error, the `-q` run exits 2, and `out/` holds no `.tla` or `.cfg` file.
+- [ ] Unit: `gate.sh` passes with `live=2`. `ArchitectureCaseTest` passes 15 cases. `TlcRunner` refuses a fixture spec with an empty initial state with `VACUOUS_RUN`.
+- [ ] Live: the `verify-tla-plugin` journey loads `models/a/mapempty.use` in `java -jar use-gui.jar -nogui -q` and runs `tla out`. Pass: exit 2, a `NO_MODEL` error line after USE's parse error, and `out/` empty.
+- [ ] Formal: `verify-tla-plugin-pipeline` runs every case of model loaded or not, constants set or not, output directory writable or not, and an existing file absent, generated or hand-written: 24 cases. Pass: each refusal exits 2 with its error line, no generated file remains, and no hand-written file changes. Broken variant: `TlaCommand` without the `SpecWriter.clear` call must fail.
+- [ ] Perf: none. No binding number.
+
+### U2 Self-model
+
+- [ ] Depends on: U1.
+- [ ] Files: `TlaPlugin/model/**`, `TlaPlugin/src/test/resources/components.tsv` (now generated), the generated `RefusalCode.java` and `port-signatures.tsv`, `ModelConformanceTest`, `TlaPlugin/gate.sh`, `.claude/skills/verify-tla-plugin-model/`.
+- [ ] Change: `TlaPlugin/model/tla-plugin.use` holds the components, ports and allowed dependencies as an object diagram that its `init` operation builds, R1 to R5 as OCL invariants, and the pipeline's refusal semantics as settings steps. A generator writes `components.tsv`, the parameters of the ArchUnit rules, `RefusalCode.java` with each message template, and `port-signatures.tsv`. A reflection test compares the compiled ports with `port-signatures.tsv`. The gate regenerates every file into a scratch folder and fails on any byte difference.
+- [ ] The model uses only constructs that the plugin lowers by U11: classes, attributes of type `Integer`, `Boolean`, `String` and `Set(String)`, binary associations, the `init` operation, settings steps with unlabelled bodies, and the OCL rows of a-1, a-2, a-5 and a-8. No enum, generalization, `Real` or `OrderedSet`, which the allow-list refuses.
+- [ ] Result: an edit to an allowed dependency in the model fails the gate until the regenerated `components.tsv` is committed.
+- [ ] Unit: `gate.sh` passes with `live=2`. `ModelConformanceTest` passes, and the drift step prints `gate: drift ok`. The per-edge conformance cases and their coverage start at U11, because no TLC run of the self-model exists before then.
+- [ ] Live: in a scratch copy, add the edge `core` to `read` in the model and run `gate.sh`. Pass: it fails, naming `components.tsv`.
+- [ ] Formal: `verify-tla-plugin-model` runs USE's `check` on the state after `init` (0 failures, no `N/A`), `mv -validate` with a bounds file (a SAT state counts only when USE's `check` accepts it, and each failure becomes an issue). No TLC run and no per-transition conformance case until U11, because no spec of the self-model exists before the plugin generates it (decided in "Questions settled by `decide.md`"). Broken variant: a model copy with the edge `core` to `read` must fail USE's `check`.
+- [ ] Perf: none.
+
+### U3 Settings steps
+
+- [ ] Depends on: U2.
+- [ ] Files: `TlaPlugin/src/**/read/**`, `TlaPlugin/src/**/core/**`, `TlaPlugin/src/**/api/**`, `coverage.tsv`, the b-12 model copy under `TlaPlugin/src/test/resources/`, `TlaPlugin/model/**`, `.claude/skills/verify-tla-plugin-steps/`.
+- [ ] Change: the statements of the U3 models (assignment, `if`, `skip`, `assert`, object creation, link insertion) and the refusals `OUTPUT_STATEMENT`, `UNLABELLED_WHILE`, `FOR_LOOP` and `NESTED_BLOCK`. Every allow-list code of `StateLowering` with its own test, and the reflection test over `MModel`. The b-12 copy keeps only `op_assign`, `op_if_else`, `op_empty_statement` and the creation step, and the unit logs its oracle gap (issue 239, items 4 and 12). b-5 runs through `ReadTestPort` (item 6). An `init:` expression that reads `self` or an attribute is refused, which no proved claim's model does (measured by grep). An invariant added at run time gets its allow-list row (item 15). The token-level clone check between a judge and the generated spec (#244, item 1).
+- [ ] Unit: `gate.sh` passes with `live=14`.
+- [ ] Live: `probe-constants.use` with `N = 3` and `K = Set{1, 2}`, then `tla -check out`. Pass: `NoError`, and the reachable values of `n` are `{0, 1, 2, 3}`.
+- [ ] Formal: `verify-tla-plugin-steps` runs every settings-step body of depth 2 or less over assignment, `if`, `skip`, `assert` and creation, on one object with an `Integer` attribute in `0..2` and a `Boolean` attribute, from every state. Pass: USE's state after the call equals TLC's successor set, which is empty when the call fails. Broken variant: an emitter that drops `UNCHANGED` must fail.
+- [ ] Perf: binding b-3 (`{0, 1, 2, 3}`), b-4 (violating `n = 3`), b-33 (1 initial state).
+
+### Guard unit (between U3 and U4)
+
+- [x] Depends on: U3, and the architecture study the owner asked for.
+- [x] Files: `TlaPlugin/model/`, `TlaPlugin/gate.sh`, `TlaPlugin/libs.tsv`, `TlaPlugin/checkstyle.xml`, `TlaPlugin/src/`, `.claude/skills/verify-tla-plugin*/`, `.claude/skills/verify-prototype-to-production/`, `ci/`, `.github/workflows/tla.yml`, `prototypes/use-to-tla/githooks/`, `prototypes/use-to-tla/ci/save-open-unit.sh`.
+- [x] Change: the self-model declares each component's effects and the shell's entries. The build generates ArchUnit allow and deny rules from them (R7 to R10, R13, R14), runs Error Prone `CheckReturnValue` and `UnusedVariable` at ERROR, and bans `@SuppressWarnings` and `unused` names with Checkstyle. `Refusal` derives its message from its code's template. CI replays each plugin verification skill's scripts, fails a skill behind its covered code, and checks that every saved hidden check names a public journey.
+- [x] Unit: `gate.sh` passes with `live=14`, and the planted Error Prone and Checkstyle steps pass.
+- [x] Live: three routes planted in real classes (file I/O in `core`, a public nested class on a port, a dropped `Outcome`) make the gate fail with one line per route that names the rule and the class.
+- [x] Formal: `verify-tla-plugin-model` covers the effect and entry invariants, each with a broken variant that fails.
+- Left to the unit that adds R17: the `Run` transitions for `-check`, `PluginError` and a refused `SpecWriter.clear`.
+
+### U4 Fairness and liveness
+
+- [ ] Depends on: U3.
+- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-liveness/`.
+- [ ] Change: the fairness of settings steps, `<<A>>_v` from `angle`, and temporal properties.
+- [ ] Unit: `gate.sh` passes with `live=19`.
+- [ ] Live: `e1-counter.use`, then `tla -check out`. Pass: `NoError` with 4 distinct states.
+- [ ] Formal: `verify-tla-plugin-liveness` runs every pair of fairness (none, weak, strong, angle) and property (always, eventually, leads-to) on a counter family bounded at 3. Pass: TLC's verdict equals the verdict that a Python checker computes from USE's state graph with a fair-cycle search. Broken variant: an emitter that drops `WF` must fail.
+- [ ] Perf: binding b-23 (9 states), b-21 and b-30 verdicts.
+
+### U5 Labelled bodies and await
+
+- [ ] Depends on: U4.
+- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-labels/`.
+- [ ] Change: refusals 2.7, 2.8 and the `if` half of 2.11. `NESTED_BLOCK` means any block other than the operation's root block (#242, N5). A probe with an assignment before an `await` (#212). The logged decision on an author label right before an `await` (#198). A D1 log row that reads protocol log row 86 as the shape does (issue 239, item 11).
+- [ ] Unit: `gate.sh` passes with `live=28`.
+- [ ] Live: `u8-loop.use`, then `tla -check out`. Pass: `NoError`, and the projected states are the judge's 13.
+- [ ] Formal: `verify-tla-plugin-labels` runs every body of a grammar of 2 or 3 labels, `goto`, labelled `while`, `if` and `await` on an `Integer` guard, run by one or two concurrent calls. Pass: the states that USE reaches through blocked calls and `resume` equal TLC's states. Broken variant: a step boundary at a holding `await` must fail.
+- [ ] Perf: binding 6.2 (13 and 6), 6.3 (6), 6.9 (15).
+
+### U6 Processes
+
+- [ ] Depends on: U5. Before it starts, fork#38 and fork#39 are fixed through use-mode's three roles in the fork, and fork#45 is explained, because USE is the reference for a process step that fails.
+- [ ] Files: as U3, a model copy of `u9a-loop.use` with the property annotation that b-17 and b-18 check, and `.claude/skills/verify-tla-plugin-process/`.
+- [ ] Change: process declarations from `MOperation.isProcess()`, refusals 2.1 to 2.4 and 2.6, each reached through a call chain, the `init` operation and a helper (class 4.3), with messages that name the real cause (#202). `pc` keys in `State` (#242, N6). The model copy is an oracle gap that the unit logs.
+- [ ] Unit: `gate.sh` passes with `live=37`.
+- [ ] Live: `u9a-locked.use`, then `tla -check out`. Pass: `NoError` with 17 states.
+- [ ] Formal: `verify-tla-plugin-process` runs every schedule of two processes over bodies of labels, `await`, `goto` and assignment. Pass: the states that USE's `step p` reaches equal TLC's states, and TLC reports a deadlock only where a process can never step. Broken variant: a spec with no terminating stutter must fail on the race.
+- [ ] Perf: binding b-17 and b-18 (25 states), b-50 (10), b-51 (17), b-52 (2).
+
+### U7 Choice
+
+- [ ] Depends on: U6, and the shape change on nested choices below.
+- [ ] Files: as U3, the n-2 judge, `.claude/skills/verify-tla-plugin-process/`.
+- [ ] Change: refusals 2.16 to 2.19, 2.17 tested through a helper operation (#214). The `any` judge runs with deadlock checking on (#217). n-2 compares full states, with every source ordered by process name (#213).
+- [ ] Unit: `gate.sh` passes with `live=40`.
+- [ ] Live: `pick.use`, then `tla -check out`. Pass: `NoError` with 8 states of `(s, ok, n)`.
+- [ ] Formal: maintain `verify-tla-plugin-process` with `either` and `with`, a `with` inside an `either` branch, and an `await` that opens a branch.
+- [ ] Perf: binding 6.6 (8). 6.5 becomes binding at the count that n-2 measures on full states.
+
+### U8 Procedures
+
+- [ ] Depends on: U6.
+- [ ] Files: as U3.
+- [ ] Change: refusals 2.9, 2.10 and the call half of 2.11. "Recursion" means a recursive procedure, so b-2's recursive query stays legal (#242, N8). Recursion is found before `InlineCall` runs, so inlining cannot loop (#241, M7). Judges for nested calls, a return to a loop label and a `goto` after a call, or a refusal of each form (#204). A toy with an undefined receiver (inventory 1.13).
+- [ ] Unit: `gate.sh` passes with `live=43`.
+- [ ] Live: `u9b-proc.use`, then `tla -check out`. Pass: `NoError` with 39 states.
+- [ ] Formal: maintain `verify-tla-plugin-process` with procedure calls.
+- [ ] Perf: binding 6.4 (39 and 19).
+
+### U9 Refinement
+
+- [ ] Depends on: U6.
+- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-refines/`.
+- [ ] Change: refusals 2.12 to 2.15. A refinement map that reads the state through `self` (#208).
+- [ ] Unit: `gate.sh` passes with `live=46`.
+- [ ] Live: `u9c-wrong.use`, then `tla -check out`. Pass: `PropertyViolated` naming `Refines` with a 2-state trace, and exit 2.
+- [ ] Formal: `verify-tla-plugin-refines` runs every map of a grammar (constant, identity, through `self`, a sum) over two-process lock models. Pass: USE's acceptance of each `step p` under `refines atomic` equals TLC's verdict on `PROPERTY Refines`. Broken variant: an atomic module that holds the settings steps must fail.
+- [ ] Perf: binding b-8 (17 states), b-9 (2-state trace).
+
+### U10 ENABLED
+
+- [ ] Depends on: U7.
+- [ ] Files: as U3.
+- [ ] Change: refusal 2.20. The claim list states that `ENABLED` is covered in invariants only and refused elsewhere (#226).
+- [ ] Unit: `gate.sh` passes with `live=48`.
+- [ ] Live: `refuse-enabled-body.use`, then `tla out`. Pass: four error lines, one for the step and one for each of the 3 invariants, and exit 2.
+- [ ] Formal: maintain `verify-tla-plugin-process`. Pass: `p.oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of the lock and failing-lock toys.
+- [ ] Perf: binding 6.7 (9 and 5).
+
+### U11 Scalar and set expressions
+
+- [ ] Depends on: U4.
+- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-expr/`.
+- [ ] Change: n-1 (issue 239, item 1). The plugin generates the self-model's spec. `verify-tla-plugin-model` adds TLC on that spec, and the conformance cases: one test per transition of its TLC state graph, through the real Java ports, with an abstraction function from the observed Java state to the model state and transition coverage measured. Broken variants: the model copy with the edge `core` to `read` gives `InvariantViolated` in TLC, and a scratch Java copy without the `SpecWriter.clear` call fails at least one conformance case.
+- [ ] Unit: `gate.sh` passes with `live=62`.
+- [ ] Live: `core.use`, then `tla -check out`. Pass: `NoError`, and each listed invariant's verdict equals USE's `check`.
+- [ ] Formal: `verify-tla-plugin-expr` runs every expression of depth 2 or less over `Integer`, `Boolean`, `String` and `Set(Integer)` operations with values in `-3..3`, in every state of a small model. Pass: USE's value equals TLC's. Broken variant: `\div` in place of `UseDiv` must fail.
+- [ ] Perf: none.
+
+### U12 Collections and limits
+
+- [ ] Depends on: U11.
+- [ ] Files: as U3.
+- [ ] Change: the Map comprehension refusal of 2.21, and 2.22. The bag encoding of a-11 (issue 239, item 14). The `put` judge comes from the spec, and a refused Map parameter shows in the command's output (#220). The `functions()` overflow message matches USE's limit message (#223).
+- [ ] Unit: `gate.sh` passes with `live=72`.
+- [ ] Live: `map.use`, then `tla -check out`. Pass: `NoError` with 12 values of `pc`.
+- [ ] Formal: maintain `verify-tla-plugin-expr` with sequences, records, bags, maps and function sets, and each limit at the empty input, the limit and the limit plus one (16 and 17 elements, 65536 and 65537 maps).
+- [ ] Perf: binding 6.8 (12), 6.10 (16 and 65536), a-10 (3 values), a-18 (4 values).
+
+### U13 State reductions
+
+- [ ] Depends on: U4.
+- [ ] Files: as U3, the b-25 and b-26 model copy, the b-27 and b-28 judges, `.claude/skills/verify-tla-plugin-cfg/`.
+- [ ] Change: refusals 2.23, 2.24 and `REDUCTION_WITH_PROPERTY` (issue 239, item 8). A refusal code for a view with deadlock checking on (#242, N9, #199). One field holds a state constraint (#241, M16). The annotation keys and model copy of b-25 and b-26 (issue 239, item 5). Hand-written judges for b-27 and b-28 (issue 239, item 7). The weak checks of #200, items 1 and 2.
+- [ ] Unit: `gate.sh` passes with `live=76 pending=0`.
+- [ ] Live: the b-25 model copy, then `tla -check out`. Pass: `NoError` with 3 distinct states.
+- [ ] Formal: `verify-tla-plugin-cfg` runs every combination of an invariant, a property, a view, a state constraint, an action constraint, symmetry and deadlock checking on a small model. Pass: each request is refused with its code, or the generated cfg passes the lint of `tlc.md` rules 4, 6, 8, 9, 10 and 12. Broken variant: a planner that writes a `VIEW` next to an `INVARIANT` must fail.
+- [ ] Perf: binding b-25 (3), b-26 (6).
+
+## Issue items
+
+| Item | Unit |
+| --- |
+| #239 items 1 to 15 | 1: U11. 2: U7. 3: U3, where b-15 and b-16 check that no spec file exists. 4, 6, 12, 13, 15: U3. 5: U13, with the keys in U1. 7, 8: U13. 9: the refusal table below. 10: U1. 11: U5. 14: U12 |
+| #241 M3, M4, M6, M14 | U1 |
+| #241 M7 | U8 |
+| #241 M13 | U1 |
+| #241 M16 | U13 |
+| #242 N3, N4 | U1 |
+| #242 N5 | U5 |
+| #242 N6 | U1 for `Value`, U6 for `pc`, U8 for `stack` and frames |
+| #242 N7 | U3 |
+| #242 N8 | U8 |
+| #242 N9 | U13 |
+| #244 item 1 | U3 |
+| #244 item 2 | U1. A predicate names the invariant that it expects violated |
+| #213 | U7 |
+
+Other `fix` issues of inventory section 5: #230, #201, #207 and #191 in U1. #190 in U3. #212 and #198 in U5. #202 in U6. #217 and #214 in U7. #204 in U8. #208 in U9. #226 in U10. #220 and #223 in U12. #199 and #200 in U13. fork#38, fork#39 and fork#45 before U6.
+
+## Refusal rows of inventory section 2
+
+Each row gets a refusal test in its unit, reached through a call chain where class 4.3 applies.
+
+| Row | Unit | Row | Unit | Row | Unit |
+| --- | --- | --- | --- | --- |
+| 2.1 | U6 | 2.10 | U8 | 2.19 | U7 |
+| 2.2 | U6 | 2.11 | U5, U8 | 2.20 | U10 |
+| 2.3 | U6 | 2.12 | U9 | 2.21 | U1 (empty Map literal through USE's parser, Map parameter), U12 (Map comprehension) |
+| 2.4 | U6 | 2.13 | U9 | 2.22 | U12 |
+| 2.5 | U3 | 2.14 | U9 | 2.23 | U13 |
+| 2.6 | U6 | 2.15 | U9 | 2.24 | U13 |
+| 2.7 | U5 | 2.16 | U7 | 2.25 | U1 |
+| 2.8 | U3 (`for`), U5 (nested block) | 2.17 | U7 | 2.26 | U3 (types), U11 (expressions) |
+| 2.9 | U8 | 2.18 | U7 | 2.27 | U1 |
+
+## Defect classes of inventory section 4
+
+| Class | Gate and unit |
+| --- |
+| 4.1 | Each formal skill from U3 holds an undefined input and a failing step |
+| 4.2 | `verify-tla-plugin-labels` (U5) and `verify-tla-plugin-process` (U6) compare full states with program counters |
+| 4.3 | Refusal tests through a call chain, the `init` operation and a helper, from U6 |
+| 4.4 | The three-match toy of 2.19, U7 |
+| 4.5 | `VACUOUS_RUN` in U1, `verify-tla-plugin-cfg` in U13 |
+| 4.6 | Limits at empty, limit and limit plus one, U12 |
+| 4.7 | Every live claim runs its `Mutation`, from U1 |
+| 4.8 | `SessionReader` reads only the model USE compiled, U1. A multi-line `refines` clause, U9 |
+| 4.9 | use-mode's tried-diff check before every implementer |
+| 4.10 | Each refusal test reads the command's own output, from U1 |
+
+## Decisions taken by this plan
+
+Each row goes to `p2p/tla-plugin/decisions.tsv` with the plan. No row ran pstack `interrogate`. Each D2 row is proved by its unit's failing commit, then its green commit.
+
+| Decision | Class | Options weighed | Proof | Reversal |
+| --- | --- | --- | --- |
+| A thin slice (U3, U4) comes before the riskiest units | D2 | Risky units right after U2. The shape's order | Each claim's model uses only constructs of its unit or earlier, measured by grep over `handover/models/` | A unit that cannot run a claim at its close |
+| `either` and `with` are translated with n-2 | D2 | Refuse them and drop a-14 and b-60 | n-2 passes on full states | n-2's judge differs from USE |
+| Plugin side of the harness: claim and mutant run in process through the test ports, and the shell command's run is compared with it by the digest in the generated header (#241, M6) | D3 | Both in a USE subprocess, with a hook. Claims in the subprocess only | The digests are equal for every live claim | A live claim whose two digests differ |
+| The typed predicate and the unit of each claim live in `coverage.tsv` (#241, M4) | D3 | In the claim files. In Java code | The coverage test reads them | A predicate that no column can hold |
+| `SettingsParser` parses every key from U1. A later stage refuses a setting or construct of an open unit through its `default` branch, or throws `InternalError` in the core | D2 | The parser accepts a key only from its unit, which stops the pipeline at the parser and hides the `Lowering` refusals of b-15 and b-16 behind an unknown-key refusal of `calls` | b-15 and b-16 at U3 print their codes next to the refusals of `probe-soil.use`'s labelled operations | A closed unit's claim that meets such a branch |
+| The self-model uses only constructs lowered by U11, and the plugin regenerates its spec there | D3 | Regenerate at U3 with a model cut to U3 rows. Run the prototype translator on it until U11 (rejected: a skill would name a prototype code path, step 4 gate) | U11's TLC run and conformance cases on the generated spec | The plugin refuses a self-model construct at U11 |
+| b-27 and b-28 get hand-written judges in U13 | D2 | Keep TLC judged against itself | The judges reject the claims' broken variants | A judge that restates the generated cfg |
+| An `init:` expression that reads `self` or an attribute is refused | D2 | Translate it in USE's creation order | Grep: no proved claim's model has one | A model of a later claim that needs it |
+
+## Questions settled by `decide.md`
+
+1. Order. The units run in the order of the table, one after the other.
+2. Prototype translator on the self-model. Not allowed. Until U11, the self-model's formal check runs USE's `check` and the ModelValidator only. TLC on the self-model's spec starts in U11, on the spec the plugin generates. This keeps the step 4 gate and every ambition of `decide.md`, so no owner question remains. The cost: U2 to U10 prove the self-model without TLC.
+
+## Shape changes needed
+
+1. "Unit list" becomes this plan's 13 units.
+2. "The intermediate model": `Either` and `With` need types that `u7-lock.use` line 37 fits. A `with` stands inside an `either` branch, and an `await` opens a branch or a `with` body. For example, `Either(List<Branch>)`, `Branch(Optional<Expr> await, List<ProcessStmt> stmts)`, and `With(LocalRef v, Expr range, Optional<Expr> await, List<ProcessStmt> stmts)`.
+3. "Unit list", last paragraph: refusing `either` and `with` everywhere would refuse a-14 and b-60. Drop the "otherwise" branch.
+4. "Coverage": a-14 is answered by `BodyLowering` too. a-17 is answered by `SessionReader` with `NO_MODEL`.
+5. "The check seam": `coverage.tsv` gains the `unit` and typed `predicate` columns. The coverage test fails on a live row with no `Mutation`, and on any pending row from U13. Step 3 of the seam follows the run path decided above.
+6. "The architecture test": `components.tsv` is generated from `TlaPlugin/model/` from U2 on, and is no longer the one copy.
+7. "Emitter": if U12 extends the `Bags` module for a-11, the `EXTENDS` line and `Naming`'s reserved names change.
+
+## Gaps found and not fixed
+
+- Binding number 6.1, the `await` toy with 12 states, has no claim. Only step 8 runs its judge.
+- b-17 and b-18 check a property that `u9a-loop.use` does not annotate. U6 adds a model copy, which is one more oracle gap.
+- Until U11, the self-model has no TLC run and no per-transition conformance case. Behavior that U2 to U10 build is checked against the model only at U11.
+- The CI time and disk use of `gate.sh` with 76 claims are not measured (trap 3.25).
+- fork#38, fork#39 and fork#45 need work in the fork before U6.

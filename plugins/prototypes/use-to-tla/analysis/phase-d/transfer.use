@@ -1,0 +1,21 @@
+-- Phase D, unit D4a: a transfer debits in one segment and credits in the next. The total is
+-- broken between the two segments and restored before the call is done.
+model Transfer
+
+class Bank
+attributes
+  a : Integer init: 2
+  b : Integer init: 0
+operations
+  move(k : Integer)
+  begin
+    self.a := self.a - k;
+    label credit:
+    self.b := self.b + k
+  end
+end
+
+constraints
+context Bank
+  @tla(at="quiescent")
+  inv total: self.a + self.b = 2

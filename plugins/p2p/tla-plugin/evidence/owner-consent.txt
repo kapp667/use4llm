@@ -1,0 +1,1 @@
+2026-12-08: the owner consented that the partial verdict goes to production for the proved scope only. Every unproven item stays an explicit refusal with a message, as in the prototype.

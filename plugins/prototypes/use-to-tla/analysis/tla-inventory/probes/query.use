@@ -1,0 +1,39 @@
+-- Probe: query operations, plain and recursive, an empty body and a precondition.
+model QueryProbe
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+operations
+  fact(k : Integer) : Integer = if k <= 1 then 1 else k * self.fact(k - 1) endif
+
+  twice(k : Integer) : Integer = k + k
+
+  @tla(step="call")
+  op_use_recursive()
+  begin
+    self.n := self.fact(3)
+  end
+
+  @tla(step="call")
+  op_use_query()
+  begin
+    self.n := self.twice(2)
+  end
+
+  @tla(step="call")
+  op_empty_body()
+  begin
+  end
+
+  @tla(step="call")
+  op_guarded()
+  begin
+    self.n := self.n + 1
+  end
+  pre notYet: self.n < 2
+end
+
+constraints
+context C inv bounded: self.n <= 5

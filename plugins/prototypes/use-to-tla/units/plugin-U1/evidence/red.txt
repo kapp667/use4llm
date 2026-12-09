@@ -1,0 +1,1671 @@
+src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java:13: error: cannot find symbol
+import org.tzi.use.tla.api.Outcome;
+                          ^
+  symbol:   class Outcome
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/ProgramChange.java:4: error: cannot find symbol
+import org.tzi.use.tla.core.Program;
+                           ^
+  symbol:   class Program
+  location: package org.tzi.use.tla.core
+src/test/java/org/tzi/use/tla/harness/DisableRule.java:3: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/ProgramChange.java:7: error: cannot find symbol
+public record ProgramChange(UnaryOperator<Program> change) implements Mutation {
+                                          ^
+  symbol:   class Program
+  location: class ProgramChange
+src/test/java/org/tzi/use/tla/harness/DisableRule.java:6: error: cannot find symbol
+public record DisableRule(RefusalCode code) implements Mutation {
+                          ^
+  symbol:   class RefusalCode
+  location: class DisableRule
+src/test/java/org/tzi/use/tla/harness/mutations/DisableConstantsUnset.java:3: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/mutations/DisableNoModel.java:3: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/ClaimPredicate.java:3: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/ClaimPredicate.java:25: error: cannot find symbol
+	record Refused(RefusalCode code, String element) implements ClaimPredicate {
+	               ^
+  symbol:   class RefusalCode
+  location: class Refused
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:10: error: cannot find symbol
+import org.tzi.use.tla.api.Outcome;
+                          ^
+  symbol:   class Outcome
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:11: error: cannot find symbol
+import org.tzi.use.tla.api.Refusal;
+                          ^
+  symbol:   class Refusal
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:12: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:13: error: cannot find symbol
+import org.tzi.use.tla.api.Refused;
+                          ^
+  symbol:   class Refused
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:14: error: cannot find symbol
+import org.tzi.use.tla.read.NoConstants;
+                           ^
+  symbol:   class NoConstants
+  location: package org.tzi.use.tla.read
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:15: error: cannot find symbol
+import org.tzi.use.tla.read.ReadTestPort;
+                           ^
+  symbol:   class ReadTestPort
+  location: package org.tzi.use.tla.read
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:42: error: cannot find symbol
+	private static boolean inProcess(String id, ClaimPredicate.Refused expected, Set<RefusalCode> disabled) {
+	                                                                                 ^
+  symbol:   class RefusalCode
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/ClaimParser.java:11: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:14: error: cannot find symbol
+import org.tzi.use.tla.api.Ok;
+                          ^
+  symbol:   class Ok
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:15: error: cannot find symbol
+import org.tzi.use.tla.api.Outcome;
+                          ^
+  symbol:   class Outcome
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:16: error: cannot find symbol
+import org.tzi.use.tla.api.Refusal;
+                          ^
+  symbol:   class Refusal
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:17: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:18: error: cannot find symbol
+import org.tzi.use.tla.api.LoweredModel;
+                          ^
+  symbol:   class LoweredModel
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:18: error: cannot find symbol
+import org.tzi.use.tla.api.Always;
+                          ^
+  symbol:   class Always
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:19: error: cannot find symbol
+import org.tzi.use.tla.api.At;
+                          ^
+  symbol:   class At
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:20: error: cannot find symbol
+import org.tzi.use.tla.api.BasicType;
+                          ^
+  symbol:   class BasicType
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:21: error: cannot find symbol
+import org.tzi.use.tla.api.ClassRef;
+                          ^
+  symbol:   class ClassRef
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:22: error: cannot find symbol
+import org.tzi.use.tla.api.ConcurrentCalls;
+                          ^
+  symbol:   class ConcurrentCalls
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:23: error: cannot find symbol
+import org.tzi.use.tla.api.Fairness;
+                          ^
+  symbol:   class Fairness
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:24: error: cannot find symbol
+import org.tzi.use.tla.api.InvariantScope;
+                          ^
+  symbol:   class InvariantScope
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:25: error: cannot find symbol
+import org.tzi.use.tla.api.LeadsTo;
+                          ^
+  symbol:   class LeadsTo
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:26: error: cannot find symbol
+import org.tzi.use.tla.api.OpRef;
+                          ^
+  symbol:   class OpRef
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:27: error: cannot find symbol
+import org.tzi.use.tla.api.Outcome;
+                          ^
+  symbol:   class Outcome
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:28: error: cannot find symbol
+import org.tzi.use.tla.api.ProcessBody;
+                          ^
+  symbol:   class ProcessBody
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:29: error: cannot find symbol
+import org.tzi.use.tla.api.Refusal;
+                          ^
+  symbol:   class Refusal
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:30: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:31: error: cannot find symbol
+import org.tzi.use.tla.api.SettingsStep;
+                          ^
+  symbol:   class SettingsStep
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:32: error: cannot find symbol
+import org.tzi.use.tla.api.Settings;
+                          ^
+  symbol:   class Settings
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:33: error: cannot find symbol
+import org.tzi.use.tla.api.View;
+                          ^
+  symbol:   class View
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:34: error: cannot find symbol
+import org.tzi.use.tla.api.ActionConstraint;
+                          ^
+  symbol:   class ActionConstraint
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:54: error: cannot find symbol
+	private static Outcome<Settings> parse(String text) {
+	               ^
+  symbol:   class Outcome
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:54: error: cannot find symbol
+	private static Outcome<Settings> parse(String text) {
+	                       ^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:58: error: cannot find symbol
+	private static Outcome<Settings> parseFile(Path file) {
+	               ^
+  symbol:   class Outcome
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:58: error: cannot find symbol
+	private static Outcome<Settings> parseFile(Path file) {
+	                       ^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:214: error: cannot find symbol
+	void P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String slot, String args, RefusalCode code, String key, String element) {
+	                                                                                 ^
+  symbol:   class RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/support/Out.java:9: error: cannot find symbol
+import org.tzi.use.tla.api.Ok;
+                          ^
+  symbol:   class Ok
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Out.java:10: error: cannot find symbol
+import org.tzi.use.tla.api.Outcome;
+                          ^
+  symbol:   class Outcome
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Out.java:11: error: cannot find symbol
+import org.tzi.use.tla.api.Refusal;
+                          ^
+  symbol:   class Refusal
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Out.java:12: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Out.java:13: error: cannot find symbol
+import org.tzi.use.tla.api.Refused;
+                          ^
+  symbol:   class Refused
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Out.java:20: error: cannot find symbol
+	public static <T> T ok(Outcome<T> outcome) {
+	                       ^
+  symbol:   class Outcome
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:28: error: cannot find symbol
+	public static <T> List<Refusal> refusals(Outcome<T> outcome) {
+	                                         ^
+  symbol:   class Outcome
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:28: error: cannot find symbol
+	public static <T> List<Refusal> refusals(Outcome<T> outcome) {
+	                       ^
+  symbol:   class Refusal
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:36: error: cannot find symbol
+	public static <T> Refusal onlyRefusal(Outcome<T> outcome) {
+	                                      ^
+  symbol:   class Outcome
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:36: error: cannot find symbol
+	public static <T> Refusal onlyRefusal(Outcome<T> outcome) {
+	                  ^
+  symbol:   class Refusal
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:42: error: cannot find symbol
+	public static <T> Set<RefusalCode> codes(Outcome<T> outcome) {
+	                                         ^
+  symbol:   class Outcome
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:42: error: cannot find symbol
+	public static <T> Set<RefusalCode> codes(Outcome<T> outcome) {
+	                      ^
+  symbol:   class RefusalCode
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:46: error: cannot find symbol
+	public static <T> void assertRefused(Outcome<T> outcome, RefusalCode code, String element) {
+	                                     ^
+  symbol:   class Outcome
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:46: error: cannot find symbol
+	public static <T> void assertRefused(Outcome<T> outcome, RefusalCode code, String element) {
+	                                                         ^
+  symbol:   class RefusalCode
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Specs.java:8: error: cannot find symbol
+import org.tzi.use.tla.api.GeneratedSpec;
+                          ^
+  symbol:   class GeneratedSpec
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Specs.java:9: error: cannot find symbol
+import org.tzi.use.tla.api.Module;
+                          ^
+  symbol:   class Module
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Specs.java:10: error: cannot find symbol
+import org.tzi.use.tla.api.ModuleName;
+                          ^
+  symbol:   class ModuleName
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Specs.java:11: error: cannot find symbol
+import org.tzi.use.tla.api.SpecFiles;
+                          ^
+  symbol:   class SpecFiles
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/support/Specs.java:22: error: cannot find symbol
+	public static GeneratedSpec generated(String name, String tla, String cfg) {
+	              ^
+  symbol:   class GeneratedSpec
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:27: error: cannot find symbol
+	public static GeneratedSpec constProbe() {
+	              ^
+  symbol:   class GeneratedSpec
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:33: error: cannot find symbol
+	public static SpecFiles files(Path dir, String module, String tla, String cfg, String tlaDigest, String cfgDigest) {
+	              ^
+  symbol:   class SpecFiles
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:47: error: cannot find symbol
+	public static SpecFiles fromResource(Path dir, String name) {
+	              ^
+  symbol:   class SpecFiles
+  location: class Specs
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:11: error: cannot find symbol
+import org.tzi.use.tla.api.GeneratedSpec;
+                          ^
+  symbol:   class GeneratedSpec
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:12: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:13: error: cannot find symbol
+import org.tzi.use.tla.api.SpecFiles;
+                          ^
+  symbol:   class SpecFiles
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:9: error: cannot find symbol
+import org.tzi.use.tla.api.LoweredModel;
+                          ^
+  symbol:   class LoweredModel
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:10: error: cannot find symbol
+import org.tzi.use.tla.read.NoConstants;
+                           ^
+  symbol:   class NoConstants
+  location: package org.tzi.use.tla.read
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:11: error: cannot find symbol
+import org.tzi.use.tla.read.ReadTestPort;
+                           ^
+  symbol:   class ReadTestPort
+  location: package org.tzi.use.tla.read
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:17: error: cannot find symbol
+	private static LoweredModel emptyModel() {
+	               ^
+  symbol:   class LoweredModel
+  location: class CoreStubsTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:14: error: cannot find symbol
+import org.tzi.use.tla.api.InvariantViolated;
+                          ^
+  symbol:   class InvariantViolated
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:15: error: cannot find symbol
+import org.tzi.use.tla.api.NoError;
+                          ^
+  symbol:   class NoError
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:16: error: cannot find symbol
+import org.tzi.use.tla.api.RefusalCode;
+                          ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:17: error: cannot find symbol
+import org.tzi.use.tla.api.SpecFiles;
+                          ^
+  symbol:   class SpecFiles
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:18: error: cannot find symbol
+import org.tzi.use.tla.api.TlcRunOptions;
+                          ^
+  symbol:   class TlcRunOptions
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:19: error: cannot find symbol
+import org.tzi.use.tla.api.TlcVerdict;
+                          ^
+  symbol:   class TlcVerdict
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:26: error: cannot find symbol
+	private static final TlcRunOptions OPTIONS = new TlcRunOptions(false, 120);
+	                     ^
+  symbol:   class TlcRunOptions
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:29: error: cannot find symbol
+	private static void assertNoLeftovers(Path dir, SpecFiles files) throws IOException {
+	                                                ^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/fixtures/java/org/tzi/use/tla/api/ApiUsesGenerator.java:3: error: cannot find symbol
+import org.tzi.use.tla.core.TlaGenerator;
+                           ^
+  symbol:   class TlaGenerator
+  location: package org.tzi.use.tla.core
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesProgram.java:3: error: cannot find symbol
+import org.tzi.use.tla.core.Program;
+                           ^
+  symbol:   class Program
+  location: package org.tzi.use.tla.core
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesProgram.java:6: error: cannot find symbol
+	Program program;
+	^
+  symbol:   class Program
+  location: class ShellUsesProgram
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesPort.java:3: error: cannot find symbol
+import org.tzi.use.tla.read.ModelReader;
+                           ^
+  symbol:   class ModelReader
+  location: package org.tzi.use.tla.read
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesTestPort.java:3: error: cannot find symbol
+import org.tzi.use.tla.core.CoreTestPort;
+                           ^
+  symbol:   class CoreTestPort
+  location: package org.tzi.use.tla.core
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesTestPort.java:6: error: cannot find symbol
+	CoreTestPort port;
+	^
+  symbol:   class CoreTestPort
+  location: class ShellUsesTestPort
+src/test/fixtures/java/org/tzi/use/tla/store/StoreUsesTlc.java:3: error: cannot find symbol
+import org.tzi.use.tla.tlc.TlcRunner;
+                          ^
+  symbol:   class TlcRunner
+  location: package org.tzi.use.tla.tlc
+src/test/fixtures/java/org/tzi/use/tla/store/StoreUsesTlc.java:6: error: cannot find symbol
+	TlcRunner runner;
+	^
+  symbol:   class TlcRunner
+  location: class StoreUsesTlc
+src/test/fixtures/java/org/tzi/use/tla/core/CoreUsesReader.java:3: error: cannot find symbol
+import org.tzi.use.tla.read.ModelReader;
+                           ^
+  symbol:   class ModelReader
+  location: package org.tzi.use.tla.read
+src/test/fixtures/java/org/tzi/use/tla/core/CoreUsesReader.java:6: error: cannot find symbol
+	ModelReader reader;
+	^
+  symbol:   class ModelReader
+  location: class CoreUsesReader
+src/test/fixtures/java/org/tzi/use/tla/tlc/TlcUsesStore.java:3: error: cannot find symbol
+import org.tzi.use.tla.store.SpecWriter;
+                            ^
+  symbol:   class SpecWriter
+  location: package org.tzi.use.tla.store
+src/test/fixtures/java/org/tzi/use/tla/tlc/TlcUsesStore.java:6: error: cannot find symbol
+	SpecWriter writer;
+	^
+  symbol:   class SpecWriter
+  location: class TlcUsesStore
+src/test/java/org/tzi/use/tla/arch/ArchitectureCaseTest.java:127: error: cannot find symbol
+		Verdict v = run(StoreUsesTlc.class, TlcUsesStore.class, org.tzi.use.tla.tlc.TlcRunner.class, org.tzi.use.tla.store.SpecWriter.class);
+		                                                                           ^
+  symbol:   class TlcRunner
+  location: package org.tzi.use.tla.tlc
+src/test/java/org/tzi/use/tla/arch/ArchitectureCaseTest.java:127: error: cannot find symbol
+		Verdict v = run(StoreUsesTlc.class, TlcUsesStore.class, org.tzi.use.tla.tlc.TlcRunner.class, org.tzi.use.tla.store.SpecWriter.class);
+		                                                                                                                  ^
+  symbol:   class SpecWriter
+  location: package org.tzi.use.tla.store
+src/test/java/org/tzi/use/tla/arch/ArchitectureCaseTest.java:136: error: cannot find symbol
+		JavaClasses imported = new ClassFileImporter().importClasses(org.tzi.use.tla.read.ModelReader.class);
+		                                                                                 ^
+  symbol:   class ModelReader
+  location: package org.tzi.use.tla.read
+src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java:18: error: cannot find symbol
+		Path root = Path.of(Outcome.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+		                    ^
+  symbol:   class Outcome
+  location: class ArchitectureTest
+src/test/java/org/tzi/use/tla/harness/mutations/DisableConstantsUnset.java:9: error: cannot find symbol
+	public static final Mutation MUTATION = new DisableRule(RefusalCode.CONSTANTS_UNSET);
+	                                                        ^
+  symbol:   variable RefusalCode
+  location: class DisableConstantsUnset
+src/test/java/org/tzi/use/tla/harness/mutations/DisableNoModel.java:9: error: cannot find symbol
+	public static final Mutation MUTATION = new DisableRule(RefusalCode.NO_MODEL);
+	                                                        ^
+  symbol:   variable RefusalCode
+  location: class DisableNoModel
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:29: error: cannot find symbol
+			Set<RefusalCode> disabled = Set.of();
+			    ^
+  symbol:   class RefusalCode
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:43: error: cannot find symbol
+		Outcome<?> outcome = switch (id) {
+		^
+  symbol:   class Outcome
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:44: error: cannot find symbol
+			case "a-17" -> ReadTestPort.read(Optional.empty(), new NoConstants(), disabled);
+			                                                       ^
+  symbol:   class NoConstants
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:44: error: cannot find symbol
+			case "a-17" -> ReadTestPort.read(Optional.empty(), new NoConstants(), disabled);
+			               ^
+  symbol:   variable ReadTestPort
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:45: error: cannot find symbol
+			case "b-7" -> ReadTestPort.read(Optional.of(Models.compile(Env.model("b/probe-constants.use"))), new NoConstants(), disabled);
+			                                                                                                     ^
+  symbol:   class NoConstants
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:45: error: cannot find symbol
+			case "b-7" -> ReadTestPort.read(Optional.of(Models.compile(Env.model("b/probe-constants.use"))), new NoConstants(), disabled);
+			              ^
+  symbol:   variable ReadTestPort
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:48: error: cannot find symbol
+		if (outcome instanceof Refused<?> refused) {
+		                       ^
+  symbol:   class Refused
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/RefusalClaims.java:49: error: cannot find symbol
+			for (Refusal r : refused.refusals().toList()) {
+			     ^
+  symbol:   class Refusal
+  location: class RefusalClaims
+src/test/java/org/tzi/use/tla/harness/ClaimParser.java:92: error: cannot find symbol
+			return new ClaimPredicate.Refused(RefusalCode.valueOf(parts[0].trim()), parts[1].trim());
+			                                  ^
+  symbol:   variable RefusalCode
+  location: class ClaimParser
+src/test/java/org/tzi/use/tla/harness/CoverageTest.java:76: error: cannot find symbol
+		assertEquals(new ClaimPredicate.Refused(org.tzi.use.tla.api.RefusalCode.NO_MODEL, "-"),
+		                                                           ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/harness/CoverageTest.java:78: error: cannot find symbol
+		assertEquals(new ClaimPredicate.Refused(org.tzi.use.tla.api.RefusalCode.CONSTANTS_UNSET, "ConstProbe"),
+		                                                           ^
+  symbol:   class RefusalCode
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:31: error: cannot find symbol
+		Out.assertRefused(ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of()), RefusalCode.NO_MODEL, "-");
+		                                                                                    ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:31: error: cannot find symbol
+		Out.assertRefused(ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of()), RefusalCode.NO_MODEL, "-");
+		                                                          ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:31: error: cannot find symbol
+		Out.assertRefused(ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of()), RefusalCode.NO_MODEL, "-");
+		                  ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:32: error: cannot find symbol
+		assertEquals("no model is loaded", Out.onlyRefusal(Source.of(Optional.empty(), new NoConstants(), Set.of())).message());
+		                                                                                   ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:32: error: cannot find symbol
+		assertEquals("no model is loaded", Out.onlyRefusal(Source.of(Optional.empty(), new NoConstants(), Set.of())).message());
+		                                                   ^
+  symbol:   variable Source
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:37: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of(RefusalCode.NO_MODEL));
+		^
+  symbol:   class Outcome
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:37: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of(RefusalCode.NO_MODEL));
+		        ^
+  symbol:   class LoweredModel
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:37: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of(RefusalCode.NO_MODEL));
+		                                                                     ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:37: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of(RefusalCode.NO_MODEL));
+		                             ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:37: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.empty(), new NoConstants(), Set.of(RefusalCode.NO_MODEL));
+		                                                                                           ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:38: error: cannot find symbol
+		assertTrue(read instanceof Ok || !Out.codes(read).contains(RefusalCode.NO_MODEL), read.toString());
+		                           ^
+  symbol:   class Ok
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:38: error: cannot find symbol
+		assertTrue(read instanceof Ok || !Out.codes(read).contains(RefusalCode.NO_MODEL), read.toString());
+		                                                           ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:44: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of()));
+		^
+  symbol:   class Refusal
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:44: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of()));
+		                                                                      ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:44: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of()));
+		                            ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:45: error: cannot find symbol
+		assertEquals(RefusalCode.CONSTANTS_UNSET, r.code());
+		             ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:53: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(Source.of(Optional.of(model), new Valued(Map.of("A", IntegerValue.valueOf(1))), Set.of()));
+		^
+  symbol:   class Refusal
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:53: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(Source.of(Optional.of(model), new Valued(Map.of("A", IntegerValue.valueOf(1))), Set.of()));
+		                                                              ^
+  symbol:   class Valued
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:53: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(Source.of(Optional.of(model), new Valued(Map.of("A", IntegerValue.valueOf(1))), Set.of()));
+		                            ^
+  symbol:   variable Source
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:54: error: cannot find symbol
+		assertEquals(RefusalCode.CONSTANTS_UNSET, r.code());
+		             ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:61: error: cannot find symbol
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
+		^
+  symbol:   class Valued
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:61: error: cannot find symbol
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
+		                  ^
+  symbol:   class Valued
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:62: error: cannot find symbol
+		Out.ok(Source.of(Optional.of(model), full, Set.of()));
+		       ^
+  symbol:   variable Source
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:63: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of(RefusalCode.CONSTANTS_UNSET));
+		^
+  symbol:   class Outcome
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:63: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of(RefusalCode.CONSTANTS_UNSET));
+		        ^
+  symbol:   class LoweredModel
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:63: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of(RefusalCode.CONSTANTS_UNSET));
+		                                                                       ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:63: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of(RefusalCode.CONSTANTS_UNSET));
+		                             ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:63: error: cannot find symbol
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of(RefusalCode.CONSTANTS_UNSET));
+		                                                                                             ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:64: error: cannot find symbol
+		assertFalse(read instanceof org.tzi.use.tla.api.Refused<LoweredModel> && Out.codes(read).contains(RefusalCode.CONSTANTS_UNSET));
+		                                               ^
+  symbol:   class Refused
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:64: error: cannot find symbol
+		assertFalse(read instanceof org.tzi.use.tla.api.Refused<LoweredModel> && Out.codes(read).contains(RefusalCode.CONSTANTS_UNSET));
+		                                                        ^
+  symbol:   class LoweredModel
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:64: error: cannot find symbol
+		assertFalse(read instanceof org.tzi.use.tla.api.Refused<LoweredModel> && Out.codes(read).contains(RefusalCode.CONSTANTS_UNSET));
+		                                                                                                  ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:70: error: cannot find symbol
+		assertEquals(Optional.empty(), ModelReader.modelName(session));
+		                               ^
+  symbol:   variable ModelReader
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:71: error: cannot find symbol
+		Out.assertRefused(ModelReader.read(session), RefusalCode.NO_MODEL, "-");
+		                                             ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:71: error: cannot find symbol
+		Out.assertRefused(ModelReader.read(session), RefusalCode.NO_MODEL, "-");
+		                  ^
+  symbol:   variable ModelReader
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:73: error: cannot find symbol
+		assertEquals(Optional.of("ConstProbe"), ModelReader.modelName(session));
+		                                        ^
+  symbol:   variable ModelReader
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:74: error: cannot find symbol
+		Out.assertRefused(ModelReader.read(session), RefusalCode.CONSTANTS_UNSET, "ConstProbe");
+		                                             ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:74: error: cannot find symbol
+		Out.assertRefused(ModelReader.read(session), RefusalCode.CONSTANTS_UNSET, "ConstProbe");
+		                  ^
+  symbol:   variable ModelReader
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:79: error: cannot find symbol
+		Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
+		                                                                           ^
+  symbol:   class NoConstants
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:79: error: cannot find symbol
+		Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
+		       ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:85: error: cannot find symbol
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
+		^
+  symbol:   class Valued
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:85: error: cannot find symbol
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
+		                  ^
+  symbol:   class Valued
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:86: error: cannot find symbol
+		List<Refusal> all = Out.refusals(ReadTestPort.read(Optional.of(model), full, Set.of()));
+		     ^
+  symbol:   class Refusal
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:86: error: cannot find symbol
+		List<Refusal> all = Out.refusals(ReadTestPort.read(Optional.of(model), full, Set.of()));
+		                                 ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:87: error: cannot find symbol
+		assertEquals(Set.of(RefusalCode.UNKNOWN_MODEL_ELEMENT), Out.codes(ReadTestPort.read(Optional.of(model), full, Set.of())));
+		                    ^
+  symbol:   variable RefusalCode
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:87: error: cannot find symbol
+		assertEquals(Set.of(RefusalCode.UNKNOWN_MODEL_ELEMENT), Out.codes(ReadTestPort.read(Optional.of(model), full, Set.of())));
+		                                                                  ^
+  symbol:   variable ReadTestPort
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/ModelReaderTest.java:89: error: cannot find symbol
+		for (Refusal r : all) {
+		     ^
+  symbol:   class Refusal
+  location: class ModelReaderTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:55: error: cannot find symbol
+		return SettingsParser.parse(new Source(Models.compile(text), new NoConstants()), Set.of());
+		                                ^
+  symbol:   class Source
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:55: error: cannot find symbol
+		return SettingsParser.parse(new Source(Models.compile(text), new NoConstants()), Set.of());
+		                                                                 ^
+  symbol:   class NoConstants
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:55: error: cannot find symbol
+		return SettingsParser.parse(new Source(Models.compile(text), new NoConstants()), Set.of());
+		       ^
+  symbol:   variable SettingsParser
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:98: error: cannot find symbol
+		Settings s = Out.ok(parseFile(Env.model("b/probe-constants.use")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:99: error: cannot find symbol
+		assertEquals(List.of(0, 1, 2, 3, 4, 5), s.model().domains().get(BasicType.INTEGER).values());
+		                                                                ^
+  symbol:   variable BasicType
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:100: error: cannot find symbol
+		assertEquals(InvariantScope.EVERY_STATE, s.model().invariants());
+		             ^
+  symbol:   variable InvariantScope
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:101: error: cannot find symbol
+		var counter = s.classes().get(new ClassRef("Counter"));
+		                                  ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:104: error: cannot find symbol
+		assertTrue(s.ops().containsKey(new OpRef(new ClassRef("Counter"), "tick")));
+		                                   ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:104: error: cannot find symbol
+		assertTrue(s.ops().containsKey(new OpRef(new ClassRef("Counter"), "tick")));
+		                                             ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:105: error: cannot find symbol
+		assertInstanceOf(SettingsStep.class, s.ops().get(new OpRef(new ClassRef("Counter"), "tick")));
+		                 ^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:105: error: cannot find symbol
+		assertInstanceOf(SettingsStep.class, s.ops().get(new OpRef(new ClassRef("Counter"), "tick")));
+		                                                     ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:105: error: cannot find symbol
+		assertInstanceOf(SettingsStep.class, s.ops().get(new OpRef(new ClassRef("Counter"), "tick")));
+		                                                               ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:110: error: cannot find symbol
+		Settings s = Out.ok(parseFile(Env.model("b/s5-s5.use")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:111: error: cannot find symbol
+		assertEquals(Optional.of(new OpRef(new ClassRef("C"), "setup")), s.model().init());
+		                             ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:111: error: cannot find symbol
+		assertEquals(Optional.of(new OpRef(new ClassRef("C"), "setup")), s.model().init());
+		                                       ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:112: error: cannot find symbol
+		SettingsStep inc = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "inc"));
+		^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:112: error: cannot find symbol
+		SettingsStep inc = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "inc"));
+		                    ^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:112: error: cannot find symbol
+		SettingsStep inc = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "inc"));
+		                                                  ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:112: error: cannot find symbol
+		SettingsStep inc = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "inc"));
+		                                                            ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:113: error: cannot find symbol
+		SettingsStep tick = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "tick"));
+		^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:113: error: cannot find symbol
+		SettingsStep tick = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "tick"));
+		                     ^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:113: error: cannot find symbol
+		SettingsStep tick = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "tick"));
+		                                                   ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:113: error: cannot find symbol
+		SettingsStep tick = (SettingsStep) s.ops().get(new OpRef(new ClassRef("C"), "tick"));
+		                                                             ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:114: error: cannot find symbol
+		assertEquals(Fairness.NONE, inc.fair());
+		             ^
+  symbol:   variable Fairness
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:115: error: cannot find symbol
+		assertEquals(Fairness.WEAK, tick.fair());
+		             ^
+  symbol:   variable Fairness
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:120: error: cannot find symbol
+		Settings s = Out.ok(parseFile(Env.model("b/g1-locked.use")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:121: error: cannot find symbol
+		ConcurrentCalls calls = (ConcurrentCalls) s.ops().get(new OpRef(new ClassRef("Bank"), "transfer"));
+		^
+  symbol:   class ConcurrentCalls
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:121: error: cannot find symbol
+		ConcurrentCalls calls = (ConcurrentCalls) s.ops().get(new OpRef(new ClassRef("Bank"), "transfer"));
+		                         ^
+  symbol:   class ConcurrentCalls
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:121: error: cannot find symbol
+		ConcurrentCalls calls = (ConcurrentCalls) s.ops().get(new OpRef(new ClassRef("Bank"), "transfer"));
+		                                                          ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:121: error: cannot find symbol
+		ConcurrentCalls calls = (ConcurrentCalls) s.ops().get(new OpRef(new ClassRef("Bank"), "transfer"));
+		                                                                    ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:124: error: cannot find symbol
+		assertEquals(Fairness.WEAK, calls.fair());
+		             ^
+  symbol:   variable Fairness
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:127: error: cannot find symbol
+		assertEquals(At.QUIESCENT, at.getValue().at());
+		             ^
+  symbol:   variable At
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:129: error: cannot find symbol
+		assertTrue(other.isEmpty() || other.get().getValue().at() == At.EVERY_STATE);
+		                                                             ^
+  symbol:   variable At
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:130: error: cannot find symbol
+		assertEquals(1, s.properties().stream().filter(LeadsTo.class::isInstance).count());
+		                                               ^
+  symbol:   class LeadsTo
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:135: error: cannot find symbol
+		Settings s = Out.ok(parseFile(Env.model("b/u9a-loop.use")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:136: error: cannot find symbol
+		ProcessBody body = (ProcessBody) s.ops().get(new OpRef(new ClassRef("Inc"), "run"));
+		^
+  symbol:   class ProcessBody
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:136: error: cannot find symbol
+		ProcessBody body = (ProcessBody) s.ops().get(new OpRef(new ClassRef("Inc"), "run"));
+		                    ^
+  symbol:   class ProcessBody
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:136: error: cannot find symbol
+		ProcessBody body = (ProcessBody) s.ops().get(new OpRef(new ClassRef("Inc"), "run"));
+		                                                 ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:136: error: cannot find symbol
+		ProcessBody body = (ProcessBody) s.ops().get(new OpRef(new ClassRef("Inc"), "run"));
+		                                                           ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:137: error: cannot find symbol
+		assertEquals(Fairness.WEAK, body.fair());
+		             ^
+  symbol:   variable Fairness
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:142: error: cannot find symbol
+		Settings s = Out.ok(parse(model("M", "domain_String=\"'a' 'b' 'z'\"")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:143: error: cannot find symbol
+		assertEquals(List.of("a", "b", "z"), s.model().domains().get(BasicType.STRING).values());
+		                                                             ^
+  symbol:   variable BasicType
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:144: error: cannot find symbol
+		Settings t = Out.ok(parse(model("O", "step=\"call\", param_p=\"-1 1\"")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:145: error: cannot find symbol
+		SettingsStep step = (SettingsStep) t.ops().get(new OpRef(new ClassRef("C"), "op"));
+		^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:145: error: cannot find symbol
+		SettingsStep step = (SettingsStep) t.ops().get(new OpRef(new ClassRef("C"), "op"));
+		                     ^
+  symbol:   class SettingsStep
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:145: error: cannot find symbol
+		SettingsStep step = (SettingsStep) t.ops().get(new OpRef(new ClassRef("C"), "op"));
+		                                                   ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:145: error: cannot find symbol
+		SettingsStep step = (SettingsStep) t.ops().get(new OpRef(new ClassRef("C"), "op"));
+		                                                             ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:147: error: cannot find symbol
+		Settings d = Out.ok(parse(model("M", "checkDeadlock=\"false\"")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:149: error: cannot find symbol
+		Settings q = Out.ok(parse(model("Q", "property=\"always\"")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:150: error: cannot find symbol
+		assertInstanceOf(Always.class, q.properties().get(0));
+		                 ^
+  symbol:   class Always
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:158: error: cannot find symbol
+				Arguments.of("C", "colour=\"red\"", RefusalCode.SETTING_UNKNOWN_KEY, "colour", "C"),
+				                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:159: error: cannot find symbol
+				Arguments.of("M", "colour=\"red\"", RefusalCode.SETTING_UNKNOWN_KEY, "colour", "M"),
+				                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:161: error: cannot find symbol
+				Arguments.of("C", "objects=\"0\"", RefusalCode.SETTING_BAD_VALUE, "objects", "C"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:162: error: cannot find symbol
+				Arguments.of("C", "objects=\"-2\"", RefusalCode.SETTING_BAD_VALUE, "objects", "C"),
+				                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:163: error: cannot find symbol
+				Arguments.of("C", "objects=\"x\"", RefusalCode.SETTING_BAD_VALUE, "objects", "C"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:164: error: cannot find symbol
+				Arguments.of("O", "calls=\"0\"", RefusalCode.SETTING_BAD_VALUE, "calls", "C::op"),
+				                                 ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:165: error: cannot find symbol
+				Arguments.of("O", "calls=\"2 again\"", RefusalCode.SETTING_BAD_VALUE, "calls", "C::op"),
+				                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:166: error: cannot find symbol
+				Arguments.of("O", "step=\"call\", fair=\"medium\"", RefusalCode.SETTING_BAD_VALUE, "fair", "C::op"),
+				                                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:167: error: cannot find symbol
+				Arguments.of("M", "domain_Integer=\"3..1\"", RefusalCode.SETTING_BAD_VALUE, "domain_Integer", "M"),
+				                                             ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:168: error: cannot find symbol
+				Arguments.of("M", "domain_Integer=\"\"", RefusalCode.SETTING_BAD_VALUE, "domain_Integer", "M"),
+				                                         ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:169: error: cannot find symbol
+				Arguments.of("M", "domain_Integer=\"'a'\"", RefusalCode.SETTING_BAD_VALUE, "domain_Integer", "M"),
+				                                            ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:170: error: cannot find symbol
+				Arguments.of("M", "bound_Integer=\"3..1\"", RefusalCode.SETTING_BAD_VALUE, "bound_Integer", "M"),
+				                                            ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:171: error: cannot find symbol
+				Arguments.of("I", "at=\"never\"", RefusalCode.SETTING_BAD_VALUE, "at", "ok"),
+				                                  ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:172: error: cannot find symbol
+				Arguments.of("M", "checkDeadlock=\"no\"", RefusalCode.SETTING_BAD_VALUE, "checkDeadlock", "M"),
+				                                          ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:173: error: cannot find symbol
+				Arguments.of("M", "invariants=\"sometimes\"", RefusalCode.SETTING_BAD_VALUE, "invariants", "M"),
+				                                              ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:174: error: cannot find symbol
+				Arguments.of("Q", "property=\"sometimes\"", RefusalCode.SETTING_BAD_VALUE, "property", "C::q"),
+				                                            ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:175: error: cannot find symbol
+				Arguments.of("C", "step=\"old\", objects=\"1\"", RefusalCode.SETTING_BAD_VALUE, "step", "C"),
+				                                                 ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:176: error: cannot find symbol
+				Arguments.of("C", "step=\"new\"", RefusalCode.SETTING_BAD_VALUE, "step", "C"),
+				                                  ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:177: error: cannot find symbol
+				Arguments.of("C", "symmetry=\"false\", objects=\"2\"", RefusalCode.SETTING_BAD_VALUE, "symmetry", "C"),
+				                                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:178: error: cannot find symbol
+				Arguments.of("C", "symmetry=\"true\"", RefusalCode.SETTING_BAD_VALUE, "symmetry", "C"),
+				                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:179: error: cannot find symbol
+				Arguments.of("O", "step=\"jump\"", RefusalCode.SETTING_BAD_VALUE, "step", "C::op"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:180: error: cannot find symbol
+				Arguments.of("O", "step=\"call\", angle=\"no\"", RefusalCode.SETTING_BAD_VALUE, "angle", "C::op"),
+				                                                 ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:181: error: cannot find symbol
+				Arguments.of("M", "view=\"n > 1\"", RefusalCode.SETTING_BAD_VALUE, "view", "M"),
+				                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:182: error: cannot find symbol
+				Arguments.of("M", "actionConstraint=\"n' > 1\"", RefusalCode.SETTING_BAD_VALUE, "actionConstraint", "M"),
+				                                                 ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:184: error: cannot find symbol
+				Arguments.of("O", "objects=\"1\"", RefusalCode.SETTING_WRONG_ELEMENT, "objects", "C::op"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:185: error: cannot find symbol
+				Arguments.of("I", "fair=\"weak\"", RefusalCode.SETTING_WRONG_ELEMENT, "fair", "ok"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:186: error: cannot find symbol
+				Arguments.of("M", "objects=\"1\"", RefusalCode.SETTING_WRONG_ELEMENT, "objects", "M"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:187: error: cannot find symbol
+				Arguments.of("M", "domain_C=\"1..2\"", RefusalCode.SETTING_WRONG_ELEMENT, "domain_C", "M"),
+				                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:188: error: cannot find symbol
+				Arguments.of("Q", "step=\"call\"", RefusalCode.SETTING_WRONG_ELEMENT, "step", "C::q"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:189: error: cannot find symbol
+				Arguments.of("Q", "calls=\"2\"", RefusalCode.SETTING_WRONG_ELEMENT, "calls", "C::q"),
+				                                 ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:190: error: cannot find symbol
+				Arguments.of("O", "angle=\"true\"", RefusalCode.SETTING_WRONG_ELEMENT, "angle", "C::op"),
+				                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:191: error: cannot find symbol
+				Arguments.of("O", "property=\"always\"", RefusalCode.SETTING_WRONG_ELEMENT, "property", "C::op"),
+				                                         ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:193: error: cannot find symbol
+				Arguments.of("M", "init=\"C::nope\"", RefusalCode.SETTING_UNRESOLVED, "init", "M"),
+				                                      ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:194: error: cannot find symbol
+				Arguments.of("M", "view=\"C::nope\"", RefusalCode.SETTING_UNRESOLVED, "view", "M"),
+				                                      ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:195: error: cannot find symbol
+				Arguments.of("O", "step=\"call\", param_q=\"1 2\"", RefusalCode.SETTING_UNRESOLVED, "param_q", "C::op"),
+				                                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:196: error: cannot find symbol
+				Arguments.of("Q", "leadsTo=\"nope\"", RefusalCode.SETTING_UNRESOLVED, "leadsTo", "C::q"),
+				                                      ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:198: error: cannot find symbol
+				Arguments.of("O", "step=\"call\", calls=\"2\"", RefusalCode.SETTING_TWO_ROLES, "", "C::op"),
+				                                                ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:200: error: cannot find symbol
+				Arguments.of("C", "objects=\"1\", step=\"new\", fair=\"weak\"", RefusalCode.FAIR_ON_CREATION, "", "C"),
+				                                                                ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:202: error: cannot find symbol
+				Arguments.of("O", "contract=\"true\"", RefusalCode.SETTING_UNSUPPORTED, "contract", "C::op"),
+				                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:203: error: cannot find symbol
+				Arguments.of("I", "skip=\"true\"", RefusalCode.SETTING_UNSUPPORTED, "skip", "ok"),
+				                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:204: error: cannot find symbol
+				Arguments.of("M", "refines=\"atomic\"", RefusalCode.SETTING_UNSUPPORTED, "refines", "M"),
+				                                        ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:205: error: cannot find symbol
+				Arguments.of("M", "invariants=\"after-calls\"", RefusalCode.SETTING_UNSUPPORTED, "invariants", "M"),
+				                                                ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:206: error: cannot find symbol
+				Arguments.of("M", "invariants=\"after C::op\"", RefusalCode.SETTING_UNSUPPORTED, "invariants", "M"),
+				                                                ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:207: error: cannot find symbol
+				Arguments.of("M", "domain_Real=\"0..1\"", RefusalCode.SETTING_UNSUPPORTED, "domain_Real", "M"),
+				                                          ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:208: error: cannot find symbol
+				Arguments.of("C", "domain=\"x\"", RefusalCode.SETTING_UNSUPPORTED, "domain", "C"),
+				                                  ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:209: error: cannot find symbol
+				Arguments.of("O", "step=\"new call\"", RefusalCode.SETTING_UNSUPPORTED, "step", "C::op"));
+				                                       ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:215: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(parse(model(slot, args)));
+		^
+  symbol:   class Refusal
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:224: error: cannot find symbol
+			Refusal r = Out.onlyRefusal(parse(Models.withProcess("", args)));
+			^
+  symbol:   class Refusal
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:225: error: cannot find symbol
+			assertEquals(RefusalCode.SETTING_TWO_ROLES, r.code());
+			             ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:232: error: cannot find symbol
+		Refusal r = Out.onlyRefusal(parse(Models.withMapParameter("step=\"call\"")));
+		^
+  symbol:   class Refusal
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:233: error: cannot find symbol
+		assertEquals(RefusalCode.MAP_PARAMETER, r.code());
+		             ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:243: error: cannot find symbol
+		assertEquals(Set.of(RefusalCode.SETTING_BAD_VALUE, RefusalCode.SETTING_UNKNOWN_KEY), Out.codes(parse(text)));
+		                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:243: error: cannot find symbol
+		assertEquals(Set.of(RefusalCode.SETTING_BAD_VALUE, RefusalCode.SETTING_UNKNOWN_KEY), Out.codes(parse(text)));
+		                                                   ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:263: error: cannot find symbol
+		Settings view = Out.ok(parse(text.replace(", actionConstraint=\"C::watch\"", "")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:264: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((View) view.model().reduction().orElseThrow()).query());
+		                 ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:264: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((View) view.model().reduction().orElseThrow()).query());
+		                           ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:264: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((View) view.model().reduction().orElseThrow()).query());
+		                                                      ^
+  symbol:   class View
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:265: error: cannot find symbol
+		Settings action = Out.ok(parse(text.replace(", view=\"C::watch\"", "")));
+		^
+  symbol:   class Settings
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:266: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((ActionConstraint) action.model().reduction().orElseThrow()).query());
+		                 ^
+  symbol:   class OpRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:266: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((ActionConstraint) action.model().reduction().orElseThrow()).query());
+		                           ^
+  symbol:   class ClassRef
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:266: error: cannot find symbol
+		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((ActionConstraint) action.model().reduction().orElseThrow()).query());
+		                                                      ^
+  symbol:   class ActionConstraint
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:268: error: cannot find symbol
+				new NoConstants(), Set.of());
+				    ^
+  symbol:   class NoConstants
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:267: error: cannot find symbol
+		var read = ReadTestPort.read(Optional.of(Models.compile(text.replace(", actionConstraint=\"C::watch\"", ""))),
+		           ^
+  symbol:   variable ReadTestPort
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/read/SettingsParserTest.java:269: error: cannot find symbol
+		assertTrue(Out.codes(read).contains(RefusalCode.UNKNOWN_MODEL_ELEMENT));
+		                                    ^
+  symbol:   variable RefusalCode
+  location: class SettingsParserTest
+src/test/java/org/tzi/use/tla/support/Out.java:21: error: cannot find symbol
+		if (outcome instanceof Ok<T> ok) {
+		                       ^
+  symbol:   class Ok
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:29: error: cannot find symbol
+		if (outcome instanceof Refused<T> refused) {
+		                       ^
+  symbol:   class Refused
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:37: error: cannot find symbol
+		List<Refusal> all = refusals(outcome);
+		     ^
+  symbol:   class Refusal
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:43: error: cannot find symbol
+		return refusals(outcome).stream().map(Refusal::code).collect(Collectors.toSet());
+		                                      ^
+  symbol:   variable Refusal
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Out.java:47: error: cannot find symbol
+		Refusal r = onlyRefusal(outcome);
+		^
+  symbol:   class Refusal
+  location: class Out
+src/test/java/org/tzi/use/tla/support/Specs.java:23: error: cannot find symbol
+		ModuleName module = Out.ok(ModuleName.of(name));
+		^
+  symbol:   class ModuleName
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:23: error: cannot find symbol
+		ModuleName module = Out.ok(ModuleName.of(name));
+		                           ^
+  symbol:   variable ModuleName
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:24: error: cannot find symbol
+		return new GeneratedSpec(new Module(module, tla), Optional.empty(), cfg);
+		           ^
+  symbol:   class GeneratedSpec
+  location: class Specs
+src/test/java/org/tzi/use/tla/support/Specs.java:40: error: cannot find symbol
+			return new SpecFiles(main, Optional.empty(), cfgFile);
+			           ^
+  symbol:   class SpecFiles
+  location: class Specs
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:24: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), file), RefusalCode.OUTPUT_UNWRITABLE, file.toString());
+		                                                              ^
+  symbol:   variable RefusalCode
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:24: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), file), RefusalCode.OUTPUT_UNWRITABLE, file.toString());
+		                  ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:25: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), file.resolve("sub")), RefusalCode.OUTPUT_UNWRITABLE, file.resolve("sub").toString());
+		                                                                             ^
+  symbol:   variable RefusalCode
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:25: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), file.resolve("sub")), RefusalCode.OUTPUT_UNWRITABLE, file.resolve("sub").toString());
+		                  ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:34: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), out), RefusalCode.OUTPUT_NOT_GENERATED, file.toString());
+		                                                             ^
+  symbol:   variable RefusalCode
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:34: error: cannot find symbol
+		Out.assertRefused(SpecWriter.write(Specs.constProbe(), out), RefusalCode.OUTPUT_NOT_GENERATED, file.toString());
+		                  ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:42: error: cannot find symbol
+		GeneratedSpec spec = Specs.constProbe();
+		^
+  symbol:   class GeneratedSpec
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:43: error: cannot find symbol
+		SpecFiles first = Out.ok(SpecWriter.write(spec, out));
+		^
+  symbol:   class SpecFiles
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:43: error: cannot find symbol
+		SpecFiles first = Out.ok(SpecWriter.write(spec, out));
+		                         ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:46: error: cannot find symbol
+		SpecFiles second = Out.ok(SpecWriter.write(spec, out));
+		^
+  symbol:   class SpecFiles
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:46: error: cannot find symbol
+		SpecFiles second = Out.ok(SpecWriter.write(spec, out));
+		                          ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:66: error: cannot find symbol
+		List<Path> deleted = Out.ok(SpecWriter.clear("ConstProbe", out));
+		                            ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/store/SpecWriterTest.java:77: error: cannot find symbol
+		assertEquals(List.of(), Out.ok(SpecWriter.clear("ConstProbe", out)));
+		                               ^
+  symbol:   variable SpecWriter
+  location: class SpecWriterTest
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:18: error: cannot find symbol
+		return Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
+		                                                                                  ^
+  symbol:   class NoConstants
+  location: class CoreStubsTest
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:18: error: cannot find symbol
+		return Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
+		              ^
+  symbol:   variable ReadTestPort
+  location: class CoreStubsTest
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:23: error: cannot find symbol
+		var e = assertThrows(org.tzi.use.tla.api.InternalError.class, () -> TlaGenerator.generate(emptyModel()));
+		                                        ^
+  symbol:   class InternalError
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:23: error: cannot find symbol
+		var e = assertThrows(org.tzi.use.tla.api.InternalError.class, () -> TlaGenerator.generate(emptyModel()));
+		                                                                    ^
+  symbol:   variable TlaGenerator
+  location: class CoreStubsTest
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:29: error: cannot find symbol
+		var e = assertThrows(org.tzi.use.tla.api.InternalError.class, () -> CoreTestPort.plan(emptyModel(), Set.of()));
+		                                        ^
+  symbol:   class InternalError
+  location: package org.tzi.use.tla.api
+src/test/java/org/tzi/use/tla/core/CoreStubsTest.java:29: error: cannot find symbol
+		var e = assertThrows(org.tzi.use.tla.api.InternalError.class, () -> CoreTestPort.plan(emptyModel(), Set.of()));
+		                                                                    ^
+  symbol:   variable CoreTestPort
+  location: class CoreStubsTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:26: error: cannot find symbol
+	private static final TlcRunOptions OPTIONS = new TlcRunOptions(false, 120);
+	                                                 ^
+  symbol:   class TlcRunOptions
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:39: error: cannot find symbol
+		SpecFiles files = Specs.fromResource(dir, "Empty");
+		^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:40: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, Env.tlcJar(), OPTIONS), RefusalCode.VACUOUS_RUN, "Empty");
+		                                                                 ^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:40: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, Env.tlcJar(), OPTIONS), RefusalCode.VACUOUS_RUN, "Empty");
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:46: error: cannot find symbol
+		SpecFiles files = Specs.fromResource(dir, "OneState");
+		^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:47: error: cannot find symbol
+		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
+		^
+  symbol:   class TlcVerdict
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:47: error: cannot find symbol
+		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
+		                            ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:48: error: cannot find symbol
+		assertEquals(new NoError(1, 1, Optional.empty()), verdict);
+		                 ^
+  symbol:   class NoError
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:55: error: cannot find symbol
+		TlcVerdict verdict = Out.ok(TlcRunner.check(Specs.fromResource(dir, "Violated"), Env.tlcJar(), OPTIONS));
+		^
+  symbol:   class TlcVerdict
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:55: error: cannot find symbol
+		TlcVerdict verdict = Out.ok(TlcRunner.check(Specs.fromResource(dir, "Violated"), Env.tlcJar(), OPTIONS));
+		                            ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:56: error: cannot find symbol
+		InvariantViolated violated = (InvariantViolated) verdict;
+		^
+  symbol:   class InvariantViolated
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:56: error: cannot find symbol
+		InvariantViolated violated = (InvariantViolated) verdict;
+		                              ^
+  symbol:   class InvariantViolated
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:65: error: cannot find symbol
+		SpecFiles files = Specs.fromResource(dir, "OneState");
+		^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:67: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, missing, OPTIONS), RefusalCode.TLC_JAR_MISMATCH, missing.toString());
+		                                                            ^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:67: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, missing, OPTIONS), RefusalCode.TLC_JAR_MISMATCH, missing.toString());
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:71: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, changed, OPTIONS), RefusalCode.TLC_JAR_MISMATCH, changed.toString());
+		                                                            ^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:71: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, changed, OPTIONS), RefusalCode.TLC_JAR_MISMATCH, changed.toString());
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:72: error: cannot find symbol
+		assertTrue(Out.onlyRefusal(TlcRunner.check(files, missing, OPTIONS)).message().contains(PINNED));
+		                           ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:78: error: cannot find symbol
+		SpecFiles files = Specs.files(dir, "OneState", Env.resource("tlc/OneState.tla"), Env.resource("tlc/OneState.cfg"),
+		^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:80: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, Env.tlcJar(), OPTIONS), RefusalCode.OUTPUT_MIXED, "OneState");
+		                                                                 ^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:80: error: cannot find symbol
+		Out.assertRefused(TlcRunner.check(files, Env.tlcJar(), OPTIONS), RefusalCode.OUTPUT_MIXED, "OneState");
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:92: error: cannot find symbol
+		assertEquals(new NoError(1, 1, Optional.empty()), Out.ok(TlcRunner.parse(ok, "OneState")));
+		                 ^
+  symbol:   class NoError
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:92: error: cannot find symbol
+		assertEquals(new NoError(1, 1, Optional.empty()), Out.ok(TlcRunner.parse(ok, "OneState")));
+		                                                         ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:94: error: cannot find symbol
+				RefusalCode.TLC_OUTPUT_UNKNOWN, "OneState");
+				^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:93: error: cannot find symbol
+		Out.assertRefused(TlcRunner.parse(ok + message(9999, 0, "a message nobody knows"), "OneState"),
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:95: error: cannot find symbol
+		assertTrue(Out.onlyRefusal(TlcRunner.parse(ok + message(9999, 0, "a message nobody knows"), "OneState")).message()
+		                           ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:102: error: cannot find symbol
+		Out.assertRefused(TlcRunner.parse(text, "OneState"), RefusalCode.TLC_WARNING, "OneState");
+		                                                     ^
+  symbol:   variable RefusalCode
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:102: error: cannot find symbol
+		Out.assertRefused(TlcRunner.parse(text, "OneState"), RefusalCode.TLC_WARNING, "OneState");
+		                  ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:108: error: cannot find symbol
+		SpecFiles files = Specs.fromResource(dir, "OneState");
+		^
+  symbol:   class SpecFiles
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:110: error: cannot find symbol
+		for (TlcRunOptions options : List.of(OPTIONS, new TlcRunOptions(true, 60))) {
+		                                                  ^
+  symbol:   class TlcRunOptions
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:110: error: cannot find symbol
+		for (TlcRunOptions options : List.of(OPTIONS, new TlcRunOptions(true, 60))) {
+		     ^
+  symbol:   class TlcRunOptions
+  location: class TlcRunnerTest
+src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java:111: error: cannot find symbol
+			List<String> cmd = TlcRunner.commandLine(files, Env.tlcJar(), metadir, options);
+			                   ^
+  symbol:   variable TlcRunner
+  location: class TlcRunnerTest
+src/test/fixtures/java/org/tzi/use/tla/api/ApiUsesGenerator.java:7: error: cannot find symbol
+		return TlaGenerator.generate(null);
+		       ^
+  symbol:   variable TlaGenerator
+  location: class ApiUsesGenerator
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellWildcard.java:7: error: cannot find symbol
+		return new Program(null, null, null);
+		           ^
+  symbol:   class Program
+  location: class ShellWildcard
+src/test/fixtures/java/org/tzi/use/tla/shell/ShellUsesPort.java:7: error: cannot find symbol
+		return ModelReader.class;
+		       ^
+  symbol:   class ModelReader
+  location: class ShellUsesPort
+src/test/fixtures/java/org/tzi/use/tla/core/CoreCallsTestPort.java:5: error: cannot find symbol
+		return CoreTestPort.emit(null);
+		       ^
+  symbol:   variable CoreTestPort
+  location: class CoreCallsTestPort
+334 errors

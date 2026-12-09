@@ -1,0 +1,22 @@
+model Plain
+
+class Counter
+attributes
+  n : Integer
+  free : Boolean
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.c.free;
+    self.c.free := false;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    label Rel: self.c.free := true
+  end
+end

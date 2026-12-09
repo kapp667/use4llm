@@ -1,0 +1,129 @@
+package org.tzi.use.tla.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.RefusalCode;
+import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.UseShell;
+import org.tzi.use.tla.support.UseShell.Run;
+
+/** The self-model in the real USE shell: its invariants, its Run steps, a forbidden edge and the plugin's own refusal. */
+class SelfModelUseTest {
+	private static final List<String> NAMED = List.of("SETTING_UNSUPPORTED", "UNKNOWN_MODEL_ELEMENT", "UNKNOWN_TYPE", "UNKNOWN_EXPRESSION",
+			"UNKNOWN_OPERATION");
+	private static final String RUN = "Run.allInstances()->any(true)";
+
+	private static Path model() {
+		return Generated.modelDir().resolve("tla-plugin.use");
+	}
+
+	private static Run use(String... commands) {
+		return UseShell.run(Env.tempDir("self-model"), Optional.of(model()), false, commands);
+	}
+
+	private static String step(String call) {
+		return "!" + RUN + "." + call;
+	}
+
+	private static String[] withBuild(String... commands) {
+		List<String> all = new ArrayList<>(List.of("!create p : Plugin", "!p.build()"));
+		all.addAll(List.of(commands));
+		all.add("exit");
+		return all.toArray(String[]::new);
+	}
+
+	/** The invariants of the model, counted as the lines that start with "context " and contain " inv ". */
+	private static int invariants() {
+		try {
+			return (int) Files.readAllLines(model()).stream().filter(l -> l.startsWith("context ") && l.contains(" inv ")).count();
+		} catch (IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private static String checked() {
+		return "checked " + invariants() + " invariants";
+	}
+
+	private static void assertCleanCheck(Run run) {
+		assertEquals(0, run.exit(), run.transcript());
+		assertEquals(1, run.matching(checked()).size(), run.transcript());
+		assertTrue(run.matching(checked()).get(0).endsWith(", 0 failures."), run.transcript());
+		assertEquals(List.of(), run.matching("N/A"));
+		assertEquals(List.of(), run.matching("Error"));
+	}
+
+	@Test
+	void afterInitTheModelChecksItsInvariantsWithoutFailureAndHasTheSizesOfItsTables() {
+		Run run = use(withBuild("check", "? Component.allInstances()->size()", "? Refusal.allInstances()->size()",
+				"? Method.allInstances()->size()"));
+		assertCleanCheck(run);
+		List<String> answers = run.lines().stream().filter(l -> l.startsWith("-> ")).toList();
+		long components = Env.resource("components.tsv").lines().skip(1).count();
+		long methods = Env.resource("port-signatures.tsv").lines().skip(1).count();
+		assertEquals(List.of("-> " + components + " : Integer", "-> " + RefusalCode.values().length + " : Integer", "-> " + methods + " : Integer"),
+				answers);
+	}
+
+	@Test
+	void aRunThatCannotWriteIsRefusedWithoutASpecAndExitCodeTwo() {
+		Run run = use(withBuild(step("start(true, true, false, true)"), step("readOk()"), step("generateOk()"), step("refuse()"),
+				"check", "? " + RUN + ".stage", "? " + RUN + ".files", "? " + RUN + ".reported", "? " + RUN + ".exitCode"));
+		assertCleanCheck(run);
+		assertEquals(List.of("-> 'refused' : String", "-> false : Boolean", "-> true : Boolean", "-> 2 : Integer"),
+				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());
+	}
+
+	@Test
+	void aRunThatWritesIsDoneWithSpecFilesAndExitCodeZero() {
+		Run run = use(withBuild(step("start(true, true, true, true)"), step("readOk()"), step("generateOk()"), step("writeOk()"),
+				"check", "? " + RUN + ".stage", "? " + RUN + ".files", "? " + RUN + ".reported", "? " + RUN + ".exitCode"));
+		assertCleanCheck(run);
+		assertEquals(List.of("-> 'done' : String", "-> true : Boolean", "-> false : Boolean", "-> 0 : Integer"),
+				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());
+	}
+
+	@Test
+	void writeOkOnAnUnwritableRunIsRefusedByItsPrecondition() {
+		Run run = use(withBuild(step("start(true, true, false, true)"), step("readOk()"), step("generateOk()"), step("writeOk()")));
+		assertFalse(run.matching("canWrite").isEmpty(), run.transcript());
+		assertFalse(run.matching("precondition").isEmpty(), run.transcript());
+	}
+
+	@Test
+	void aForbiddenEdgeFromCoreToTheReaderFailsExactlyTheOnlyShellInvariant() {
+		Run run = use(withBuild("!insert (Component.allInstances()->any(c | c.name = 'core'), "
+				+ "Port.allInstances()->any(q | q.name = 'org.tzi.use.tla.read.ModelReader')) into Uses", "check"));
+		assertEquals(1, run.matching("`Component::R2_OnlyShellUsesPorts': FAILED.").size(), run.transcript());
+		assertEquals(1, run.matching(checked()).size(), run.transcript());
+		assertTrue(run.matching(checked()).get(0).endsWith(", 1 failure."), run.transcript());
+	}
+
+	@Test
+	void thePluginRefusesItsOwnModelWithExplicitErrorLinesAndWritesNoFile() throws IOException {
+		Path out = Env.tempDir("tla-out").resolve("tla-out");
+		Run run = use(withBuild("tla " + out));
+		List<String> refusals = run.matching("Error: ");
+		assertFalse(refusals.isEmpty(), "a model that the plugin cannot lower must be refused with an error: " + run.transcript());
+		assertTrue(refusals.stream().allMatch(l -> NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))),
+				refusals.toString());
+		for (String cls : List.of("Component", "Method", "Refusal", "Run")) {
+			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + "::")), "no refusal names class " + cls);
+		}
+		if (Files.exists(out)) {
+			try (Stream<Path> files = Files.list(out)) {
+				assertEquals(0, files.count(), "no file may be written for a refused model");
+			}
+		}
+	}
+}

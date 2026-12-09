@@ -1,0 +1,38 @@
+command: TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work>   exit code: 1
+gate: fetch ok
+gate: main-compile ok
+gate: test-compile ok
+gate: jar ok
+  JUnit Jupiter:SelfModelGeneratorTest:theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow()
+    => org.opentest4j.AssertionFailedError: these committed files differ from the files generated from the model ==> expected: <[]> but was: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.
+  JUnit Jupiter:ModelConformanceTest:aSignatureChangedInTheTableIsReportedAsOneMissingAndOneExtraRow()
+    => java.lang.AssertionError: missing test resource port-signatures.tsv
+  JUnit Jupiter:ModelConformanceTest:theTableCoversTheElevenMethodsOfTheSevenPorts()
+    => java.lang.AssertionError: missing test resource port-signatures.tsv
+  JUnit Jupiter:ModelConformanceTest:everyPortOfTheComponentTableIsDeclaredInTheSignatureTable()
+    => java.lang.AssertionError: missing test resource port-signatures.tsv
+  JUnit Jupiter:ModelConformanceTest:everyCompiledPortHasExactlyTheMethodsOfTheGeneratedSignatureTable()
+    => java.lang.AssertionError: missing test resource port-signatures.tsv
+  JUnit Jupiter:ComponentTableTest:theCommittedRowsAreSortedByComponentName()
+    => org.opentest4j.AssertionFailedError: expected: <[api, core, read, shell, store, tlc]> but was: <[shell, read, core, store, tlc, api]>
+  JUnit Jupiter:ArchRulesTableTest:theCommittedTableNamesTheTestPortsTheUseUsersAndTheConstantsHome()
+    => java.lang.AssertionError: missing test resource arch-rules.tsv
+  JUnit Jupiter:ArchRulesTableTest:archParametersLoadsTheTableForTheArchitectureRules()
+    => java.lang.ClassNotFoundException: org.tzi.use.tla.arch.ArchParameters
+[       181 tests found           ]
+[         0 tests skipped         ]
+[       181 tests started         ]
+[         0 tests aborted         ]
+[       173 tests successful      ]
+[         8 tests failed          ]
+gate: junit FAILED
+
+preview: the same tests on a scratch copy that also holds the four generated files; exit code 1
+  JUnit Jupiter:ModelConformanceTest:everyCompiledPortHasExactlyTheMethodsOfTheGeneratedSignatureTable()
+    => org.opentest4j.AssertionFailedError: compiled ports differ from port-signatures.tsv:
+  JUnit Jupiter:ArchRulesTableTest:archParametersLoadsTheTableForTheArchitectureRules()
+    => java.lang.ClassNotFoundException: org.tzi.use.tla.arch.ArchParameters
+[       179 tests successful      ]
+[         2 tests failed          ]
+
+gate: junit FAILED

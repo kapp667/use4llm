@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1}->functions(3)
+<input>:1:8: Undefined operation `Set(Integer)->functions(Integer)'.

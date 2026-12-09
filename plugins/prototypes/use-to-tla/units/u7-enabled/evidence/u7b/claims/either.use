@@ -1,0 +1,37 @@
+model Either
+
+class Box
+attributes
+  x : Integer
+  o : Box
+end
+
+class FailRun
+attributes
+  b : Box
+operations
+  process run()
+  begin
+    label A: either self.b.o.x := 1 | self.b.x := 2 end
+  end
+end
+
+class RunFail
+attributes
+  b : Box
+operations
+  process run()
+  begin
+    label A: either self.b.x := 2 | self.b.o.x := 1 end
+  end
+end
+
+class FailFail
+attributes
+  b : Box
+operations
+  process run()
+  begin
+    label A: either self.b.o.x := 1 | self.b.o.x := 2 end
+  end
+end

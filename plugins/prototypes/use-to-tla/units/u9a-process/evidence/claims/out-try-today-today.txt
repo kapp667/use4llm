@@ -1,0 +1,15 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+today.cmd> read setup.cmd
+The command `read' is deprecated and will be removed in the next USE release. Please replace it with the command `open'.
+setup.cmd> !create c : Counter
+setup.cmd> !c.n := 0
+setup.cmd> !create p1, p2 : Inc
+setup.cmd> !p1.c := c
+setup.cmd> !p2.c := c
+setup.cmd> 
+today.cmd> !p1.inc()
+today.cmd> !p2.inc()
+today.cmd> ?c.n
+-> 2 : Integer
+today.cmd> 
+use> 

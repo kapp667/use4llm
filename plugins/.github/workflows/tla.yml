@@ -1,0 +1,230 @@
+name: TLA
+
+# Reruns the checks of the USE to TLA+ prototype (prototypes/use-to-tla/ci/tla-ci.sh) on the
+# branch TLA+: the translator is built from kapp667/use4llm at branch TLA+, and its output is
+# parsed by SANY and model-checked by TLC. Fails on the first failing step.
+on:
+  push:
+    branches: ['TLA\+']
+  pull_request:
+    branches: ['TLA\+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tla-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      USE_VERSION: 7.5.0
+      # SHA-256 of use-7.5.0-use-bin.zip
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      # tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882). Upstream v1.8.0 is a rolling
+      # build, so this repository hosts a byte-for-byte copy as a release asset.
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
+      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+    steps:
+      # Full history: run-e1.sh compares the translator with its source at an older commit.
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      # The translator is a plugin of the fork of USE. If the fork is private, add a read-only
+      # token for it as the secret USE4LLM_READ_TOKEN.
+      - uses: actions/checkout@v4.2.2
+        with:
+          repository: kapp667/use4llm
+          ref: 'TLA+'
+          path: use4llm
+          token: ${{ secrets.USE4LLM_READ_TOKEN || github.token }}
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('use4llm/**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4.2.3
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      - name: Download tla2tools.jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
+          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
+
+      # The release zip may or may not have a top folder: USE's home is the folder with lib/use-gui.jar.
+      - name: Run the TLA checks
+        run: |
+          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
+          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
+          export USE_RELEASE="$(dirname "$(dirname "$jar")")"
+          export USE_FORK="$GITHUB_WORKSPACE/use4llm"
+          export TLA2TOOLS="${RUNNER_TEMP}/tla/tla2tools.jar"
+          prototypes/use-to-tla/ci/tla-ci.sh "${RUNNER_TEMP}/tla-out" | tee "${RUNNER_TEMP}/tla-ci.txt"
+          [ "$(tail -n 1 "${RUNNER_TEMP}/tla-ci.txt")" = "ALL TLA CHECKS PASS" ]
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: tla-out
+          path: ${{ runner.temp }}/tla-out/*.log
+          if-no-files-found: ignore
+
+  # The gate of the production plugin (TlaPlugin/). It builds the fork's USE jars, lays them over the USE 7.5
+  # release, and runs TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
+  tla-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      USE_VERSION: 7.5.0
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
+      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+    steps:
+      # Full history: the sync check diffs covered files against older commits.
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      # Fails fast, before any build, when a skill's covered files changed after its sync commit.
+      - name: Check the plugin verification skills are in sync
+        run: ci/plugin-skill-sync.sh
+
+      - uses: actions/checkout@v4.2.2
+        with:
+          repository: kapp667/use4llm
+          ref: 'TLA+'
+          path: use4llm
+          token: ${{ secrets.USE4LLM_READ_TOKEN || github.token }}
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The plugin run's records: every closed unit has its items, and each hidden check names a public journey.
+      - name: Check the plugin run records
+        run: |
+          .claude/skills/verify-prototype-to-production/scripts/selftest.sh
+          python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('use4llm/**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      - name: Build the fork's USE jars
+        run: |
+          cd "$GITHUB_WORKSPACE/use4llm"
+          mvn -B -q -DskipTests package
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4.2.3
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      - name: Download tla2tools.jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
+          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
+
+      # USE's home is the release folder, with the fork's core and GUI jars in its lib folder.
+      - name: Run the plugin gate
+        run: |
+          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
+          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
+          home="$(dirname "$(dirname "$jar")")"
+          cp "$GITHUB_WORKSPACE/use4llm/use-gui/target/use-gui.jar" "$home/lib/use-gui.jar"
+          cp "$GITHUB_WORKSPACE"/use4llm/use-core/target/use-core-*.jar "$home/lib/"
+          # gate.sh checks its own claims line; pipefail keeps its exit status through tee.
+          set -o pipefail
+          TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
+            | tee "$RUNNER_TEMP/plugin-gate.txt"
+          echo "USE_HOME=$home" >> "$GITHUB_ENV"
+
+      # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
+      # from the last passing run of this branch, else of the base branch. The post step saves it on success.
+      - name: Restore the steps check's store of passed chunks
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/tla-plugin-steps
+          key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: steps-passed-
+
+      # The script layer of every verify-tla-plugin* skill, on the jar the gate built.
+      - name: Run the plugin verification skills
+        run: |
+          ci/plugin-skills.sh "$USE_HOME" "$RUNNER_TEMP/plugin-work/TlaPlugin.jar" \
+            "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-skills"
+
+  # The checks of ci.yml that are not tied to develop: ci.yml runs only on pull requests to develop.
+  mode-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
+
+      # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
+      - name: Check the pstack files use-mode extends
+        run: |
+          python3 ci/pstack-extends.py
+          bash ci/test-pstack-extends.sh

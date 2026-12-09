@@ -1,0 +1,24 @@
+model Fail
+class C
+attributes
+  n : Integer init: 0
+operations
+  stepUndef()
+  begin
+    declare d : C;
+    self.n := 1;
+    d.n := 2;
+    self.n := 3
+  end
+  inner()
+  begin
+    self.n := 20
+  end
+  pre never: false
+  stepPre()
+  begin
+    self.n := 10;
+    self.inner();
+    self.n := 30
+  end
+end

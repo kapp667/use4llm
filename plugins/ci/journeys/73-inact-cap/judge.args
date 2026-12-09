@@ -1,0 +1,1 @@
+--expect SAT --require 'Config inact-cap is valid' --forbid 'Using default' --forbid 'is not possible for an invariant'

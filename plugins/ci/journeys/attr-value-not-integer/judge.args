@@ -1,0 +1,1 @@
+--expect NONE --forbid 'Config default is valid' --require 'ERROR.*A_s.*abc' --allow 'A_s' --allow 'Error while'

@@ -1,0 +1,31 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+pre.cmd> !new C('c')
+pre.cmd> !c.stepPre()
+[Error] 1 precondition in operation call `C::inner(self:c)' does not hold:
+  never: false
+    false : Boolean = false
+
+  call stack at the time of evaluation:
+    2. C::inner(self:c) [caller: self.inner()@fail.use:21:4]
+    1. C::stepPre(self:c) [caller: c.stepPre()@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+pre.cmd> info opstack
+2. C::inner(self:c) [caller: self.inner()@fail.use:21:4]
+1. C::stepPre(self:c) [caller: c.stepPre()@<input>:1:0]
+pre.cmd> c
+Error: precondition false in operation call `C::inner(self:c)'.
+pre.cmd> ?c.n
+-> 0 : Integer
+pre.cmd> info opstack
+no active operations.
+pre.cmd> ?'command file continues'
+-> 'command file continues' : String
+pre.cmd> 
+use> exit=0

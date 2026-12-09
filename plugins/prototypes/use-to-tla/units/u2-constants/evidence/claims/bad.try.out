@@ -1,0 +1,6 @@
+bad.use:3:2: Constant `R' has type `Real'. A constant has type Integer, Boolean, String, or a Set of one of them.
+bad.use:5:2: Constant `balance' is already declared.
+bad.use:4:2: Constant `balance' has the name of an attribute or role of class `C'.
+bad.use:5:2: Constant `balance' has the name of an attribute or role of class `C'.
+bad.use:6:7: Assumption `Bad' has type `Integer'. An assumption must be of type Boolean.
+exit=1

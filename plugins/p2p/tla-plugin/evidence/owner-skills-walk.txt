@@ -1,0 +1,1 @@
+2026-12-08: the owner asked that each architect call and each verification routine go through poteto-mode first, to pick the right skills and playbooks for exemplary engineering.

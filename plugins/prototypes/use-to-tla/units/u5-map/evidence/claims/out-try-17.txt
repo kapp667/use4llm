@@ -1,0 +1,2 @@
+claims.cmd> ? Tuple{a = 1}
+-> Tuple{a=1} : Tuple(a:Integer)

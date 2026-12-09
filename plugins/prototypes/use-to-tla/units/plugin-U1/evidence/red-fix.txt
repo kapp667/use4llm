@@ -1,0 +1,25 @@
+  JUnit Jupiter:SpecWriterIoFailureTest:F1c_writeRefusesWhenTheModuleNameIsADirectory()
+    => java.io.UncheckedIOException: java.io.IOException: Is a directory
+       org.tzi.use.tla.store.SpecWriter.firstLine(SpecWriter.java:115)
+       org.tzi.use.tla.store.SpecWriter.write(SpecWriter.java:49)
+     Caused by: java.io.IOException: Is a directory
+  JUnit Jupiter:SpecWriterIoFailureTest:F1c_writeRefusesWhenTheModuleNameCannotBeRead()
+    => java.io.UncheckedIOException: java.nio.charset.MalformedInputException: Input length = 1
+       org.tzi.use.tla.store.SpecWriter.firstLine(SpecWriter.java:115)
+       org.tzi.use.tla.store.SpecWriter.write(SpecWriter.java:49)
+     Caused by: java.nio.charset.MalformedInputException: Input length = 1
+  JUnit Jupiter:SpecWriterIoFailureTest:F1c_clearRefusesWhenAGeneratedNameCannotBeRead()
+    => java.io.UncheckedIOException: java.nio.charset.MalformedInputException: Input length = 1
+       org.tzi.use.tla.store.SpecWriter.firstLine(SpecWriter.java:115)
+       org.tzi.use.tla.store.SpecWriter.clear(SpecWriter.java:82)
+     Caused by: java.nio.charset.MalformedInputException: Input length = 1
+  JUnit Jupiter:SpecWriterIoFailureTest:F1c_writeRefusesWhenTheCfgNameIsADirectoryAndKeepsTheOldModule()
+    => java.io.UncheckedIOException: java.io.IOException: Is a directory
+       org.tzi.use.tla.store.SpecWriter.firstLine(SpecWriter.java:115)
+       org.tzi.use.tla.store.SpecWriter.write(SpecWriter.java:49)
+     Caused by: java.io.IOException: Is a directory
+  JUnit Jupiter:TlaCommandIoFailureTest:F1b_anIoFailureInTheOutputFolderChangesNoFile()
+    => org.opentest4j.AssertionFailedError: each file keeps its sha256 and no file is added ==> expected: <{=dir, ConstProbe.cfg=66c0c9883ab724f78e03f95be59162d20baed5265d45298ba69b6d9c656459e4, ConstProbe.tla=a2e63c536721a657dadaf71f80bd29a2f7fb1f7120473e22d0926d52b09c2c38}> but was: <{=dir, ConstProbe.tla=a2e63c536721a657dadaf71f80bd29a2f7fb1f7120473e22d0926d52b09c2c38}>
+  JUnit Jupiter:TlaCommandIoFailureTest:F1a_anIoFailureInTheOutputFolderIsOneRefusalLineAndNoStackTrace()
+Caused by: java.nio.charset.MalformedInputException: Input length = 1
+use>  ==> expected: <1> but was: <0>

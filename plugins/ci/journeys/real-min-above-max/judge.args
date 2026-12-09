@@ -1,0 +1,1 @@
+--expect NONE --require 'Config default is invalid' --require 'Rule REAL_SETTINGS_MIN_LESS_THAN_OR_EQUAL_MAX is violated' --allow 'breaks these rules' --allow 'Error while reading'

@@ -1,0 +1,33 @@
+-- The producer and consumer toy. One buffer holds n items. The producer put()
+-- adds one when n is 0. Each of two consumers, a call record of take(), counts itself in
+-- started, waits at Wait until an item is there, takes it and counts it in got. The
+-- deadlock case is this model without the producer, the lines between its two markers.
+@tla(domain_Integer="-2..2")
+model AwaitToy
+
+@tla(objects="1", step="new")
+class Buffer
+attributes
+  n : Integer init: 0
+  started : Integer init: 0
+  got : Integer init: 0
+operations
+  -- producer begin
+  @tla(step="call")
+  put()
+  begin
+    if self.n < 1 then
+      self.n := self.n + 1
+    end
+  end
+  -- producer end
+
+  @tla(calls="2")
+  take()
+  begin
+    self.started := self.started + 1;
+    label Wait: await self.n > 0;
+    self.n := self.n - 1;
+    self.got := self.got + 1
+  end
+end

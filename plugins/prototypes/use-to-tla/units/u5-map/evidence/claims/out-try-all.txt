@@ -1,0 +1,53 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41283 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+claims.cmd> ? Map{1 |-> 'a'}
+-> Map{1 |-> 'a'} : Map(Integer, String)
+claims.cmd> ? Map{2 |-> 'b', 1 |-> 'a'}
+-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+claims.cmd> ? Map{1 |-> 'a'}->put(2, 'b')
+-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+claims.cmd> ? Map{1 |-> 'a'}->put(1, 'z')
+-> Map{1 |-> 'z'} : Map(Integer, String)
+claims.cmd> ? Map{1 |-> 'a'}->get(1)
+-> 'a' : String
+claims.cmd> ? Map{1 |-> 'a'}->get(3)
+-> null : OclVoid
+claims.cmd> ? Map{1 |-> 'a', 2 |-> 'b'}->keys()
+-> Set{1,2} : Set(Integer)
+claims.cmd> ? Map{1 |-> 'a', 2 |-> 'b'} = Map{2 |-> 'b', 1 |-> 'a'}
+-> true : Boolean
+claims.cmd> ? Map{1 |-> 'a'} = Map{1 |-> 'b'}
+-> false : Boolean
+claims.cmd> ? Map{1 |-> 'a', 1 |-> 'b'}
+-> Map{1 |-> 'b'} : Map(Integer, String)
+claims.cmd> ? Map{1 |-> null}
+-> null : OclVoid
+claims.cmd> ? Map{1 |-> 'a'}->get('x')
+<input>:1:16: Undefined operation `Map(Integer, String).get(String)'.
+claims.cmd> ? Map{1 |-> 'a'}->put(1, 2)
+<input>:1:16: Undefined operation `Map(Integer, String).put(Integer, Integer)'.
+claims.cmd> ? Map{}
+<input>:line 1:4 no viable alternative at input '}'
+claims.cmd> ? Map{p in Set{1} | 0}
+<input>:line 1:6 mismatched input 'in' expecting |
+claims.cmd> ? Set{1, 2}
+-> Set{1,2} : Set(Integer)
+claims.cmd> ? Tuple{a = 1}
+-> Tuple{a=1} : Tuple(a:Integer)
+claims.cmd> !create s : Sys
+claims.cmd> ? s.pc
+-> null : OclVoid
+claims.cmd> !s.pc := Map{1 |-> 'a'}
+claims.cmd> !s.step(2, 'b')
+claims.cmd> !s.step(1, 'z')
+claims.cmd> ? s.pc
+-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+claims.cmd> ? s.pc->get(2)
+-> 'b' : String
+claims.cmd> !s.pc := Map{'x' |-> 'a'}
+<input>:1:0: Type mismatch in assignment expression. Expected type `Map(Integer, String)', found `Map(String, String)'.
+claims.cmd> ? s.pc
+-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+claims.cmd> 
+use> 

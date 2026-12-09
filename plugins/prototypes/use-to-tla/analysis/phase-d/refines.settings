@@ -1,0 +1,7 @@
+# Phase D, unit D4b: birth-labelled.settings with the refinement property.
+objects Person 2
+domain String 'Ada' 'Bob'
+step new Person
+calls Person::birth 2
+invariants every-state
+refines atomic

@@ -1,0 +1,20 @@
+mutant	old	new
+edge-core-read	insert (shell, tlcRunner) into Uses;	insert (shell, tlcRunner) into Uses; insert (core, modelReader) into Uses;
+r2-dropped	self.used->notEmpty() implies self.name = 'shell'	true
+contradiction	self.used->forAll(p | not p.test)	self.used->forAll(p | not p.test) and false
+step-wrong-exit	self.exitCode := 0; self.stage := 'done'	self.exitCode := 2; self.stage := 'done'
+no-r14	(self.effects->includes('console') implies self.effectOwner <> '')\n  and (self.effectOwner <> '' implies (self.effectOwner.size() > self.pkg.size() + 1\n    and self.effectOwner.substring(1, self.pkg.size() + 1) = self.pkg.concat('.')))	true
+no-r10-usage	(self.shellCmd <> '' and Entry.allInstances()->select(x | x.shellCmd <> '')->size() = 1) implies (self.home.offered->exists(p | p.name = self.name)\n    and Refusal.allInstances()->exists(r | r.name = 'TLA_USAGE' and r.template = 'usage: '.concat(self.help)))	true
+effect-homes-dropped	(self.effects->includes('console') implies self.name = 'shell')\n  and (self.effects->includes('useModel') implies self.name = 'read')\n  and (self.effects->includes('process') implies self.name = 'tlc')\n  and (self.effects->includes('fs') implies (self.name = 'store' or self.name = 'tlc'))	true
+one-command-dropped	  and Entry.allInstances()->select(x | x.iface = 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate' and x.shellCmd <> '')->size() = 1\n	  and true\n
+need-console-outside-shell	context Refusal inv UniqueCode:	context Component inv NeedConsoleOutsideShell:\n  Component.allInstances()->exists(c | c.effects->includes('console') and c.name <> 'shell')\ncontext Refusal inv UniqueCode:
+need-console	context Refusal inv UniqueCode:	context Component inv NeedConsole:\n  Component.allInstances()->exists(c | c.effects->includes('console'))\ncontext Refusal inv UniqueCode:
+need-two-commands	context Refusal inv UniqueCode:	context Entry inv NeedTwoCommands:\n  Entry.allInstances()->select(x | x.iface = 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate' and x.shellCmd <> '')->size() >= 2\ncontext Refusal inv UniqueCode:
+core-fs	core.effects := Set{};	core.effects := Set{'fs'};
+effect-open	store.effects := Set{'fs'};	store.effects := Set{'fs', 'network'};
+console-in-read	read.effects := Set{'useModel'};	read.effects := Set{'useModel', 'console'};
+owner-empty	shell.effectOwner := 'org.tzi.use.tla.shell.Reporter';	shell.effectOwner := '';
+owner-outside-shell	shell.effectOwner := 'org.tzi.use.tla.shell.Reporter';	shell.effectOwner := 'org.tzi.use.tla.core.Emitter';
+second-command	    run := new Run; run.stage := 'idle';	    e := new Entry; e.name := 'org.tzi.use.tla.shell.ShellDebugCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'debug'; e.label := 'Debug'; e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (shell, e) into Enters;\n    run := new Run; run.stage := 'idle';
+entry-outside-shell	e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (shell, e) into Enters;	e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (core, e) into Enters;
+usage-mismatch	e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (shell, e) into Enters;	e.help := 'tla <outDir>'; insert (shell, e) into Enters;

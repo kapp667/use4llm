@@ -1,0 +1,27 @@
+-- Phase D, unit D4b: birth-labelled.use with free computed inside the write segment, so the
+-- check and the write that depends on it run in one step.
+@tla(domain_String="'Ada' 'Bob'", invariants="every-state", refines="atomic")
+model BirthLabelled
+
+@tla(objects="2", step="new")
+class Person
+attributes
+  name : String
+operations
+  @tla(calls="2")
+  birth(n : String)
+  begin
+    declare free : Boolean;
+    label write:
+    free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    if free then
+      self.name := n
+    end
+  end
+  pre unborn: self.name.isUndefined()
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

@@ -1,0 +1,23 @@
+-- The busy toy, the repro of kapp667/use4llm-plugins#196: an await whose condition
+-- holds never blocks in USE, so take() runs in one step and busy is false in every state USE
+-- shows. The generated spec must not stop between busy := true and the await.
+@tla(invariants="every-state")
+model AwaitSplit
+
+@tla(objects="1", step="new")
+class B
+attributes
+  busy : Boolean init: false
+operations
+  @tla(calls="1")
+  take()
+  begin
+    self.busy := true;
+    await true;
+    self.busy := false
+  end
+end
+
+constraints
+context B
+  inv idle: not self.busy

@@ -1,0 +1,148 @@
+---
+name: verify-tla-plugin-steps
+description: Check that the TLA+ the plugin generates for a settings step means what the USE call does, for every body of a stated scope (assignment, if, skip, assert, object creation, link insertion, with and without a precondition) from every state of one object with an Integer and a Boolean attribute. USE's state after the call is compared with TLC's successors of the generated action. Use after any change to BodyLowering, ExprLowering, Emitter or Prelude, or when asked whether a generated step means what the USE call means.
+---
+
+# Verify that a generated settings step means what the USE call does
+
+Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
+
+## The promise
+
+For every settings-step body in the scope and every state in the scope, the set of USE states after the call equals the set of TLC successors of the generated action. A failed call gives the empty set on both sides. A failed USE assert is matched by TLC's `Assert` error with the same condition text.
+
+The harm if it breaks: the generated spec reaches states that USE never reaches, or misses states that USE reaches, and TLC reports a verdict about a model the user did not write. No refusal tells the user.
+
+## Tools and why
+
+No verifier runs on the plugin's Java code, so the check runs the real artifacts on every case. The USE shell is the oracle for the meaning of a call. TLC is the judge of the generated spec. Python builds the models, reads both outputs and compares them. The check does not use a hand-written spec.
+
+## Run it
+
+1. Build the jar with `TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`. Java 21 is required.
+2. Run the check. It needs no privilege and writes only to a temporary folder.
+
+```sh
+python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--limit N] [--keep DIR]
+```
+
+It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. `--store FILE` sends a chunk to TLC only when its digest is not in `FILE`, and adds the digest of each chunk that passes. `--always N`, 40 by default, sends the chunks of the first N bodies to TLC on every run. A full run judges 7524 cases in 279 bodies and takes about 40 minutes on 4 cores with `--jobs 4`, because chunks of cases each start a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
+
+### JVM flags
+
+Each TLC run is tiny, so its cost is JVM start-up and JIT. `run_tlc` starts `java -XX:+UseParallelGC -XX:TieredStopAtLevel=1 -XX:SharedArchiveFile=<archive>`. `TieredStopAtLevel=1` keeps the C1 compiler only. The archive is an AppCDS archive of TLC's classes. `build_cds` makes it once per run, in the work folder, from one TLC run on a small spec. When it cannot build the archive, it prints a line and TLC runs without it. Every case still gets its own JVM, and no state is shared between runs.
+
+The flags change no verdict. The dump of each case's TLC result on the first 40 bodies (kind, successor set or assert text) was identical to the dump with `-XX:+UseParallelGC` alone, in 15 runs of 672 cases. Medians on 4 cores, before and after:
+
+- 20 bodies, `--jobs 1`, 5 runs per side. Wall 36.4 s, then 24.8 s. CPU 82.7 s, then 45.2 s.
+- 40 bodies, `--jobs 4`, 6 and 5 runs. Wall 171.8 s, then 100.4 s. CPU 449 s, then 220 s.
+
+`-XX:+UseSerialGC` and `-Xms64m -Xmx256m` gave no gain beyond the noise, so they are not set. The flags are part of `steps_check.py`, so a change to them changes every chunk digest.
+
+## The scope
+
+- Model: class `C` with `objects="1"`, attributes `n : Integer` and `b : Boolean`, and no `init:`. Class `D` with `objects="1"`. Association `CD` between `C[*]` and `D[0..1]`. Chunks of operations go into one model, each called `op<k>`.
+- States: `n` in `{0, 1, 2, undefined}`, `b` in `{true, false, undefined}`. A body that names `d` also starts from `D` empty, `D` present without a link, and `D` present with its link (36 states). Other bodies start from `D` empty (12 states).
+- Bodies, with `e` in `{0, 2, self.n + 1, self.n}` and `f` in `{self.b, not self.b, self.n < 2, self.n.isUndefined()}`: the empty body, one statement from `self.n := e`, `self.b := f`, `assert f`, `d := new D`, `insert (self, d) into CD`, or `if c then x else y end` with `c` in `{self.b, self.n < 2}` and `x`, `y` in five statements and the empty branch. Each of these runs with no precondition and with `pre self.n < 2`. Also every sequence of two statements from seven, and every `if` followed by a statement, which checks that the rest of the body reaches both branches. The exact lists are `atoms`, `BRANCHES`, `SEQ`, `IF_CONDS` and `TAILS` in `steps_check.py`.
+- Depth: a statement nests at most one `if`, because the plugin refuses a nested block. This is depth 2.
+
+### Cuts against spec section 5.2
+
+The spec asks for every body of depth 2 or less. The check builds a subset of them.
+
+- Sequences hold exactly two statements, from seven. No sequence of three, and no sequence inside a branch. Reason: the count grows with each statement, and a pair is the smallest body in which one statement can disturb another.
+- An `if` condition is `self.b` or `self.n < 2`, not each of the four `f`. Reason: these two cover a Boolean attribute and a comparison. All four `f` are still checked as `assert` conditions.
+- A branch holds one statement or none. Reason: the plugin refuses a nested block, and the `if` followed by a statement covers the rest of the body.
+- A body that does not name `d` starts from `D` empty only (12 states, not 36). Reason: such a body never reads `D` or `CD`.
+- The broken variant gives a TLC parse error, not `Successor state is not completely specified`. Reason: dropping `UNCHANGED` removes a conjunct that the continuation form needs to parse.
+
+## How a case is judged
+
+1. USE runs the chunk's model through the real shell with the plugin. The shell command `tla out` writes the spec. For each state, the script builds the state with `!new`, `!c.n :=`, `!c.b :=` and `!insert`, calls `!c.op<k>()`, reads `c.n`, `c.b`, the number of `D` objects and the link, and calls `reset`. A precondition that is false or undefined is not called: the case counts as refused.
+2. TLC runs a wrapper module that extends the generated module. Its initial states are the USE states of the case, and its next-state relation is the generated action `C_op<k>` taken once. TLC dumps its graph. The successors of each initial state come from the dump.
+3. The two sides must agree:
+   - USE ends in state `s'`: TLC's successors of that state are exactly `{s'}`.
+   - The call is refused by its precondition: TLC has no successor.
+   - A USE assert fails: TLC stops with an `Assert` error whose text holds the same condition. Each such case runs as its own TLC run.
+   - Any other USE error: TLC must have no successor or stop with an `Assert`. A successor is a finding.
+   - USE creates a second `D` or links two `D` objects: the pool of `D` holds one object, so TLC must stop with the pool-is-full `Assert`. This is the documented bound of the plugin. The check counts it as agreement.
+
+## How the CI selects chunks
+
+`ci.sh` runs `steps_check.py` with `--always 40` and a store of digests. A chunk is 20 bodies that share one generated module.
+
+1. USE runs every chunk, as in step 1 of "How a case is judged". For the 14 chunks of the scope, this takes about 15 seconds on 4 cores.
+2. The script computes the chunk's digest from every input of the chunk's verdicts:
+   - every file that the plugin wrote to `out/`, which holds `K<k>.tla` and `K<k>.cfg`;
+   - the USE results that the script parsed, and the chunk's bodies;
+   - `steps_check.py`, the Python version, `tla2tools.jar` with any `CommunityModules.jar` or `CommunityModules-deps.jar` beside it, and the output of `java -version`.
+3. The chunks of the first 40 bodies go to TLC on every run, so that a run never judges 0 cases.
+4. Any other chunk goes to TLC only when its digest is not in the store. The store is `$STEPS_STORE`, by default `~/.cache/tla-plugin-steps/passed.txt`. With no store, every chunk goes to TLC.
+5. The script adds the digest of each chunk that passed to the store.
+
+The run prints one line per chunk, with its digest and the reason why the chunk went to TLC or not. Then it prints the number of skipped cases.
+
+A skip is safe because a chunk's verdicts depend on nothing outside its digest. TLC reads `K<k>.tla`, `J.tla`, `J.cfg` and the standard modules in its own jar. The script writes `J.tla` and `J.cfg` from digested inputs only. A change to the plugin, USE, the judge, TLC or the JVM that alters a digested input changes the digest. A change that alters none of them cannot change a verdict. A refactoring that leaves the emitted text unchanged, such as the rename of a Java method, leaves every digest unchanged. The run then sends only the first 40 bodies to TLC. When you make TLC read another file, add that file to `chunk_digest` or `judge_identity`.
+
+The workflow `.github/workflows/tla.yml` restores the store from the last passing run of the branch, or else of the base branch. It saves the store when the job passes. The push to `TLA+` that merges a pull request cannot read the pull request's store, so that push sends the changed chunks to TLC again.
+
+## Findings of the real plugin
+
+At commit `cc4112e7`, the whole scope runs with no finding. An earlier version of this check found that `insert` with an undefined end, a duplicate link, or an assignment through an undefined receiver left a successor in TLC where USE fails. Commit `f9ed363e` fixed that.
+
+When the pool of `D` is already full, a body that creates a `D` and then fails its own `assert` stops TLC with the pool-is-full `Assert` before it reaches the `assert`. USE fails with its own assert text. Both sides refuse the call with an explicit message and give no successor, so the check counts them as agreeing, as it does for a second `D` that USE keeps.
+
+## The broken variants
+
+The skill's broken variant is `else`. It is an emitter whose `if` lowering always takes the else branch. The module parses and TLC runs, so only the comparison of USE states with TLC successors can catch it.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> else
+python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <broken jar> <tla2tools.jar> --limit 40
+```
+
+Measured with `--limit 40`, the check exits 1 with `FAIL 46 findings in 8 bodies`. None of them is "TLC did not run". Two examples:
+
+- `op32 [if self.b then self.n := self.n + 1 else assert self.b end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 0, 0)`.
+- `op34 [if self.b then self.n := self.n + 1 else d := new D end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 1, 0)`.
+
+The second variant, `unchanged`, is an emitter that drops `UNCHANGED`. TLC cannot parse the generated spec of that jar. The check prints `FAIL` with `TLC did not run` for every case, which is 672 findings in 40 bodies. It shows that the check notices a module that does not parse. It does not show that the comparison works.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> unchanged
+```
+
+The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. It prints a message when the line it breaks has moved. Update the script then.
+
+## Read a failure
+
+- `USE ends in ..., TLC gives ...`: the generated step reaches another state than the call. Read the body in the finding and the generated action in the kept chunk folder.
+- `USE fails ..., TLC gives ...`: the spec continues where USE refuses.
+- `assert text differs`: the two messages name different conditions.
+- `TLC did not run`: the spec does not parse or leaves a variable unspecified.
+- `USE transcript lacks N states`: the USE run stopped early. Read the transcript in the kept folder.
+
+A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and `F` for the Boolean, and `1` for the link of `C_1` to `D_1`.
+
+## Not covered
+
+- Calls between operations, loops, labels, `output` statements and processes: the plugin refuses them in U3.
+- Two objects of `C`, an `Integer` outside `0..3`, `String` and `Set` values, and a `Real`.
+- Whether TLC's verdicts on invariants are right. `verify-tla-plugin` covers the shell path, and the claims of the gate cover the checks.
+
+## Coverage record
+
+| File | Covered part |
+|---|---|
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the lowering of each statement of the scope |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | the lowering of the expressions of the scope, with their undefined rule |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
+
+Sync commit: `cc4112e7`. To see whether the covered code changed since then, run this command.
+
+```sh
+git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+```
+
+When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.

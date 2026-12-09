@@ -1,0 +1,6 @@
+# Phase D, unit D3: two interleaved calls of incBy, each adding 1 or 2.
+objects Register 1
+domain Integer 1 2
+step new Register
+calls Register::incBy 2
+invariants every-state

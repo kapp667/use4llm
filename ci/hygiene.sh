@@ -3,6 +3,8 @@
 #   (a) a commit message in the range names a private session (a session trailer or link);
 #   (b) a journey's judge.args does not parse as shell quoting (xargs -a, as ci/gate.sh reads it);
 #   (c) a file changed in the range has mixed line endings, or switched CRLF <-> LF from the base.
+# Commits reachable from the hash in ci/imported-plugins-tip are skipped in (a), and a file of that
+# commit is judged in (c) against its imported version, so only changes made after the import count.
 # Usage: ci/hygiene.sh [<range>] [--journeys <dir>]   (range defaults to origin/develop..HEAD)
 # Exits 0 only when nothing was found.
 set -uo pipefail
@@ -22,9 +24,11 @@ say() { echo "HYGIENE: $*"; bad=1; }
 case "$range" in *..*) ;; *) echo "range must be <base>..<head>, got $range" >&2; exit 2 ;; esac
 from="${range%%..*}"; to="${range##*..}"; to="${to:-HEAD}"
 base="$(git merge-base "$from" "$to")" || { echo "no merge base for $range" >&2; exit 2; }
+tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"
+[ -z "$tip" ] || git rev-parse --verify -q "$tip^{commit}" >/dev/null || { echo "ci/imported-plugins-tip: $tip is not a commit" >&2; exit 2; }
 
 # (a) session trailers or links in commit messages
-for c in $(git rev-list "$range"); do
+for c in $(git rev-list "$range" ${tip:+"^$tip"}); do
 	if git show -s --format=%B "$c" | grep -qiE 'claude\.ai/code/session_[A-Za-z0-9]+'; then
 		say "commit $(git rev-parse --short "$c") message holds a session trailer or link"
 	fi
@@ -48,16 +52,21 @@ fi
 endings() { # prints crlf, lf, mixed or none for the blob on stdin
 	LC_ALL=C awk '{ if (sub(/\r$/,"")) c++; else l++ } END { if (c&&l) print "mixed"; else if (c) print "crlf"; else if (l) print "lf"; else print "none" }'
 }
+declare -A since_import=()   # paths that differ from the imported tip
+if [ -n "$tip" ]; then while IFS= read -r p; do since_import[$p]=1; done < <(git diff --name-only --no-renames "$tip" "$to"); fi
 while IFS=$'\t' read -r added _ path; do
 	[ "$added" = "-" ] && continue   # binary
+	[ -n "$tip" ] && [ -z "${since_import[$path]:-}" ] && continue   # same blob as imported
+	from_rev="$base"
+	if [ -n "$tip" ] && ! git cat-file -e "$base:$path" 2>/dev/null && git cat-file -e "$tip:$path" 2>/dev/null; then from_rev="$tip"; fi
 	now="$(git show "$to:$path" | endings)"
 	if [ "$now" = mixed ]; then
 		# a file already mixed at the base is not this range's doing
-		if git cat-file -e "$base:$path" 2>/dev/null && [ "$(git show "$base:$path" | endings)" = mixed ]; then continue; fi
+		if git cat-file -e "$from_rev:$path" 2>/dev/null && [ "$(git show "$from_rev:$path" | endings)" = mixed ]; then continue; fi
 		say "$path has mixed line endings"; continue
 	fi
-	if git cat-file -e "$base:$path" 2>/dev/null; then
-		was="$(git show "$base:$path" | endings)"
+	if git cat-file -e "$from_rev:$path" 2>/dev/null; then
+		was="$(git show "$from_rev:$path" | endings)"
 		if [ "$was" != "$now" ] && [ "$was" != none ] && [ "$now" != none ] && [ "$was" != mixed ]; then
 			say "$path switched line endings from $was to $now"
 		fi

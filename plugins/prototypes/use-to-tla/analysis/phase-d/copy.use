@@ -1,0 +1,26 @@
+-- Phase D: an operation with no label must reach the segment model byte for byte. The text
+-- between the two marker comments is compared, including its odd spacing and comments.
+model CopyProbe
+
+class Person
+attributes
+  name : String
+operations
+-- copy from here
+  rename(m : String)   -- no label: copied as written
+  begin
+      self.name := m ;   /* odd spacing kept */
+  end
+  pre named:   self.name.isDefined()
+-- copy to here
+  birth(n : String)
+  begin
+    declare free : Boolean;
+    free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    label write:
+    if free then
+      self.name := n
+    end
+  end
+  pre unborn: self.name.isUndefined()
+end

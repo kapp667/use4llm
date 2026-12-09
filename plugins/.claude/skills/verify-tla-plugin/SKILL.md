@@ -1,0 +1,93 @@
+---
+name: verify-tla-plugin
+description: Drive the real USE shell with the TLA+ plugin jar (use-gui.jar -nogui, the plugin in lib/plugins) on a model and a command file, and judge the whole transcript, the exit status and the files left in the output folder against a reviewed expectation. Use after any change under TlaPlugin/, or when asked to confirm what the `tla` command prints, refuses, writes or deletes.
+---
+
+# Verify the TLA+ plugin in the USE shell
+
+A user reaches the plugin through USE's shell. A run loads a model, feeds USE a command file, and records what the shell printed, the exit status, and the files under `out/`. Paths are relative to the repository root. `<evidence>` is a folder you choose outside the checkout.
+
+A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a transcript by eye.
+
+## Launch
+
+USE is a short-lived process here. Launch means build the plugin jar once per source change.
+
+1. Build the jar with the gate. It needs Java 21 and a USE home of the fork's `TLA+` build.
+	`TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`
+	The gate ends with `claims live=... failed=0 surviving-mutants=0`. The jar is `<work dir>/TlaPlugin.jar`.
+2. Ready means that the doctor prints `doctor: worth driving`.
+
+`drive.sh` builds a private USE home for each run with `scripts/use-home.sh`. It symlinks the USE home's entries and puts the plugin jar alone in `lib/plugins`, so the USE home you pass stays unchanged.
+
+## Doctor
+
+`.claude/skills/verify-tla-plugin/scripts/doctor.sh <USE home> <plugin jar> [tla2tools.jar]`
+
+It checks Java 21, the USE jars, the plugin jar's `useplugin.xml` and `TlaCommand`, and that USE 7.5.0 starts with the plugin and answers `tla` with `TLA_USAGE`. With the third argument, it checks the pinned sha256 of `tla2tools.jar`. It changes no input.
+
+## Drive
+
+`.claude/skills/verify-tla-plugin/scripts/drive.sh <USE home> <plugin jar> <journey dir> <evidence> [tla2tools.jar]`
+
+Each folder under `journeys/` is one journey. The header of `drive.sh` lists its files: `in/`, `in-repo`, `cmds`, `mode`, `expected.txt`, `expected-exit`, and `expected-files.txt`. The feature map in `features/README.md` says which journey proves which feature. To run all journeys, use this loop.
+
+```sh
+for j in .claude/skills/verify-tla-plugin/journeys/*/; do
+	.claude/skills/verify-tla-plugin/scripts/drive.sh "$USE_HOME" "$PLUGIN_JAR" "$j" "$EVIDENCE" "$TLC_JAR"
+done
+```
+
+To add a journey, write `in/`, `cmds` and `mode`, run `drive.sh` once, and read `transcript.txt`, `files.txt` and `exit` in the evidence folder against the spec. Copy them to `expected.txt`, `expected-files.txt` and `expected-exit` only after that reading.
+
+## Evidence
+
+`drive.sh` writes `<evidence>/<journey>/` with `cmds`, `transcript.raw`, the normalized `transcript.txt`, `files.txt`, `exit`, `verdict`, and one `.diff` per comparison. A spec-mode journey also keeps `quiet.raw` and `files-transcript-run.txt`. Normalization drops the JVM's `Picked up` lines and writes `<run>`, `<home>` and `<tla2tools.jar>` in place of the run folder, the private home, and the jar path.
+
+The proof standard is the real user path: the shell command, never a call into the plugin's classes. A journey proves a side effect with the sha256 of every file under `out/`, not with the transcript alone.
+
+## Cleanup
+
+`drive.sh` deletes its run folder and its private home when it exits, also on a failure. It never deletes `<evidence>`. It starts no process that outlives it.
+
+## Read a failure
+
+- `transcript.diff` shows a changed, missing or extra line. A changed refusal message is a failure, even when the code is the same.
+- `files.diff` shows a file that was written, deleted or changed against the expectation.
+- `exit.diff` shows the exit status. In spec mode it comes from the `-q` run.
+
+When the change was intended, read the spec of the change and the new transcript, then update the expectation in the same commit as the code. Do not change an expectation to make a run pass.
+
+## Shown to fail
+
+On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys of that run pass on both jars. All eight pass on the unbroken jar. The ninth journey, `self-model-refused`, was added later and was run on the unbroken jar only.
+
+The journeys `check-stops-before-tlc` and `self-model-refused` print one refusal line for each element of the self-model that the plugin does not lower. When the model gained the `effects` attribute and the R7, R10 and R14 invariants, both journeys failed on their old expectation. In each, `transcript.diff` listed the same 8 new lines and nothing else, and every new line is an explicit refusal. Both expectations now hold the 8 lines. The other eight journeys passed unchanged on the jar that the gate builds at this commit.
+
+The journey `constants-check-passes` fails on a jar whose emitter drops `UNCHANGED`. `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` builds that jar. The spec is not written, so `files.diff` lists the missing `ConstProbe.cfg` and `ConstProbe.tla`. The journey passes on the unbroken jar.
+
+## Live check of the settings steps
+
+The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K = Set{1, 2}`, and runs `tla -check`. It passes when the shell prints no error line, exits 0, and leaves `ConstProbe.tla` and a `ConstProbe.cfg` with `CHECK_DEADLOCK FALSE`, proved by sha256.
+
+The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out dir> ConstProbe Counter_n Counter`. It dumps TLC's states of the generated spec and prints `0,1,2,3`.
+
+## Coverage record
+
+| File | Covered part |
+|---|---|
+| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the argument parser |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
+| `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
+
+Sync commit: `cc4112e7`. Since `f9ed363e`, the covered code changed in two ways that a journey sees. The self-model grew an `effects` attribute and seven invariants, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. The other changes are renames and a package-private `Source`. To see whether the covered code changed since then, run this command.
+
+```sh
+git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
+```
+
+When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.
