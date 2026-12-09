@@ -1,0 +1,8 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> constants N = 2, K = Set{1}
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+Error: tla: UNKNOWN_MODEL_ELEMENT Counter: class Counter is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT N: constant N is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT K: constant K is not lowered yet
+cmds.cmd> 
+use> 
