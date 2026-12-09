@@ -78,7 +78,7 @@ pstack paths are relative to the pstack root. A log row is a `ts` of `prototypes
 | A change to USE, or to anything from the fork's `develop` | `playbooks/use-change.md` |
 | Prototype code under `prototypes/`, such as the TLA+ translator | `playbooks/translator-unit.md` |
 | You close a unit, push it or open its PR | `playbooks/close-unit.md` |
-| A STALE formal skill, a NOTE from `verify-use`, or an owner correction | `playbooks/upkeep.md` |
+| A STALE formal skill, a NOTE from `verify-use`, every third change to USE, or an owner correction | `playbooks/upkeep.md` |
 | A compaction, a new session, its end, a repeated decision, or "go" | `playbooks/persist.md` |
 | Before you ask the owner anything, or decide spec text, USE's language or architecture in the owner's place | `decide.md` |
 | A model, an effort or a budget | `reference/roles.md` |
