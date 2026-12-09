@@ -78,11 +78,11 @@ final class ArchitectureRules {
 				.should().beDeclaredInClassesThat().resideInAPackage(ArchParameters.load().constantsIn()).allowEmptyShould(true);
 	}
 
-	/** Every rule that applies to a set of classes, by name. */
+	/** Every rule that applies to a set of classes, by name. R2 has one rule per row, keyed "R2 <component>". */
 	static java.util.Map<String, ArchRule> all(List<ComponentRow> rows) {
 		var map = new java.util.LinkedHashMap<String, ArchRule>();
 		map.put("R1", inAComponent(rows));
-		rows.forEach(row -> map.merge("R2", onlyAllowed(row), (a, b) -> a));
+		rows.forEach(row -> map.put("R2 " + row.name(), onlyAllowed(row)));
 		map.put("R3", componentsFreeOfCycles());
 		map.put("R4", noTestPortInMain());
 		map.put("R5", useOnlyInAdapterAndShell());

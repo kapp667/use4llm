@@ -22,6 +22,9 @@ public final class SelfModelGenerator {
 	static final String COMPONENTS = "src/test/resources/components.tsv";
 	static final String ARCH_RULES = "src/test/resources/arch-rules.tsv";
 	static final String PORT_SIGNATURES = "src/test/resources/port-signatures.tsv";
+	static final String EFFECTS = "src/test/resources/effects.tsv";
+	static final String ENTRIES = "src/test/resources/entries.tsv";
+	static final String PLUGIN_XML = "useplugin.xml";
 	static final String REFUSAL_CODE = "src/main/java/org/tzi/use/tla/api/RefusalCode.java";
 
 	private static final String PROMPT = "generate.cmd> ";
@@ -80,8 +83,8 @@ public final class SelfModelGenerator {
 			return refuse("the check line is missing from the USE transcript");
 		}
 		List<String> answers = answers(transcript);
-		if (answers.size() != 4) {
-			return refuse("expected 4 query answers, found " + answers.size());
+		if (answers.size() != 6) {
+			return refuse("expected 6 query answers, found " + answers.size());
 		}
 		String refusalCode;
 		try {
@@ -94,6 +97,9 @@ public final class SelfModelGenerator {
 			write(outDir, ARCH_RULES, answers.get(1));
 			write(outDir, PORT_SIGNATURES, answers.get(2));
 			write(outDir, REFUSAL_CODE, refusalCode);
+			write(outDir, EFFECTS, answers.get(4));
+			write(outDir, ENTRIES, answers.get(5));
+			write(outDir, PLUGIN_XML, pluginXml(answers.get(5)));
 		} catch (IOException e) {
 			return refuse("cannot write " + outDir + ": " + e.getMessage());
 		}
@@ -101,6 +107,25 @@ public final class SelfModelGenerator {
 			return new Result(0, List.of());
 		}
 		return new Result(3, failing.stream().map(n -> "generate: model check failed: " + n).toList());
+	}
+
+	/** useplugin.xml from the entries table: the main class names the plugin, each shell command becomes a command. */
+	static String pluginXml(String entries) {
+		StringBuilder out = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<?use version=\"3.1.0\"?>\n");
+		List<String[]> rows = entries.lines().skip(1).map(l -> l.split("\t", -1)).toList();
+		String name = rows.stream().filter(r -> r[2].isEmpty()).map(r -> r[3]).findFirst().orElseThrow();
+		out.append("<plugin name=\"").append(xml(name)).append("\" version=\"0.1\" publisher=\"use4llm\">\n\t<commands>\n");
+		for (String[] r : rows) {
+			if (!r[2].isEmpty()) {
+				out.append("\t\t<command class=\"").append(r[0]).append("\"\n\t\t\tid=\"").append(r[0]).append("\" shellcmd=\"").append(xml(r[2]))
+						.append("\"\n\t\t\tlabel=\"").append(xml(r[3])).append("\" help=\"").append(xml(r[4])).append("\">\n\t\t</command>\n");
+			}
+		}
+		return out.append("\t</commands>\n</plugin>\n").toString();
+	}
+
+	private static String xml(String text) {
+		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
 	}
 
 	private static Result refuse(String reason) {

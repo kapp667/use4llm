@@ -58,7 +58,7 @@ The spec asks for every body of depth 2 or less. The check builds a subset of th
 
 ## Findings of the real plugin
 
-At commit `f9ed363e`, the whole scope runs with no finding. An earlier version of this check found that `insert` with an undefined end, a duplicate link, or an assignment through an undefined receiver left a successor in TLC where USE fails. Commit `f9ed363e` fixed that.
+At commit `cc4112e7`, the whole scope runs with no finding. An earlier version of this check found that `insert` with an undefined end, a duplicate link, or an assignment through an undefined receiver left a successor in TLC where USE fails. Commit `f9ed363e` fixed that.
 
 When the pool of `D` is already full, a body that creates a `D` and then fails its own `assert` stops TLC with the pool-is-full `Assert` before it reaches the `assert`. USE fails with its own assert text. Both sides refuse the call with an explicit message and give no successor, so the check counts them as agreeing, as it does for a second `D` that USE keeps.
 
@@ -109,10 +109,10 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `f9ed363e`. To see whether the covered code changed since then, run this command.
+Sync commit: `cc4112e7`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
 ```
 
 When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.

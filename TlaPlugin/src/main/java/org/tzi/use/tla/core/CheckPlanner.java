@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.tzi.use.tla.api.GeneratedSpec;
-import org.tzi.use.tla.api.InternalError;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.ModuleName;
@@ -24,7 +24,7 @@ final class CheckPlanner {
 	static Outcome<Program> plan(LoweredModel in, Set<RefusalCode> disabled) {
 		Ir.Model m = in.model();
 		if (m.state().pools().isEmpty()) {
-			throw new InternalError("a model without a pooled class lands in U3");
+			throw new PluginError("a model without a pooled class lands in U3");
 		}
 		List<Refusal> refusals = new ArrayList<>();
 		if (ModuleName.of(m.useName()) instanceof Refused<ModuleName> r) {
@@ -37,11 +37,8 @@ final class CheckPlanner {
 			return refused(refusals);
 		}
 		Program program = new Program(new CheckedModel(m, named.names()), new CheckPlan(safety(in)), Prelude.STANDARD);
-		try {
-			Emitter.emit(program);
-		} catch (Emitter.Clash clash) {
-			return refused(List.of(Refusal.of(RefusalCode.NAME_CLASH, Site.of(clash.ident()),
-					clash.ident() + " is the name of a value that a body makes, and of " + clash.other())));
+		if (emitChecked(program) instanceof Refused<GeneratedSpec> clash) {
+			return new Refused<>(clash.refusals());
 		}
 		return new Ok<>(program);
 	}
@@ -60,6 +57,16 @@ final class CheckPlanner {
 		}
 		boolean onlySettingsSteps = m.actions().stream().allMatch(a -> a instanceof Ir.CreateStep || a instanceof Ir.CallStep);
 		return new Safety(invariants, in.settings().model().checkDeadlock().orElse(!onlySettingsSteps));
+	}
+
+	/** The emitted spec, or NAME_CLASH when the emitter makes a fresh name that a model name already takes. */
+	private static Outcome<GeneratedSpec> emitChecked(Program program) {
+		try {
+			return new Ok<>(Emitter.emit(program));
+		} catch (Emitter.Clash clash) {
+			return new Refused<>(new NonEmptyList<>(Refusal.of(RefusalCode.NAME_CLASH, Site.of(clash.ident()),
+					clash.ident() + " is the name of a value that a body makes, and of " + clash.other()), List.of()));
+		}
 	}
 
 	private static Outcome<Program> refused(List<Refusal> all) {

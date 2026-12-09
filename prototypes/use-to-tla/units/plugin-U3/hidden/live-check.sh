@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The live check of U3: probe-constants.use with N = 3 and K = Set{1, 2}, then `tla -check out` in the real USE shell
 # with the plugin jar. Passes only on NoError with the reachable values of n equal to {0, 1, 2, 3}.
+# Public journey: .claude/skills/verify-tla-plugin/journeys/constants-check-passes
 # Usage: live-check.sh <USE home> <TlaPlugin.jar> <tla2tools.jar> <work dir>
 set -uo pipefail
 USE_HOME=$(cd "$1" && pwd); PLUGIN=$(realpath "$2"); TLC=$(realpath "$3"); WORK=$(mkdir -p "$4" && cd "$4" && pwd)

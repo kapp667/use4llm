@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Hidden live check of U2 (claim C15): the edge core -> read in the self-model is caught by the gate.
+# Public journey: .claude/skills/verify-tla-plugin-model/mutants.tsv#edge-core-read
 # Usage: live-c15.sh <repo root> <USE home> <tla2tools.jar> <libs dir> <scratch dir>
 # Copies the repo to <scratch dir>/copy, adds `insert (core, modelReader) into Uses;` to build() in
 # TlaPlugin/model/tla-plugin.use, runs TlaPlugin/gate.sh and passes only when the gate

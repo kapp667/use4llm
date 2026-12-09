@@ -1,0 +1,63 @@
+# red-P2: lot P tests after decision 5 (R11 dropped), scratch copy of head bfdd0bbc plus the test edits and a class PluginError (renamed copy of InternalError)
+
+command: TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work> on the scratch copy; exit 1
+steps: fetch, main-compile, test-compile, drift, jar ok; junit FAILED
+327 tests found
+301 tests successful
+26 tests failed
+
+Failing tests (26), with the first line of each reason:
+SelfModelGeneratorTest:theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated2700741505350393181/out/useplugin.xml
+SelfModelGeneratorTest:P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck()
+    => org.opentest4j.AssertionFailedError: stderr: [generate: USE exited with 1] ==> expected: <3> but was: <1>
+SelfModelGeneratorTest:theEffectsAndEntriesTablesEqualTheRowsOfTheSpec()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated2700741505350393181/out/src/test/resources/effects.tsv
+SelfModelGeneratorTest:theCommittedModelGeneratesExactlyTheSevenFilesAndExitsZero()
+    => org.opentest4j.AssertionFailedError: expected: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/effects.tsv, src/test/resou
+SelfModelGeneratorTest:aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant()
+    => org.opentest4j.AssertionFailedError: expected: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/effects.tsv, src/test/resou
+SelfModelGeneratorTest:anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated2700741505350393181/out/src/test/resources/effects.tsv
+SelfModelGeneratorTest:aHelpTextWithAnAmpersandIsEscapedInThePluginXml()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/escape14071580636603850449/out/useplugin.xml
+SelfModelGeneratorTest:theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated2700741505350393181/out/useplugin.xml
+SelfModelGeneratorTest:anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn()
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated2700741505350393181/out/src/test/resources/effects.tsv
+CoreStubsTest:S5_generateThrowsTheInternalErrorOfTheFirstStage()
+    => org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <org.tzi.use.tla.api.PluginError> but was: <org.tzi.use.tla.api.InternalError>
+CoreStubsTest:S5_planThrowsToo()
+    => org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <org.tzi.use.tla.api.PluginError> but was: <org.tzi.use.tla.api.InternalError>
+RefusalContractTest:P18_aRefusalWithTooFewArgumentsIsAPluginError()
+    => org.opentest4j.AssertionFailedError: Expected java.lang.RuntimeException to be thrown, but nothing was thrown.
+RefusalContractTest:P18b_aRefusalWithTooManyArgumentsIsAPluginError()
+    => org.opentest4j.AssertionFailedError: Expected java.lang.RuntimeException to be thrown, but nothing was thrown.
+RefusalContractTest:P19_aRefusalHoldsACodeASiteAndArgumentsAndNoMessageComponent()
+    => org.opentest4j.AssertionFailedError: expected: <[code, site, args]> but was: <[code, site, message]>
+ClosingRulesTest:P5_aReadClassThatDeletesAFileBreaksR7a()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P4_reflectionInTheCoreBreaksR7aAndR7b()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P6_aTlcClassThatStartsAThreadBreaksNoRule()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P23_theMainClassesHoldR14()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P1_theMainClassesHoldR7aAndR7b()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P15_aSecondShellCommandBreaksR10AndR8()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P9_theMainClassesHoldR8()
+    => java.lang.AssertionError: missing test resource entries.tsv
+ClosingRulesTest:P3_aCoreClassThatReadsSystemOutBreaksR7b()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P8_aDestructiveFinalClassInApiBreaksR7a()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P2_aCoreClassThatWritesAFileBreaksR7a()
+    => java.lang.AssertionError: missing test resource effects.tsv
+ClosingRulesTest:P14_theMainClassesHoldR10()
+    => java.lang.AssertionError: missing test resource effects.tsv
+
+No failing test names R11 or kinds.

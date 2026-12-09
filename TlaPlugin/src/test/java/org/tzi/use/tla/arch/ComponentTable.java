@@ -39,7 +39,7 @@ final class ComponentTable {
 		return cell.isBlank() ? Set.of() : new LinkedHashSet<>(Arrays.asList(cell.split(",")));
 	}
 
-	/** java.., api.., its own package, its ports and its may_use entries; an entry ending in .. is a package tree. */
+	/** java.., api.., its own package, its ports by exact name and its may_use entries; an entry ending in .. is a package tree. */
 	static DescribedPredicate<JavaClass> allowedFor(ComponentRow row) {
 		return new DescribedPredicate<>("allowed for component " + row.name()) {
 			@Override
@@ -50,7 +50,7 @@ final class ComponentTable {
 					return true;
 				}
 				for (String port : row.portsUsed()) {
-					if (name.equals(port) || name.startsWith(port + "$")) {
+					if (name.equals(port)) {
 						return true;
 					}
 				}

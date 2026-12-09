@@ -92,7 +92,9 @@ are in `briefs/` next to this file. `brief-common.md` defines the variables they
 ## One bug, three roles
 
 Use the cheapest model that does each role well. Spend on the spec: every later role works
-from it, and a gap in it costs a failed implementation downstream.
+from it, and a gap in it costs a failed implementation downstream. An arena is the exception. Every arena seat, runner and judge,
+runs on Opus at the effort the task needs, and the seats differ by an identity written for the task,
+never by model.
 
 1. **Spec writer.** Opus at high effort. It reproduces the bug on the real tool and writes the
    spec, which is the only input of the next role. The spec gives the behavior USE gives, with
@@ -132,6 +134,11 @@ Hidden checks stay hidden until their unit is merged:
   `prototypes/use-to-tla/ci/save-unit.py <unit scratch dir> <unit name>`, in the same change
   that closes the unit. The script replaces local paths and refuses a file that still holds
   one. A hidden check of a closed unit tells a later implementer nothing about its own unit.
+- Give each hidden check a public journey in the unit's verification skill, and name it in the
+  check's header with a line `# Public journey: <path>[#<case>]`. `check-run.py` fails the unit
+  close of a hidden check without that line, and CI runs `check-run.py` on the plugin run.
+- While the unit is open, push its records to a side branch with
+  `prototypes/use-to-tla/ci/save-open-unit.sh`, as the protocol's "Branches" section says.
 
 One agent never writes both the tests and the code. When a lot mixed the roles, set its commit
 aside, show it to no later agent, and restart the lot at the spec writer on a fresh copy of the base branch.
@@ -288,3 +295,5 @@ purpose.
 | Answer the owner's question first, in its own terms. A question about the product gets its components, their state and its numbers, not the process | Nothing mechanical. A repeat: the owner corrected it again after the rule was listed |
 | Enforce an architecture or code rule with a standard tool that the build runs, not with a scanner written for the purpose | Nothing yet. Once the plugin's scaffold unit lands, its build runs ArchUnit and `javac -Xlint:all -Werror` |
 | Code generation is verified on the real artifact: tests, broken variants, judges, gates and verification skills. An agent rereads a design once, at the architecture, and never reruns as a second check. Design documents hold types, signatures, contracts and tables, not prose | Nothing mechanical. The prototype-to-production playbook runs one blind check at step 5. Its step 7 names what checks each fail condition: the unit's run script, `check-run.py`, or the lead reading the diff |
+| Every arena seat, runner and judge, runs on Opus at the effort the task needs. Seats differ by an identity written for the task, so that the identities are orthogonal, never by model | Nothing mechanical in the repository. The owner's local model configuration sets every arena seat to Opus |
+| Never cut a decisive task, such as an architecture study, for budget. Ask the owner for the amount instead. The TLA+ plugin is a quality-control tool, and its development runs with rigor | Nothing mechanical |
