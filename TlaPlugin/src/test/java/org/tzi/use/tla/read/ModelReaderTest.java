@@ -78,20 +78,21 @@ class ModelReaderTest {
 	void lowering_aModelWithNoElementGivesOk() {
 		Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
 	}
+	@Test
+	void lowering_lowersIntegerConstantsAndAClassWithAnInitializedAttribute() {
+		var model = Models.compile("model L\nconstants\n  A : Integer\n  B : Integer\n\n@tla(objects=\"1\")\nclass C\nattributes\n  n : Integer init: 0\nend\n");
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
+		Out.ok(ReadTestPort.read(Optional.of(model), full, Set.of()));
+	}
 
 	@Test
-	void lowering_refusesEveryElementOfTheAllowListInTableOrder() {
-		var model = Models.compile(TWO_CONSTANTS);
-		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1), "B", IntegerValue.valueOf(2)));
-		List<Refusal> all = Out.refusals(ReadTestPort.read(Optional.of(model), full, Set.of()));
-		assertEquals(Set.of(RefusalCode.UNKNOWN_MODEL_ELEMENT), Out.codes(ReadTestPort.read(Optional.of(model), full, Set.of())));
-		List<String> elements = new java.util.ArrayList<>();
-		for (Refusal r : all) {
-			elements.add(r.site().element());
-		}
-		assertTrue(elements.containsAll(List.of("A", "B", "C")), elements.toString());
-		assertTrue(elements.indexOf("C") < elements.indexOf("A"), "classes come before constants in the allow-list table: " + elements);
-		assertTrue(elements.indexOf("A") < elements.indexOf("B"), "declaration order: " + elements);
-		assertInstanceOf(String.class, all.get(0).message());
+	void lowering_refusesEveryElementU3StillRefusesInTableOrder() {
+		var model = Models.compile("model L\nconstants\n  A : Integer\nenum E { e1 }\n\n@tla(objects=\"1\")\nclass C\nattributes\n  n : Integer init: 0\n"
+				+ "  d : Integer derive: self.n + 1\nend\n\n@tla(objects=\"1\")\nclass D\nattributes\n  r : Real\nend\n");
+		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1)));
+		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), full, Set.of());
+		assertEquals(Set.of(RefusalCode.ENUM_TYPE, RefusalCode.DERIVED_ATTRIBUTE, RefusalCode.REAL_TYPE), Out.codes(read));
+		List<String> elements = Out.refusals(read).stream().map(r -> r.site().element()).toList();
+		assertEquals(List.of("E", "C::d", "D::r"), elements, "enums, then each class in declaration order");
 	}
 }

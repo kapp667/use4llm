@@ -263,7 +263,7 @@ class SettingsParserTest {
 	}
 
 	@Test
-	void P11_viewAndActionConstraintNameAQueryAndLoweringRefusesThemInU1() throws IOException {
+	void P11_viewAndActionConstraintNameAQueryAndTheReadAcceptsThem() throws IOException {
 		String text = read(Env.model("b/s5-s5.use")).replace("@tla(init=\"C::setup\")",
 				"@tla(init=\"C::setup\", view=\"C::watch\", actionConstraint=\"C::watch\")")
 				.replace("  setup()", "  watch() : Boolean = self.n < 2\n\n  setup()");
@@ -273,6 +273,6 @@ class SettingsParserTest {
 		assertEquals(new OpRef(new ClassRef("C"), "watch"), ((ActionConstraint) action.model().reduction().orElseThrow()).query());
 		var read = ReadTestPort.read(Optional.of(Models.compile(text.replace(", actionConstraint=\"C::watch\"", ""))),
 				new NoConstants(), Set.of());
-		assertTrue(Out.codes(read).contains(RefusalCode.UNKNOWN_MODEL_ELEMENT));
+		Out.ok(read);
 	}
 }

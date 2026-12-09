@@ -75,7 +75,7 @@ class SelfModelGeneratorTest {
 		String text = Generated.ofCommittedModel().file(FOUR_FILES.get(0));
 		assertTrue(text.contains("\n * Generated from TlaPlugin/model/tla-plugin.use by SelfModelGenerator. Do not edit.\n"));
 		List<String> names = constantNames(text);
-		assertEquals(38, names.size());
+		assertEquals(RefusalCode.values().length, names.size());
 		assertEquals(names.stream().sorted().toList(), names);
 		assertTrue(text.contains("\n\tVACUOUS_RUN(\"TLC found 0 distinct states; the initial predicate admits no state\");\n"), "the last constant ends in ;");
 	}
@@ -92,7 +92,6 @@ class SelfModelGeneratorTest {
 			Class<?> generated = loader.loadClass("org.tzi.use.tla.api.RefusalCode");
 			Object[] constants = generated.getEnumConstants();
 			assertEquals(RefusalCode.values().length, constants.length);
-			assertEquals(38, constants.length);
 			Method format = generated.getMethod("format", Object[].class);
 			for (RefusalCode code : RefusalCode.values()) {
 				Object twin = java.util.Arrays.stream(constants).filter(c -> c.toString().equals(code.name())).findFirst()
@@ -156,7 +155,7 @@ class SelfModelGeneratorTest {
 		Generated.Run base = Generated.ofCommittedModel();
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		List<String> names = constantNames(run.file(FOUR_FILES.get(0)));
-		assertEquals(39, names.size());
+		assertEquals(RefusalCode.values().length + 1, names.size());
 		assertEquals("ZZ_EXTRA", names.get(names.size() - 1));
 		for (String path : FOUR_FILES.subList(1, 4)) {
 			assertEquals(base.file(path), run.file(path), path + " must not change");
