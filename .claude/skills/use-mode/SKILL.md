@@ -254,8 +254,11 @@ Each class has one skill and one proof.
 | --- | --- | --- | --- |
 | D1 | The wording or place of an approved rule | None | Moved text: `git diff --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change` shows it moved, not rewritten. A reworded rule: a reviewer agent finds no change of meaning |
 | D2 | A rule the spec does not state | pstack `interrogate` | A failing test commit, then a green commit |
-| D3 | A contract between components | pstack `architect` | The contract tests pass |
+| D3 | A contract between components | pstack `architect` | The contract tests pass, and an architecture test enforces the component cut |
 | D4 | A change to USE's language | pstack `blast-radius` | The change runs over the whole test corpus. The triage names the form chosen and the forms rejected |
+
+A D3 design names components, not only modules. Each component is one package behind a port with
+a contract.
 
 The verdict of the kept skill decides. When two options stay open, one Opus agent picks. Apply
 the decision, then tell the owner one line with the decision, its class and its log row.
@@ -267,12 +270,18 @@ its last ten rows. Then add one skill or proof step to that class, as a D1 row.
 
 ## Talking to the user
 
+- When the owner asks a question, answer it first, with evidence, before you start work. A
+  yes-or-no question gets yes or no in the first words.
+- Answer in the question's own terms. A question about the product gets the product's terms:
+  its components, their state and its numbers, not the process that builds them. Failure: the
+  owner asked for diagrams of the plugin's components and their development state. The lead
+  answered with the state of the process, and the owner said "You did not answer my question at
+  all. I asked about the components. You answered with methodology."
+
 Answer in the user's language. Use short sentences and plain words. Lead with what changed for
 them, give each claim its evidence, and say what is left and what it costs.
 
 - When the owner states or changes a goal, restate it in your own words before you plan.
-- When the owner asks a question, answer it first, with evidence, before you start work. A
-  yes-or-no question gets yes or no in the first words.
 - When the owner asks whether a limit is real, say whether it is a real constraint or a
   shortcut taken by an agent.
 
@@ -289,6 +298,9 @@ them, give each claim its evidence, and say what is left and what it costs.
 
 When the owner corrects you, fix the mistake and add its rule here. A rule already listed with
 nothing to enforce it is a repeat: enforce it at the highest level in the same change.
+Enforce each architecture or code rule with a standard tool that the build runs, such as ArchUnit,
+`javac -Xlint:all -Werror`, Error Prone, ruff or shellcheck, not with a scanner written for the
+purpose.
 
 | Rule | Enforced by |
 | --- | --- |
@@ -308,4 +320,6 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
 | A unit closes only when every item of "Close a unit" holds, the verification and formal verification skills included | `verify-prototype-to-production/scripts/check-run.py` fails a step 7 unit with no `unit-close` row whose evidence covers the items. Elsewhere nothing mechanical yet |
 | Each unit of the TLA+ plugin closes with a verification skill and a formal verification skill | `check-run.py` refuses a `unit-close` row whose `verify` or `formal` item does not name an existing skill folder |
+| Answer the owner's question first, in its own terms. A question about the product gets its components, their state and its numbers, not the process | Nothing mechanical. A repeat: the owner corrected it again after the rule was listed |
+| Enforce an architecture or code rule with a standard tool that the build runs, not with a scanner written for the purpose | Nothing yet. Once the plugin's scaffold unit lands, its build runs ArchUnit and `javac -Xlint:all -Werror` |
 | Code generation is verified on the real artifact: tests, broken variants, judges, gates and verification skills. An agent rereads a design once, at the architecture, and never reruns as a second check. Design documents hold types, signatures, contracts and tables, not prose | Nothing mechanical. The prototype-to-production playbook runs one blind check at step 5. Its step 7 names what checks each fail condition: the unit's run script, `check-run.py`, or the lead reading the diff |
