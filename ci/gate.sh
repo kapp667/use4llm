@@ -46,6 +46,7 @@ if [ -n "$journeys" ]; then
 	gate setup "$scripts/setup.sh" "$use" "$out/e2e-work"
 	for j in "$journeys"/*/; do
 		j="${j%/}"; name="$(basename "$j")"
+		[ -e "$j/run.sh" ] && continue   # a USE journey, which ci/journeys/run-all.sh runs
 		rm -rf "$out/e2e/$name"; mkdir -p "$out/e2e"
 		# Reason: the script is passed to bash -c and reads its arguments as $1 to $4 there
 		# shellcheck disable=SC2016

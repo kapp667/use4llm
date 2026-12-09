@@ -13,7 +13,9 @@ scripts=.claude/skills/verify-modelvalidator/scripts
 "$scripts/setup.sh" "$use" "$out/work" >"$out/setup.log" 2>&1 || { echo "FAIL setup"; tail -n 5 "$out/setup.log"; exit 1; }
 fail=0
 for j in "$hidden"/*/; do
-	j="${j%/}"; n="$(basename "$j")"; rm -rf "$out/e2e/$n"; mkdir -p "$out/e2e"
+	j="${j%/}"; n="$(basename "$j")"
+	[ -e "$j/run.sh" ] && continue   # a USE journey, which ci/journeys/run-all.sh runs
+	rm -rf "$out/e2e/$n"; mkdir -p "$out/e2e"
 	"$scripts/drive.sh" "$out/work" "$j/model.use" "$j/journey.cmd" "$out/e2e/$n" >/dev/null 2>&1
 	if xargs -a "$j/judge.args" "$scripts/judge.sh" "$out/e2e/$n" >"$out/$n.judge" 2>&1; then
 		echo "PASS journey-$n"
