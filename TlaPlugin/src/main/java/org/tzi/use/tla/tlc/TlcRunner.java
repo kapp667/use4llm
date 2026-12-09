@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 import org.tzi.use.tla.api.AssumptionFalse;
 import org.tzi.use.tla.api.Edge;
 import org.tzi.use.tla.api.EvaluationError;
-import org.tzi.use.tla.api.InternalError;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.NonEmptyList;
@@ -118,7 +118,7 @@ public final class TlcRunner {
 			throw new UncheckedIOException(e);
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new InternalError("TLC was interrupted");
+			throw new PluginError("TLC was interrupted");
 		} finally {
 			deleteTree(work);
 		}
@@ -333,7 +333,7 @@ public final class TlcRunner {
 			throw new UncheckedIOException(e);
 		}
 		if (!first.startsWith(HEADER) || !first.contains(DIGEST)) {
-			throw new InternalError("spec file " + file.getFileName() + " has no generated header");
+			throw new PluginError("spec file " + file.getFileName() + " has no generated header");
 		}
 		return first.substring(first.indexOf(DIGEST) + DIGEST.length());
 	}
