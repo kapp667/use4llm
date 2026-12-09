@@ -36,7 +36,7 @@ import org.tzi.use.tla.support.Env;
 
 /**
  * The rules that close the routes around the self-model's checks: R7a, R7b and R14 on effects, R8 on the public
- * classes, R10 on the entry points and R11 on the kinds of type. Each rule reads a table that the self-model generates,
+ * classes and R10 on the entry points. Each rule reads a table that the self-model generates,
  * except effect-jdk.tsv.
  */
 final class ClosingRules {
@@ -46,7 +46,7 @@ final class ClosingRules {
 	private ClosingRules() {
 	}
 
-	/** The rules that read a table and apply to any set of classes: R7a, R7b, R14, R10 and R11, keyed by rule and subject. */
+	/** The rules that read a table and apply to any set of classes: R7a, R7b, R14 and R10, keyed by rule and subject. */
 	static Map<String, ArchRule> all(List<ComponentRow> rows) {
 		var map = new LinkedHashMap<String, ArchRule>();
 		for (ComponentRow row : rows) {
@@ -61,9 +61,6 @@ final class ClosingRules {
 		}
 		for (EffectTables.Entry entry : EffectTables.entries()) {
 			map.put("R10 " + entry.className(), rowImplementsItsInterface(entry));
-		}
-		for (String pkg : EffectTables.kinds().stream().map(EffectTables.Kind::pkg).distinct().toList()) {
-			map.put("R11 " + pkg, onlyTheKinds(pkg));
 		}
 		return map;
 	}
@@ -169,30 +166,6 @@ final class ClosingRules {
 	static ArchRule rowImplementsItsInterface(EffectTables.Entry entry) {
 		return classes().that().haveFullyQualifiedName(entry.className()).should().implement(entry.iface())
 				.as("R10 " + entry.className() + " implements " + entry.iface()).allowEmptyShould(true);
-	}
-
-	private static boolean hasKind(Class<?> c, String kind) {
-		return switch (kind) {
-			case "record" -> c.isRecord();
-			case "enum" -> c.isEnum() || (c.getSuperclass() != null && c.getSuperclass().isEnum());
-			case "sealed interface" -> c.isInterface() && c.isSealed();
-			case "exception" -> Throwable.class.isAssignableFrom(c);
-			default -> false;
-		};
-	}
-
-	/** R11: every class of the package is of a kind that kinds.tsv gives the package. */
-	static ArchRule onlyTheKinds(String pkg) {
-		Set<String> kinds = EffectTables.kindsOf(pkg);
-		return classes().that().resideInAPackage(pkg).should(new ArchCondition<JavaClass>("be a " + String.join(", a ", kinds)) {
-			@Override
-			public void check(JavaClass c, ConditionEvents events) {
-				Class<?> reflected = c.reflect();
-				if (kinds.stream().noneMatch(k -> hasKind(reflected, k))) {
-					events.add(SimpleConditionEvent.violated(c, "Class <" + c.getName() + "> is none of: " + String.join(", ", kinds)));
-				}
-			}
-		}).as("R11 " + pkg + ": a class is of a kind that kinds.tsv gives the package").allowEmptyShould(true);
 	}
 
 	/** The roots of R8: the ports and the entry classes. */

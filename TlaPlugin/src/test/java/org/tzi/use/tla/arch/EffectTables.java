@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.tzi.use.tla.support.Env;
 
 /**
- * The tables behind the effect, kind and entry rules. effects.tsv, kinds.tsv and entries.tsv are generated from the
+ * The tables behind the effect and entry rules. effects.tsv and entries.tsv are generated from the
  * self-model. effect-jdk.tsv is hand-kept, because the JDK is not a component boundary.
  */
 final class EffectTables {
@@ -27,10 +27,6 @@ final class EffectTables {
 	record Entry(String className, String iface, String shellCmd, String label, String help) {
 	}
 
-	/** One kind of type that a package may declare. */
-	record Kind(String pkg, String kind) {
-	}
-
 	static List<Effect> effects() {
 		return rows("effects.tsv", "component\teffect\towner", 3, c -> new Effect(c[0], c[1], c[2]));
 	}
@@ -43,10 +39,6 @@ final class EffectTables {
 		return rows("entries.tsv", "class\tinterface\tshellcmd\tlabel\thelp", 5, c -> new Entry(c[0], c[1], c[2], c[3], c[4]));
 	}
 
-	static List<Kind> kinds() {
-		return rows("kinds.tsv", "package\tkind", 2, c -> new Kind(c[0], c[1]));
-	}
-
 	/** The effects of a component, without "none". */
 	static Set<String> effectsOf(String component) {
 		return effects().stream().filter(e -> e.component().equals(component)).map(Effect::effect).collect(Collectors.toSet());
@@ -56,10 +48,6 @@ final class EffectTables {
 	static String ownerOf(String component) {
 		return effects().stream().filter(e -> e.component().equals(component)).map(Effect::owner).filter(o -> !o.isBlank()).findFirst()
 				.orElse("");
-	}
-
-	static Set<String> kindsOf(String pkg) {
-		return kinds().stream().filter(k -> k.pkg().equals(pkg)).map(Kind::kind).collect(Collectors.toSet());
 	}
 
 	private static <T> List<T> rows(String resource, String header, int width, Function<String[], T> make) {

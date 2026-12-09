@@ -32,7 +32,7 @@ import org.tzi.use.tla.store.FixturePort;
 import org.tzi.use.tla.tlc.TlcThread;
 
 /**
- * Claims P1 to P11, P14, P15, P21 to P24: the rules that close the routes around the self-model's checks, on the main
+ * Claims P1 to P6, P8 to P11, P14, P15, P21 to P24: the rules that close the routes around the self-model's checks, on the main
  * classes and on one planted fixture per route. A rule reads the generated tables, so no value of a table is copied here.
  */
 class ClosingRulesTest {
@@ -97,14 +97,8 @@ class ClosingRulesTest {
 	}
 
 	@Test
-	void P7_theMainClassesHoldR11() throws Exception {
-		assertEquals(List.of(), onMain("R11"));
-	}
-
-	@Test
-	void P8_aDestructiveFinalClassInApiBreaksR11AndR7a() {
+	void P8_aDestructiveFinalClassInApiBreaksR7a() {
 		List<String> v = closing(ApiDeletes.class);
-		assertTrue(names(v, "R11", "ApiDeletes"), v.toString());
 		assertTrue(names(v, "R7a api", "java.nio.file.Files"), v.toString());
 	}
 

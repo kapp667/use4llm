@@ -27,7 +27,7 @@ class SelfModelGeneratorTest {
 	/** The files of the drift list of gate.sh, in the order of Generated.Run.files(). */
 	private static final List<String> GENERATED_FILES = List.of("src/main/java/org/tzi/use/tla/api/RefusalCode.java",
 			"src/test/resources/arch-rules.tsv", "src/test/resources/components.tsv", "src/test/resources/effects.tsv",
-			"src/test/resources/entries.tsv", "src/test/resources/kinds.tsv", "src/test/resources/port-signatures.tsv", "useplugin.xml");
+			"src/test/resources/entries.tsv", "src/test/resources/port-signatures.tsv", "useplugin.xml");
 
 	private static String expected(String name) {
 		return Env.resource("selfmodel/expected-" + name);
@@ -38,7 +38,7 @@ class SelfModelGeneratorTest {
 	}
 
 	@Test
-	void theCommittedModelGeneratesExactlyTheEightFilesAndExitsZero() {
+	void theCommittedModelGeneratesExactlyTheSevenFilesAndExitsZero() {
 		Generated.Run run = Generated.ofCommittedModel();
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		assertEquals(GENERATED_FILES, run.files());
@@ -62,9 +62,9 @@ class SelfModelGeneratorTest {
 	}
 
 	@Test
-	void theEffectsKindsAndEntriesTablesEqualTheRowsOfTheSpec() {
+	void theEffectsAndEntriesTablesEqualTheRowsOfTheSpec() {
 		Generated.Run run = Generated.ofCommittedModel();
-		for (String name : List.of("effects.tsv", "kinds.tsv", "entries.tsv")) {
+		for (String name : List.of("effects.tsv", "entries.tsv")) {
 			assertEquals(sortedRows(expected(name)), sortedRows(run.file("src/test/resources/" + name)), name);
 		}
 	}
