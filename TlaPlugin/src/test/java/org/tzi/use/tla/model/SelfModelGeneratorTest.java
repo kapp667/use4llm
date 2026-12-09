@@ -134,14 +134,14 @@ class SelfModelGeneratorTest {
 
 	@Test
 	void anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn() {
-		Path model = Generated.editedModel(t -> t.replace("read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..'};",
-				"read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};"));
+		Path model = Generated.editedModel(t -> t.replace("read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};",
+				"read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional', 'org.tzi.use.util.Log'};"));
 		Generated.Run run = Generated.generate(model, Env.tempDir("allowed"));
 		Generated.Run base = Generated.ofCommittedModel();
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		for (String path : FOUR_FILES) {
 			if (path.endsWith("components.tsv")) {
-				assertTrue(run.file(path).contains("read\torg.tzi.use.tla.read\t\torg.tzi.use.main..,org.tzi.use.uml..,org.tzi.use.util.Log\n"));
+				assertTrue(run.file(path).contains("read\torg.tzi.use.tla.read\t\tcom.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..,org.tzi.use.util.Log\n"));
 			} else {
 				assertEquals(base.file(path), run.file(path), path + " must not change");
 			}
