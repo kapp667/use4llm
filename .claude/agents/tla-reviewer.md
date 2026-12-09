@@ -59,7 +59,9 @@ when it could make that decision wrong: a generated spec or TLC configuration wh
 differs from USE with no refusal, a judge that is not faithful TLA+ or PlusCal, or a check that
 cannot fail on the defect it claims to catch. A refusal with a message of a construct the unit
 does not cover is correct. Your pass never blocks the unit by itself: the lead passes your
-findings through pstack's Laziness Protocol. The scope file lists only the unit's claims.
+findings through pstack's Laziness Protocol. The lead fixes in the unit, with the smallest change,
+only a finding that could make the verdict wrong, and opens an issue for each other one. No second
+round is required. The scope file lists only the unit's claims.
 
 ## Report
 

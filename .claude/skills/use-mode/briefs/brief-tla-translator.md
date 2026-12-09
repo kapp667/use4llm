@@ -1,8 +1,7 @@
 # Translator units of the USE to TLA+ roadmap (shared rules)
 
-Written for phase 1 (S1 to S6) and used unchanged for the translator half of each phase 2 unit.
-A phase 2 unit brief, such as `prototypes/use-to-tla/units/u2-constants/briefs/`, points here and
-overrides what it names. `$SCRATCH` is the lead's scratch folder; the lead gives the real paths.
+A unit brief points here and overrides what it names. `$SCRATCH` is the lead's scratch folder.
+The lead gives the real paths.
 
 ## Goal
 The owner's goal: a USE language that contains TLA+'s modeling subset, so a TLA+ spec at the
@@ -27,7 +26,7 @@ USE takes the three-role method, not this unit.
   `translator/build.sh <fork USE home>` (see `analysis/phase-e/run-e2.sh` for how the scripts
   build the fork's USE home and run `tlaops` and TLC).
 - Env: `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (USE 7.5.0 unpacked) and
-  `TLA2TOOLS` (tla2tools.jar v1.8.0), as `prototypes/use-to-tla/RESUME.md` sets them up.
+  `TLA2TOOLS` (the `tla2tools.jar` that `.github/workflows/tla.yml` pins), as `prototypes/use-to-tla/RESUME.md` sets them up.
 - Do not change the USE fork, `TLA-PROTOCOL.md`, `tla-protocol-log.tsv`,
   `analysis/coverage.*` or `translator/scripts/results-diff.py`. Touch only the files your
   section names, plus your new folder and the TSV rows and roadmap boxes of your unit.

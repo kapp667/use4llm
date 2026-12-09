@@ -2,21 +2,9 @@
 
 Every brief of this run points here first. The run follows the playbook in `.claude/skills/prototype-to-production/playbook.md` and the repository's own procedure in `.claude/skills/use-mode/SKILL.md`.
 
-## Order of procedures
-
-The owner's word comes first, then `use-mode`, then the prototype-to-production playbook, then pstack's `poteto-mode` and its skills. See "Order of procedures" in `.claude/skills/use-mode/SKILL.md`.
-
 ## The goal
 
-The production plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. Every generated spec, verdict or answer is right, or an explicit error with a message. A warning followed by a result counts as silent. An unproven construct stays an explicit refusal.
-
-## Ambitions that never move
-
-- The transformed USE is the reference. A hand-written TLA+ or PlusCal probe is its independent judge. USE 7.5 and the ModelValidator are not the reference.
-- A TLA+ spec is generated from the USE model and never maintained by hand.
-- Nothing wrong in silence, as above.
-
-Oracles may move: goldens, earlier outputs and the prototype's own results. A gap with an oracle is accepted only with a log row that names the oracle, the file, the line and the ambition that justifies it.
+The production plugin generates a TLA+ spec from a transformed USE model and is never wrong in silence. An unproven construct stays an explicit refusal. The order of procedures, the ambitions and the oracles are in `.claude/skills/use-mode/SKILL.md`, sections "Order of procedures" and "Decide without asking".
 
 ## Rules
 
