@@ -31,6 +31,8 @@ if [ "$#" -eq 4 ]; then jacoco="$(cd "$4" && pwd)"; fi
 # The release zip may or may not have a top folder: look for the jars instead of assuming a path.
 usecore="$(find "$usedir" -path '*/lib/use-core-*.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
 usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+# Reason: the || branch exits, so A && B || C is the intended test here
+# shellcheck disable=SC2015
 [ -n "$usecore" ] && [ -n "$usegui" ] || { echo "use-core-*.jar or use-gui.jar not found under $usedir" >&2; exit 1; }
 usecp="$usecore:$usegui"
 echo "USE core: $usecore"
@@ -39,7 +41,8 @@ echo "USE gui:  $usegui"
 build_mv() {
   local mv="$root/ModelValidator/trunk" b="$out/mv"
   mkdir -p "$b/classes"
-  local cp="$usecp:$(find "$mv/lib" -name '*.jar' | sort | tr '\n' ':')"
+  local cp
+  cp="$usecp:$(find "$mv/lib" -name '*.jar' | sort | tr '\n' ':')"
   find "$mv/src" -name '*.java' >"$b/sources.txt"
   javac -nowarn -Xmaxerrs 500 -encoding UTF-8 --release 21 -proc:none -cp "$cp" -d "$b/classes" @"$b/sources.txt"
   cp -r "$mv/resources" "$b/classes/resources"

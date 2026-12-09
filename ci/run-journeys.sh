@@ -8,7 +8,7 @@ set -uo pipefail
 [ "$#" -eq 3 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
 use="${MV_CACHE:-$HOME/.cache/use4llm-gate}/use"
 [ -d "$use" ] || { echo "$use not found: run ci/lead-gate.sh once" >&2; exit 2; }
-wt="$(cd "$1" && pwd)"; mkdir -p "$2"; out="$(cd "$2" && pwd)"; hidden="$3"; cd "$wt"
+wt="$(cd "$1" && pwd)"; mkdir -p "$2"; out="$(cd "$2" && pwd)"; hidden="$3"; cd "$wt" || exit 1
 scripts=.claude/skills/verify-modelvalidator/scripts
 "$scripts/setup.sh" "$use" "$out/work" >"$out/setup.log" 2>&1 || { echo "FAIL setup"; tail -n 5 "$out/setup.log"; exit 1; }
 fail=0

@@ -52,7 +52,7 @@ public final class ModelReader {
 	static Optional<String> modelName(Session session)   // empty with no model
 }
 public final class ReadTestPort {                        // test only
-	static Outcome<LoweredModel> read(MModel model, ConstantValues constants, Set<RefusalCode> disabled)
+	static Outcome<LoweredModel> read(Optional<MModel> model, ConstantValues constants, Set<RefusalCode> disabled)
 }
 
 // org.tzi.use.tla.core

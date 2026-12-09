@@ -9,7 +9,7 @@ set -uo pipefail
 
 ref="${SHARED_REF:-develop}"
 base="https://raw.githubusercontent.com/kapp667/use4llm-plugins/$ref"
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 curl -fsSL "$base/ci/shared-files.txt" -o "$tmp/list" || { echo "SHARED: cannot read the list at $ref" >&2; exit 2; }

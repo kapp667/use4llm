@@ -26,6 +26,8 @@ case "$cmd" in
     [ "$#" -eq 2 ] || usage ;;
   check)
     if [ "${1:-}" = --counts ]; then counts=1; shift; fi
+    # Reason: usage exits, so A && B || C is the intended test here
+    # shellcheck disable=SC2015
     [ "$#" -ge 2 ] && [ "$#" -le 3 ] || usage ;;
   *) usage ;;
 esac

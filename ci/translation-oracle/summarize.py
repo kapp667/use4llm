@@ -101,15 +101,13 @@ def summarize(path, target, expressions=None):
                     first[r[2]] = (k, r[5], r[0], r[3], r[4])
     print("outcomes other than agree:", dict(outcomes))
     with open(target, "w", encoding="utf-8") as f:
-        for e in sorted(first):
-            f.write(f"{e}\t{first[e][0]}\t{first[e][1]}\n")
+        f.writelines(f"{e}\t{first[e][0]}\t{first[e][1]}\n" for e in sorted(first))
     with open(os.path.join(os.path.dirname(target), "not-compared.tsv"), "w", encoding="utf-8") as f:
         f.write(f"states\t{state_count}\n")
         if expressions:
             with open(expressions, encoding="utf-8") as g:
                 f.write(f"expressions\t{sum(1 for line in g if line.strip())}\n")
-        for e in sorted(not_compared):
-            f.write(f"not-compared\t{e}\n")
+        f.writelines(f"not-compared\t{e}\n" for e in sorted(not_compared))
     by_kind = collections.defaultdict(list)
     for e, (k, warn, state, use, kodkod) in first.items():
         by_kind[k].append((len(e), e, warn, state, use, kodkod))

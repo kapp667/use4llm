@@ -55,7 +55,7 @@ for s in "$out"/shard-[0-9]*; do
   pids+=("$!")
 done
 for p in "${pids[@]}"; do wait "$p"; done
-first="$(ls "$out"/shard-[0-9]*.tsv | sed -n 1p)"
+first="$(find "$out" -maxdepth 1 -name 'shard-[0-9]*.tsv' | LC_ALL=C sort | sed -n 1p)"
 for t in "$out"/shard-[0-9]*.tsv; do
   cmp -s <(grep -P '\tstate\t' "$first") <(grep -P '\tstate\t' "$t") ||
     { echo "the shards found different states: $first, $t" >&2; exit 1; }

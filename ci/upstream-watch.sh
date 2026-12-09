@@ -53,6 +53,8 @@ or_none() {
     # The fetch stops at the commits .git/shallow names: one dated on or after the day means
     # that commits since the day were left out.
     if [ -f "$work/$repo/.git/shallow" ]; then
+      # Reason: the shallow file holds one commit id per line, and each line is one argument
+      # shellcheck disable=SC2046
       newest_cut="$(git -C "$work/$repo" log --no-walk --date=format-local:%F --format=%cd \
         $(cat "$work/$repo/.git/shallow") | sort | tail -1)"
       if ! [ "$newest_cut" \< "$since" ]; then
