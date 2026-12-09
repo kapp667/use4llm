@@ -185,6 +185,41 @@ def read_dot(text):
     return succ
 
 
+# The JVM flags of every TLC run. A run is tiny, so the cost is start-up and JIT: C1 only, and an AppCDS archive of
+# TLC's classes (build_cds). The flags change no verdict. SKILL.md, "JVM flags", has the measurement.
+TLC_JVM = ["-XX:+UseParallelGC", "-XX:TieredStopAtLevel=1"]
+WARM = """---- MODULE Warm ----
+EXTENDS Integers, Sequences, FiniteSets, TLC
+CONSTANTS Undef, C_1
+VARIABLES C_n, D, k
+Init == C_n = [o \\in {C_1} |-> 0] /\\ D = {} /\\ k = 0
+Next == /\\ k = 0 /\\ k' = 1 /\\ D' = D /\\ C_n' = [C_n EXCEPT ![C_1] = IF C_n[C_1] < 2 THEN C_n[C_1] + 1 ELSE Undef]
+Spec == Init /\\ [][Next]_<<C_n, D, k>>
+====
+"""
+
+
+def build_cds(tlc_jar, wroot):
+    """Archives TLC's classes once per run, by one TLC run on a small spec, and adds the archive to TLC_JVM.
+
+    The archive only speeds up class loading. When it cannot be built, TLC runs without it."""
+    wdir = os.path.join(wroot, "cds")
+    os.makedirs(wdir, exist_ok=True)
+    jsa = os.path.join(wdir, "tlc.jsa")
+    with open(os.path.join(wdir, "Warm.tla"), "w", encoding="utf-8") as fh:
+        fh.write(WARM)
+    with open(os.path.join(wdir, "Warm.cfg"), "w", encoding="utf-8") as fh:
+        fh.write("CONSTANTS\n  Undef = Undef\n  C_1 = C_1\nSPECIFICATION Spec\nCHECK_DEADLOCK FALSE\n")
+    proc = subprocess.run(["java"] + TLC_JVM + ["-XX:ArchiveClassesAtExit=" + jsa, "-cp", tlc_jar, "tlc2.TLC", "-nowarning",
+                          "-workers", "1", "-metadir", os.path.join(wdir, "meta"), "-config", "Warm.cfg", "-dump",
+                          "dot,actionlabels", os.path.join(wdir, "Warm.dot"), "Warm"], cwd=wdir, capture_output=True,
+                          text=True, check=False)
+    if proc.returncode == 0 and os.path.exists(jsa):
+        TLC_JVM.append("-XX:SharedArchiveFile=" + jsa)
+    else:
+        print("steps: no class archive for TLC, it runs without one: " + proc.stdout[-300:])
+
+
 def run_tlc(tlc_jar, wdir, chunkname, action, sts, tag):
     """Runs TLC on the generated module with the given states as initial states.
 
@@ -201,7 +236,7 @@ def run_tlc(tlc_jar, wdir, chunkname, action, sts, tag):
     with open(os.path.join(jdir, "J.cfg"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(cfg) + "\n")
     dot = os.path.join(jdir, "J.dot")
-    proc = subprocess.run(["java", "-XX:+UseParallelGC", "-cp", tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1",
+    proc = subprocess.run(["java"] + TLC_JVM + ["-cp", tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1",
                            "-metadir", os.path.join(jdir, "meta"), "-config", "J.cfg", "-dump", "dot,actionlabels",
                            dot, "J"], cwd=jdir, capture_output=True, text=True, check=False)
     out = proc.stdout
@@ -374,6 +409,7 @@ def main():
     chunks = [scope[i:i + CHUNK] for i in range(0, len(scope), CHUNK)]
     wroot = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="steps-")
     os.makedirs(wroot, exist_ok=True)
+    build_cds(args.tlc_jar, wroot)
     total, findings, passed, judged = Counter(), [], set(), 0
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = pool.map(lambda ic: check_chunk(args, ic[0], ic[1], wroot), enumerate(chunks))
