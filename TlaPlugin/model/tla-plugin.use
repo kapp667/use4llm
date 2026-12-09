@@ -15,7 +15,7 @@ operations
     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
     shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
-    read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..'};
+    read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};
     core := new Component; core.name := 'core'; core.pkg := 'org.tzi.use.tla.core'; core.holdsConstants := false; core.mayUse := Set{};
     store := new Component; store.name := 'store'; store.pkg := 'org.tzi.use.tla.store'; store.holdsConstants := false; store.mayUse := Set{};
     tlc := new Component; tlc.name := 'tlc'; tlc.pkg := 'org.tzi.use.tla.tlc'; tlc.holdsConstants := false; tlc.mayUse := Set{};
@@ -80,6 +80,34 @@ operations
     r := new Refusal; r.name := 'SORT_STRING_KEY'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'UNLABELLED_WHILE'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'UNLABELLED_WHILE_AWAIT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'IMPORTED_MODEL'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DATA_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'SIGNAL'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ENUM_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'GENERALIZATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ABSTRACT_CLASS'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'STATE_MACHINE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DERIVED_ATTRIBUTE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_TYPE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'INIT_READS_STATE'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ASSOCIATION_CLASS'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NARY_ASSOCIATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'QUALIFIER'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ORDERED_END'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'AGGREGATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'DERIVED_END'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'END_CONSTRAINT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'POSTCONDITION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'INACTIVE_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NEGATED_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'EXISTENTIAL_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_STATEMENT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_EXPRESSION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'UNKNOWN_OPERATION'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'FOR_LOOP'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NESTED_BLOCK'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NAME_CLASH'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'NAME_RESERVED'; r.template := '{} is not supported.';
     run := new Run; run.stage := 'idle'; run.loaded := false; run.constantsSet := false; run.writable := false;
     run.generates := false; run.files := false; run.reported := false; run.exitCode := 0
   end
@@ -110,7 +138,7 @@ attributes
   params : String
 end
 
-@tla(objects="38")
+@tla(objects="66")
 class Refusal
 attributes
   name : String

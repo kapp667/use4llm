@@ -13,7 +13,7 @@ TLC_JAR=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 WORK=$(mkdir -p "$3" && cd "$3" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
-PASS_LINE="claims live=2 pending=74 failed=0 surviving-mutants=0"
+PASS_LINE="claims live=14 pending=62 failed=0 surviving-mutants=0"
 mkdir -p "$WORK/libs"
 
 step_ok() { echo "gate: $1 ok"; }

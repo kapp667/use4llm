@@ -12,12 +12,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.UseShell;
 import org.tzi.use.tla.support.UseShell.Run;
 
 /** The self-model in the real USE shell: its invariants, its Run steps, a forbidden edge and the plugin's own refusal. */
 class SelfModelUseTest {
+	private static final List<String> NAMED = List.of("SETTING_UNSUPPORTED", "UNKNOWN_MODEL_ELEMENT", "UNKNOWN_TYPE", "UNKNOWN_EXPRESSION",
+			"UNKNOWN_OPERATION");
 	private static final String RUN = "Run.allInstances()->any(true)";
 
 	private static Path model() {
@@ -53,7 +56,7 @@ class SelfModelUseTest {
 				"? Method.allInstances()->size()"));
 		assertCleanCheck(run);
 		List<String> answers = run.lines().stream().filter(l -> l.startsWith("-> ")).toList();
-		assertEquals(List.of("-> 6 : Integer", "-> 38 : Integer", "-> 11 : Integer"), answers);
+		assertEquals(List.of("-> 6 : Integer", "-> " + RefusalCode.values().length + " : Integer", "-> 11 : Integer"), answers);
 	}
 
 	@Test
@@ -96,10 +99,10 @@ class SelfModelUseTest {
 		Run run = use(withBuild("tla " + out));
 		List<String> refusals = run.matching("Error: ");
 		assertFalse(refusals.isEmpty(), "a model that the plugin cannot lower must be refused with an error: " + run.transcript());
-		assertTrue(refusals.stream().allMatch(l -> l.startsWith("Error: tla: SETTING_UNSUPPORTED ") || l.startsWith("Error: tla: UNKNOWN_MODEL_ELEMENT ")),
+		assertTrue(refusals.stream().allMatch(l -> NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))),
 				refusals.toString());
-		for (String cls : List.of("Component", "Method", "Plugin", "Port", "Refusal", "Run")) {
-			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + ": ")), "no refusal names class " + cls);
+		for (String cls : List.of("Component", "Method", "Refusal", "Run")) {
+			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + "::")), "no refusal names class " + cls);
 		}
 		if (Files.exists(out)) {
 			try (Stream<Path> files = Files.list(out)) {

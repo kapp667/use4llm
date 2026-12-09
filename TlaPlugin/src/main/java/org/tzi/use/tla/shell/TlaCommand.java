@@ -83,6 +83,8 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(false, TIMEOUT_SECONDS));
 		if (verdict instanceof Refused<TlcVerdict> refused) {
 			refuse(refused.refusals().toList(), name, args.outDir());
+		} else if (verdict instanceof Ok<TlcVerdict> ok) {
+			Reporter.verdict(ok.value());
 		}
 	}
 

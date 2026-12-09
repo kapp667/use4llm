@@ -20,7 +20,7 @@ class ComponentTableTest {
 		assertEquals(Set.of("org.tzi.use.tla.read.ModelReader", "org.tzi.use.tla.core.TlaGenerator",
 				"org.tzi.use.tla.store.SpecWriter", "org.tzi.use.tla.tlc.TlcRunner"), row(rows, "shell").portsUsed());
 		assertEquals(Set.of("org.tzi.use.runtime..", "org.tzi.use.main..", "org.tzi.use.util.Log"), row(rows, "shell").mayUse());
-		assertEquals(Set.of("org.tzi.use.uml..", "org.tzi.use.main.."), row(rows, "read").mayUse());
+		assertEquals(Set.of("org.tzi.use.uml..", "org.tzi.use.main..", "com.google.common.base.Optional"), row(rows, "read").mayUse());
 		assertEquals("org.tzi.use.tla.read", row(rows, "read").pkg());
 		for (String name : List.of("core", "store", "tlc", "api")) {
 			assertEquals(Set.of(), row(rows, name).mayUse(), name);

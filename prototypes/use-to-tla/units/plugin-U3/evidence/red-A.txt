@@ -1,0 +1,70 @@
+# Lot A red evidence
+## 1. Test tree with StepsIrTest does not compile: missing symbols (the IR types of spec 2.1 and the accessors of Ir.Model)
+class Assert
+class AssignAttr
+class AssocVar
+class AttrRead
+class AttrVar
+class CallStep
+class Compare
+class Create
+class CreateStep
+class If
+class InitCall
+class IntLit
+class IntT
+class LinkInsert
+class SetLit
+class SetT
+class Skip
+class Stmt
+method actions()
+method assumes()
+method init()
+method invariants()
+method state()
+method type()
+method value()
+variable Assume
+variable Invariant
+
+## 2. Tree without StepsIrTest: 181 pass (every U1 and U2 test), 37 fail, all new or changed tests
+[       181 tests successful      ]
+[        37 tests failed          ]
+│  │  ├─ R22_aNegatedInvariantIsRefused() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.NEGATED_INVARIANT
+│  │  ├─ R33_aRefinesClauseIsRefusedNamingTheModelElement() ✘ Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, site=Site[element=C, pos=Op
+│  │  ├─ R21_anActiveInvariantIsNotRefused() ✘ expected Ok, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, site=Site[element=C, pos=
+│  │  ├─ R12_anInitThatReadsNothingIsAcceptedBesideOneThatReadsState() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.INIT_READS_STATE
+│  │  ├─ R21_anInactiveInvariantIsRefused() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.INACTIVE_INVARIANT
+│  │  ├─ R29_theMessageNamesTheStatementClass() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_STATEMENT
+│  │  ├─ R30_theMessageNamesTheExpressionClass() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_EXPRESSION
+│  │  ├─ R31_theMessageNamesTheOperation() ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_OPERATION
+│  │  │  ├─ R2 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.DATA_TYPE
+│  │  │  ├─ R3 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.SIGNAL
+│  │  │  ├─ R4 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.ENUM_TYPE
+│  │  │  ├─ R5 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.GENERALIZATION
+│  │  │  ├─ R6 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.ABSTRACT_CLASS
+│  │  │  ├─ R7 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.STATE_MACHINE
+│  │  │  ├─ R8 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.DERIVED_ATTRIBUTE
+│  │  │  ├─ R9 ✘ R9: expected REAL_TYPE on A::r, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, site=Site[element=A, pos=Optional.
+│  │  │  ├─ R10 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_TYPE
+│  │  │  ├─ R11 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.INIT_READS_STATE
+│  │  │  ├─ R13 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.ASSOCIATION_CLASS
+│  │  │  ├─ R14 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.NARY_ASSOCIATION
+│  │  │  ├─ R15 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.QUALIFIER
+│  │  │  ├─ R16 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.ORDERED_END
+│  │  │  ├─ R17 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.AGGREGATION
+│  │  │  ├─ R18 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.DERIVED_END
+│  │  │  ├─ R19 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.END_CONSTRAINT
+│  │  │  ├─ R20 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.POSTCONDITION
+│  │  │  ├─ R21b ✘ No enum constant org.tzi.use.tla.api.RefusalCode.EXISTENTIAL_INVARIANT
+│  │  │  ├─ R25 ✘ R25: expected OUTPUT_STATEMENT on C::op_print, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, site=Site[element=
+│  │  │  ├─ R26 ✘ R26: expected UNLABELLED_WHILE on C::op_while_unlabelled, got Refused[refusals=NonEmptyList[head=Refusal[code=UNKNOWN_MODEL_ELEMENT, site=Si
+│  │  │  ├─ R27 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.FOR_LOOP
+│  │  │  ├─ R28 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.NESTED_BLOCK
+│  │  │  ├─ R29 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_STATEMENT
+│  │  │  ├─ R30 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_EXPRESSION
+│  │  │  └─ R31 ✘ No enum constant org.tzi.use.tla.api.RefusalCode.UNKNOWN_OPERATION
+│  │  └─ R1_anImportedModelIsRefused(Path) ✘ No enum constant org.tzi.use.tla.api.RefusalCode.IMPORTED_MODEL
+│  │  ├─ L13_checkDeadlockIsEmptyWhenAbsentAndHoldsTheGivenValueOtherwise() ✘ expected: <Optional.empty> but was: <true>
+│  │  ├─ P1_aDomainOfStringsAndAParameterDomainAreTyped() ✘ expected: <Optional[false]> but was: <false>

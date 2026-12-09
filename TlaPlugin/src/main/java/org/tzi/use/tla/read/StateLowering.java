@@ -1,0 +1,383 @@
+package org.tzi.use.tla.read;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import org.tzi.use.tla.api.ClassRef;
+import org.tzi.use.tla.api.ClassSettings;
+import org.tzi.use.tla.api.ConcurrentCalls;
+import org.tzi.use.tla.api.Ir;
+import org.tzi.use.tla.api.OpRef;
+import org.tzi.use.tla.api.OpRole;
+import org.tzi.use.tla.api.ProcessBody;
+import org.tzi.use.tla.api.RefusalCode;
+import org.tzi.use.tla.api.Settings;
+import org.tzi.use.tla.api.SettingsStep;
+import org.tzi.use.uml.mm.MAggregationKind;
+import org.tzi.use.uml.mm.MAssociation;
+import org.tzi.use.uml.mm.MAssociationClass;
+import org.tzi.use.uml.mm.MAssociationEnd;
+import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MClassInvariant;
+import org.tzi.use.uml.mm.MMultiplicity;
+import org.tzi.use.uml.mm.MModel;
+import org.tzi.use.uml.mm.MOperation;
+import org.tzi.use.uml.mm.MPrePostCondition;
+import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.Type;
+import org.tzi.use.uml.ocl.expr.Expression;
+import org.tzi.use.uml.ocl.value.BooleanValue;
+import org.tzi.use.uml.ocl.value.CollectionValue;
+import org.tzi.use.uml.ocl.value.IntegerValue;
+import org.tzi.use.uml.ocl.value.SequenceValue;
+import org.tzi.use.uml.ocl.value.StringValue;
+import org.tzi.use.uml.ocl.value.UndefinedValue;
+import org.tzi.use.uml.ocl.value.Value;
+
+/**
+ * Lowers the model into the intermediate model. The allow-list of the spec's section 2.2 is the order of the
+ * steps of {@link #lower}: each accessor of MModel that returns a collection has one step, and each step either
+ * accepts the elements or refuses them with the code of its row.
+ */
+final class StateLowering {
+	private final Source source;
+	private final Settings settings;
+	private final Refusals refusals;
+	private final MModel model;
+
+	private StateLowering(Source source, Settings settings, Refusals refusals) {
+		this.source = source;
+		this.settings = settings;
+		this.refusals = refusals;
+		this.model = source.model();
+	}
+
+	static Ir.Model lower(Source source, Settings settings, Refusals refusals) {
+		return new StateLowering(source, settings, refusals).run();
+	}
+
+	private Ir.Model run() {
+		modelLevel();
+		List<MClass> classes = new ArrayList<>();
+		for (MClass cls : model.classes()) {
+			if (!(cls instanceof MAssociationClass)) {
+				classes.add(cls);
+			}
+		}
+		classes.sort(Comparator.comparing(MClass::name));
+		List<Ir.Pool> pools = new ArrayList<>();
+		List<Ir.AttrVar> attrs = new ArrayList<>();
+		for (MClass cls : classes) {
+			classShape(cls, pools, attrs);
+		}
+		List<Ir.AssocVar> assocs = associations();
+		List<Ir.Constant> constants = constants();
+		List<Ir.Assume> assumes = assumes();
+		List<Ir.Action> actions = new ArrayList<>();
+		for (MClass cls : classes) {
+			ClassSettings cs = settings.classes().get(new ClassRef(cls.name()));
+			if (cs != null && cs.envCreates()) {
+				actions.add(new Ir.CreateStep(new ClassRef(cls.name())));
+			}
+		}
+		Optional<Ir.InitCall> init = Optional.empty();
+		for (MClass cls : classes) {
+			for (MOperation op : sorted(cls.operations())) {
+				Optional<Ir.CallStep> call = operation(cls, op);
+				call.ifPresent(actions::add);
+				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
+					OpRef ref = opRef(cls, op);
+					init = Optional.of(new Ir.InitCall(ref, BodyLowering.lower(refusals, ref, op.getStatement())));
+				}
+			}
+		}
+		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants());
+	}
+
+	private static OpRef opRef(MClass cls, MOperation op) {
+		return new OpRef(new ClassRef(cls.name()), op.name());
+	}
+
+	private static List<MOperation> sorted(List<MOperation> ops) {
+		List<MOperation> out = new ArrayList<>(ops);
+		out.sort(Comparator.comparingInt(MOperation::getPositionInModel).thenComparing(MOperation::name));
+		return out;
+	}
+
+	/** Rows A1 to A4 and A13: what a model may not hold. */
+	private void modelLevel() {
+		model.getImportedModels().forEach(m -> refusals.refuse(RefusalCode.IMPORTED_MODEL, m.name(), "imported model " + m.name()));
+		model.dataTypes().forEach(d -> refusals.refuse(RefusalCode.DATA_TYPE, d.name(), "data type " + d.name()));
+		model.getSignals().forEach(s -> refusals.refuse(RefusalCode.SIGNAL, s.name(), "signal " + s.name()));
+		model.enumTypes().forEach(e -> refusals.refuse(RefusalCode.ENUM_TYPE, e.name(), "enum " + e.name()));
+		Map<MAttribute, Expression> refinement = model.refinement();
+		if (refinement != null && !refinement.isEmpty()) {
+			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, model.name(), "a refines clause");
+		}
+	}
+
+	/** Rows A5 and A6: one class, its pool and its attributes. */
+	private void classShape(MClass cls, List<Ir.Pool> pools, List<Ir.AttrVar> attrs) {
+		String name = cls.name();
+		if (!cls.parents().isEmpty() || !cls.children().isEmpty()) {
+			if (!cls.parents().isEmpty()) {
+				refusals.refuse(RefusalCode.GENERALIZATION, name, "a generalization of class " + name);
+			}
+		}
+		if (cls.isAbstract()) {
+			refusals.refuse(RefusalCode.ABSTRACT_CLASS, name, "abstract class " + name);
+		}
+		if (!cls.getOwnedProtocolStateMachines().isEmpty()) {
+			refusals.refuse(RefusalCode.STATE_MACHINE, name, "a state machine of class " + name);
+		}
+		ClassSettings cs = settings.classes().get(new ClassRef(name));
+		if (cs == null) {
+			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, name, "class " + name + " without an objects setting");
+		} else {
+			pools.add(new Ir.Pool(new ClassRef(name), cs.objects()));
+		}
+		List<MAttribute> own = new ArrayList<>(cls.attributes());
+		own.sort(Comparator.comparingInt(MAttribute::getPositionInModel).thenComparing(MAttribute::name));
+		for (MAttribute attr : own) {
+			attribute(cls, attr).ifPresent(attrs::add);
+		}
+	}
+
+	private Optional<Ir.AttrVar> attribute(MClass cls, MAttribute attr) {
+		String element = cls.name() + "::" + attr.name();
+		if (attr.isDerived()) {
+			refusals.refuse(RefusalCode.DERIVED_ATTRIBUTE, element, "derived attribute " + element);
+			return Optional.empty();
+		}
+		Optional<Ir.TypeTag> type = type(attr.type(), element);
+		if (type.isEmpty()) {
+			return Optional.empty();
+		}
+		Optional<Ir.Expr> init = Optional.empty();
+		if (attr.hasInitExpression()) {
+			Optional<Ir.Expr> lowered = new ExprLowering(refusals, element).lower(attr.getInitExpression().get());
+			if (lowered.isEmpty()) {
+				return Optional.empty();
+			}
+			if (!closed(lowered.get())) {
+				refusals.refuse(RefusalCode.INIT_READS_STATE, element, "init of " + element);
+				return Optional.empty();
+			}
+			init = lowered;
+		}
+		return Optional.of(new Ir.AttrVar(new Ir.AttrRef(new ClassRef(cls.name()), attr.name()), type.get(), init));
+	}
+
+	/** An init expression reads no variable and no attribute. */
+	private static boolean closed(Ir.Expr e) {
+		return switch (e) {
+			case Ir.VarRead v -> false;
+			case Ir.AttrRead a -> false;
+			case Ir.SetLit s -> s.elements().stream().allMatch(StateLowering::closed);
+			case Ir.SeqLit s -> s.elements().stream().allMatch(StateLowering::closed);
+			case Ir.Arith a -> closed(a.a()) && closed(a.b());
+			case Ir.Compare c -> closed(c.a()) && closed(c.b());
+			case Ir.BoolOp b -> b.args().stream().allMatch(StateLowering::closed);
+			case Ir.IsUndef u -> closed(u.e());
+			case Ir.SetOp s -> closed(s.x()) && closed(s.s());
+			case Ir.Quant q -> false;
+			default -> true;
+		};
+	}
+
+	private Optional<Ir.TypeTag> type(Type t, String element) {
+		if (t.isTypeOfInteger()) {
+			return Optional.of(new Ir.IntT());
+		}
+		if (t.isTypeOfBoolean()) {
+			return Optional.of(new Ir.BoolT());
+		}
+		if (t.isTypeOfString()) {
+			return Optional.of(new Ir.StrT());
+		}
+		if (t.isTypeOfReal()) {
+			refusals.refuse(RefusalCode.REAL_TYPE, element, "type Real of " + element);
+			return Optional.empty();
+		}
+		if (t.isTypeOfEnum()) {
+			refusals.refuse(RefusalCode.ENUM_TYPE, element, "enum type of " + element);
+			return Optional.empty();
+		}
+		if (t.isTypeOfClass() && t instanceof MClass c) {
+			return Optional.of(new Ir.ObjT(new ClassRef(c.name())));
+		}
+		if ((t.isTypeOfSet() || t.isTypeOfSequence()) && t instanceof CollectionType c && c.elemType().isTypeOfInteger()) {
+			return Optional.of(t.isTypeOfSet() ? new Ir.SetT(new Ir.IntT()) : new Ir.SeqT(new Ir.IntT()));
+		}
+		refusals.refuse(RefusalCode.UNKNOWN_TYPE, element, "type " + t.shortName() + " of " + element);
+		return Optional.empty();
+	}
+
+	/** Row A7. */
+	private List<Ir.AssocVar> associations() {
+		List<MAssociation> all = new ArrayList<>(model.associations());
+		all.sort(Comparator.comparing(MAssociation::name));
+		List<Ir.AssocVar> out = new ArrayList<>();
+		for (MAssociation a : all) {
+			association(a).ifPresent(out::add);
+		}
+		return out;
+	}
+
+	private Optional<Ir.AssocVar> association(MAssociation a) {
+		String name = a.name();
+		List<MAssociationEnd> ends = a.associationEnds();
+		boolean ok = true;
+		if (a instanceof MAssociationClass) {
+			refusals.refuse(RefusalCode.ASSOCIATION_CLASS, name, "association class " + name);
+			return Optional.empty();
+		}
+		if (ends.size() != 2) {
+			refusals.refuse(RefusalCode.NARY_ASSOCIATION, name, "association " + name + " with " + ends.size() + " ends");
+			return Optional.empty();
+		}
+		if (a.hasQualifiedEnds()) {
+			refusals.refuse(RefusalCode.QUALIFIER, name, "qualifier on association " + name);
+			ok = false;
+		}
+		if (a.isOrdered() || ends.stream().anyMatch(MAssociationEnd::isOrdered)) {
+			refusals.refuse(RefusalCode.ORDERED_END, name, "ordered end of association " + name);
+			ok = false;
+		}
+		if (a.aggregationKind() != MAggregationKind.NONE
+				|| ends.stream().anyMatch(e -> e.aggregationKind() != MAggregationKind.NONE)) {
+			refusals.refuse(RefusalCode.AGGREGATION, name, "aggregation or composition " + name);
+			ok = false;
+		}
+		if (a.isDerived() || ends.stream().anyMatch(MAssociationEnd::isDerived)) {
+			refusals.refuse(RefusalCode.DERIVED_END, name, "derived end of association " + name);
+			ok = false;
+		}
+		boolean constrained = !a.getSubsets().isEmpty() || !a.getRedefines().isEmpty() || a.isUnion()
+				|| ends.stream().anyMatch(e -> !e.getSubsettedEnds().isEmpty() || !e.getRedefinedEnds().isEmpty()
+						|| e.isUnion());
+		if (constrained) {
+			refusals.refuse(RefusalCode.END_CONSTRAINT, name, "subsets, redefines or union on association " + name);
+			ok = false;
+		}
+		Optional<Ir.End> first = end(name, ends.get(0));
+		Optional<Ir.End> second = end(name, ends.get(1));
+		if (!ok || first.isEmpty() || second.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new Ir.AssocVar(name, first.get(), second.get()));
+	}
+
+	private Optional<Ir.End> end(String assoc, MAssociationEnd e) {
+		List<MMultiplicity.Range> ranges = e.multiplicity().getRanges();
+		if (ranges.size() != 1) {
+			refusals.refuse(RefusalCode.END_CONSTRAINT, assoc, "several multiplicity ranges on association " + assoc);
+			return Optional.empty();
+		}
+		MMultiplicity.Range r = ranges.get(0);
+		OptionalInt upper = r.getUpper() < 0 ? OptionalInt.empty() : OptionalInt.of(r.getUpper());
+		return Optional.of(new Ir.End(e.name(), new ClassRef(e.cls().name()), new Ir.Multiplicity(r.getLower(), upper)));
+	}
+
+	/** One CallStep per settings step. Other roles are refused or, with none, left alone: nothing can call them. */
+	private Optional<Ir.CallStep> operation(MClass cls, MOperation op) {
+		OpRef ref = opRef(cls, op);
+		String element = ref.toString();
+		if (!op.postConditions().isEmpty()) {
+			refusals.refuse(RefusalCode.POSTCONDITION, element, "postcondition of " + element);
+		}
+		OpRole role = settings.ops().get(ref);
+		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
+			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);
+			return Optional.empty();
+		}
+		if (!(role instanceof SettingsStep) || !op.hasStatement()) {
+			return Optional.empty();
+		}
+		if (op.paramList().size() > 0) {
+			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "parameters of " + element);
+			return Optional.empty();
+		}
+		ExprLowering exprs = new ExprLowering(refusals, element);
+		List<Ir.Expr> pres = new ArrayList<>();
+		for (MPrePostCondition pre : op.preConditions()) {
+			exprs.lower(pre.expression()).ifPresent(pres::add);
+		}
+		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement())));
+	}
+
+	/** Rows A9 and A12: loaded invariants are invariants like the others. */
+	private List<Ir.Invariant> invariants() {
+		List<MClassInvariant> all = new ArrayList<>(model.classInvariants());
+		all.sort(Comparator.comparingInt(MClassInvariant::getPositionInModel).thenComparing(MClassInvariant::qualifiedName));
+		List<Ir.Invariant> out = new ArrayList<>();
+		for (MClassInvariant inv : all) {
+			String simple = inv.name().substring(inv.name().lastIndexOf(':') + 1);
+			String element = inv.cls().name() + "::" + simple;
+			boolean ok = true;
+			if (!inv.isActive()) {
+				refusals.refuse(RefusalCode.INACTIVE_INVARIANT, element, "inactive invariant " + element);
+				ok = false;
+			}
+			if (inv.isNegated()) {
+				refusals.refuse(RefusalCode.NEGATED_INVARIANT, element, "negated invariant " + element);
+				ok = false;
+			}
+			if (inv.isExistential()) {
+				refusals.refuse(RefusalCode.EXISTENTIAL_INVARIANT, element, "existential invariant " + element);
+				ok = false;
+			}
+			Optional<Ir.Expr> body = new ExprLowering(refusals, element).lower(inv.bodyExpression());
+			if (ok && body.isPresent()) {
+				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get())));
+			}
+		}
+		return out;
+	}
+
+	/** Row A10. */
+	private List<Ir.Constant> constants() {
+		List<Ir.Constant> out = new ArrayList<>();
+		for (Map.Entry<String, Type> c : model.constants().entrySet()) {
+			Optional<Ir.TypeTag> type = type(c.getValue(), c.getKey());
+			Value value = source.constants() instanceof Valued v ? v.values().get(c.getKey()) : null;
+			if (type.isPresent()) {
+				out.add(new Ir.Constant(c.getKey(), type.get(), value == null ? new Ir.UndefLit() : literal(value, c.getKey())));
+			}
+		}
+		return out;
+	}
+
+	private Ir.Expr literal(Value v, String element) {
+		return switch (v) {
+			case IntegerValue i -> new Ir.IntLit(i.value());
+			case BooleanValue b -> new Ir.BoolLit(b.value());
+			case StringValue s -> new Ir.StrLit(s.value());
+			case UndefinedValue u -> new Ir.UndefLit();
+			case CollectionValue c -> {
+				List<Ir.Expr> elements = new ArrayList<>();
+				for (Value x : c) {
+					elements.add(literal(x, element));
+				}
+				yield c instanceof SequenceValue ? new Ir.SeqLit(elements) : new Ir.SetLit(elements);
+			}
+			default -> {
+				refusals.refuse(RefusalCode.UNKNOWN_TYPE, element, "value of constant " + element);
+				yield new Ir.UndefLit();
+			}
+		};
+	}
+
+	/** Row A11. */
+	private List<Ir.Assume> assumes() {
+		List<Ir.Assume> out = new ArrayList<>();
+		for (Map.Entry<String, Expression> a : model.assumptions().entrySet()) {
+			new ExprLowering(refusals, a.getKey()).lower(a.getValue()).ifPresent(e -> out.add(new Ir.Assume(a.getKey(), e)));
+		}
+		return out;
+	}
+}

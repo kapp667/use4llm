@@ -24,18 +24,18 @@ a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, -)	-	BARE_POW
 a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, -)	-	SORT_STRING_KEY
 b-1	PROVED	Emitter	U11	VerdictEquals	-	Module and EXTENDS
 b-2	PROVED	ExprLowering,Emitter	U11	ValuesPerStateEqual(query operations)	-	Query operations as operators
-b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	-	CONSTANTS and their cfg values
-b-4	PROVED	CheckPlanner	U3	VerdictEquals	-	INVARIANT
-b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	-	ASSUME, AssumptionFalse
+b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	ConstantsChanged	CONSTANTS and their cfg values
+b-4	PROVED	CheckPlanner	U3	VerdictEquals	ConstRefEmptied	INVARIANT
+b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	AssumesEmptied	ASSUME, AssumptionFalse
 b-7	REFUSED	SessionReader	U1	Refused(CONSTANTS_UNSET, ConstProbe)	DisableConstantsUnset	CONSTANTS_UNSET
 b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	-	INSTANCE ... WITH and PROPERTY Refines
 b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	-	Empty map
 b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	-	REFINES_NON_PROCESS_STEP (2.13)
-b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	-	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
-b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	-	As b-12
-b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	-	As b-12
-b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	-	OUTPUT_STATEMENT. No spec is written, so it has no action for op_print
-b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	-	UNLABELLED_WHILE
+b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	WriteAppended	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
+b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	BranchesSwapped	As b-12
+b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12
+b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	DisableOutputStatement	OUTPUT_STATEMENT. No spec is written, so it has no action for op_print
+b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
 b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
 b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
 b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	-	ConcurrentCalls, leads-to
@@ -48,12 +48,12 @@ b-25	PROVED	CheckPlanner	U13	VerdictEquals	-	Viewed
 b-26	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with an action constraint
 b-27	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with a state constraint from bound_T
 b-28	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with symmetry
-b-29	PROVED	ExprLowering,CheckPlanner	U3	VerdictEquals	-	Clock attribute and invariant
+b-29	PROVED	ExprLowering,CheckPlanner	U3	VerdictEquals	PreconditionsEmptied	Clock attribute and invariant
 b-30	PROVED	CheckPlanner	U4	VerdictEquals	-	Liveness: always, eventually, leads-to
 b-32	PROVED	CheckPlanner	U4	VerdictEquals	-	
-b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	-	Init from the init operation
-b-34	PROVED	BodyLowering	U3	VerdictEquals	-	Assert
-b-36	PROVED	BodyLowering	U3	VerdictEquals	-	Undefined assertion fails the call
+b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the init operation
+b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
+b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
 b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	-	Jump to the opening label
 b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	-	UNLABELLED_WHILE_AWAIT
 b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	-	CHOICE_OUTSIDE_PROCESS

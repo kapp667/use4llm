@@ -44,7 +44,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 | Case | Model | What it proves |
 | --- | --- | --- |
-| `init` | real | `check` after `init` gives 11 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 38 refusals and 11 methods |
+| `init` | real | `check` after `init` gives 11 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 66 refusals and 11 methods |
 | `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=2`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
 | `sat` | real | `cmds/sat.properties` is SATISFIABLE and USE's `check` on that state prints 0 failures. The bounds are 2 to 3 components named from `shell`, `core` and `read`, 2 to 3 ports, and 2 to 3 `Uses` links |
 | `unsat` | real | `cmds/unsat.properties` is UNSATISFIABLE. The bounds are the components `core`, `read` and `store` with at least one `Uses` link, so R2 holds over every state of that scope |
@@ -75,10 +75,10 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 `TlaPlugin/model/generate.cmd` is not covered. The gate's drift step reads it.
 
-Sync commit: `1aa9e0e3`. To see whether the covered code changed since then, run this command.
+Sync commit: `2d554e3c`. To see whether the covered code changed since then, run this command.
 
 ```sh
-	git diff 1aa9e0e3 -- TlaPlugin/model/tla-plugin.use
+	git diff 2d554e3c -- TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change and run `check.py`. Edit `cases.tsv` or `mutants.tsv` only for an intended change. Move the sync commit after `check.py` passes on the new commit and you confirmed that the table still describes the model.

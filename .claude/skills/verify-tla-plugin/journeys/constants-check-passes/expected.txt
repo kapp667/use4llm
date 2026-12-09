@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> constants N = 3, K = Set{1, 2}
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+cmds.cmd> 
+use> 

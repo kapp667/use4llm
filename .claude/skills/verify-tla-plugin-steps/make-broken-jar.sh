@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Builds a broken variant of the plugin jar, to show that a check can fail.
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]
+#   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
+#   unchanged (default): an emitter that drops UNCHANGED.
+#   overwrite: a writer that overwrites a hand-written spec instead of refusing.
+# The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
+set -euo pipefail
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]" >&2
+	exit 2
+fi
+use_home=$(cd "$1" && pwd)
+jar=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+out=$(mkdir -p "$(dirname "$3")" && cd "$(dirname "$3")" && pwd)/$(basename "$3")
+variant=${4:-unchanged}
+repo=$(cd "$(dirname "$0")/../../.." && pwd)
+case "$variant" in
+unchanged)
+	rel=core/Emitter.java
+	edit='s/if (!rest.isEmpty()) {/if (false) {/'
+	;;
+else)
+	rel=core/Emitter.java
+	edit='s/String cond = truth(f.cond(), st);/String cond = "FALSE";/'
+	;;
+overwrite)
+	rel=store/SpecWriter.java
+	edit='s/if (!generated(target)) {/if (false) {/'
+	;;
+*)
+	echo "unknown variant: $variant" >&2
+	exit 2
+	;;
+esac
+src=$repo/TlaPlugin/src/main/java/org/tzi/use/tla/$rel
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"
+patched=$scratch/src/$rel
+sed "$edit" "$src" >"$patched"
+if cmp -s "$src" "$patched"; then
+	echo "the line to break is gone from $rel: update this script" >&2
+	exit 1
+fi
+cls="$jar:$(find "$use_home"/lib -maxdepth 1 -name "*.jar" | tr "\n" ":")"
+javac -nowarn -proc:none -cp "$cls" -d "$scratch/classes" "$patched"
+cp "$jar" "$out"
+(cd "$scratch/classes" && jar uf "$out" org)
+echo "broken jar ($variant): $out"

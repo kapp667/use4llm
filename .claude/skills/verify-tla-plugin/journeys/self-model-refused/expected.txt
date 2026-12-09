@@ -2,10 +2,20 @@ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of 
 use> compiling specification...
 done
 Model TlaPlugin (0 data types, 6 classes, 3 associations, 11 invariants, 6 operations, 5 pre-/postconditions, 0 state machines)
-use> Error: tla: UNKNOWN_MODEL_ELEMENT Component: class Component is not lowered yet
-Error: tla: UNKNOWN_MODEL_ELEMENT Method: class Method is not lowered yet
-Error: tla: UNKNOWN_MODEL_ELEMENT Plugin: class Plugin is not lowered yet
-Error: tla: UNKNOWN_MODEL_ELEMENT Port: class Port is not lowered yet
-Error: tla: UNKNOWN_MODEL_ELEMENT Refusal: class Refusal is not lowered yet
-Error: tla: UNKNOWN_MODEL_ELEMENT Run: class Run is not lowered yet
+use> Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
+Error: tla: UNKNOWN_EXPRESSION Component::R1_OnePackageEach: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R1_OnePackageEach: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R2_OnlyShellUsesPorts: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R4_NoTestPortUsed: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R5_UseOnlyInAdapterAndShell: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R6_OneConstantsHome: operation size(Set(Component)) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Refusal::UniqueCode: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Refusal::UniqueCode: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Method::UniqueMethod: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Method::UniqueMethod: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Run::RefusedLeavesNoSpec: operation implies(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_OPERATION Run::DoneHasSpec: operation implies(Boolean, Boolean) is not supported.
 use> 

@@ -19,7 +19,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.tzi.use.tla.api.AssumptionFalse;
 import org.tzi.use.tla.api.Edge;
+import org.tzi.use.tla.api.EvaluationError;
 import org.tzi.use.tla.api.InternalError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
@@ -55,11 +57,14 @@ public final class TlcRunner {
 	private static final Pattern INITIAL = Pattern.compile("Finished computing initial states: (\\d+) distinct state");
 	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
+	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
+	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
+	private static final Pattern ASSUME_NAME = Pattern.compile("^\\s*ASSUME\\s+(\\w+)\\s*==.*$");
 	private static final int WARNING_LEVEL = 3;
 
 	/** What a message code means. Every code the plugin accepts has one row here. */
 	private enum Kind {
-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING
+		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE
 	}
 
 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
@@ -67,7 +72,9 @@ public final class TlcRunner {
 			Map.entry(2189, Kind.INFO), Map.entry(2190, Kind.INITIAL_STATES), Map.entry(2193, Kind.NO_ERROR),
 			Map.entry(2194, Kind.INFO), Map.entry(2199, Kind.COUNTS), Map.entry(2200, Kind.INFO),
 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
-			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING));
+			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
+			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
+			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE));
 
 	private TlcRunner() {
 	}
@@ -97,7 +104,7 @@ public final class TlcRunner {
 				process.destroyForcibly();
 				return Refused.of(Refusal.of(RefusalCode.TLC_TIMEOUT, Site.of(module), options.timeoutSeconds()));
 			}
-			Outcome<TlcVerdict> verdict = parse(output, module);
+			Outcome<TlcVerdict> verdict = parse(output, module, Files.readString(files.main(), StandardCharsets.UTF_8));
 			if (options.dumpGraph() && verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof NoError done) {
 				Path dot = meta.resolve("states.dot");
 				StateGraph graph = Files.isRegularFile(dot) ? readGraph(Files.readString(dot, StandardCharsets.UTF_8)) : null;
@@ -124,17 +131,25 @@ public final class TlcRunner {
 		if (options.dumpGraph()) {
 			command.addAll(List.of("-dump", "dot,actionlabels", metadir.resolve("states.dot").toString()));
 		}
-		command.addAll(List.of("-config", files.cfg().toString(), files.main().toString()));
+		command.addAll(List.of("-config", files.cfg().toAbsolutePath().toString(), files.main().toAbsolutePath().toString()));
 		return List.copyOf(command);
 	}
 
 	/** Reads the verdict from the tool-mode messages of one TLC run. Output outside a message is SANY's notes. */
 	static Outcome<TlcVerdict> parse(String toolOutput, String mainModule) {
+		return parse(toolOutput, mainModule, "");
+	}
+
+	/** As above; the source text of the main module names the assumption that TLC reports by its position. */
+	static Outcome<TlcVerdict> parse(String toolOutput, String mainModule, String source) {
 		List<Refusal> refusals = new ArrayList<>();
 		long distinct = -1;
 		long initial = -1;
 		boolean noError = false;
 		Optional<TlcVerdict> violated = Optional.empty();
+		Optional<String> stepInvariant = Optional.empty();
+		Optional<String> assertMessage = Optional.empty();
+		List<State> steps = new ArrayList<>();
 		List<String> lines = toolOutput.lines().toList();
 		int i = 0;
 		while (i < lines.size()) {
@@ -158,6 +173,10 @@ public final class TlcRunner {
 				refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
 				continue;
 			}
+			if (kind == Kind.TRACE_STATE) {
+				steps.add(new State(assignments(body.subList(Math.min(1, body.size()), body.size()))));
+				continue;
+			}
 			if (level >= WARNING_LEVEL) {
 				refusals.add(Refusal.of(RefusalCode.TLC_WARNING, Site.of(mainModule), code, first));
 				continue;
@@ -177,6 +196,22 @@ public final class TlcRunner {
 					}
 				}
 				case NO_ERROR -> noError = true;
+				case TRACE_STATE -> { }
+				case INVARIANT_STEPS -> {
+					Matcher name = INVARIANT_STEPS.matcher(first);
+					if (name.matches()) {
+						stepInvariant = Optional.of(name.group(1));
+					}
+				}
+				case ASSERT -> assertMessage = Optional.of(assertText(body));
+				case ASSUMPTION -> {
+					Optional<String> name = assumptionName(first, mainModule, source);
+					if (name.isEmpty()) {
+						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
+					} else {
+						violated = Optional.of(new AssumptionFalse(name.get()));
+					}
+				}
 				case INVARIANT_INITIAL -> {
 					Matcher name = INVARIANT.matcher(first);
 					if (name.matches()) {
@@ -187,6 +222,12 @@ public final class TlcRunner {
 		}
 		if (!refusals.isEmpty()) {
 			return new Refused<>(new NonEmptyList<>(refusals.get(0), refusals.subList(1, refusals.size())));
+		}
+		if (stepInvariant.isPresent()) {
+			return new Ok<>(new InvariantViolated(stepInvariant.get(), steps));
+		}
+		if (assertMessage.isPresent()) {
+			return new Ok<>(new EvaluationError(assertMessage.get(), steps));
 		}
 		if (violated.isPresent()) {
 			return new Ok<>(violated.get());
@@ -199,6 +240,31 @@ public final class TlcRunner {
 		}
 		// The tests fix the second count as the initial states of the run: TLC's own "generated" count is 2 for a loop.
 		return new Ok<>(new NoError(distinct, initial >= 0 ? initial : distinct, Optional.empty()));
+	}
+
+	/** The message of a failing Assert: the lines after the first one, a TLA+ string literal. */
+	private static String assertText(List<String> body) {
+		String text = String.join("\n", body.subList(Math.min(1, body.size()), body.size())).strip();
+		if (text.length() >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
+			text = text.substring(1, text.length() - 1).replace("\\\"", "\"").replace("\\\\", "\\");
+		}
+		return text;
+	}
+
+	/** The name of the ASSUME that starts on the line TLC reports, or the nearest ASSUME above it. */
+	private static Optional<String> assumptionName(String message, String mainModule, String source) {
+		Matcher position = ASSUMPTION.matcher(message);
+		if (!position.matches() || !position.group(2).equals(mainModule)) {
+			return Optional.empty();
+		}
+		List<String> lines = source.lines().toList();
+		for (int n = Math.min(Integer.parseInt(position.group(1)), lines.size()); n >= 1; n--) {
+			Matcher name = ASSUME_NAME.matcher(lines.get(n - 1));
+			if (name.matches()) {
+				return Optional.of(name.group(1));
+			}
+		}
+		return Optional.empty();
 	}
 
 	/** Reads the GraphViz dump of TLC's state graph. The ids are renumbered 0, 1, 2 in order of appearance. */
