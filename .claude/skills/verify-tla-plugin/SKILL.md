@@ -62,6 +62,14 @@ When the change was intended, read the spec of the change and the new transcript
 
 On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys of that run pass on both jars. All eight pass on the unbroken jar. The ninth journey, `self-model-refused`, was added later and was run on the unbroken jar only.
 
+The journey `constants-check-passes` fails on a jar whose emitter drops `UNCHANGED`. `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` builds that jar. The spec is not written, so `files.diff` lists the missing `ConstProbe.cfg` and `ConstProbe.tla`. The journey passes on the unbroken jar.
+
+## Live check of the settings steps
+
+The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K = Set{1, 2}`, and runs `tla -check`. It passes when the shell prints no error line, exits 0, and leaves `ConstProbe.tla` and a `ConstProbe.cfg` with `CHECK_DEADLOCK FALSE`, proved by sha256.
+
+The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out dir> ConstProbe Counter_n Counter`. It dumps TLC's states of the generated spec and prints `0,1,2,3`.
+
 ## Coverage record
 
 | File | Covered part |
@@ -69,14 +77,15 @@ On a copy of the repository built in a scratch folder and never committed, `TlaC
 | `TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the argument parser |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, and the U1 form of `Lowering` |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `a9f875df`. To see whether the covered code changed since then, run this command.
+Sync commit: `2d554e3c`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff a9f875df -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/model/tla-plugin.use
+git diff 2d554e3c -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

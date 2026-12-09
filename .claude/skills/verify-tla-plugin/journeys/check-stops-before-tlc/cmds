@@ -1,2 +1,1 @@
-constants N = 2, K = Set{1}
 tla -check -tlc @TLC_JAR@ out
