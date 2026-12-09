@@ -1,3 +1,5 @@
+Extends pstack skills/principle-never-block-on-the-human/SKILL.md, skills/poteto-mode/playbooks/prototype.md, skills/architect/SKILL.md, skills/arena/SKILL.md, skills/interrogate/SKILL.md, skills/blast-radius/SKILL.md.
+
 # Decide
 
 Read this file before you ask the owner anything. Read it also before any decision on spec text,
@@ -15,14 +17,14 @@ logged decision.
 Search in this order, and stop at the first answer:
 
 1. The owner's words since the last compaction, and the handoff file.
-2. use-mode: `SKILL.md`, this file and `briefs/`.
+2. use-mode: `SKILL.md`, this file, `playbooks/`, `reference/` and `briefs/`.
 3. `CLAUDE.md`, the session rules, `prototypes/use-to-tla/TLA-PROTOCOL.md` and `RESUME.md`.
 4. The logs, owner rows first: `grep -i <keyword>` over `prototypes/use-to-tla/tla-protocol-log.tsv`
    and the run's `decisions.tsv`.
 5. The issues and PR threads, with `gh api -X GET search/issues -f q='<keyword> repo:<owner>/<repo>'`.
 
 Apply an answer you find. Do not ask it. A question the owner already answered is a repeat:
-follow "Decisions persist" in `SKILL.md`.
+follow `playbooks/persist.md`.
 
 ## 2. Sort the question
 
@@ -66,7 +68,7 @@ Ambitions never move.
 | A2 | For work that extends USE's language, the transformed USE is the reference, judged by a hand-written probe in the target language. USE 7.5 and the ModelValidator are not | `SKILL.md`, The goal |
 | A3 | A derived artifact is generated from the USE model and never maintained by hand | `SKILL.md`, The goal |
 | A4 | USE checks the TLA+ plugin under construction, and the plugin's Java code conforms to that USE model | `SKILL.md`, The goal |
-| A5 | A change to USE keeps full quality and stays compatible with `develop` | `SKILL.md`, Changes to USE itself |
+| A5 | A change to USE keeps full quality and stays compatible with `develop` | `playbooks/use-change.md` |
 | A6 | Nothing from experimental work goes into `develop` before the owner says so | `TLA-PROTOCOL.md`, Branches |
 
 Oracles may move. They are USE 7.5 output, ModelValidator output, the prototype translator's

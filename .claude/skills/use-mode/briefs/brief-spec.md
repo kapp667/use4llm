@@ -1,3 +1,5 @@
+Extends pstack skills/poteto-mode/worker.md.
+
 # Brief for the spec writer of a ModelValidator fix (kapp667/use4llm-plugins)
 
 Variables: as `brief-common.md` defines them.

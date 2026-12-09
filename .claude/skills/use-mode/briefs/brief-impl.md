@@ -1,3 +1,5 @@
+Extends pstack skills/poteto-mode/worker.md.
+
 # Brief for the implementer of a red-issue fix in kapp667/use4llm-plugins
 
 Variables: as `brief-common.md` defines them.

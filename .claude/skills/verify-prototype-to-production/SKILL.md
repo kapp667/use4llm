@@ -25,7 +25,7 @@ The first word of the `decision` cell, before a colon, gives the row kind. The c
 | `gate:` | step | The step's gate ran. A `result` that starts with `pass` passes it. |
 | `deviation:` | step | The gate was skipped. The `why` cell gives the reason. |
 | `replan:` | step | The re-planning point. The `result` is `kept` or `changed`, and `why` gives the reason. |
-| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists each key of `CLOSE_ITEMS` in `scripts/check-run.py`, one per item of "Close a unit" in `use-mode`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. The values of `verify` and `formal` are the exception. Each names one or more skill folders, comma-separated and relative to the root of the repository that holds the run dir, and each folder holds a `SKILL.md`. |
+| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists each key of `CLOSE_ITEMS` in `scripts/check-run.py`, one per item of `use-mode`'s `playbooks/close-unit.md`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. The values of `verify` and `formal` are the exception. Each names one or more skill folders, comma-separated and relative to the root of the repository that holds the run dir, and each folder holds a `SKILL.md`. |
 | `copy-check:` | 4 | `format=<jscpd format> prototype=<dir> production=<dir>`, with the dirs relative to the run dir. Log one row per language. |
 
 ## Rules it checks
