@@ -1,0 +1,5 @@
+name	url	sha256
+archunit-1.3.0.jar	https://repo1.maven.org/maven2/com/tngtech/archunit/archunit/1.3.0/archunit-1.3.0.jar	5362404cb595b31bd92a4d0faef40adcc4bd273da0c8811abef7fcc879e7cb26
+slf4j-api-2.0.12.jar	https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.12/slf4j-api-2.0.12.jar	a79502b8abdfbd722846a27691226a4088682d6d35654f9b80e2a9ccacf7ed47
+junit-platform-console-standalone-1.11.4.jar	https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar	UNPINNED
+error_prone_core-2.41.0-with-dependencies.jar	https://repo1.maven.org/maven2/com/google/errorprone/error_prone_core/2.41.0/error_prone_core-2.41.0-with-dependencies.jar	UNPINNED
