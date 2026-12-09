@@ -32,7 +32,9 @@ if grep -qE '(^|[^[:alnum:]_-])git[[:space:]]+push([[:space:]]|$)' <<<"$cmd"; th
 		base="$(git merge-base HEAD origin/HEAD 2>/dev/null)" ||
 		block "cannot find what this push adds: no upstream, no origin/TLA+ and no origin/develop"
 	if [ -n "$(git rev-list "$base..HEAD")" ]; then
-		"$here/../../ci/hygiene.sh" "$base..HEAD" >&2 || block "ci/hygiene.sh found the problems above in the commits to push"
+		hygiene="$(git rev-parse --show-toplevel)/ci/hygiene.sh"
+		[ -f "$hygiene" ] || hygiene="$here/../../ci/hygiene.sh"
+		bash "$hygiene" "$base..HEAD" >&2 || block "ci/hygiene.sh found the problems above in the commits to push"
 		content="$content${content:+$'\n'}$(
 			echo "## Commit messages"
 			git log --format='--- commit %h%n%B' "$base..HEAD"
