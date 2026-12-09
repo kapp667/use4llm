@@ -45,10 +45,12 @@ Hidden checks stay hidden until their unit is merged:
 - While a unit is open, keep its hidden checks in your scratch folder, under
   `<unit>/evidence/hidden/`. They stay outside every checkout an implementer gets, and no
   implementer brief names that folder. Run them yourself from there.
-- Once the unit is merged, save its briefs, evidence and hidden checks with
-  `prototypes/use-to-tla/ci/save-unit.py <unit scratch dir> <unit name>`, in the same change
-  that closes the unit. The script replaces local paths and refuses a file that still holds
-  one. A hidden check of a closed unit tells a later implementer nothing about its own unit.
+- Once the unit is merged, save its hidden checks, its Markdown evidence and the evidence files
+  that the decision log cites with
+  `prototypes/use-to-tla/ci/save-unit.py <unit scratch dir> <unit name> [decision log]`, in the
+  same change that closes the unit. The script does not save per-unit briefs or other raw
+  outputs. It replaces local paths and proxy settings, and refuses a file that still holds a
+  local path. A hidden check of a closed unit tells a later implementer nothing about its own unit.
 - Give each hidden check a public journey in the unit's verification skill, and name it in the
   check's header with a line `# Public journey: <path>[#<case>]`. `check-run.py` fails the unit
   close of a hidden check without that line, and CI runs `check-run.py` on the plugin run.

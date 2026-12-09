@@ -11,7 +11,7 @@ file that defines it.
 4. **Upkeep.** `ci/skill-checks.sh` passes. A STALE formal skill and a NOTE from `verify-use` go through `playbooks/upkeep.md`.
 5. **Blind check.** A TLA+ unit gets its `tla-reviewer` pass, handled as `.claude/agents/tla-reviewer.md` says.
 6. **Corrections.** Each owner correction during the unit went through pstack `correct`: the fix, the rule in `reference/rules.md` or in `SKILL.md`, and its enforcement. Read the log's new rows for a correction that happened twice.
-7. **Ship.** The draft PR to `TLA+` is green in CI and merged. `save-unit.py` saves the briefs, evidence and hidden checks in the same change.
+7. **Ship.** The draft PR to `TLA+` is green in CI and merged. `save-unit.py` saves the hidden checks, the Markdown evidence and the evidence files that the decision log cites in the same change.
 8. **Records.** The protocol box is ticked with its evidence, the log has the unit's rows, and `RESUME.md` and the handoff are current. No PR to `TLA+` stays open before the next unit starts.
 
 ## Shipping
