@@ -3,7 +3,8 @@
 #   (a) a commit message in the range names a private session (a session trailer or link);
 #   (b) a journey's judge.args does not parse as shell quoting (xargs -a, as ci/gate.sh reads it);
 #   (c) a file changed in the range has mixed line endings, or switched CRLF <-> LF from the base;
-#   (d) a tracked file at the head of the range matches ci/leak.pattern (vendored pugixml excluded).
+#   (d) a tracked file at the head of the range matches ci/leak.pattern (vendored pugixml and the
+#       three upstream USE files that name their authors' paths or addresses excluded).
 # Commits reachable from the hash in ci/imported-plugins-tip are skipped in (a), and a file of that
 # commit is judged in (c) against its imported version, so only changes made after the import count.
 # Usage: ci/hygiene.sh [<range>] [--journeys <dir>]   (range defaults to origin/develop..HEAD)
@@ -14,7 +15,7 @@ range=origin/develop..HEAD; journeys=
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--journeys) journeys="${2:?--journeys needs a folder}"; shift 2 ;;
-		-h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,10p' "$0"; exit 0 ;;
 		*) range="$1"; shift ;;
 	esac
 done
@@ -78,7 +79,8 @@ done < <(git diff --numstat --diff-filter=AM "$base" "$to")
 while IFS= read -r hit; do
 	say "${hit#"$to":} holds a local path, a session id or an address"
 done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
-	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
+	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' \
+	':!manual/main.md' ':!use-gui/src/it/resources/testfiles/shell/t051.use' ':!.github/workflows/metrics-collection.yml' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"
