@@ -245,7 +245,7 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 		}
 		State s = graph.states().get(graph.initial().iterator().next());
 		String tlc = List.of(count(s, "World"), count(s, "Person"), count(s, "Account"), cellOf(s, "Person_name", "Person_1"),
-				cellOf(s, "Account_balance", "Account_1"), count(s, "Holds")).toString();
+				cellOf(s, "Account_balance", "Account_1"), pairs(s, "Holds")).toString();
 		Path spec = write(ClaimModels.handoverText("b/e3-init.use"), "init.use");
 		var run = UseShell.run(Env.tempDir("b33"), Optional.of(spec), false, "!create w : World", "!w.setup()",
 				"?World.allInstances()->size()", "?Person.allInstances()->size()", "?Account.allInstances()->size()",
@@ -261,6 +261,11 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	private static String count(State s, String var) {
 		String v = s.values().getOrDefault(var, "{}");
 		return String.valueOf(Pattern.compile("[A-Za-z]+_\\d+").matcher(v).results().count());
+	}
+
+	/** The number of link ends of one object, as USE's navigation size counts them: one per pair of the association. */
+	static String pairs(State s, String var) {
+		return String.valueOf(Pattern.compile("<<").matcher(s.values().getOrDefault(var, "{}")).results().count());
 	}
 
 	private static String cellOf(State s, String var, String object) {

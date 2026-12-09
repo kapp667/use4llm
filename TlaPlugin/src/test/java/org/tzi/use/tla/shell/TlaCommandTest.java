@@ -73,19 +73,18 @@ class TlaCommandTest {
 	}
 
 	@Test
-	void S4_withConstantsSetOnlyLoweringAndSettingsRefuse() throws IOException {
+	void S4_withConstantsSetTheModelGeneratesAndTheConstantsReachTheSpec() throws IOException {
 		Path cwd = Env.tempDir("s4");
 		String[] commands = { "constants N = 2, K = Set{1}", "tla out" };
 		Run run = UseShell.run(cwd, Optional.of(probeConstants()), false, commands);
-		var tlaLines = run.matching("tla: ");
-		assertFalse(tlaLines.isEmpty(), run.transcript());
 		assertTrue(run.matching("CONSTANTS_UNSET").isEmpty(), run.transcript());
-		for (String line : tlaLines) {
-			assertTrue(line.contains("tla: UNKNOWN_MODEL_ELEMENT ") || line.matches(".*tla: (SETTING_[A-Z_]+|FAIR_ON_CREATION|MAP_PARAMETER) .*"),
-					"only SettingsParser and Lowering may refuse: " + line);
-		}
-		assertEquals(2, UseShell.exitCode(cwd, probeConstants(), commands));
-		assertNoSpec(cwd.resolve("out"));
+		assertTrue(run.matching("tla: ").isEmpty(), "a model that generates prints no refusal:\n" + run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, probeConstants(), commands));
+		Path out = cwd.resolve("out");
+		assertEquals(2, specFiles(out), "one .tla and one .cfg");
+		String spec = Files.readString(out.resolve("ConstProbe.tla")) + Files.readString(out.resolve("ConstProbe.cfg"));
+		assertTrue(spec.matches("(?s).*\\bN\\s*=\\s*2\\b.*") || spec.contains("N <- 2"), "the value of N reaches the read:\n" + spec);
+		assertTrue(spec.contains("{1}"), "the value of K reaches the read:\n" + spec);
 	}
 
 	@Test
