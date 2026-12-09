@@ -1,0 +1,2 @@
+open @RUN@/mapempty.use
+tla out

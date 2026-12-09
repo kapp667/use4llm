@@ -6,7 +6,7 @@ This folder is the maintained source for verifying what a user of the TLA+ plugi
 | --- | --- | --- |
 | The `tla` command and its arguments | `tla-command.md` | `usage` |
 | Refusals before any file is written | `refusals.md` | `no-model-parse-error`, `constants-unset`, `check-stops-before-tlc` |
-| Files the command deletes or keeps | `output-files.md` | `generated-deleted`, `hand-written-kept` |
+| Files the command deletes or keeps | `output-files.md` | `generated-deleted`, `hand-written-kept`, `no-model-keeps-generated`, `output-unwritable` |
 | The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc` |
 
 ## Baseline preconditions

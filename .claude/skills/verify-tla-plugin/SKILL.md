@@ -57,3 +57,24 @@ The proof standard is the real user path: the shell command, never a call into t
 - `exit.diff` shows the exit status. In spec mode it comes from the `-q` run.
 
 When the change was intended, read the spec of the change and the new transcript, then update the expectation in the same commit as the code. Do not change an expectation to make a run pass.
+
+## Shown to fail
+
+On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys pass on both jars. All eight pass on the unbroken jar.
+
+## Coverage record
+
+| File | Covered part |
+|---|---|
+| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the argument parser |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, and the U1 form of `Lowering` |
+
+Sync commit: `f40b347e`. To see whether the covered code changed since then, run this command.
+
+```sh
+git diff f40b347e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read
+```
+
+When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

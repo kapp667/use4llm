@@ -2,6 +2,7 @@
 # Read-only check that a USE home, a plugin jar and a tla2tools.jar are worth driving.
 # Usage: doctor.sh <USE home> <plugin jar> [tla2tools.jar]
 # Prints one line per check and ends with "doctor: worth driving" (exit 0) or "doctor: NOT worth driving" (exit 1).
+# shellcheck disable=SC2034,SC2016 # check() runs each condition with eval: the single quotes defer expansion to the eval, and the variables are read there
 set -uo pipefail
 if [ "$#" -lt 2 ]; then
 	echo "usage: doctor.sh <USE home> <plugin jar> [tla2tools.jar]" >&2
