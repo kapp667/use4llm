@@ -345,7 +345,9 @@ final class Emitter {
 		if (s instanceof Ir.AssignAttr a) {
 			String var = Names.attr(a.attr());
 			String value = "[" + cur(st, var) + " EXCEPT ![" + ex(a.receiver(), st) + "] = " + ex(a.value(), st) + "]";
-			return bind(st, var, value, c, rest);
+			String enabled = c.closed() ? null : definedGuard(st, a.receiver());
+			String body = bind(st, var, value, c, rest);
+			return enabled == null ? body : "(" + enabled + " /\\ " + body + ")";
 		}
 		if (s instanceof Ir.AssignLocal a) {
 			String value = ex(a.value(), st);
@@ -367,12 +369,28 @@ final class Emitter {
 				st.written.add(l.assoc());
 				return run(rest, st, c);
 			}
-			return bind(st, l.assoc(), "(" + cur(st, l.assoc()) + " \\cup {" + pair + "})", c, rest);
+			String before = cur(st, l.assoc());
+			String enabled = definedGuard(st, l.first(), l.second());
+			String fresh = "(" + pair + " \\notin " + before + ")";
+			String guard = enabled == null ? fresh : "(" + enabled + " /\\ " + fresh + ")";
+			String body = bind(st, l.assoc(), "(" + before + " \\cup {" + pair + "})", c, rest);
+			return "(" + guard + " /\\ " + body + ")";
 		}
 		if (s instanceof Ir.Create cr) {
 			return create(cr, st, c, rest);
 		}
 		throw new InternalError("a statement lands in a later unit");
+	}
+
+	/** A conjunct that is false when one of the expressions can be undefined and is, or null when none can be. */
+	private String definedGuard(St st, Ir.Expr... es) {
+		List<String> tests = new ArrayList<>();
+		for (Ir.Expr x : es) {
+			if (undef(x, st)) {
+				tests.add("((" + ex(x, st) + ") # Undef)");
+			}
+		}
+		return tests.isEmpty() ? null : String.join(" /\\ ", tests);
 	}
 
 	/** LET var_k == value IN rest. In the initial state the value is written inline. */
