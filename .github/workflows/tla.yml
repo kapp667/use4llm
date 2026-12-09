@@ -178,3 +178,24 @@ jobs:
           set -o pipefail
           TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
             | tee "$RUNNER_TEMP/plugin-gate.txt"
+
+  # The checks of ci.yml that are not tied to develop: ci.yml runs only on pull requests to develop.
+  mode-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
+
+      # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
+      - name: Check the pstack files use-mode extends
+        run: |
+          python3 ci/pstack-extends.py
+          bash ci/test-pstack-extends.sh
