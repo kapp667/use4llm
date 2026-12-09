@@ -125,6 +125,11 @@ def hidden_dirs(run_dir, row):
     return dirs
 
 
+def first_fields(path):
+    with open(path, encoding="utf-8") as f:
+        return {line.split("\t")[0].strip() for line in f}
+
+
 def journey_problems(root, run_dir, row, items):
     """Each hidden check must name, in a '# Public journey: <path>[#<case>]' line, a journey of the
     unit's verify= or formal= skill, so the check stays replayable after the unit closes."""
@@ -148,8 +153,7 @@ def journey_problems(root, run_dir, row, items):
                         problems.append(f"hidden check {rel}: journey {target} is not in the unit's verify or formal skill")
                     elif not os.path.exists(full):
                         problems.append(f"hidden check {rel}: journey {target} does not exist")
-                    elif case and (os.path.isdir(full) or not any(
-                            line.split("\t")[0].strip() == case for line in open(full, encoding="utf-8"))):
+                    elif case and (os.path.isdir(full) or case not in first_fields(full)):
                         problems.append(f"hidden check {rel}: no case {case} in {target}")
     return problems
 

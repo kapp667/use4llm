@@ -136,6 +136,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      # The plugin run's records: every closed unit has its items, and each hidden check names a public journey.
+      - name: Check the plugin run records
+        run: |
+          .claude/skills/verify-prototype-to-production/scripts/selftest.sh
+          python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
+
       - name: Cache Maven repository
         uses: actions/cache@v4.2.3
         with:
