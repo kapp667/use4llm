@@ -104,7 +104,7 @@ The USE adapter keeps the parse from USE's classes into `Ir`. Every rule over th
 
 The architecture test is an ArchUnit test, `com.tngtech.archunit:archunit-junit5:1.3.0`, the version that the fork pins in `use-core/pom.xml` and `use-gui/pom.xml` (read). ArchUnit reads the compiled classes, not the source text. It therefore sees a call to a class of the same package that has no import. It sees no comment and no unused import. Its package pattern `org.tzi.use.uml..` matches `org.tzi.use.uml` and its subpackages, and stops at a dot, so it does not match `org.tzi.use.umlx`.
 
-The component table becomes `TlaPlugin/src/test/resources/components.tsv` in the scaffold unit, which is then its one copy. The test builds its rules from these rows:
+The component table becomes `TlaPlugin/src/test/resources/components.tsv` in U1. From U2 on, a generator writes it from the self-model in `TlaPlugin/model/`, and the gate fails when the committed file differs from the regenerated one. The test builds its rules from these rows:
 
 ```
 component	package	ports_used	may_use
@@ -210,6 +210,7 @@ A test asserts the code and the named element, then reads the message from the c
 | `OpRef` | a class and an operation name, checked to exist | `SettingsParser`, `Lowering` |
 | `AttrRef` | a class and an attribute name | `Lowering` |
 | `LabelRef` | an operation and a label name | `Lowering` |
+| `LocalRef` | an operation and a local variable name | `Lowering` |
 | `TlaIdent` | a TLA+ identifier that is not a reserved word and does not clash | `Naming` only, through a package-private constructor |
 | `ModuleName` | a module name that is not a standard module's name | `ModuleName.of`, which refuses `MODULE_NAME_RESERVED`. `Naming` is its one production caller |
 | `PoolSize` | an integer of at least 1 | `SettingsParser` |
@@ -299,12 +300,15 @@ record Body(List<Step> steps)                        // a settings step, a proce
 record Step(LabelRef label, Optional<Expr> await, List<Stmt> stmts)   // the await opens the step or is absent
 record ProcessStep(LabelRef label, Optional<Expr> await, List<ProcessStmt> stmts)   // a Process holds a List<ProcessStep>
 sealed interface ProcessStmt permits Stmt, Either, With
+record Either(List<Branch> branches)
+record Branch(Optional<Expr> await, List<ProcessStmt> stmts)   // the await opens the branch or is absent
+record With(LocalRef v, Expr range, Optional<Expr> await, List<ProcessStmt> stmts)   // range: a Set. The await opens the body or is absent
 sealed interface Stmt extends ProcessStmt permits
 	AssignAttr, AssignLocal, If, Goto, Assert, Skip, Create, Destroy,
 	LinkInsert, LinkDelete, InlineCall, ProcCall, Fail
 ```
 
-An `await` that does not open its step has no field (inventory 1.8, refusal 2.6). A labelled `while` lowers into steps and a `Goto`, so `Stmt` has no `While`, and an unlabelled `while` cannot reach the IR (b-16, b-39). `Either` and `With` stand only at the top of a process step, never in a `Body` or an `If` branch (2.16 to 2.18). `Stmt` has no `for` loop and no nested block, because no claim proves either. `CheckedModel` wraps an `Ir.Model` and a `Names` table. Its constructor is package-private, `ModelAnalysis` is the only production caller, and `CoreTestPort.withModel` is the only other caller. `CheckPlanner` takes `CheckedModel`, so an IR that skipped the whole-model rules cannot be planned or emitted.
+An `await` that does not open its step has no field (inventory 1.8, refusal 2.6). A labelled `while` lowers into steps and a `Goto`, so `Stmt` has no `While`, and an unlabelled `while` cannot reach the IR (b-16, b-39). `Either` and `With` stand only in a process step, never in a `Body` or an `If` branch (2.16 to 2.18). A `Branch` or a `With` body can hold another `Either` or `With`, as `u7-lock.use` line 37 puts a `with` in an `either` branch (read). `Lowering` refuses a `Goto` in a `Branch` or a `With` body (2.18). `Stmt` has no `for` loop and no nested block, because no claim proves either. `CheckedModel` wraps an `Ir.Model` and a `Names` table. Its constructor is package-private, `ModelAnalysis` is the only production caller, and `CoreTestPort.withModel` is the only other caller. `CheckPlanner` takes `CheckedModel`, so an IR that skipped the whole-model rules cannot be planned or emitted.
 
 ### Program and exploration
 
@@ -383,7 +387,7 @@ sealed interface TlcVerdict permits
 
 #### StdOps: operations and queries
 
-`ExpStdOp` is one final class for every standard operation, with the operation in `opname()` (read: `uml/ocl/expr/ExpStdOp.java`). An `ExpQuery` subclass changes meaning with its range: `collect` gives a `Sequence` over a Sequence or an OrderedSet and a `Bag` over a Set or a Bag (read: `ExpCollect.java`, `ExpQuery.java`). `ExprLowering` therefore looks up both kinds in one table, `StdOps`, from `OpKey(String name, List<TypeTag> operands)` to an `Expr` variant and the claim that proves the row. An `ExpStdOp` keys on `opname()` and its operand types. An `ExpQuery` keys on its operation name, its range type and its body type. A key that has no row is refused with `UNKNOWN_OPERATION`, naming the operation and the types. Unit 2 adds the `ExpStdOp` rows of a-1 to a-23, each with its claim. The `ExpQuery` rows are these, and no other. The claim of each row is read from the claim's construct and the model line that uses the key (inferred where `core.use` serves several claims).
+`ExpStdOp` is one final class for every standard operation, with the operation in `opname()` (read: `uml/ocl/expr/ExpStdOp.java`). An `ExpQuery` subclass changes meaning with its range: `collect` gives a `Sequence` over a Sequence or an OrderedSet and a `Bag` over a Set or a Bag (read: `ExpCollect.java`, `ExpQuery.java`). `ExprLowering` therefore looks up both kinds in one table, `StdOps`, from `OpKey(String name, List<TypeTag> operands)` to an `Expr` variant and the claim that proves the row. An `ExpStdOp` keys on `opname()` and its operand types. An `ExpQuery` keys on its operation name, its range type and its body type. A key that has no row is refused with `UNKNOWN_OPERATION`, naming the operation and the types. Each unit adds the `ExpStdOp` rows that its claims' models use, each with its claim. The `ExpQuery` rows are these, and no other. The claim of each row is read from the claim's construct and the model line that uses the key (inferred where `core.use` serves several claims).
 
 | Key | Lowers to | Claim |
 | --- | --- | --- |
@@ -446,7 +450,7 @@ Deadlock checking is on by default (trap 3.7), so a `View` needs it turned off i
 - Input: `Program`. Output: `GeneratedSpec`. It is a total function and never refuses.
 - Never: decides scope. A case it cannot write means an earlier stage broke its contract, so it throws `InternalError`. Owns: the text.
 
-The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`.
+The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. If U12 encodes the bags of a-11 with the standard `Bags` module, the `EXTENDS` line adds `Bags`, and `Naming` reserves `Bags` as a module name and the operator names it defines. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`.
 
 ### SpecWriter
 - Input: `GeneratedSpec` and an output directory, or, for `clear`, the USE model's name and the output directory. Output: `Outcome<SpecFiles>`, or, for `clear`, the deleted files.
@@ -495,11 +499,11 @@ every outcome -> Reporter
 
 ## The check seam
 
-The scaffold unit of step 6 builds a differential harness, `ClaimHarness`, in `TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
+U1 builds a differential harness, `ClaimHarness`, in `TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
 
-1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)` or `Refused(code, element)`. A predicate the parser cannot place fails the harness.
+1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records, and gives each claim the `unit` and the typed `predicate` of its `coverage.tsv` row. A row is live when its unit has closed, and pending otherwise. The harness skips and counts a pending row. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)` or `Refused(code, element)`. A predicate the parser cannot place fails the harness.
 2. **Run USE.** The harness runs the claim's scenario in the real USE build, `java -jar use-gui.jar -nogui -q`, with a timeout (trap 3.21). It fails on any error line in the output, not on the exit code alone (trap 3.17), and it counts an `N/A` invariant as a failure (trap 3.18).
-3. **Run the plugin.** The scenario's last command is `tla -check <dir>`, in the same USE run. A refused claim reads the refusal from the same console output (class 4.10).
+3. **Run the plugin.** The harness runs the claim, and later its mutant, in process: `ReadTestPort.read`, `CoreTestPort.plan`, `CoreTestPort.emit`, `SpecWriter.write` and `TlcRunner.check`. The scenario's last command in step 2 is `tla -check <dir>`. The harness fails when the digest in that run's generated header differs from the digest of the in-process run (#241, M6). A refused claim reads the refusal from the console output of the step 2 run (class 4.10).
 4. **Run the judge.** The harness runs TLC on the claim's judge and cfg from `handover/judges/` with the pinned jar and one worker.
 5. **Compare.** The predicate compares the plugin's `TlcVerdict` with the judge's verdict and with USE's output. Projections use `Names`, which the harness gets from `CoreTestPort.plan`.
 6. **Run the broken variant.** Each claim's `broken_variant` is a typed `Mutation` in the test source set, never a patch on generated text (U6 finding 3). The harness runs the same predicate on the mutant and fails when the predicate still holds (class 4.7).
@@ -512,7 +516,7 @@ record DisableRule(RefusalCode code)                  // a refused claim: in the
 
 A `ProgramChange` edits the IR, the plan or the prelude. A change to the IR builds its `Program` with `CoreTestPort.withModel`. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the harness writes the spec with `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 no refusal names `op_print` or `Buf::blockwait` (inventory 4.7).
 
-The coverage table below becomes `TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. A harness test fails when its ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, and when a claim row has no `Mutation`. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim that does not go through the shell command. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
+The coverage table below becomes `TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. Each row has a `unit` column and a typed `predicate` column. The coverage test fails when the ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, when a live row has no `Mutation`, and, from U13, on any pending row. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim with no shell run to compare. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
 
 Claims b-12 to b-14 share `models/b/probe-soil.use` with the refused b-15 and b-16, and a refusal writes no spec. Their harness cases therefore run on a copy of the model without the refused operations and the `for` loops. The copy also drops the `Color` enum with its attribute `col`, and the attribute `os : OrderedSet(Integer)`, because the allow-list refuses both types and no claim proves either. Dropping `col` and `os` narrows b-12's "every other attribute and link keeps its value" to the attributes the copy keeps. The copy and both narrowings are one oracle gap with the claim files, tracked by issue 239. The unit that lands b-12 logs it in `p2p/tla-plugin/decisions.tsv` with the oracle, the file, the line and the ambition "nothing wrong in silence". A claim with judge `use` compares the plugin's verdict with USE's check output only. A claim with judge `none: a check of TLC against itself` (b-27, b-28) compares two plugin runs.
 
@@ -535,10 +539,10 @@ A refused claim names the module that refuses it. "Prelude" is the `Prelude.STAN
 | a-11 | proved | ExprLowering | |
 | a-12 | proved | ExprLowering, Prelude | `Powerset` |
 | a-13 | refused | Prelude, TlcRunner | Guard stops TLC above 16 elements, and the runner reports `EvaluationError` |
-| a-14 | proved | ExprLowering, Prelude | `AnyOf` |
+| a-14 | proved | ExprLowering, BodyLowering, Prelude | `AnyOf`, and `Either` and `With` in a process step |
 | a-15 | proved | ExprLowering | `MapLit`, `MapPut` as `:>` and `@@` |
 | a-16 | proved | ExprLowering, Prelude | `MapGet` on a missing key is `Undef` |
-| a-17 | refused | USE parser | USE refuses the model, so the plugin never runs |
+| a-17 | refused | USE parser, SessionReader | USE refuses the model, and `tla` refuses with `NO_MODEL` |
 | a-18 | proved | ExprLowering, Prelude | `FunctionSet` |
 | a-19 | proved | ExprLowering, Prelude | Undefined element gives `Undef` |
 | a-20 | refused | Prelude, TlcRunner | Guard stops TLC past 65536 maps |
@@ -622,18 +626,23 @@ USE computes `div` as Java's `i1 / i2` and `mod` as `i1 % i2` (read: `Op_integer
 
 ## Unit list
 
-Step 6 plans the units. This list fixes their boundaries so that each unit has its components, its modules and a claim set. The scaffold comes first.
+`p2p/tla-plugin/plan.md` cuts the build into 13 units and gives each unit its claims, files and checks. `python3 p2p/tla-plugin/plan-check.py` checks where each claim sits. This list gives what each unit builds. The units land in this order.
 
-1. **Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser`, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `InternalError` until unit 2. The empty `Lowering` keeps every run from reaching them. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile. This unit pins the Error Prone release and checks it on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at versions this unit pins, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars. Claims: b-7, and the gate command.
-2. **Expressions.** USE adapter: `StateLowering`, `ExprLowering`, `StdOps`. Core: `Prelude`. Claims: a-1 to a-23, b-1, b-2, and the new `div` and `mod` claim.
-3. **Settings steps and check plan.** USE adapter: `BodyLowering` for statements without labels. Core: `CheckPlanner` and `Exploration`. Claims: b-3 to b-5, b-12 to b-15, b-21 to b-23, b-25 to b-30, b-32 to b-34, b-36. This unit logs the oracle gap of b-12 to b-14.
-4. **Labelled bodies.** USE adapter: step cutting, `await`, `goto`. USE adapter and core: concurrent calls. Claims: b-16, b-19, b-20, b-38, b-39, b-43 to b-46, b-48.
-5. **Processes.** USE adapter: `ProcessBody`, `either` and `with`. Core: the process call graph rules of `ModelAnalysis`. Claims: b-17, b-18, b-24, b-41, b-47, b-50 to b-54.
-6. **Procedures.** USE adapter and core. Claims: b-55, b-57, b-58.
-7. **Refinement.** USE adapter: `refinement()`. Core: the limits of `ModelAnalysis`, `Refines` in `CheckPlanner`, and `INSTANCE` in `Emitter`. Claims: b-8, b-9, b-11.
-8. **ENABLED.** USE adapter: the b-62 rules of `Lowering`. Core: `EnabledOf` in `Emitter`. Claims: b-60, b-62.
+1. **U1 Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser` with every key, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `InternalError` until U3. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile, with the Error Prone release pinned and checked on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at pinned versions, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars.
+2. **U2 Self-model.** `TlaPlugin/model/`, the generators of `components.tsv`, the ArchUnit rule parameters, `RefusalCode.java` and `port-signatures.tsv`, the drift check, and `ModelConformanceTest`. Until U11, the self-model's formal check runs USE's `check` and the ModelValidator only. No skill or brief runs the prototype translator on the self-model.
+3. **U3 Settings steps.** USE adapter: `StateLowering` with the whole allow-list, `BodyLowering` for unlabelled bodies, and `ExprLowering` with the undefined rule. Core: `ModelAnalysis`, `Naming`, `CheckPlanner` with `Safety`, `Emitter` and `Prelude.Undef`.
+4. **U4 Fairness and liveness.** Core: `CheckPlanner` with `Liveness` and the fairness map, and `Emitter` for `WF`, `SF`, `<<A>>_v` and `PROPERTY`. Model checker: `TlcRunner` for `PropertyViolated`.
+5. **U5 Labelled bodies and await.** USE adapter: step cutting in `BodyLowering` for labels, `goto`, labelled `while` and `await`, and concurrent calls. Core: a program counter per call record in `Emitter`.
+6. **U6 Processes.** USE adapter: `ProcessBody` and `ProcessStep`. Core: the terminating stutter, the call-graph rules 2.1 to 2.4 of `ModelAnalysis`, and process fairness.
+7. **U7 Choice.** USE adapter: `Either` and `With` in process steps, nested as `u7-lock.use` nests them. Core: `Prelude.AnyOf` with its several-match `Assert`.
+8. **U8 Procedures.** USE adapter and core: `ProcCall`, `InlineCall`, stacks and frames, and the rules 2.9 to 2.11 of `ModelAnalysis`.
+9. **U9 Refinement.** USE adapter: `refinement()` in `StateLowering`. Core: the limits 2.12 to 2.15 in `ModelAnalysis`, `Refines` in `CheckPlanner`, and `INSTANCE ... WITH` and the atomic module in `Emitter`. Spec store: the atomic module in `SpecWriter`.
+10. **U10 ENABLED.** Port types: `Formula` and `EnabledOf`. USE adapter: the b-62 rules of `Lowering`. Core: `ENABLED` in `Emitter`.
+11. **U11 Scalar and set expressions.** USE adapter: the `StdOps` rows of `core.use` and `probe-query.use`, and queries as operators. Core: `IntDiv` and `IntMod` with `UseDiv` and `UseMod`. The plugin generates the self-model's spec, and TLC checks that spec from this unit on.
+12. **U12 Collections and limits.** USE adapter: the `StdOps` rows of sequences, records, bags, maps and function sets. Core: the `Prelude` guards `PowersetGuard`, `FunctionsGuard` and `MapGet`.
+13. **U13 State reductions.** Core: `CheckPlanner` with `Viewed` and the reductions of `Safety`, for the settings `bound_T` and `symmetry`, the view and the action constraint.
 
-`either` and `with` have no proved claim, and only b-41 refuses them (read). Inventory 6.5 marks their state counts free until plugins#213 closes. Unit 5 translates them only if it lands a claim with a judge on full states. Otherwise it refuses them everywhere.
+U7 translates `either` and `with`. Refusing them would refuse the proved claims a-14 and b-60, which use them in process steps. U7 lands claim n-2, which compares the full states of USE, TLC and a PlusCal judge, program counters included.
 
 ## Rationale
 
