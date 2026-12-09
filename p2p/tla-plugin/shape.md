@@ -104,16 +104,16 @@ The USE adapter keeps the parse from USE's classes into `Ir`. Every rule over th
 
 The architecture test is an ArchUnit test, `com.tngtech.archunit:archunit-junit5:1.3.0`, the version that the fork pins in `use-core/pom.xml` and `use-gui/pom.xml` (read). ArchUnit reads the compiled classes, not the source text. It therefore sees a call to a class of the same package that has no import. It sees no comment and no unused import. Its package pattern `org.tzi.use.uml..` matches `org.tzi.use.uml` and its subpackages, and stops at a dot, so it does not match `org.tzi.use.umlx`.
 
-The component table becomes `TlaPlugin/src/test/resources/components.tsv` in U1. From U2 on, a generator writes it from the self-model in `TlaPlugin/model/`, and the gate fails when the committed file differs from the regenerated one. The test builds its rules from these rows:
+The component table becomes `TlaPlugin/src/test/resources/components.tsv` in U1. From U2 on, a generator writes it from the self-model in `TlaPlugin/model/`, and the gate fails when the committed file differs from the regenerated one. The generated file sorts its rows by component name. The test builds its rules from these rows:
 
 ```
 component	package	ports_used	may_use
-shell	org.tzi.use.tla.shell	org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.runtime..,org.tzi.use.main..,org.tzi.use.util.Log
-read	org.tzi.use.tla.read		org.tzi.use.uml..,org.tzi.use.main..
+api	org.tzi.use.tla.api		
 core	org.tzi.use.tla.core		
+read	org.tzi.use.tla.read		org.tzi.use.main..,org.tzi.use.uml..
+shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log
 store	org.tzi.use.tla.store		
 tlc	org.tzi.use.tla.tlc		
-api	org.tzi.use.tla.api		
 ```
 
 A `ports_used` entry is the full name of one class. A `may_use` entry that ends in `..` is a package and its subpackages, and any other entry is the full name of one class. Every row may also use `java..`, `org.tzi.use.tla.api..` and its own package.
