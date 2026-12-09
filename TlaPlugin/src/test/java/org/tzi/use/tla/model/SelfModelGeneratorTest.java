@@ -88,7 +88,7 @@ class SelfModelGeneratorTest {
 
 	@Test
 	void P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck() {
-		Path model = Generated.editedModel(t -> t.replace("insert (shell, tlcRunner) into Uses;",
+		Path model = Generated.editedModel(t -> t.replace("e : Entry;", "e : Entry, dbg : Entry;").replace("insert (shell, tlcRunner) into Uses;",
 				"insert (shell, tlcRunner) into Uses; dbg := new Entry; dbg.name := 'org.tzi.use.tla.shell.ShellDebugCommand'; "
 						+ "dbg.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; dbg.shellCmd := 'debug'; dbg.label := 'Debug'; "
 						+ "dbg.help := ''; insert (shell, dbg) into Enters;"));
