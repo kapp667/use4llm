@@ -29,6 +29,12 @@ operations
   begin
     self.n := self.n
   end
+
+  @tla(step="call")
+  op_write_b()
+  begin
+    self.b := false
+  end
 end
 
 @tla(objects="2")

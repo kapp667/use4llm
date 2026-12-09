@@ -109,7 +109,7 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	// ---- b-12 to b-14: the successors of every call step, against USE ----
 
 	private static final List<String> VARS = List.of("C_n", "C_b", "C_str", "C_q", "C_st");
-	private static final List<String> OPS = List.of("op_assign", "op_if_else", "op_empty_statement");
+	private static final List<String> OPS = List.of("op_assign", "op_if_else", "op_empty_statement", "op_write_b");
 	private static final Map<String, String> VARIANT_OF = Map.of("b-12", "write", "b-13", "swap", "b-14", "zero");
 
 	private static boolean successors(Optional<Mutation> mutant) {
