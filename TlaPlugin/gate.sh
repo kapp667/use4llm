@@ -134,6 +134,53 @@ if ! (cd "$HERE" && java -Dtla.use.home="$USE_HOME" -Dtla.plugin.jar="$WORK/TlaP
 fi
 step_ok junit
 
+# Step 5a: the planted sources of the Error Prone rules. Each must fail to compile with the main compile's Error Prone
+# argument, and the output names its rule and its file. ERRORPRONE_PLUGIN is that argument, shared with the main compile.
+planted_errorprone() {
+	local file=$1 tag=$2 out
+	if out=$(javac --release 21 -encoding UTF-8 -Xlint:all -Werror -XDcompilePolicy=simple --should-stop=ifError=FLOW \
+		-processorpath "$ERRORPRONE" "$ERRORPRONE_PLUGIN" "${EXPORTS[@]}" -cp "$WORK/main:$USE_CP" -d "$WORK/planted-errorprone" "$file" 2>&1); then
+		echo "gate: planted-errorprone: $file compiled; Error Prone must refuse it with [$tag]" >&2
+		step_failed planted-errorprone
+	fi
+	if ! grep -q "\[$tag\]" <<< "$out" || ! grep -q "$(basename "$file")" <<< "$out"; then
+		echo "gate: planted-errorprone: the output for $file lacks [$tag] or the file name:" >&2
+		echo "$out" >&2
+		step_failed planted-errorprone
+	fi
+}
+if [ -z "${ERRORPRONE_PLUGIN:-}" ]; then
+	echo "gate: planted-errorprone needs ERRORPRONE_PLUGIN, the -Xplugin:ErrorProne argument of the main compile, set in gate.sh" >&2
+	step_failed planted-errorprone
+fi
+rm -rf "$WORK/planted-errorprone" && mkdir -p "$WORK/planted-errorprone"
+planted_errorprone "$HERE/src/test/planted/errorprone/org/tzi/use/tla/core/DropsResult.java" CheckReturnValue
+planted_errorprone "$HERE/src/test/planted/errorprone/org/tzi/use/tla/core/UnusedLocal.java" UnusedVariable
+step_ok planted-errorprone
+
+# Step 5b: the planted sources of the Checkstyle rules. Checkstyle must refuse each, naming its rule, its file and its line.
+CHECKSTYLE="$LIB/checkstyle-10.21.1-all.jar"
+planted_checkstyle() {
+	local file=$1 tag=$2 needle=$3 line out
+	line=$(grep -n "$needle" "$file" | head -1 | cut -d: -f1)
+	if out=$(java -jar "$CHECKSTYLE" -c "$HERE/checkstyle.xml" "$file" 2>&1); then
+		echo "gate: planted-checkstyle: Checkstyle accepted $file; it must refuse it with [$tag]" >&2
+		step_failed planted-checkstyle
+	fi
+	if ! grep -q "\[$tag\]" <<< "$out" || ! grep -q "$(basename "$file"):$line:" <<< "$out"; then
+		echo "gate: planted-checkstyle: the output for $file lacks [$tag] at line $line:" >&2
+		echo "$out" >&2
+		step_failed planted-checkstyle
+	fi
+}
+if [ ! -f "$CHECKSTYLE" ] || [ ! -f "$HERE/checkstyle.xml" ]; then
+	echo "gate: planted-checkstyle needs $CHECKSTYLE and TlaPlugin/checkstyle.xml" >&2
+	step_failed planted-checkstyle
+fi
+planted_checkstyle "$HERE/src/test/planted/checkstyle/Suppressed.java" SuppressWarnings '@SuppressWarnings'
+planted_checkstyle "$HERE/src/test/planted/checkstyle/IgnoredName.java" LocalVariableName 'var unused'
+step_ok planted-checkstyle
+
 # Step 6: ruff and shellcheck on the CI scripts, in a venv of the pinned versions.
 if [ ! -x "$WORK/py/bin/ruff" ]; then
 	python3 -m venv "$WORK/py"

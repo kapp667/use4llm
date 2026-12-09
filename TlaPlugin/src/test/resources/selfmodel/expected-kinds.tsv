@@ -1,0 +1,5 @@
+package	kind
+org.tzi.use.tla.api	enum
+org.tzi.use.tla.api	exception
+org.tzi.use.tla.api	record
+org.tzi.use.tla.api	sealed interface

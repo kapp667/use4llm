@@ -3,6 +3,7 @@ package org.tzi.use.tla.arch;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Type;
@@ -11,11 +12,15 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.model.Generated;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.UseShell;
+import org.tzi.use.tla.support.UseShell.Run;
 
 /** The compiled ports are the ports that the self-model declares, with the signatures of port-signatures.tsv. */
 class ModelConformanceTest {
@@ -32,16 +37,26 @@ class ModelConformanceTest {
 		return byPort;
 	}
 
-	/** One row per public, non-synthetic method that the class declares, in the format of the table. */
+	/**
+	 * One row per public method that the class has, own or inherited, except the methods of Object, in the format of the
+	 * table; then one row "public field NAME" per public field and one row "public nested class NAME" per public member class.
+	 */
 	private static Set<String> compiledRows(String port) throws ClassNotFoundException {
 		Set<String> rows = new TreeSet<>();
-		for (Method m : Class.forName(port).getDeclaredMethods()) {
-			if (!Modifier.isPublic(m.getModifiers()) || m.isSynthetic()) {
+		Class<?> type = Class.forName(port);
+		for (Method m : type.getMethods()) {
+			if (m.getDeclaringClass() == Object.class || m.isSynthetic() || m.isBridge()) {
 				continue;
 			}
 			String params = Arrays.stream(m.getGenericParameterTypes()).map(Type::getTypeName).collect(Collectors.joining(","));
 			rows.add(String.join("\t", port, m.getName(), Modifier.isStatic(m.getModifiers()) ? "static" : "instance",
 					m.getGenericReturnType().getTypeName(), params));
+		}
+		for (Field f : type.getFields()) {
+			rows.add("public field " + f.getName());
+		}
+		for (Class<?> nested : type.getClasses()) {
+			rows.add("public nested class " + nested.getName());
 		}
 		return rows;
 	}
@@ -72,10 +87,13 @@ class ModelConformanceTest {
 	}
 
 	@Test
-	void theTableCoversTheElevenMethodsOfTheSevenPorts() {
+	void theTableCoversThePortsAndMethodsOfTheSelfModel() {
 		Map<String, Set<String>> rows = tableRows(Env.resource("port-signatures.tsv"));
-		assertEquals(7, rows.size());
-		assertEquals(11, rows.values().stream().mapToInt(Set::size).sum());
+		Run run = UseShell.run(Env.tempDir("ports"), Optional.of(Generated.modelDir().resolve("tla-plugin.use")), false, "!create p : Plugin",
+				"!p.build()", "? Port.allInstances()->size()", "? Method.allInstances()->size()", "exit");
+		int methods = rows.values().stream().mapToInt(Set::size).sum();
+		assertEquals(List.of("-> " + rows.size() + " : Integer", "-> " + methods + " : Integer"),
+				run.lines().stream().filter(l -> l.startsWith("-> ")).toList(), run.transcript());
 	}
 
 	@Test
@@ -116,5 +134,21 @@ class ModelConformanceTest {
 		String table = HEADER + "\n" + port + "\tlisted\tstatic\tjava.lang.String\tint\n" + port + "\tunlisted\tstatic\tvoid\tjava.util.List<java.lang.String>\n"
 				+ port + "\tabsent\tinstance\tvoid\t\n";
 		assertEquals(List.of("missing " + port + ": " + port + "\tabsent\tinstance\tvoid\t"), differences(table));
+	}
+
+	@Test
+	void P12_theRealPortsAndTheirTableHaveNoExtraRow() throws Exception {
+		assertEquals(List.of(), differences(Env.resource("port-signatures.tsv")));
+	}
+
+	@Test
+	void P13_aFieldANestedClassAndAnInheritedMethodAreEachOneExtraRow() throws Exception {
+		String port = org.tzi.use.tla.store.FixturePort.class.getName();
+		String table = HEADER + "\n" + port + "\town\tstatic\tjava.lang.String\t\n";
+		List<String> report = differences(table);
+		assertEquals(3, report.size(), report::toString);
+		assertTrue(report.stream().anyMatch(r -> r.equals("extra " + port + ": public field RAW")), report::toString);
+		assertTrue(report.stream().anyMatch(r -> r.equals("extra " + port + ": public nested class " + port + "$Raw")), report::toString);
+		assertTrue(report.stream().anyMatch(r -> r.startsWith("extra " + port + ": " + port + "\tleak\tstatic\t")), report::toString);
 	}
 }

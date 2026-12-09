@@ -42,17 +42,10 @@ class ArchitectureCaseTest {
 		ArchitectureRules.all(ROWS).forEach((name, rule) -> {
 			EvaluationResult result = rule.evaluate(imported);
 			if (result.hasViolation()) {
-				failed.add(name);
+				failed.add(name.split(" ")[0]);
 				result.getFailureReport().getDetails().forEach(d -> details.append(d).append('\n'));
 			}
 		});
-		for (ComponentRow row : ROWS) {
-			EvaluationResult result = ArchitectureRules.onlyAllowed(row).evaluate(imported);
-			if (result.hasViolation()) {
-				failed.add("R2");
-				result.getFailureReport().getDetails().forEach(d -> details.append(d).append('\n'));
-			}
-		}
 		return new Verdict(failed, details.toString());
 	}
 

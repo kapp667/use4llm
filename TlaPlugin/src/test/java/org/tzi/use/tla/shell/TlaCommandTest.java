@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.UseShell;
 import org.tzi.use.tla.support.UseShell.Run;
@@ -85,6 +86,15 @@ class TlaCommandTest {
 		String spec = Files.readString(out.resolve("ConstProbe.tla")) + Files.readString(out.resolve("ConstProbe.cfg"));
 		assertTrue(spec.matches("(?s).*\\bN\\s*=\\s*2\\b.*") || spec.contains("N <- 2"), "the value of N reaches the read:\n" + spec);
 		assertTrue(spec.contains("{1}"), "the value of K reaches the read:\n" + spec);
+	}
+
+	@Test
+	void P20_checkWithNoTlcJarIsRefusedWithTheTemplateOfTlcJarMismatch() {
+		Path cwd = Env.tempDir("p20");
+		Path model = Env.model("b/u3a-undef.use");
+		Run run = UseShell.run(cwd, Optional.of(model), false, "tla -check out");
+		assertEquals(1, run.matching("tla: TLC_JAR_MISMATCH -: " + RefusalCode.TLC_JAR_MISMATCH.format()).size(), run.transcript());
+		assertEquals(2, UseShell.exitCode(cwd, model, "tla -check out"));
 	}
 
 	@Test
