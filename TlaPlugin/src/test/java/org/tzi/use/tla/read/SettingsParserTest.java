@@ -145,9 +145,16 @@ class SettingsParserTest {
 		SettingsStep step = (SettingsStep) t.ops().get(new OpRef(new ClassRef("C"), "op"));
 		assertEquals(List.of(-1, 1), step.params().get("p").values());
 		Settings d = Out.ok(parse(model("M", "checkDeadlock=\"false\"")));
-		assertEquals(false, d.model().checkDeadlock());
+		assertEquals(java.util.Optional.of(false), d.model().checkDeadlock());
 		Settings q = Out.ok(parse(model("Q", "property=\"always\"")));
 		assertInstanceOf(Always.class, q.properties().get(0));
+	}
+
+	@Test
+	void L13_checkDeadlockIsEmptyWhenAbsentAndHoldsTheGivenValueOtherwise() {
+		assertEquals(java.util.Optional.empty(), Out.ok(parse(model("M", ""))).model().checkDeadlock());
+		assertEquals(java.util.Optional.of(true), Out.ok(parse(model("M", "checkDeadlock=\"true\""))).model().checkDeadlock());
+		assertEquals(java.util.Optional.of(false), Out.ok(parse(model("M", "checkDeadlock=\"false\""))).model().checkDeadlock());
 	}
 
 	// ---- refusals ----
