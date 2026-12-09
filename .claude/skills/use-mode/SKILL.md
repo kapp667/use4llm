@@ -60,7 +60,7 @@ pstack paths are relative to the pstack root. A log row is a `ts` of `prototypes
 | pstack rule | use-mode instead | Reason | Log row | Check |
 | --- | --- | --- | --- | --- |
 | `skills/poteto-mode/worker.md`, "never as a draft" | Each unit's PR opens as a draft | The cloud session's system instructions require it | 2026-12-08T02:00:00Z | Nothing |
-| `skills/poteto-mode/SKILL.md`, "Subagents", model per role | Roles this skill names take model and effort from `reference/roles.md`, not from the owner's pstack model rule | A budget setting: the cheapest model that does each role well | none | Nothing |
+| `skills/poteto-mode/SKILL.md`, "Subagents", model per role | Roles this skill names take model and effort from `reference/roles.md`, not from the owner's pstack model rule | A budget setting: the cheapest model that does each role well | none | `.claude/hooks/pstack-acts.py` refuses an `Agent` call with no `effort`. Nothing checks the value |
 | `skills/arena/SKILL.md`, Phases A and C, mixed models | All arena and eval seats run the one model of `reference/roles.md`. Seats differ by the identity their brief gives | Owner rule of 2026-12-09 | none | Nothing |
 | `skills/arena/SKILL.md`, Phase D and Phase E | `decide.md` section 6 reads the judge's verdict and the lines it cites, never the candidates' designs | Inferred: the lead's tokens are for orchestration | none | Nothing |
 | `skills/maintain-verification-skill/SKILL.md`, step 4 | `playbooks/upkeep.md` skips the live pass when no source agent found drift and every journey passes | Passing journeys already drive the real shell | none | Nothing |
