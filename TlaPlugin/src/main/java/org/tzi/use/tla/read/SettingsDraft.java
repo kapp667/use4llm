@@ -76,7 +76,7 @@ final class SettingsDraft {
 	final MModel model;
 	OpRef init;
 	StateReduction reduction;
-	boolean checkDeadlock = true;
+	Boolean checkDeadlock;
 	final Map<BasicType, FiniteDomain> domains = new EnumMap<>(BasicType.class);
 	final Map<BasicType, FiniteDomain> bounds = new EnumMap<>(BasicType.class);
 	final Map<String, ClassDraft> classes = new LinkedHashMap<>();
@@ -214,7 +214,7 @@ final class SettingsDraft {
 
 	Settings settings() {
 		ModelSettings m = new ModelSettings(Optional.ofNullable(init), InvariantScope.EVERY_STATE, domains, bounds,
-				Optional.ofNullable(reduction), checkDeadlock);
+				Optional.ofNullable(reduction), Optional.ofNullable(checkDeadlock));
 		return new Settings(m, builtClasses, builtOps, invariants, properties);
 	}
 
