@@ -24,7 +24,18 @@ The forks exist to give an LLM formal verification in an agentic flow, where the
 code and later model updates stay linked. For work that extends USE's language, such as the TLA+
 work, USE 7.5 and the ModelValidator are not the reference: the transformed USE is, with a
 hand-written probe in the target language as an independent judge. A derived artifact, such as a
-TLA+ spec, is generated from the USE model and never maintained by hand.
+TLA+ spec, is generated from the USE model and never maintained by hand. USE checks the TLA+
+plugin under construction: the plugin's design is a USE model. The plugin's formal verification
+skill checks that model with USE's `check`, with the ModelValidator (`mv -validate`, where a SAT
+verdict counts only when USE's `check` accepts the state), and with TLC on the TLA+ spec that the
+plugin generates from it, never on a hand-written spec.
+
+The plugin's Java code conforms to that USE model. The structure is generated from the model: the
+component table, the ArchUnit rules, the refusal codes and the port signatures. CI fails when a
+generated file differs from the committed one. The behavior is checked by one test per transition
+of the model's TLC state graph. Each test runs through the real Java ports, with an abstraction
+function from the observed state to the model state. Transition coverage is measured, and a broken
+Java variant must fail the tests. The plugin's own design rules are in `p2p/tla-plugin/shape.md`.
 
 ## Order of procedures
 
@@ -172,7 +183,7 @@ A unit is done only when every item below holds. Each item points to the section
 
 1. **Gate.** You run the gate with the hidden checks, and you read the diff: its size, the line endings, and the role split (`ci/check-role-split.sh` in the fork). See "One bug, three roles".
 2. **Verification skill.** For a change to USE, the unit's verification agent adds the feature file and the journey with pstack `create-verification-skill` or `maintain-verification-skill`, proved end to end. See "Changes to USE itself".
-3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit with no formal check logs why.
+3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit of the TLA+ plugin always has both skills. Any other unit with no formal check logs why.
 4. **Upkeep.** `ci/skill-checks.sh` passes. A STALE formal skill and a NOTE from `verify-use` go through the "Upkeep loop".
 5. **Blind check.** A TLA+ unit gets its `tla-reviewer` pass, handled as `.claude/agents/tla-reviewer.md` says.
 6. **Corrections.** Each owner correction during the unit went through pstack `correct`: the fix, the rule in the table below, and its enforcement. Read the log's new rows for a correction that happened twice.
@@ -296,4 +307,5 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | A changed task goes to a fresh agent with a new brief. A message never redirects a running agent | Nothing mechanical. The lead stops the agent and starts a fresh one, as poteto-mode's "Fresh subagents by default" says |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
 | A unit closes only when every item of "Close a unit" holds, the verification and formal verification skills included | `verify-prototype-to-production/scripts/check-run.py` fails a step 7 unit with no `unit-close` row whose evidence covers the items. Elsewhere nothing mechanical yet |
+| Each unit of the TLA+ plugin closes with a verification skill and a formal verification skill | `check-run.py` refuses a `unit-close` row whose `verify` or `formal` item does not name an existing skill folder |
 | Code generation is verified on the real artifact: tests, broken variants, judges, gates and verification skills. An agent rereads a design once, at the architecture, and never reruns as a second check. Design documents hold types, signatures, contracts and tables, not prose | Nothing mechanical. The prototype-to-production playbook runs one blind check at step 5. Its step 7 names what checks each fail condition: the unit's run script, `check-run.py`, or the lead reading the diff |
