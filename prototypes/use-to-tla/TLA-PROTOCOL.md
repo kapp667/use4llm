@@ -11,6 +11,8 @@ The TLA+ work lives on a branch named `TLA+` in each repository:
 
 Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, never from `develop`. A unit is merged back into `TLA+` with `--no-ff`, and a change to USE is merged only there. `ci/tla-base-check.sh` refuses a `TLA+` behind `develop` and a unit merged from a branch cut from `develop`. Do not change the ModelValidator's code during the TLA+ work. Owner, 2026-12-09: its one role is to check the USE model of the TLA+ plugin under construction, by running it. A SAT verdict counts only when USE's `check` accepts the state. Open an issue for each ModelValidator failure on that model. Propose no other role.
 
+While a unit is open, save its briefs, spec, evidence and hidden checks after each role with `prototypes/use-to-tla/ci/save-open-unit.sh <unit scratch dir> <unit name>`. The script pushes them to `claude/open-unit-<unit name>`, a branch with its own history that holds only the unit's records and is never merged. The paths go through the scrubbing of `save-unit.py`, and the push goes through the pre-push hook. Give an implementer a worktree of the unit's code branch only. A new session recovers the records with `git fetch origin claude/open-unit-<unit name>` and `git archive FETCH_HEAD prototypes/use-to-tla/units/<unit name> | tar -x -C <folder>`. After the unit merges, `save-unit.py` saves the records on `TLA+`.
+
 Pull requests of this work follow two rules:
 
 - The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
@@ -28,6 +30,8 @@ git config --worktree core.hooksPath prototypes/use-to-tla/githooks
 ```
 
 A dry-run push to `develop` is refused, and one to this branch goes through (measured).
+
+In this repository, the hook also runs the privacy check. It refuses a push when a new commit's message or added line matches `ci/leak.pattern`, and it names the commit and the file. The fork's copy of the hook does not run this check yet.
 
 ## Goal
 

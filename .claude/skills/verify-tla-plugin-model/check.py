@@ -47,10 +47,11 @@ def private_home(use_home, mv_jar, dest):
 
 
 def mutate(text, mutant, mutants):
+    """Apply a mutant of mutants.tsv. In `old` and `new`, the two characters \\n stand for a line break."""
     rows = [m for m in mutants if m["mutant"] == mutant]
     if len(rows) != 1:
         sys.exit(f"check: mutant {mutant!r} is not defined once in mutants.tsv")
-    old, new = rows[0]["old"], rows[0]["new"]
+    old, new = (rows[0][key].replace("\\n", "\n") for key in ("old", "new"))
     if text.count(old) != 1:
         sys.exit(
             f"check: mutant {mutant!r}: the text to replace occurs {text.count(old)} times, expected 1"
@@ -58,14 +59,18 @@ def mutate(text, mutant, mutants):
     return text.replace(old, new)
 
 
+def variant(text, spec, mutants):
+    """The model of a case: `real`, a mutant, or mutants joined by `+`, applied from left to right."""
+    for mutant in spec.split("+"):
+        if mutant != "real":
+            text = mutate(text, mutant, mutants)
+    return text
+
+
 def run_case(case, home, model_text, mutants, evidence):
     out = evidence / case["case"]
     out.mkdir(parents=True)
-    text = (
-        model_text
-        if case["model"] == "real"
-        else mutate(model_text, case["model"], mutants)
-    )
+    text = variant(model_text, case["model"], mutants)
     run = out / "run"
     shutil.copytree(HERE / "cmds", run)
     (run / "tla-plugin.use").write_text(text, encoding="utf-8")

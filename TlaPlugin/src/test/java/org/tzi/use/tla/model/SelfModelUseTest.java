@@ -42,21 +42,37 @@ class SelfModelUseTest {
 		return all.toArray(String[]::new);
 	}
 
+	/** The invariants of the model, counted as the lines that start with "context " and contain " inv ". */
+	private static int invariants() {
+		try {
+			return (int) Files.readAllLines(model()).stream().filter(l -> l.startsWith("context ") && l.contains(" inv ")).count();
+		} catch (IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private static String checked() {
+		return "checked " + invariants() + " invariants";
+	}
+
 	private static void assertCleanCheck(Run run) {
 		assertEquals(0, run.exit(), run.transcript());
-		assertEquals(1, run.matching("checked 11 invariants").size(), run.transcript());
-		assertTrue(run.matching("checked 11 invariants").get(0).endsWith(", 0 failures."), run.transcript());
+		assertEquals(1, run.matching(checked()).size(), run.transcript());
+		assertTrue(run.matching(checked()).get(0).endsWith(", 0 failures."), run.transcript());
 		assertEquals(List.of(), run.matching("N/A"));
 		assertEquals(List.of(), run.matching("Error"));
 	}
 
 	@Test
-	void afterInitTheModelChecksElevenInvariantsWithoutFailureAndHasTheSizesOfTheSpec() {
+	void afterInitTheModelChecksItsInvariantsWithoutFailureAndHasTheSizesOfItsTables() {
 		Run run = use(withBuild("check", "? Component.allInstances()->size()", "? Refusal.allInstances()->size()",
 				"? Method.allInstances()->size()"));
 		assertCleanCheck(run);
 		List<String> answers = run.lines().stream().filter(l -> l.startsWith("-> ")).toList();
-		assertEquals(List.of("-> 6 : Integer", "-> " + RefusalCode.values().length + " : Integer", "-> 11 : Integer"), answers);
+		long components = Env.resource("components.tsv").lines().skip(1).count();
+		long methods = Env.resource("port-signatures.tsv").lines().skip(1).count();
+		assertEquals(List.of("-> " + components + " : Integer", "-> " + RefusalCode.values().length + " : Integer", "-> " + methods + " : Integer"),
+				answers);
 	}
 
 	@Test
@@ -89,8 +105,8 @@ class SelfModelUseTest {
 		Run run = use(withBuild("!insert (Component.allInstances()->any(c | c.name = 'core'), "
 				+ "Port.allInstances()->any(q | q.name = 'org.tzi.use.tla.read.ModelReader')) into Uses", "check"));
 		assertEquals(1, run.matching("`Component::R2_OnlyShellUsesPorts': FAILED.").size(), run.transcript());
-		assertEquals(1, run.matching("checked 11 invariants").size(), run.transcript());
-		assertTrue(run.matching("checked 11 invariants").get(0).endsWith(", 1 failure."), run.transcript());
+		assertEquals(1, run.matching(checked()).size(), run.transcript());
+		assertTrue(run.matching(checked()).get(0).endsWith(", 1 failure."), run.transcript());
 	}
 
 	@Test

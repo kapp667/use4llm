@@ -1,0 +1,6 @@
+component	effect	owner
+read	useModel	
+shell	console	org.tzi.use.tla.shell.Reporter
+store	fs	
+tlc	fs	
+tlc	process	

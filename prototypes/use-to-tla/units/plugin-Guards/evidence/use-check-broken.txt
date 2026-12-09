@@ -1,0 +1,3 @@
+checking invariant (10) `Component::R7_EffectHomes': FAILED.
+checking invariant (12) `Component::R7_PureCoreAndApi': FAILED.
+checked 19 invariants in 0.044s, 2 failures.

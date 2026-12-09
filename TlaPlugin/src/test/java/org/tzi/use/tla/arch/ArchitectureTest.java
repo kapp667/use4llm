@@ -26,12 +26,14 @@ class ArchitectureTest {
 		assertTrue(classes.stream().anyMatch(c -> c.getPackageName().equals("org.tzi.use.tla.api")), "api is in the import");
 		assertTrue(classes.stream().noneMatch(c -> c.getPackageName().startsWith("org.tzi.use.tla.arch")), "no test class in the import");
 		List<ComponentRow> rows = ComponentTable.load();
-		for (var rule : ArchitectureRules.all(rows).entrySet()) {
-			rule.getValue().check(classes);
-		}
-		for (ComponentRow row : rows) {
-			ArchitectureRules.onlyAllowed(row).check(classes);
-		}
+		assertEquals(List.of(), ClosingRules.violations(ArchitectureRules.all(rows), classes));
+	}
+
+	@Test
+	void P29_allCarriesOneR2RulePerRowOfTheTable() {
+		List<ComponentRow> rows = ComponentTable.load();
+		var r2 = ArchitectureRules.all(rows).keySet().stream().filter(k -> k.startsWith("R2 ")).toList();
+		assertEquals(rows.stream().map(r -> "R2 " + r.name()).toList(), r2);
 	}
 
 	@Test
@@ -40,6 +42,5 @@ class ArchitectureTest {
 		for (ComponentRow row : ComponentTable.load()) {
 			assertTrue(classes.stream().anyMatch(c -> c.getPackageName().equals(row.pkg())), "no class in " + row.pkg());
 		}
-		assertEquals(6, ComponentTable.load().size());
 	}
 }

@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.tzi.use.tla.api.GeneratedSpec;
-import org.tzi.use.tla.api.InternalError;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.Module;
 import org.tzi.use.tla.api.ModuleName;
@@ -182,7 +182,7 @@ final class Emitter {
 		s.append("Spec == Init /\\ [][Next]_vars\n");
 		for (Ir.Invariant inv : m.invariants()) {
 			if (!(inv.body() instanceof Ir.Holds h)) {
-				throw new InternalError("an invariant formula lands in a later unit");
+				throw new PluginError("an invariant formula lands in a later unit");
 			}
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
@@ -379,7 +379,7 @@ final class Emitter {
 		if (s instanceof Ir.Create cr) {
 			return create(cr, st, c, rest);
 		}
-		throw new InternalError("a statement lands in a later unit");
+		throw new PluginError("a statement lands in a later unit");
 	}
 
 	/** A conjunct that is false when one of the expressions can be undefined and is, or null when none can be. */
@@ -561,7 +561,7 @@ final class Emitter {
 			}
 			return "(\\A " + bound + " \\in " + set + " : " + body + ")";
 		}
-		throw new InternalError("an expression lands in a later unit");
+		throw new PluginError("an expression lands in a later unit");
 	}
 
 	private String boolOp(Ir.BoolOp b, St st) {

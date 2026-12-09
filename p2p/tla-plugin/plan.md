@@ -94,6 +94,16 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 - [ ] Formal: `verify-tla-plugin-steps` runs every settings-step body of depth 2 or less over assignment, `if`, `skip`, `assert` and creation, on one object with an `Integer` attribute in `0..2` and a `Boolean` attribute, from every state. Pass: USE's state after the call equals TLC's successor set, which is empty when the call fails. Broken variant: an emitter that drops `UNCHANGED` must fail.
 - [ ] Perf: binding b-3 (`{0, 1, 2, 3}`), b-4 (violating `n = 3`), b-33 (1 initial state).
 
+### Guard unit (between U3 and U4)
+
+- [x] Depends on: U3, and the architecture study the owner asked for.
+- [x] Files: `TlaPlugin/model/`, `TlaPlugin/gate.sh`, `TlaPlugin/libs.tsv`, `TlaPlugin/checkstyle.xml`, `TlaPlugin/src/`, `.claude/skills/verify-tla-plugin*/`, `.claude/skills/verify-prototype-to-production/`, `ci/`, `.github/workflows/tla.yml`, `prototypes/use-to-tla/githooks/`, `prototypes/use-to-tla/ci/save-open-unit.sh`.
+- [x] Change: the self-model declares each component's effects and the shell's entries. The build generates ArchUnit allow and deny rules from them (R7 to R10, R13, R14), runs Error Prone `CheckReturnValue` and `UnusedVariable` at ERROR, and bans `@SuppressWarnings` and `unused` names with Checkstyle. `Refusal` derives its message from its code's template. CI replays each plugin verification skill's scripts, fails a skill behind its covered code, and checks that every saved hidden check names a public journey.
+- [x] Unit: `gate.sh` passes with `live=14`, and the planted Error Prone and Checkstyle steps pass.
+- [x] Live: three routes planted in real classes (file I/O in `core`, a public nested class on a port, a dropped `Outcome`) make the gate fail with one line per route that names the rule and the class.
+- [x] Formal: `verify-tla-plugin-model` covers the effect and entry invariants, each with a broken variant that fails.
+- Left to the unit that adds R17: the `Run` transitions for `-check`, `PluginError` and a refused `SpecWriter.clear`.
+
 ### U4 Fairness and liveness
 
 - [ ] Depends on: U3.

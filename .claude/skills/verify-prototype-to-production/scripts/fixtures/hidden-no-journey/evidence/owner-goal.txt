@@ -1,0 +1,1 @@
+Owner, 2026-12-08: build the production translator; every handover judge must pass.

@@ -1,0 +1,412 @@
+gate: fetch ok
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+gate: main-compile ok
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+gate: test-compile ok
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+gate: drift ok
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+gate: jar ok
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+
+Failures (27):
+  JUnit Jupiter:SelfModelGeneratorTest:theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/useplugin.xml
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable(SelfModelGeneratorTest.java:75)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/useplugin.xml
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:SelfModelGeneratorTest:P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: stderr: [generate: USE exited with 1] ==> expected: <3> but was: <1>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:156)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:598)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck(SelfModelGeneratorTest.java:96)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:SelfModelGeneratorTest:aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/effects.tsv, src/test/resources/entries.tsv, src/test/resources/kinds.tsv, src/test/resources/port-signatures.tsv, useplugin.xml]> but was: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/port-signatures.tsv]>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant(SelfModelGeneratorTest.java:175)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:SelfModelGeneratorTest:anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse(SelfModelGeneratorTest.java:214)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:SelfModelGeneratorTest:aHelpTextWithAnAmpersandIsEscapedInThePluginXml()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'aHelpTextWithAnAmpersandIsEscapedInThePluginXml', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/escape16693338776306981602/out/useplugin.xml
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.aHelpTextWithAnAmpersandIsEscapedInThePluginXml(SelfModelGeneratorTest.java:86)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/escape16693338776306981602/out/useplugin.xml
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:SelfModelGeneratorTest:theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/useplugin.xml
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow(SelfModelGeneratorTest.java:119)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/useplugin.xml
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:SelfModelGeneratorTest:anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn(SelfModelGeneratorTest.java:199)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:SelfModelGeneratorTest:theCommittedModelGeneratesExactlyTheEightFilesAndExitsZero()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'theCommittedModelGeneratesExactlyTheEightFilesAndExitsZero', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/effects.tsv, src/test/resources/entries.tsv, src/test/resources/kinds.tsv, src/test/resources/port-signatures.tsv, useplugin.xml]> but was: <[src/main/java/org/tzi/use/tla/api/RefusalCode.java, src/test/resources/arch-rules.tsv, src/test/resources/components.tsv, src/test/resources/port-signatures.tsv]>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.theCommittedModelGeneratesExactlyTheEightFilesAndExitsZero(SelfModelGeneratorTest.java:44)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:SelfModelGeneratorTest:theEffectsKindsAndEntriesTablesEqualTheRowsOfTheSpec()
+    MethodSource [className = 'org.tzi.use.tla.model.SelfModelGeneratorTest', methodName = 'theEffectsKindsAndEntriesTablesEqualTheRowsOfTheSpec', methodParameterTypes = '']
+    => java.io.UncheckedIOException: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       org.tzi.use.tla.model.Generated$Run.file(Generated.java:21)
+       org.tzi.use.tla.model.SelfModelGeneratorTest.theEffectsKindsAndEntriesTablesEqualTheRowsOfTheSpec(SelfModelGeneratorTest.java:68)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+     Caused by: java.nio.file.NoSuchFileException: /tmp/generated15254382272819911182/out/src/test/resources/effects.tsv
+       java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+       java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+       java.base/sun.nio.fs.UnixFileSystemProvider.newByteChannel(UnixFileSystemProvider.java:261)
+       java.base/java.nio.file.Files.newByteChannel(Files.java:380)
+       [...]
+  JUnit Jupiter:CoreStubsTest:S5_generateThrowsTheInternalErrorOfTheFirstStage()
+    MethodSource [className = 'org.tzi.use.tla.core.CoreStubsTest', methodName = 'S5_generateThrowsTheInternalErrorOfTheFirstStage', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <org.tzi.use.tla.api.PluginError> but was: <org.tzi.use.tla.api.InternalError>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+       org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+       org.tzi.use.tla.core.CoreStubsTest.S5_generateThrowsTheInternalErrorOfTheFirstStage(CoreStubsTest.java:23)
+       [...]
+     Caused by: org.tzi.use.tla.api.InternalError: a model without a pooled class lands in U3
+       org.tzi.use.tla.core.CheckPlanner.plan(CheckPlanner.java:27)
+       org.tzi.use.tla.core.TlaGenerator.generate(TlaGenerator.java:16)
+       org.tzi.use.tla.core.CoreStubsTest.lambda$S5_generateThrowsTheInternalErrorOfTheFirstStage$0(CoreStubsTest.java:23)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+       [...]
+  JUnit Jupiter:CoreStubsTest:S5_planThrowsToo()
+    MethodSource [className = 'org.tzi.use.tla.core.CoreStubsTest', methodName = 'S5_planThrowsToo', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <org.tzi.use.tla.api.PluginError> but was: <org.tzi.use.tla.api.InternalError>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+       org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+       org.tzi.use.tla.core.CoreStubsTest.S5_planThrowsToo(CoreStubsTest.java:29)
+       [...]
+     Caused by: org.tzi.use.tla.api.InternalError: a model without a pooled class lands in U3
+       org.tzi.use.tla.core.CheckPlanner.plan(CheckPlanner.java:27)
+       org.tzi.use.tla.core.CoreTestPort.plan(CoreTestPort.java:16)
+       org.tzi.use.tla.core.CoreStubsTest.lambda$S5_planThrowsToo$1(CoreStubsTest.java:29)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53)
+       [...]
+  JUnit Jupiter:RefusalContractTest:P18_aRefusalWithTooFewArgumentsIsAPluginError()
+    MethodSource [className = 'org.tzi.use.tla.api.RefusalContractTest', methodName = 'P18_aRefusalWithTooFewArgumentsIsAPluginError', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: Expected java.lang.RuntimeException to be thrown, but nothing was thrown.
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:73)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+       org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+       org.tzi.use.tla.api.RefusalContractTest.P18_aRefusalWithTooFewArgumentsIsAPluginError(RefusalContractTest.java:37)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:RefusalContractTest:P18b_aRefusalWithTooManyArgumentsIsAPluginError()
+    MethodSource [className = 'org.tzi.use.tla.api.RefusalContractTest', methodName = 'P18b_aRefusalWithTooManyArgumentsIsAPluginError', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: Expected java.lang.RuntimeException to be thrown, but nothing was thrown.
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:152)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:73)
+       org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)
+       org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)
+       org.tzi.use.tla.api.RefusalContractTest.P18b_aRefusalWithTooManyArgumentsIsAPluginError(RefusalContractTest.java:44)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:RefusalContractTest:P19_aRefusalHoldsACodeASiteAndArgumentsAndNoMessageComponent()
+    MethodSource [className = 'org.tzi.use.tla.api.RefusalContractTest', methodName = 'P19_aRefusalHoldsACodeASiteAndArgumentsAndNoMessageComponent', methodParameterTypes = '']
+    => org.opentest4j.AssertionFailedError: expected: <[code, site, args]> but was: <[code, site, message]>
+       org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+       org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+       org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+       org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+       org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+       org.tzi.use.tla.api.RefusalContractTest.P19_aRefusalHoldsACodeASiteAndArgumentsAndNoMessageComponent(RefusalContractTest.java:52)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:ClosingRulesTest:P5_aReadClassThatDeletesAFileBreaksR7a()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P5_aReadClassThatDeletesAFileBreaksR7a', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P5_aReadClassThatDeletesAFileBreaksR7a(ClosingRulesTest.java:90)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P4_reflectionInTheCoreBreaksR7aAndR7b()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P4_reflectionInTheCoreBreaksR7aAndR7b', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P4_reflectionInTheCoreBreaksR7aAndR7b(ClosingRulesTest.java:83)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14(ClosingRulesTest.java:169)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P6_aTlcClassThatStartsAThreadBreaksNoRule()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P6_aTlcClassThatStartsAThreadBreaksNoRule', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P6_aTlcClassThatStartsAThreadBreaksNoRule(ClosingRulesTest.java:96)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P8_aDestructiveFinalClassInApiBreaksR11AndR7a()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P8_aDestructiveFinalClassInApiBreaksR11AndR7a', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P8_aDestructiveFinalClassInApiBreaksR11AndR7a(ClosingRulesTest.java:106)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P23_theMainClassesHoldR14()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P23_theMainClassesHoldR14', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.onMain(ClosingRulesTest.java:49)
+       org.tzi.use.tla.arch.ClosingRulesTest.P23_theMainClassesHoldR14(ClosingRulesTest.java:164)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P1_theMainClassesHoldR7aAndR7b()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P1_theMainClassesHoldR7aAndR7b', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.onMain(ClosingRulesTest.java:49)
+       org.tzi.use.tla.arch.ClosingRulesTest.P1_theMainClassesHoldR7aAndR7b(ClosingRulesTest.java:66)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P15_aSecondShellCommandBreaksR10AndR8()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P15_aSecondShellCommandBreaksR10AndR8', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P15_aSecondShellCommandBreaksR10AndR8(ClosingRulesTest.java:140)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P9_theMainClassesHoldR8()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P9_theMainClassesHoldR8', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource entries.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.entries(EffectTables.java:43)
+       org.tzi.use.tla.arch.ClosingRules.mainRoots(ClosingRules.java:202)
+       org.tzi.use.tla.arch.ClosingRulesTest.P9_theMainClassesHoldR8(ClosingRulesTest.java:113)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+       java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+  JUnit Jupiter:ClosingRulesTest:P3_aCoreClassThatReadsSystemOutBreaksR7b()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P3_aCoreClassThatReadsSystemOutBreaksR7b', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P3_aCoreClassThatReadsSystemOutBreaksR7b(ClosingRulesTest.java:77)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P2_aCoreClassThatWritesAFileBreaksR7a()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P2_aCoreClassThatWritesAFileBreaksR7a', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.closing(ClosingRulesTest.java:56)
+       org.tzi.use.tla.arch.ClosingRulesTest.P2_aCoreClassThatWritesAFileBreaksR7a(ClosingRulesTest.java:71)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P14_theMainClassesHoldR10()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P14_theMainClassesHoldR10', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.onMain(ClosingRulesTest.java:49)
+       org.tzi.use.tla.arch.ClosingRulesTest.P14_theMainClassesHoldR10(ClosingRulesTest.java:135)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+  JUnit Jupiter:ClosingRulesTest:P7_theMainClassesHoldR11()
+    MethodSource [className = 'org.tzi.use.tla.arch.ClosingRulesTest', methodName = 'P7_theMainClassesHoldR11', methodParameterTypes = '']
+    => java.lang.AssertionError: missing test resource effects.tsv
+       org.tzi.use.tla.support.Env.resource(Env.java:58)
+       org.tzi.use.tla.arch.EffectTables.rows(EffectTables.java:66)
+       org.tzi.use.tla.arch.EffectTables.effects(EffectTables.java:35)
+       org.tzi.use.tla.arch.EffectTables.effectsOf(EffectTables.java:52)
+       org.tzi.use.tla.arch.ClosingRules.jdkOutsideEffects(ClosingRules.java:90)
+       org.tzi.use.tla.arch.ClosingRules.noJdkOutsideEffects(ClosingRules.java:108)
+       org.tzi.use.tla.arch.ClosingRules.all(ClosingRules.java:53)
+       org.tzi.use.tla.arch.ClosingRulesTest.onMain(ClosingRulesTest.java:49)
+       org.tzi.use.tla.arch.ClosingRulesTest.P7_theMainClassesHoldR11(ClosingRulesTest.java:101)
+       java.base/java.lang.reflect.Method.invoke(Method.java:580)
+       [...]
+
+Test run finished after 103003 ms
+[        39 containers found      ]
+[         0 containers skipped    ]
+[        39 containers started    ]
+[         0 containers aborted    ]
+[        39 containers successful ]
+[         0 containers failed     ]
+[       328 tests found           ]
+[         0 tests skipped         ]
+[       328 tests started         ]
+[         0 tests aborted         ]
+[       301 tests successful      ]
+[        27 tests failed          ]
+
+gate: junit FAILED
+
+real	1m53.813s
+user	3m44.523s
+sys	0m17.046s

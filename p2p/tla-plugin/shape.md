@@ -17,7 +17,7 @@ read   Source + Settings --Lowering--> Ir.Model           ModelReader.read retur
 core   Ir.Model + Settings --ModelAnalysis--> CheckedModel
 core   CheckedModel + Settings --CheckPlanner--> Program
 core   Program --Emitter--> GeneratedSpec                 TlaGenerator.generate returns it
-store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or an InternalError: SpecWriter.clear)
+store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or a PluginError: SpecWriter.clear)
 tlc    SpecFiles --TlcRunner.check--> TlcVerdict         (only with -check)
 shell  any Outcome --Reporter--> console and USE's error flag
 ```
@@ -82,7 +82,7 @@ public final class TlcRunner {
 | `ModelReader.read` | the USE session | the lowered model and its settings | `NO_MODEL`, `CONSTANTS_UNSET`, and every code of `SettingsParser` and `Lowering` | compiles text, returns a USE object, or disables a rule |
 | `ModelReader.modelName` | the USE session | the name of the loaded model | nothing | reads more than the name |
 | `ReadTestPort.read` | a model that the test compiled, constant values that USE's `constants` command may refuse (b-5), and the disabled codes | as `ModelReader.read` | as `ModelReader.read`, less the disabled codes | is used by a main class other than itself (R4) |
-| `TlaGenerator.generate` | `LoweredModel` | `GeneratedSpec` | every code of `ModelAnalysis`, `Naming` and `CheckPlanner` | writes a file, runs TLC, prints, catches a refusal, holds state between calls, or imports a USE type. It throws `InternalError` only when a stage broke its contract |
+| `TlaGenerator.generate` | `LoweredModel` | `GeneratedSpec` | every code of `ModelAnalysis`, `Naming` and `CheckPlanner` | writes a file, runs TLC, prints, catches a refusal, holds state between calls, or imports a USE type. It throws `PluginError` only when a stage broke its contract |
 | `CoreTestPort.plan`, `CoreTestPort.emit` | as `generate`, split before `Emitter` | `Program`, `GeneratedSpec` | as `generate`, less the disabled codes | is used by a main class other than itself (R4). `emit` applied to `plan(x, Set.of())` gives what `generate(x)` gives |
 | `CoreTestPort.withModel` | a `Program` and a changed `Ir.Model` | the `Program` with that IR, its `Names` and its plan | nothing | runs `ModelAnalysis`. It is the one way to put an unchecked IR in a `Program` |
 | `SpecWriter.write`, `SpecWriter.clear` | see `SpecWriter` | `SpecFiles`, the deleted files | see `SpecWriter` | see `SpecWriter` |
@@ -200,7 +200,7 @@ record SourcePos(int line, int column)               // the plugin's own, copied
 enum RefusalCode { ... }                            // one constant per row of inventory section 2 and per refused claim
 ```
 
-A test asserts the code and the named element, then reads the message from the command's own output (inventory 4.10). Each code has one message template, kept next to the enum constant. `InternalError` is the one exception type. It means "the plugin broke its own contract". The entry point catches it, reports it through `Log.error`, calls `SpecWriter.clear`, and fails the run.
+A test asserts the code and the named element, then reads the message from the command's own output (inventory 4.10). Each code has one message template, kept next to the enum constant. `PluginError` is the one exception type. It means "the plugin broke its own contract". The entry point catches it, reports it through `Log.error`, calls `SpecWriter.clear`, and fails the run.
 
 ### Branded names
 
@@ -448,7 +448,7 @@ Deadlock checking is on by default (trap 3.7), so a `View` needs it turned off i
 
 ### Emitter
 - Input: `Program`. Output: `GeneratedSpec`. It is a total function and never refuses.
-- Never: decides scope. A case it cannot write means an earlier stage broke its contract, so it throws `InternalError`. Owns: the text.
+- Never: decides scope. A case it cannot write means an earlier stage broke its contract, so it throws `PluginError`. Owns: the text.
 
 The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. If U12 encodes the bags of a-11 with the standard `Bags` module, the `EXTENDS` line adds `Bags`, and `Naming` reserves `Bags` as a module name and the operator names it defines. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`.
 
@@ -457,17 +457,17 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 - Refuses: an output directory that cannot be written (`OUTPUT_UNWRITABLE`), and a file it would write that exists without the generated header (`OUTPUT_NOT_GENERATED`).
 - Never: overwrites or deletes a file without the generated header. Owns: the files in the output directory.
 
-`SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests (`OUTPUT_MIXED`). On a refusal or an `InternalError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
+`SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests (`OUTPUT_MIXED`). On a refusal or a `PluginError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
 
 ### TlcRunner
 - Input: the `SpecFiles` that `SpecWriter` wrote, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
-- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its timeout, a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `InternalError` with SANY's text.
+- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its timeout, a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `PluginError` with SANY's text.
 - Never: reads a verdict from the exit code alone, passes `-deadlock` on its own initiative, or skips a line of TLC's output. Owns: the TLC process and its working folder.
 
 It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>`, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it.
 
 ### Reporter
-- Input: any `Outcome`. Output: lines on USE's console. Each refusal, each `InternalError` and each `TlcVerdict` other than `NoError` goes through `Log.error`. A `-q` run therefore exits 2 on every verdict but `NoError`, and exits 0 only on a written spec or `NoError` (trap 3.17).
+- Input: any `Outcome`. Output: lines on USE's console. Each refusal, each `PluginError` and each `TlcVerdict` other than `NoError` goes through `Log.error`. A `-q` run therefore exits 2 on every verdict but `NoError`, and exits 0 only on a written spec or `NoError` (trap 3.17).
 - Never: prints a refusal as a warning, or a success line next to a refusal. Owns: the console.
 
 ## Boundaries
@@ -491,7 +491,7 @@ tla -check <outDir>         write both, run TLC on them, and print the verdict
 
 ```
 ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)
-on a refusal or an InternalError: SpecWriter.clear(ModelReader.modelName(session), outDir)
+on a refusal or a PluginError: SpecWriter.clear(ModelReader.modelName(session), outDir)
 every outcome -> Reporter
 ```
 
@@ -628,7 +628,7 @@ USE computes `div` as Java's `i1 / i2` and `mod` as `i1 % i2` (read: `Op_integer
 
 `p2p/tla-plugin/plan.md` cuts the build into 13 units and gives each unit its claims, files and checks. `python3 p2p/tla-plugin/plan-check.py` checks where each claim sits. This list gives what each unit builds. The units land in this order.
 
-1. **U1 Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser` with every key, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `InternalError` until U3. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile, with the Error Prone release pinned and checked on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at pinned versions, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars.
+1. **U1 Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser` with every key, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `PluginError` until U3. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile, with the Error Prone release pinned and checked on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at pinned versions, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars.
 2. **U2 Self-model.** `TlaPlugin/model/`, the generators of `components.tsv`, the ArchUnit rule parameters, `RefusalCode.java` and `port-signatures.tsv`, the drift check, and `ModelConformanceTest`. Until U11, the self-model's formal check runs USE's `check` and the ModelValidator only. No skill or brief runs the prototype translator on the self-model.
 3. **U3 Settings steps.** USE adapter: `StateLowering` with the whole allow-list, `BodyLowering` for unlabelled bodies, and `ExprLowering` with the undefined rule. Core: `ModelAnalysis`, `Naming`, `CheckPlanner` with `Safety`, `Emitter` and `Prelude.Undef`.
 4. **U4 Fairness and liveness.** Core: `CheckPlanner` with `Liveness` and the fairness map, and `Emitter` for `WF`, `SF`, `<<A>>_v` and `PROPERTY`. Model checker: `TlcRunner` for `PropertyViolated`.

@@ -1,0 +1,7 @@
+planted-gate: FAIL routes 1 and 5: the gate passed with both routes planted
+planted-gate: FAIL route 1 names R7a and the class: no line matches violation R7a core: .*org\.tzi\.use\.tla\.core\.Names.*java\.nio\.file\.Files
+planted-gate: FAIL route 5 names R8 and the class: no line matches violation R8: .*org\.tzi\.use\.tla\.store\.SpecWriter\$Raw
+planted-gate: FAIL route 5 names R9 and the class: no line matches extra org\.tzi\.use\.tla\.store\.SpecWriter: public nested class org\.tzi\.use\.tla\.store\.SpecWriter\$Raw
+planted-gate: FAIL route 8: the gate passed with the route planted
+planted-gate: FAIL route 8 names the rule and the class: no line matches CheckPlanner\.java:[0-9]+: error: \[CheckReturnValue\]
+planted-gate: FAILED
