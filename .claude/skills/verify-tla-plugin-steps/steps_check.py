@@ -2,11 +2,15 @@
 """Checks that the TLA+ the plugin generates for a settings step means what the USE call does.
 
 Usage: python3 -I steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--keep DIR] [--limit N] [--jobs N]
+                                   [--store FILE [--always N]]
 
 For every body of the scope and every state of the scope, the USE state after the call is
 compared with TLC's successors of the generated action. See SKILL.md for the scope and the verdicts.
+With --store, a chunk past the first N bodies whose digest is in FILE is not sent to TLC, and the
+digest of every chunk that passes is added to FILE. See SKILL.md, "How the CI selects chunks".
 """
 import argparse
+import hashlib
 import itertools
 import os
 import re
@@ -253,7 +257,38 @@ def needs_single_run(use):
     return use[0] == "ok" and (use[1][3] == "multi" or use[1][2] > 1)
 
 
+def judge_identity(tlc_jar):
+    """The inputs that every verdict shares: this script, the Python that runs it, the TLC jars and the JVM.
+
+    TLC also loads CommunityModules.jar and CommunityModules-deps.jar from the folder of tla2tools.jar when they exist."""
+    h = hashlib.sha256()
+    tlc_dir = os.path.dirname(tlc_jar)
+    for path in (os.path.abspath(__file__), tlc_jar, os.path.join(tlc_dir, "CommunityModules.jar"),
+                 os.path.join(tlc_dir, "CommunityModules-deps.jar")):
+        if os.path.exists(path):
+            with open(path, "rb") as fh:
+                h.update(repr((os.path.basename(path), hashlib.sha256(fh.read()).hexdigest())).encode())
+    h.update(sys.version.encode())
+    java = subprocess.run(["java", "-version"], capture_output=True, text=True, check=True).stderr
+    h.update("".join(x for x in java.splitlines(True) if not x.startswith("Picked up")).encode())
+    return h.hexdigest()
+
+
+def chunk_digest(identity, wdir, name, chunk, use):
+    """The digest of every input of the chunk's verdicts: the same digest gives the same verdicts.
+
+    It covers every file the plugin wrote, of which TLC reads K<k>.tla and K<k>.cfg, and the parsed USE results."""
+    h = hashlib.sha256(identity.encode())
+    h.update(repr((name, chunk, sorted(use.items()))).encode())
+    out = os.path.join(wdir, "out")
+    for f in sorted(os.listdir(out)):
+        with open(os.path.join(out, f), "rb") as fh:
+            h.update(repr((f, hashlib.sha256(fh.read()).hexdigest())).encode())
+    return h.hexdigest()
+
+
 def check_chunk(args, idx, chunk, wroot):
+    """Returns (stats, findings, digest, skipped): skipped is True when the chunk's digest passed before."""
     name = f"K{idx}"
     wdir = os.path.join(wroot, name)
     shutil.rmtree(wdir, ignore_errors=True)
@@ -272,8 +307,13 @@ def check_chunk(args, idx, chunk, wroot):
                               check=False)
     transcript = proc.stdout
     if not os.path.exists(os.path.join(wdir, "out", f"{name}.tla")):
-        return Counter(), [(name, "no module was generated: " + transcript[-400:])]
+        return Counter(), [(name, "no module was generated: " + transcript[-400:])], None, False
     use = parse_use(transcript, chunk, pres_flag)
+    digest = chunk_digest(args.identity, wdir, name, chunk, use)
+    if chunk[0][0] >= args.always and digest in args.passed:
+        if not args.keep:
+            shutil.rmtree(wdir)
+        return Counter(skipped=sum(len(states(uses_d(body))) for _, (body, _) in chunk)), [], digest, True
     stats, findings = Counter(), []
     for i, (body, pre) in chunk:
         sts = states(uses_d(body))
@@ -300,7 +340,7 @@ def check_chunk(args, idx, chunk, wroot):
                 findings.append((label, f"state {sts[si]}: {problem}"))
     if not args.keep:
         shutil.rmtree(wdir)
-    return stats, findings
+    return stats, findings, digest, False
 
 
 def main():
@@ -311,24 +351,55 @@ def main():
     ap.add_argument("--keep")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--store")
+    ap.add_argument("--always", type=int, default=40)
     args = ap.parse_args()
     here = os.path.dirname(os.path.abspath(__file__))
     args.use_home_script = os.path.join(here, "..", "verify-tla-plugin", "scripts", "use-home.sh")
     args.use_home, args.plugin_jar, args.tlc_jar = (os.path.abspath(x) for x in (args.use_home, args.plugin_jar,
                                                                               args.tlc_jar))
+    args.identity = judge_identity(args.tlc_jar)
+    args.passed = set()
+    if not args.store:
+        print("steps: no store, every chunk is judged")
+    elif os.path.exists(args.store):
+        with open(args.store, encoding="utf-8") as fh:
+            args.passed = {x.strip() for x in fh if x.strip()}
+        print(f"steps: the store {args.store} holds {len(args.passed)} digests of chunks that passed")
+    else:
+        print(f"steps: the store {args.store} does not exist, every chunk is judged")
     scope = list(enumerate(bodies()))
     if args.limit:
         scope = scope[:args.limit]
     chunks = [scope[i:i + CHUNK] for i in range(0, len(scope), CHUNK)]
     wroot = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="steps-")
     os.makedirs(wroot, exist_ok=True)
-    total, findings = Counter(), []
+    total, findings, passed, judged = Counter(), [], set(), 0
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for stats, found in pool.map(lambda ic: check_chunk(args, ic[0], ic[1], wroot), enumerate(chunks)):
+        results = pool.map(lambda ic: check_chunk(args, ic[0], ic[1], wroot), enumerate(chunks))
+        for chunk, (stats, found, digest, skipped) in zip(chunks, results):
             total.update(stats)
             findings += found
+            if digest and not found:
+                passed.add(digest)
+            first, last = chunk[0][0], chunk[-1][0]
+            if skipped:
+                why = "skipped, its digest passed in an earlier run"
+            elif first < args.always:
+                why = f"judged, always (first {args.always} bodies)"
+            else:
+                why = "judged, its digest is not in the store"
+            judged += not skipped
+            print(f"steps: chunk {first // CHUNK} (bodies {first}-{last}) {(digest or 'none')[:12]} {why}")
     if not args.keep:
         shutil.rmtree(wroot, ignore_errors=True)
+    if args.store:
+        os.makedirs(os.path.dirname(os.path.abspath(args.store)), exist_ok=True)
+        with open(args.store + ".tmp", "w", encoding="utf-8") as fh:
+            fh.write("".join(f"{x}\n" for x in sorted(args.passed | passed)))
+        os.replace(args.store + ".tmp", args.store)
+    print(f"steps: judged {judged} of {len(chunks)} chunks, skipped {total['skipped']} cases whose generated spec, "
+          "USE results, judge, TLC jar and JVM equal those of a chunk that passed")
     print(f"scope: {len(scope)} bodies, {total['cases']} cases judged "
           f"(USE ok {total['use-ok']}, refused {total['use-refused']}, assert {total['use-assert']}, "
           f"other error {total['use-error']})")
