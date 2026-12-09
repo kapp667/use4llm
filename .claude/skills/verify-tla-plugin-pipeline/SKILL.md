@@ -83,10 +83,10 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `f9ed363e`. Its change to `Emitter.java` left every journey and case passing. To see whether the covered code changed since then, run this command.
+Sync commit: `cc4112e7`. Since `f9ed363e`, the covered files changed in three ways. `InternalError` became `PluginError`, `Source` became package-private, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. None of them changes a line, an exit status or a file that the 24 cases judge, and all 24 cases pass on the jar that the gate builds at this commit. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
 ```
 
 When it shows a change, read the change and confirm that the three conditions still describe it. Then run the check and see the expected result. Move the sync commit forward only after both steps.

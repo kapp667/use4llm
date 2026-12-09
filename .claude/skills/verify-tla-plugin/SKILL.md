@@ -62,6 +62,8 @@ When the change was intended, read the spec of the change and the new transcript
 
 On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. On that jar, `generated-deleted` fails with `files.diff` listing the two generated files that stay, and `output-unwritable` fails with the `OUTPUT_UNWRITABLE` line missing. The other six journeys of that run pass on both jars. All eight pass on the unbroken jar. The ninth journey, `self-model-refused`, was added later and was run on the unbroken jar only.
 
+The journeys `check-stops-before-tlc` and `self-model-refused` print one refusal line for each element of the self-model that the plugin does not lower. When the model gained the `effects` attribute and the R7, R10 and R14 invariants, both journeys failed on their old expectation. In each, `transcript.diff` listed the same 8 new lines and nothing else, and every new line is an explicit refusal. Both expectations now hold the 8 lines. The other eight journeys passed unchanged on the jar that the gate builds at this commit.
+
 The journey `constants-check-passes` fails on a jar whose emitter drops `UNCHANGED`. `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` builds that jar. The spec is not written, so `files.diff` lists the missing `ConstProbe.cfg` and `ConstProbe.tla`. The journey passes on the unbroken jar.
 
 ## Live check of the settings steps
@@ -82,10 +84,10 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 | `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `f9ed363e`. Its change to `Emitter.java` left every journey and case passing. To see whether the covered code changed since then, run this command.
+Sync commit: `cc4112e7`. Since `f9ed363e`, the covered code changed in two ways that a journey sees. The self-model grew an `effects` attribute and seven invariants, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. The other changes are renames and a package-private `Source`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
+git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.
