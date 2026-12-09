@@ -19,7 +19,7 @@ to run the work again.
   the handover holds 74 public claims and an inventory. The hidden claims live only in the lead's
   scratch folder (issue #232). The production code goes in `TlaPlugin/`. Production agents work
   in a sparse worktree without `prototypes/use-to-tla/translator/`, and the lead runs
-  `check-run.py` from a full checkout (issue #237). The production shape is `p2p/tla-plugin/shape.md`; its open points are issues #239, #241 and #242. Step 6 is closed: the unit plan is `p2p/tla-plugin/plan.md`, 13 units, checked by `plan-check.py`. Next: step 7, unit U1 (scaffold), with the three roles of use-mode.
+  `check-run.py` from a full checkout (issue #237). The production shape is `p2p/tla-plugin/shape.md`; its open points are issues #239, #241 and #242. Step 6 is closed: the unit plan is `p2p/tla-plugin/plan.md`, 13 units, checked by `plan-check.py`. Step 7 has started: unit U1 (scaffold) is closed, with `TlaPlugin/gate.sh` as the plugin's gate, the skills `verify-tla-plugin` and `verify-tla-plugin-pipeline`, and its records in `prototypes/use-to-tla/units/plugin-U1/`. Next: unit U2 (self-model), with the three roles of use-mode.
 - The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
   disk allowance, delete each step's output folder once it passes.
 - Each unit's close adds its row or line to the root `README.md`, and `ci/readme-units.py`

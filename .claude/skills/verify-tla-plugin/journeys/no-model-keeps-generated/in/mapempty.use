@@ -1,0 +1,13 @@
+-- Map{} does not parse in USE. The literal is never empty.
+@tla(invariants="every-state")
+model MapEmpty
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv mapEmpty: Map{}->keys()->isEmpty()

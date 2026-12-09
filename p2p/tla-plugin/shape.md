@@ -52,7 +52,7 @@ public final class ModelReader {
 	static Optional<String> modelName(Session session)   // empty with no model
 }
 public final class ReadTestPort {                        // test only
-	static Outcome<LoweredModel> read(MModel model, ConstantValues constants, Set<RefusalCode> disabled)
+	static Outcome<LoweredModel> read(Optional<MModel> model, ConstantValues constants, Set<RefusalCode> disabled)
 }
 
 // org.tzi.use.tla.core
@@ -147,7 +147,7 @@ final class ArchitectureCaseTest   // one test per fixture case below
 
 R5 repeats part of R2 on purpose. An edit to a row of `components.tsv` cannot open USE to a third component.
 
-Each rule calls `allowEmptyShould(true)`. A case imports one or two classes, so most rules match no class, and ArchUnit 1.x fails such a rule by default (from memory). javac copies a `static final` constant of a primitive or `String` type into the class that reads it, so no rule sees a dependency through such a constant (from memory).
+Each rule calls `allowEmptyShould(true)`. A case imports one or two classes, so most rules match no class, and ArchUnit 1.3.0 fails such a rule by default (measured). javac copies a `static final` constant of a primitive or `String` type into the class that reads it, so no rule sees a dependency through such a constant (measured). Rule R6 checks the declaring side. Such a constant may only be declared in `org.tzi.use.tla.api`.
 
 Each case below is one class in the fixture source set `TlaPlugin/src/test/fixtures/java`, compiled with the test classes and never packed in the plugin jar. `ImportOption.DoNotIncludeTests` keeps the fixtures out of `ArchitectureTest`. `ArchitectureCaseTest` imports the case's classes with `new ClassFileImporter().importClasses(...)`, runs the five rules, and asserts the failing rules and the class that the fixture depends on, or no violation. The fixture packages are relative to `org.tzi.use.tla`.
 
@@ -464,7 +464,7 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 - Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its timeout, a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `InternalError` with SANY's text.
 - Never: reads a verdict from the exit code alone, passes `-deadlock` on its own initiative, or skips a line of TLC's output. Owns: the TLC process and its working folder.
 
-It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are from memory, and the scaffold unit checks them on the pinned jar.
+It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>`, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it.
 
 ### Reporter
 - Input: any `Outcome`. Output: lines on USE's console. Each refusal, each `InternalError` and each `TlcVerdict` other than `NoError` goes through `Log.error`. A `-q` run therefore exits 2 on every verdict but `NoError`, and exits 0 only on a written spec or `NoError` (trap 3.17).
@@ -495,7 +495,7 @@ on a refusal or an InternalError: SpecWriter.clear(ModelReader.modelName(session
 every outcome -> Reporter
 ```
 
-`Source.of(MModel, ConstantValues)` in the USE adapter returns `Outcome<Source>` and raises `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
+`Source.of(Optional<MModel>, ConstantValues, Set<RefusalCode>)` in the USE adapter returns `Outcome<Source>` and raises `NO_MODEL` and `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
 
 ## The check seam
 

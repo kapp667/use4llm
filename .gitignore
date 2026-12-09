@@ -34,3 +34,6 @@ Thumbs.db
 !.claude/skills/debrief/
 !.claude/skills/prototype-to-production/
 !.claude/skills/verify-prototype-to-production/
+!.claude/skills/verify-tla-plugin/
+!.claude/skills/verify-tla-plugin-pipeline/
+!.claude/skills/verify-tla-plugin/journeys/*/in/out/

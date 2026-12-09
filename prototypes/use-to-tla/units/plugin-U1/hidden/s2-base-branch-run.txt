@@ -1,0 +1,8 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+use> compiling specification...
+mapempty.use:line 13:19 no viable alternative at input '{'
+done
+use> Error: Unknown command `tla out'. Try `help'.
+use> 
+exit=0
+out-files=0

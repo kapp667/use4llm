@@ -16,6 +16,7 @@ The production plugin generates a TLA+ spec from a transformed USE model and is 
 - The scaffold unit of step 6 sets the plugin's gate command, and every later brief names it. Until that command exists, the gate is CI on `TLA+`.
 - The run's decisions live in `p2p/tla-plugin/decisions.tsv`. `prototypes/use-to-tla/tla-protocol-log.tsv` gets one row per closed step that points to it. A D2 to D4 decision carries its triage in the `why` cell, as section 3 of use-mode's `decide.md` lists it.
 - No session link, local path or personal data in any file, commit or post.
+- No cost, no budget figure and no account of how agents ran in any committed file, commit message, PR or issue. A brief may say this rule; a record states results and decisions only.
 - The ModelValidator rule lives in `prototypes/use-to-tla/TLA-PROTOCOL.md`, section "Branches".
 
 ## Report

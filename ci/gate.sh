@@ -18,7 +18,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 use="$(cd "$1" && pwd)"; junit="$(cd "$2" && pwd)"; tests="$(cd "$3" && pwd)"
 mkdir -p "$4"; out="$(cd "$4" && pwd)"
 journeys="${5:-}"
-cd "$root"
+cd "$root" || exit 1
 fail=0
 
 gate() { # name, command...
@@ -34,6 +34,8 @@ gate junit ci/build-and-test.sh "$use" "$junit" "$out/build"
 gate bounds-tests ci/oracle/bounds-tests/run.sh
 for corpus in "examples:$use/examples" "tests:$tests"; do
 	name="${corpus%%:*}"; dir="${corpus#*:}"
+	# Reason: the script is passed to bash -c and reads its arguments as $1 to $5 there
+	# shellcheck disable=SC2016
 	gate "oracle-$name" bash -c 'ci/oracle/run.sh "$1" "$2" "$3" "$4" && ci/oracle/compare.sh "ci/oracle/expected/$5.tsv" "$4/oracle.tsv"' \
 		_ "$use" "$out/build" "$dir" "$out/oracle-$name" "$name"
 done
@@ -45,6 +47,8 @@ if [ -n "$journeys" ]; then
 	for j in "$journeys"/*/; do
 		j="${j%/}"; name="$(basename "$j")"
 		rm -rf "$out/e2e/$name"; mkdir -p "$out/e2e"
+		# Reason: the script is passed to bash -c and reads its arguments as $1 to $4 there
+		# shellcheck disable=SC2016
 		gate "journey-$name" bash -c '"$1/drive.sh" "$2" "$3/model.use" "$3/journey.cmd" "$4" >/dev/null; xargs -a "$3/judge.args" "$1/judge.sh" "$4"' \
 			_ "$scripts" "$out/e2e-work" "$j" "$out/e2e/$name"
 	done

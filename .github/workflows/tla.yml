@@ -99,3 +99,82 @@ jobs:
           name: tla-out
           path: ${{ runner.temp }}/tla-out/*.log
           if-no-files-found: ignore
+
+  # The gate of the production plugin (TlaPlugin/). It builds the fork's USE jars, lays them over the USE 7.5
+  # release, and runs TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
+  tla-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      USE_VERSION: 7.5.0
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
+      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+      CLAIMS_PASS_LINE: 'claims live=2 pending=74 failed=0 surviving-mutants=0'
+    steps:
+      - uses: actions/checkout@v4.2.2
+
+      - uses: actions/checkout@v4.2.2
+        with:
+          repository: kapp667/use4llm
+          ref: 'TLA+'
+          path: use4llm
+          token: ${{ secrets.USE4LLM_READ_TOKEN || github.token }}
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('use4llm/**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      - name: Build the fork's USE jars
+        run: |
+          cd "$GITHUB_WORKSPACE/use4llm"
+          mvn -B -q -DskipTests package
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4.2.3
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      - name: Download tla2tools.jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
+          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
+
+      # USE's home is the release folder, with the fork's core and GUI jars in its lib folder.
+      - name: Run the plugin gate
+        run: |
+          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
+          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
+          home="$(dirname "$(dirname "$jar")")"
+          cp "$GITHUB_WORKSPACE/use4llm/use-gui/target/use-gui.jar" "$home/lib/use-gui.jar"
+          cp "$GITHUB_WORKSPACE"/use4llm/use-core/target/use-core-*.jar "$home/lib/"
+          TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
+            | tee "$RUNNER_TEMP/plugin-gate.txt"
+          [ "$(tail -n 1 "$RUNNER_TEMP/plugin-gate.txt")" = "$CLAIMS_PASS_LINE" ]

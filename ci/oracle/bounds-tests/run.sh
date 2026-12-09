@@ -75,7 +75,7 @@ oracle_case() {
   fi
 }
 
-if [ "$#" -gt 0 ]; then names=("$@"); else mapfile -t names < <(cd "$here/cases" && ls | LC_ALL=C sort); fi
+if [ "$#" -gt 0 ]; then names=("$@"); else mapfile -t names < <(cd "$here/cases" && find . -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%f\n' | LC_ALL=C sort); fi
 failed=0
 for name in "${names[@]}"; do
   d="$here/cases/$name"
