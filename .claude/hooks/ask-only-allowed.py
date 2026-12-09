@@ -19,14 +19,11 @@ def refuse(msg):
 
 try:
     ev = json.load(sys.stdin)
-    tool = ev.get("tool_name")
     questions = (ev.get("tool_input") or {}).get("questions") or []
     headers = [str(q.get("header") or "").strip() for q in questions]
 except Exception as e:
     refuse(f"cannot read the hook input ({type(e).__name__}); question refused.")
 
-if tool != "AskUserQuestion":
-    sys.exit(0)
 allowed = {a.lower() for a in ALLOWED}
 for h in headers:
     if h.lower() not in allowed:

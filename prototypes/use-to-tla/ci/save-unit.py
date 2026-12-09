@@ -20,7 +20,7 @@ SUBS = [
     (rb"/home/[^/\s`'\")]+", b"$HOME"),
 ]
 SKIP = re.compile(r"(\.log|\.orig|\.bak|\.jar|\.class)$")
-LEAK = re.compile(rb"/tmp/claude|/home/[a-z]+/|/root/\.|claude\.ai/code/session|@[a-z0-9-]+\.(me|com|org)\b")
+LEAK = re.compile((pathlib.Path(__file__).resolve().parents[3] / "ci/leak.pattern").read_bytes().strip())
 
 
 def put(src, dst, root):
