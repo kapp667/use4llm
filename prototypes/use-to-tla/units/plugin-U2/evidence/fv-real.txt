@@ -1,0 +1,9 @@
+PASS init
+PASS steps
+PASS sat
+PASS unsat
+PASS broken-edge
+PASS broken-r2-dropped
+PASS broken-contradiction
+PASS broken-step
+model-check: 8 of 8 cases passed
