@@ -1,0 +1,95 @@
+---
+name: verify-tla-plugin-steps
+description: Check that the TLA+ the plugin generates for a settings step means what the USE call does, for every body of a stated scope (assignment, if, skip, assert, object creation, link insertion, with and without a precondition) from every state of one object with an Integer and a Boolean attribute. USE's state after the call is compared with TLC's successors of the generated action. Use after any change to BodyLowering, ExprLowering, Emitter or Prelude, or when asked whether a generated step means what the USE call means.
+---
+
+# Verify that a generated settings step means what the USE call does
+
+Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
+
+## The promise
+
+For every settings-step body in the scope and every state in the scope, the set of USE states after the call equals the set of TLC successors of the generated action. A failed call gives the empty set on both sides. A failed USE assert is matched by TLC's `Assert` error with the same condition text.
+
+The harm if it breaks: the generated spec reaches states that USE never reaches, or misses states that USE reaches, and TLC reports a verdict about a model the user did not write. No refusal tells the user.
+
+## Tools and why
+
+No verifier runs on the plugin's Java code, so the check runs the real artifacts on every case. The USE shell is the oracle for the meaning of a call. TLC is the judge of the generated spec. Python builds the models, reads both outputs and compares them. The check does not use a hand-written spec.
+
+## Run it
+
+1. Build the jar with `TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`. Java 21 is required.
+2. Run the check. It needs no privilege and writes only to a temporary folder.
+
+```sh
+python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--limit N] [--keep DIR]
+```
+
+It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. A full run takes about 15 minutes on 4 cores, because every case starts a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
+
+## The scope
+
+- Model: class `C` with `objects="1"`, attributes `n : Integer` and `b : Boolean`, and no `init:`. Class `D` with `objects="1"`. Association `CD` between `C[*]` and `D[0..1]`. Twenty operations go into one model, each called `op<k>`.
+- States: `n` in `{0, 1, 2, undefined}`, `b` in `{true, false, undefined}`. A body that names `d` also starts from `D` empty, `D` present without a link, and `D` present with its link (36 states). Other bodies start from `D` empty (12 states).
+- Bodies, with `e` in `{0, 2, self.n + 1, self.n}` and `f` in `{self.b, not self.b, self.n < 2, self.n.isUndefined()}`: the empty body, one statement from `self.n := e`, `self.b := f`, `assert f`, `d := new D`, `insert (self, d) into CD`, or `if c then x else y end` with `c` in `{self.b, self.n < 2}` and `x`, `y` in five statements and the empty branch. Each of these runs with no precondition and with `pre self.n < 2`. Also every sequence of two statements from seven, and every `if` followed by a statement, which checks that the rest of the body reaches both branches. The exact lists are `atoms`, `BRANCHES`, `SEQ`, `IF_CONDS` and `TAILS` in `steps_check.py`.
+- Depth: a statement nests at most one `if`, because the plugin refuses a nested block. This is depth 2.
+
+## How a case is judged
+
+1. USE runs the chunk's model through the real shell with the plugin. The shell command `tla out` writes the spec. For each state, the script builds the state with `!new`, `!c.n :=`, `!c.b :=` and `!insert`, calls `!c.op<k>()`, reads `c.n`, `c.b`, the number of `D` objects and the link, and calls `reset`. A precondition that is false or undefined is not called: the case counts as refused.
+2. TLC runs a wrapper module that extends the generated module. Its initial states are the USE states of the case, and its next-state relation is the generated action `C_op<k>` taken once. TLC dumps its graph. The successors of each initial state come from the dump.
+3. The two sides must agree:
+   - USE ends in state `s'`: TLC's successors of that state are exactly `{s'}`.
+   - The call is refused by its precondition: TLC has no successor.
+   - A USE assert fails: TLC stops with an `Assert` error whose text holds the same condition. Each such case runs as its own TLC run.
+   - Any other USE error: TLC must have no successor or stop with an `Assert`. A successor is a finding.
+   - USE creates a second `D` or links two `D` objects: the pool of `D` holds one object, so TLC must stop with the pool-is-full `Assert`. This is the documented bound of the plugin. The check counts it as agreement.
+
+## Findings of the real plugin
+
+The check finds this bug in the plugin as of this commit. A body that inserts a link with a local variable that holds no object (`insert (self, d) into CD` on a path where `d` was never created) fails in USE with `The value of rValue 'd' is undefined`. The generated spec adds the pair `<<C_1, Undef>>` to `CD` and continues, so TLC reaches a state that USE refuses. The check reports each such case. Do not change the check to hide it. The fix is in the plugin: the emitted `LinkInsert` must refuse an undefined end the way USE does.
+
+## The broken variant
+
+An emitter that drops `UNCHANGED` must fail the check.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar>
+python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <broken jar> <tla2tools.jar> --limit 40
+```
+
+The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. With that jar, TLC stops on the first case with `Successor state is not completely specified`, and the check prints `FAIL` with the finding `TLC did not run`. The script prints a clear message when the line it breaks has moved: update it then.
+
+## Read a failure
+
+- `USE ends in ..., TLC gives ...`: the generated step reaches another state than the call. Read the body in the finding and the generated action in the kept chunk folder.
+- `USE fails ..., TLC gives ...`: the spec continues where USE refuses.
+- `assert text differs`: the two messages name different conditions.
+- `TLC did not run`: the spec does not parse or leaves a variable unspecified.
+- `USE transcript lacks N states`: the USE run stopped early. Read the transcript in the kept folder.
+
+A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and `F` for the Boolean, and `1` for the link of `C_1` to `D_1`.
+
+## Not covered
+
+- Calls between operations, loops, labels, `output` statements and processes: the plugin refuses them in U3.
+- Two objects of `C`, an `Integer` outside `0..3`, `String` and `Set` values, and a `Real`.
+- Whether TLC's verdicts on invariants are right. `verify-tla-plugin` covers the shell path, and the claims of the gate cover the checks.
+
+## Coverage record
+
+| File | Covered part |
+|---|---|
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the lowering of each statement of the scope |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | the lowering of the expressions of the scope, with their undefined rule |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
+| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
+
+Sync commit: `8eeea7b7`. To see whether the covered code changed since then, run this command.
+
+```sh
+git diff 8eeea7b7 -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+```
+
+When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.
