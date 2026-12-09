@@ -104,14 +104,17 @@ jobs:
   # release, and runs TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
   tla-plugin:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       USE_VERSION: 7.5.0
       USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
       TLA_RELEASE: tla2tools-2.0-2026-11-28
       TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
+      # Full history: the steps check diffs its covered files against the merge base with the base branch.
       - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
 
       - uses: actions/checkout@v4.2.2
         with:
@@ -178,3 +181,13 @@ jobs:
           set -o pipefail
           TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
             | tee "$RUNNER_TEMP/plugin-gate.txt"
+          echo "USE_HOME=$home" >> "$GITHUB_ENV"
+
+      # The script layer of every verify-tla-plugin* skill, on the jar the gate built. The steps check runs
+      # its whole scope only when its covered files differ from the base branch.
+      - name: Run the plugin verification skills
+        env:
+          TLA_BASE: origin/${{ github.base_ref || 'TLA+' }}
+        run: |
+          ci/plugin-skills.sh "$USE_HOME" "$RUNNER_TEMP/plugin-work/TlaPlugin.jar" \
+            "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-skills"
