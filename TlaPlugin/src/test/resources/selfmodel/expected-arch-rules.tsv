@@ -1,0 +1,6 @@
+rule	value
+constants_in	org.tzi.use.tla.api..
+test_port	org.tzi.use.tla.core.CoreTestPort
+test_port	org.tzi.use.tla.read.ReadTestPort
+use_allowed	org.tzi.use.tla.read..
+use_allowed	org.tzi.use.tla.shell..
