@@ -8,7 +8,7 @@
 # through this repository's pre-push hook. The remote defaults to this checkout's origin.
 # Recover: git fetch origin claude/open-unit-<unit name> && git archive FETCH_HEAD prototypes/use-to-tla/units/<unit name> | tar -x -C <folder>
 set -euo pipefail
-[ "$#" -ge 2 ] && [ "$#" -le 3 ] || { sed -n '5p' "$0" >&2; exit 2; }
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then sed -n '5p' "$0" >&2; exit 2; fi
 src=$(cd "$1" && pwd); name=$2
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(cd "$here/../../.." && pwd)
