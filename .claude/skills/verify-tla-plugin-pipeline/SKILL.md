@@ -75,18 +75,18 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 
 | File | Covered part |
 |---|---|
-| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | `refusals`, `deleted` |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read/ModelReader.java` | `modelName`, `read` |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read/Source.java` | `of`: the `NO_MODEL` and `CONSTANTS_UNSET` refusals |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | `refusals`, `deleted` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ModelReader.java` | `modelName`, `read` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Source.java` | `of`: the `NO_MODEL` and `CONSTANTS_UNSET` refusals |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `cc4112e7`. Since `f9ed363e`, the covered files changed in three ways. `InternalError` became `PluginError`, `Source` became package-private, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. None of them changes a line, an exit status or a file that the 24 cases judge, and all 24 cases pass on the jar that the gate builds at this commit. To see whether the covered code changed since then, run this command.
+Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. Since `f9ed363e`, the covered files changed in three ways. `InternalError` became `PluginError`, `Source` became package-private, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. None of them changes a line, an exit status or a file that the 24 cases judge, and all 24 cases pass on the jar that the gate builds at this commit. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+git diff 29917eb0 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
 ```
 
 When it shows a change, read the change and confirm that the three conditions still describe it. Then run the check and see the expected result. Move the sync commit forward only after both steps.

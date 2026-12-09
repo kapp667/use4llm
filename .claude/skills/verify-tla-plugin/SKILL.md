@@ -76,18 +76,18 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 
 | File | Covered part |
 |---|---|
-| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the argument parser |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
-| `TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the argument parser |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
+| `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `cc4112e7`. Since `f9ed363e`, the covered code changed in two ways that a journey sees. The self-model grew an `effects` attribute and seven invariants, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. The other changes are renames and a package-private `Source`. To see whether the covered code changed since then, run this command.
+Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. Since `f9ed363e`, the covered code changed in two ways that a journey sees. The self-model grew an `effects` attribute and seven invariants, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. The other changes are renames and a package-private `Source`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/shell TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java TlaPlugin/src/main/java/org/tzi/use/tla/read TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/model/tla-plugin.use
+git diff 29917eb0 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

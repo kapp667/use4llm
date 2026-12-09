@@ -91,14 +91,14 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 | File | Covered part |
 | --- | --- |
-| `TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run` and `Entry`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
+| `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run` and `Entry`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
 
-`TlaPlugin/model/generate.cmd` is not covered. The gate's drift step reads it.
+`plugins/TlaPlugin/model/generate.cmd` is not covered. The gate's drift step reads it.
 
-Sync commit: `cc4112e7`. To see whether the covered code changed since then, run this command.
+Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. To see whether the covered code changed since then, run this command.
 
 ```sh
-	git diff cc4112e7 -- TlaPlugin/model/tla-plugin.use
+	git diff 29917eb0 -- plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change and run `check.py`. Edit `cases.tsv` or `mutants.tsv` only for an intended change. Move the sync commit after `check.py` passes on the new commit and you confirmed that the table still describes the model.

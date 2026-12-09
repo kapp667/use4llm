@@ -134,15 +134,15 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 
 | File | Covered part |
 |---|---|
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the lowering of each statement of the scope |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | the lowering of the expressions of the scope, with their undefined rule |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
-| `TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the lowering of each statement of the scope |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | the lowering of the expressions of the scope, with their undefined rule |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `cc4112e7`. To see whether the covered code changed since then, run this command.
+Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff cc4112e7 -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+git diff 29917eb0 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
 ```
 
 When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.

@@ -123,7 +123,7 @@ Fixed before this sync commit: `closure` dropped an undefined value that the bod
 
 ## Coverage record
 
-Covered: `ModelValidator/trunk/src/org/tzi/use/kodkod/transform/ocl/*.java`,
+Covered: `plugins/ModelValidator/trunk/src/org/tzi/use/kodkod/transform/ocl/*.java`,
 `src/org/tzi/kodkod/ocl/**` (the operation groups), `src/org/tzi/kodkod/model/**` (classes,
 attributes, derived attributes, associations, inheritance), `src/org/tzi/use/kodkod/solution/*`
 (the diagram of a solution and `SolutionValueReader`), `src/org/tzi/use/kodkod/plugin/KodkodQueryCmd.java`,
@@ -135,4 +135,4 @@ expressions. The covered code differs from `22bee41` only in `SetOperationGroup.
 which now keeps the undefined value, and `expected.tsv` lost the 35 closure rows. Before you move it forward, run the
 check at the new commit and confirm that this file still describes the covered code: the
 grammar still reaches the changed operations, and the findings above are still true. To see
-what changed since, run `git diff <sync commit> -- ModelValidator/trunk/src`.
+what changed since, run `git diff <sync commit> -- plugins/ModelValidator/trunk/src`.
