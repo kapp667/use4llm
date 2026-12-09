@@ -45,7 +45,7 @@ def check_direction(rows, out):
             out.append(("FAIL", f"{kind}: no {kind} row"))
             continue
         bad = [r for prev, r in zip(found, found[1:]) if r["text"] != prev["text"]
-               and (r["i"] == 0 or rows[r["i"] - 1]["kind"] != "owner")]
+               and rows[r["i"] - 1]["kind"] != "owner"]
         if bad:
             out.append(("FAIL", f"{kind}: row {bad[0]['i'] + 2} changes it with no owner row just before"))
         else:
@@ -96,7 +96,6 @@ def check_units(run_dir, rows, out):
             out.append(("FAIL", f"unit {name}: no unit-close row after its last gate row"))
             continue
         row = closes[-1]
-        # Values may hold spaces, so each value runs up to the next "key=".
         items = dict(re.findall(r"([\w-]+)=(.*?)(?=\s+[\w-]+=|\s*$)", row.get("result") or ""))
         problems = [f"{k} missing" if k not in items else f"{k}={items[k]} is not pass or none:<reason>"
                     for k in CLOSE_ITEMS
