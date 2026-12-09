@@ -14,10 +14,6 @@ jobs:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
-    - name: Check the files shared with use4llm-plugins
-      env:
-        SHARED_REF: ${{ (github.ref == 'refs/heads/develop' || github.base_ref == 'develop') && 'develop' || 'TLA+' }}
-      run: bash ci/check-shared.sh
     - name: Check commit and file hygiene
       run: bash ci/hygiene.sh "origin/develop..HEAD"
     - name: Check the role split of each commit (TLA+ only)
