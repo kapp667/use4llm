@@ -1,8 +1,8 @@
 name: TLA
 
 # Reruns the checks of the USE to TLA+ prototype (prototypes/use-to-tla/ci/tla-ci.sh) on the
-# branch TLA+: the translator is built from kapp667/use4llm at branch TLA+, and its output is
-# parsed by SANY and model-checked by TLC. Fails on the first failing step.
+# branch TLA+: the translator is built from the USE of this checkout, and its output is parsed by
+# SANY and model-checked by TLC. Fails on the first failing step.
 on:
   push:
     branches: ['TLA\+']
@@ -35,15 +35,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The translator is a plugin of the fork of USE. If the fork is private, add a read-only
-      # token for it as the secret USE4LLM_READ_TOKEN.
-      - uses: actions/checkout@v4.2.2
-        with:
-          repository: kapp667/use4llm
-          ref: 'TLA+'
-          path: use4llm
-          token: ${{ secrets.USE4LLM_READ_TOKEN || github.token }}
-
       - uses: actions/setup-java@v4.7.1
         with:
           distribution: temurin
@@ -53,7 +44,7 @@ jobs:
         uses: actions/cache@v4.2.3
         with:
           path: ~/.m2/repository
-          key: m2-${{ runner.os }}-${{ hashFiles('use4llm/**/pom.xml') }}
+          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: m2-${{ runner.os }}-
 
       - name: Restore USE binary release
@@ -87,7 +78,7 @@ jobs:
           jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
           [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
           export USE_RELEASE="$(dirname "$(dirname "$jar")")"
-          export USE_FORK="$GITHUB_WORKSPACE/use4llm"
+          export USE_FORK="$GITHUB_WORKSPACE"
           export TLA2TOOLS="${RUNNER_TEMP}/tla/tla2tools.jar"
           prototypes/use-to-tla/ci/tla-ci.sh "${RUNNER_TEMP}/tla-out" | tee "${RUNNER_TEMP}/tla-ci.txt"
           [ "$(tail -n 1 "${RUNNER_TEMP}/tla-ci.txt")" = "ALL TLA CHECKS PASS" ]
@@ -120,13 +111,6 @@ jobs:
       - name: Check the plugin verification skills are in sync
         run: ci/plugin-skill-sync.sh
 
-      - uses: actions/checkout@v4.2.2
-        with:
-          repository: kapp667/use4llm
-          ref: 'TLA+'
-          path: use4llm
-          token: ${{ secrets.USE4LLM_READ_TOKEN || github.token }}
-
       - uses: actions/setup-java@v4.7.1
         with:
           distribution: temurin
@@ -146,12 +130,11 @@ jobs:
         uses: actions/cache@v4.2.3
         with:
           path: ~/.m2/repository
-          key: m2-${{ runner.os }}-${{ hashFiles('use4llm/**/pom.xml') }}
+          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: m2-${{ runner.os }}-
 
       - name: Build the fork's USE jars
         run: |
-          cd "$GITHUB_WORKSPACE/use4llm"
           mvn -B -q -DskipTests package
 
       - name: Restore USE binary release
@@ -185,8 +168,8 @@ jobs:
           jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
           [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
           home="$(dirname "$(dirname "$jar")")"
-          cp "$GITHUB_WORKSPACE/use4llm/use-gui/target/use-gui.jar" "$home/lib/use-gui.jar"
-          cp "$GITHUB_WORKSPACE"/use4llm/use-core/target/use-core-*.jar "$home/lib/"
+          cp use-gui/target/use-gui.jar "$home/lib/use-gui.jar"
+          cp use-core/target/use-core-*.jar "$home/lib/"
           # gate.sh checks its own claims line; pipefail keeps its exit status through tee.
           set -o pipefail
           plugins/TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
