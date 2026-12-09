@@ -1,0 +1,93 @@
+# Publishes a pinned pair of releases on demand, under one tag in both repositories:
+#   kapp667/use4llm          v7.5.0-pin.<n>: use-7.5.0-pin.<n>-use-bin.tar.gz, top folder use-7.5.0-pin.<n>
+#   kapp667/use4llm-plugins  v7.5.0-pin.<n>: ModelValidatorPlugin.jar, use-filmstrip.jar, built against that USE
+# A pin is never moved or deleted. The run stops if the tag exists in either repository.
+# The secret USE4LLM_DISPATCH_TOKEN has Contents: read and write on kapp667/use4llm.
+name: Publish a pin
+
+on:
+  workflow_dispatch:
+    inputs:
+      pin:
+        description: Pin number n, for the tag v7.5.0-pin.<n>
+        required: true
+      use_ref:
+        description: Branch or commit of kapp667/use4llm to build
+        required: true
+        default: develop
+
+permissions:
+  contents: write
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 7.5.0-pin.${{ inputs.pin }}
+      TAG: v7.5.0-pin.${{ inputs.pin }}
+      USE_REF: ${{ inputs.use_ref }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse a tag that exists
+        env:
+          GH_TOKEN: ${{ secrets.USE4LLM_DISPATCH_TOKEN }}
+        run: |
+          [[ "${{ inputs.pin }}" =~ ^[0-9]+$ ]] || { echo "pin must be a number" >&2; exit 1; }
+          for repo in kapp667/use4llm "$GITHUB_REPOSITORY"; do
+            if gh api "repos/$repo/git/refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "$TAG exists in $repo: a pin is never moved" >&2; exit 1
+            fi
+          done
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build USE
+        run: |
+          git clone -q https://github.com/kapp667/use4llm.git "$RUNNER_TEMP/use4llm"
+          cd "$RUNNER_TEMP/use4llm"
+          git checkout -q "$USE_REF"
+          echo "USE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          mvn -q -B -DskipTests verify
+          mkdir "$RUNNER_TEMP/x"
+          tar -xzf use-assembly/target/use-7.5.0-use-bin.tar.gz -C "$RUNNER_TEMP/x"
+          mv "$RUNNER_TEMP/x/use-7.5.0" "$RUNNER_TEMP/x/use-$VERSION"
+          mkdir "$RUNNER_TEMP/out"
+          tar -czf "$RUNNER_TEMP/out/use-$VERSION-use-bin.tar.gz" -C "$RUNNER_TEMP/x" "use-$VERSION"
+
+      - name: Build the plugins against that USE
+        run: |
+          ci/build-and-test.sh --build-only "$RUNNER_TEMP/x/use-$VERSION" "$RUNNER_TEMP/build"
+          cp "$RUNNER_TEMP/build/ModelValidatorPlugin.jar" "$RUNNER_TEMP/build/use-filmstrip.jar" "$RUNNER_TEMP/out/"
+
+      - name: Smoke test
+        run: |
+          d="$RUNNER_TEMP/smoke"; mkdir "$d"
+          tar -xzf "$RUNNER_TEMP/out/use-$VERSION-use-bin.tar.gz" -C "$d"
+          cp "$RUNNER_TEMP/out/"*.jar "$d/use-$VERSION/lib/plugins/"
+          printf 'model M\nclass A\nattributes\n  x : Integer\nend\nconstraints\ncontext A inv pos: self.x > 0\n' > "$d/m.use"
+          printf 'mv -validate\ncheck\nexit\n' > "$d/c.cmd"
+          (cd "$d" && timeout 300 sh "use-$VERSION/bin/use" -nogui m.use c.cmd) | tee "$d/out.txt"
+          grep -q 'INFO: SATISFIABLE' "$d/out.txt"
+          grep -q "checking invariant (1) \`A::pos': OK." "$d/out.txt"
+
+      - name: Publish both releases
+        env:
+          USE_TOKEN: ${{ secrets.USE4LLM_DISPATCH_TOKEN }}
+          OWN_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          sha256sum * | tee sums.txt
+          su=$(grep use-bin sums.txt)
+          sj=$(grep '\.jar$' sums.txt)
+          printf 'Pinned USE distribution, published on demand. It is never moved or deleted.\n\nBuilt from kapp667/use4llm %s. The top folder of the archive is use-%s. Its ModelValidator pair is the release %s of kapp667/use4llm-plugins.\n\nsha256:\n%s\n' \
+            "$USE_SHA" "$VERSION" "$TAG" "$su" > use-notes.md
+          printf 'Pinned ModelValidator build, published on demand. It is never moved or deleted.\n\nBuilt from %s %s against the USE of the release %s of kapp667/use4llm (%s).\n\nsha256:\n%s\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$TAG" "$USE_SHA" "$sj" > mv-notes.md
+          GH_TOKEN="$USE_TOKEN" gh release create "$TAG" -R kapp667/use4llm --prerelease --target "$USE_SHA" \
+            --title "$TAG" --notes-file use-notes.md "use-$VERSION-use-bin.tar.gz"
+          GH_TOKEN="$OWN_TOKEN" gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "$TAG" --notes-file mv-notes.md ModelValidatorPlugin.jar use-filmstrip.jar
