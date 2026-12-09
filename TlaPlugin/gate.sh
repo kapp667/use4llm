@@ -55,7 +55,8 @@ LIB="$WORK/libs"
 ARCH="$LIB/archunit-1.3.0.jar"
 SLF4J="$LIB/slf4j-api-2.0.12.jar"
 CONSOLE="$LIB/junit-platform-console-standalone-1.11.4.jar"
-ERRORPRONE="$LIB/error_prone_core-2.41.0-with-dependencies.jar"
+# The with-dependencies jar of Error Prone 2.41.0 lacks the dataflow classes of its parent pom (measured: NoClassDefFoundError).
+ERRORPRONE="$LIB/error_prone_core-2.41.0-with-dependencies.jar:$LIB/dataflow-errorprone-3.41.0-eisop1.jar"
 USE_CORE=$(ls "$USE_HOME"/lib/use-core-*.jar | head -1)
 USE_GUI="$USE_HOME/lib/use-gui.jar"
 USE_CP="$USE_CORE:$USE_GUI"

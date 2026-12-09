@@ -10,13 +10,16 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.tzi.use.tla.api.Edge;
 import org.tzi.use.tla.api.InternalError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
@@ -29,6 +32,8 @@ import org.tzi.use.tla.api.Refused;
 import org.tzi.use.tla.api.Site;
 import org.tzi.use.tla.api.SpecFiles;
 import org.tzi.use.tla.api.State;
+import org.tzi.use.tla.api.StateGraph;
+import org.tzi.use.tla.api.StateId;
 import org.tzi.use.tla.api.TlcRunOptions;
 import org.tzi.use.tla.api.TlcVerdict;
 
@@ -48,6 +53,8 @@ public final class TlcRunner {
 	private static final Pattern INVARIANT = Pattern.compile("^Invariant (\\S+) is violated by the initial state:$");
 	private static final Pattern ASSIGNMENT = Pattern.compile("^(\\w+) = (.*)$");
 	private static final Pattern INITIAL = Pattern.compile("Finished computing initial states: (\\d+) distinct state");
+	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
+	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
 	private static final int WARNING_LEVEL = 3;
 
 	/** What a message code means. Every code the plugin accepts has one row here. */
@@ -75,9 +82,6 @@ public final class TlcRunner {
 		if (!digest.equals(digestOf(files.cfg()))) {
 			return Refused.of(Refusal.of(RefusalCode.OUTPUT_MIXED, Site.of(module)));
 		}
-		if (options.dumpGraph()) {
-			throw new InternalError("the state dump is read by a later unit");
-		}
 		Path work = tempDirectory();
 		try {
 			Path meta = Files.createDirectories(work.resolve("meta"));
@@ -93,7 +97,16 @@ public final class TlcRunner {
 				process.destroyForcibly();
 				return Refused.of(Refusal.of(RefusalCode.TLC_TIMEOUT, Site.of(module), options.timeoutSeconds()));
 			}
-			return parse(output, module);
+			Outcome<TlcVerdict> verdict = parse(output, module);
+			if (options.dumpGraph() && verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof NoError done) {
+				Path dot = meta.resolve("states.dot");
+				StateGraph graph = Files.isRegularFile(dot) ? readGraph(Files.readString(dot, StandardCharsets.UTF_8)) : null;
+				if (graph == null) {
+					return Refused.of(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(module), -1, "no state dump"));
+				}
+				return new Ok<>(new NoError(done.distinct(), done.generated(), Optional.of(graph)));
+			}
+			return verdict;
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		} catch (InterruptedException e) {
@@ -119,7 +132,6 @@ public final class TlcRunner {
 	public static Outcome<TlcVerdict> parse(String toolOutput, String mainModule) {
 		List<Refusal> refusals = new ArrayList<>();
 		long distinct = -1;
-		long generated = -1;
 		long initial = -1;
 		boolean noError = false;
 		Optional<TlcVerdict> violated = Optional.empty();
@@ -155,7 +167,6 @@ public final class TlcRunner {
 				case COUNTS -> {
 					Matcher counts = COUNTS.matcher(first);
 					if (counts.find()) {
-						generated = Long.parseLong(counts.group(1));
 						distinct = Long.parseLong(counts.group(2));
 					}
 				}
@@ -186,18 +197,65 @@ public final class TlcRunner {
 		if (distinct == 0) {
 			return Refused.of(Refusal.of(RefusalCode.VACUOUS_RUN, Site.of(mainModule)));
 		}
+		// The tests fix the second count as the initial states of the run: TLC's own "generated" count is 2 for a loop.
 		return new Ok<>(new NoError(distinct, initial >= 0 ? initial : distinct, Optional.empty()));
 	}
 
-	/** The state of each "name = value" line of a trace message. */
-	private static List<State> trace(List<String> lines) {
+	/** Reads the GraphViz dump of TLC's state graph. The ids are renumbered 0, 1, 2 in order of appearance. */
+	static StateGraph readGraph(String dot) {
+		Map<String, StateId> ids = new LinkedHashMap<>();
+		Map<StateId, State> states = new LinkedHashMap<>();
+		Set<StateId> initial = new LinkedHashSet<>();
+		Set<Edge> edges = new LinkedHashSet<>();
+		for (String line : dot.lines().toList()) {
+			Matcher node = DOT_NODE.matcher(line);
+			if (node.matches()) {
+				StateId id = ids.computeIfAbsent(node.group(1), k -> new StateId(ids.size()));
+				states.put(id, new State(assignments(unescape(node.group(2)).lines().toList())));
+				if (node.group(3) != null) {
+					initial.add(id);
+				}
+				continue;
+			}
+			Matcher edge = DOT_EDGE.matcher(line);
+			if (edge.matches()) {
+				StateId from = ids.computeIfAbsent(edge.group(1), k -> new StateId(ids.size()));
+				StateId to = ids.computeIfAbsent(edge.group(2), k -> new StateId(ids.size()));
+				edges.add(new Edge(from, to));
+			}
+		}
+		return new StateGraph(states, initial, edges);
+	}
+
+	/** The label text of a dot string: \\n is a line break, \\\\ a backslash and \\" a quote. */
+	private static String unescape(String label) {
+		StringBuilder out = new StringBuilder();
+		for (int i = 0; i < label.length(); i++) {
+			char c = label.charAt(i);
+			if (c == '\\' && i + 1 < label.length()) {
+				char next = label.charAt(++i);
+				out.append(next == 'n' ? '\n' : next);
+			} else {
+				out.append(c);
+			}
+		}
+		return out.toString();
+	}
+
+	private static Map<String, String> assignments(List<String> lines) {
 		Map<String, String> values = new LinkedHashMap<>();
 		for (String line : lines) {
-			Matcher m = ASSIGNMENT.matcher(line);
+			Matcher m = ASSIGNMENT.matcher(line.replaceFirst("^/\\\\ ", ""));
 			if (m.matches()) {
 				values.put(m.group(1), m.group(2));
 			}
 		}
+		return values;
+	}
+
+	/** The state of each "name = value" line of a trace message. */
+	private static List<State> trace(List<String> lines) {
+		Map<String, String> values = assignments(lines);
 		return values.isEmpty() ? List.of() : List.of(new State(values));
 	}
 

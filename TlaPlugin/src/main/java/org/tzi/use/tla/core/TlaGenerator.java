@@ -10,6 +10,7 @@ public final class TlaGenerator {
 	private TlaGenerator() {
 	}
 
+	@SuppressWarnings("DoNotCallSuggester") // a stub of U1: its callers are real, the body lands in a later unit
 	public static Outcome<GeneratedSpec> generate(LoweredModel input) {
 		throw new InternalError("model analysis lands in U3");
 	}
