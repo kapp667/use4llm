@@ -2,31 +2,191 @@
 
 This document fixes the shape of the plugin that generates a TLA+ spec from a transformed USE model. It holds no code. The plugin lives in `TlaPlugin/` of kapp667/use4llm-plugins. It is a USE plugin jar with a `useplugin.xml`, built against the use-core and use-gui jars of the fork's `TLA+` branch, on Java 21. Every claim below is labelled. "Read" means a file of the handover or the USE checkout says it. "Inferred" means this document concludes it and no run backs it.
 
-## The rule every component follows
+## The rule every module follows
 
-A component returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. One component, `Reporter`, writes to the console. A refusal is a value, not an exception. An exception inside the plugin is a plugin bug and reaches the user as an internal error. USE's shell sets the exit code of a `-q` run to 2 when any error was logged (read: `Shell.java`, the exit code block, and `Log.isErrorReported()`). `Reporter` writes every refusal through `Log.error`, so a refused generation fails the `-q` run that asked for it. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines.
+A module returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. One module, `Reporter` in the shell component, writes to the console. A refusal is a value, not an exception. An exception inside the plugin is a plugin bug and reaches the user as an internal error. USE's shell sets the exit code of a `-q` run to 2 when any error was logged (read: `Shell.java`, the exit code block, and `Log.isErrorReported()`). `Reporter` writes every refusal through `Log.error`, so a refused generation fails the `-q` run that asked for it. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines.
 
 ## Pipeline
 
-Each arrow is a pure function, except the first and the last three.
+Each arrow is a pure function, except the first and the last three. The first column names the package of the component, and a change of component crosses a port.
 
 ```
-Session (USE) --SessionReader--> Source
-Source --SettingsParser--> Settings
-Source + Settings --Lowering--> Ir.Model
-Ir.Model + Settings --ModelAnalysis--> CheckedModel
-CheckedModel + Settings --CheckPlanner--> Program
-Program --Emitter--> GeneratedSpec
-GeneratedSpec --SpecWriter--> files on disk     (on a refusal or an InternalError: SpecWriter.clear)
-GeneratedSpec + files --TlcRunner--> TlcVerdict (only with -check)
-any Outcome --Reporter--> console and USE's error flag
+read   Session (USE) --SessionReader--> Source
+read   Source --SettingsParser--> Settings
+read   Source + Settings --Lowering--> Ir.Model           ModelReader.read returns LoweredModel
+core   Ir.Model + Settings --ModelAnalysis--> CheckedModel
+core   CheckedModel + Settings --CheckPlanner--> Program
+core   Program --Emitter--> GeneratedSpec                 TlaGenerator.generate returns it
+store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or an InternalError: SpecWriter.clear)
+tlc    SpecFiles --TlcRunner.check--> TlcVerdict         (only with -check)
+shell  any Outcome --Reporter--> console and USE's error flag
 ```
 
 Each stage collects every refusal it finds. The pipeline stops at the first stage that refuses, because the next stage's input does not exist. Rules whose errors must print together therefore sit in one stage, as claim b-62 needs (see `Lowering`).
 
+## Components and ports
+
+A component is one Java package. It exposes only its port. Every other class in it is package-private, or public only for the types of its test port. Only the shell uses another component's port, so the shell is the one place that orders the stages.
+
+| Component | Package | Port it offers | Ports it uses | Modules inside | May depend on, besides `java..`, `org.tzi.use.tla.api..` and its own package |
+| --- | --- | --- | --- | --- | --- |
+| Shell | `org.tzi.use.tla.shell` | `TlaCommand`, as USE's `IPluginShellCmdDelegate`, which `useplugin.xml` names | `ModelReader`, `TlaGenerator`, `SpecWriter`, `TlcRunner` | `TlaCommand`, `Reporter` | `org.tzi.use.runtime..`, `org.tzi.use.main..`, `org.tzi.use.util.Log`, and the four ports it uses |
+| USE adapter | `org.tzi.use.tla.read` | `ModelReader`. Test port: `ReadTestPort` | none | `SessionReader`, `Source`, `SettingsParser`, `StateLowering`, `ExprLowering`, `BodyLowering`, `StdOps` | `org.tzi.use.uml..`, `org.tzi.use.main..` |
+| Core | `org.tzi.use.tla.core` | `TlaGenerator`. Test port: `CoreTestPort` | none | `ModelAnalysis`, `Naming`, `CheckPlanner`, `Emitter`, `Prelude` | nothing else |
+| Spec store | `org.tzi.use.tla.store` | `SpecWriter` | none | `SpecWriter` | nothing else |
+| Model checker | `org.tzi.use.tla.tlc` | `TlcRunner` | none | `TlcRunner` | nothing else |
+| Port types | `org.tzi.use.tla.api` | the types that the port signatures carry | none | none. Records, enums and sealed interfaces only | nothing else |
+
+The USE package names are from memory. The scaffold unit checks them on the USE jars.
+
+### Port signatures
+
+```java
+// org.tzi.use.tla.api
+record LoweredModel(Ir.Model model, Settings settings)   // the USE adapter's output, the core's input
+record SpecFiles(Path main, Optional<Path> atomic, Path cfg)
+
+// org.tzi.use.tla.read
+public final class ModelReader {
+	static Outcome<LoweredModel> read(Session session)
+	static Optional<String> modelName(Session session)   // empty with no model
+}
+public final class ReadTestPort {                        // test only
+	static Outcome<LoweredModel> read(MModel model, ConstantValues constants, Set<RefusalCode> disabled)
+}
+
+// org.tzi.use.tla.core
+public final class TlaGenerator {
+	static Outcome<GeneratedSpec> generate(LoweredModel input)
+}
+public final class CoreTestPort {                        // test only
+	static Outcome<Program> plan(LoweredModel input, Set<RefusalCode> disabled)
+	static Program withModel(Program program, Ir.Model changed)
+	static GeneratedSpec emit(Program program)
+}
+
+// org.tzi.use.tla.store
+public final class SpecWriter {
+	static Outcome<SpecFiles> write(GeneratedSpec spec, Path outDir)
+	static Outcome<List<Path>> clear(String useName, Path outDir)   // the deleted files
+}
+
+// org.tzi.use.tla.tlc
+public final class TlcRunner {
+	static Outcome<TlcVerdict> check(SpecFiles files, Path jar, TlcRunOptions options)
+}
+```
+
+| Port | Input | Output | Refuses | Never |
+| --- | --- | --- | --- | --- |
+| `ModelReader.read` | the USE session | the lowered model and its settings | `NO_MODEL`, `CONSTANTS_UNSET`, and every code of `SettingsParser` and `Lowering` | compiles text, returns a USE object, or disables a rule |
+| `ModelReader.modelName` | the USE session | the name of the loaded model | nothing | reads more than the name |
+| `ReadTestPort.read` | a model that the test compiled, constant values that USE's `constants` command may refuse (b-5), and the disabled codes | as `ModelReader.read` | as `ModelReader.read`, less the disabled codes | is used by a main class other than itself (R4) |
+| `TlaGenerator.generate` | `LoweredModel` | `GeneratedSpec` | every code of `ModelAnalysis`, `Naming` and `CheckPlanner` | writes a file, runs TLC, prints, catches a refusal, holds state between calls, or imports a USE type. It throws `InternalError` only when a stage broke its contract |
+| `CoreTestPort.plan`, `CoreTestPort.emit` | as `generate`, split before `Emitter` | `Program`, `GeneratedSpec` | as `generate`, less the disabled codes | is used by a main class other than itself (R4). `emit` applied to `plan(x, Set.of())` gives what `generate(x)` gives |
+| `CoreTestPort.withModel` | a `Program` and a changed `Ir.Model` | the `Program` with that IR, its `Names` and its plan | nothing | runs `ModelAnalysis`. It is the one way to put an unchecked IR in a `Program` |
+| `SpecWriter.write`, `SpecWriter.clear` | see `SpecWriter` | `SpecFiles`, the deleted files | see `SpecWriter` | see `SpecWriter` |
+| `TlcRunner.check` | see `TlcRunner` | `TlcVerdict` | see `TlcRunner` | see `TlcRunner` |
+
+Every stage that refuses takes the set of disabled codes. `ModelReader` and `TlaGenerator` pass `Set.of()`. Only the test ports pass another set, so no production call can skip a rule.
+
+### Why `Lowering` stays in the USE adapter
+
+`Ir.Model` is the plugin-owned snapshot of the model. It holds no USE object and only what the plugin can mean. A second snapshot, a copy of USE's model taken before lowering, is rejected for three reasons:
+
+- The copier must switch over USE's statement and expression classes, with the refusing `default` branch and the reflection test over `MModel`'s accessors. `Lowering` would then switch over the copy's variants. The choice of accepted constructs would sit in two switches.
+- The copy needs one record per USE class it accepts, which is the set that `Lowering` accepts. It adds a layer and removes no branch.
+- `ExpStdOp` and `ExpQuery` take their meaning from their operand and range types. The copy would carry the same `OpKey`, so `StdOps` would move unchanged.
+
+The USE adapter keeps the parse from USE's classes into `Ir`. Every rule over the whole model, every TLA+ name and all TLA+ text are in the core.
+
+### The architecture test
+
+The architecture test is an ArchUnit test, `com.tngtech.archunit:archunit-junit5:1.3.0`, the version that the fork pins in `use-core/pom.xml` and `use-gui/pom.xml` (read). ArchUnit reads the compiled classes, not the source text. It therefore sees a call to a class of the same package that has no import. It sees no comment and no unused import. Its package pattern `org.tzi.use.uml..` matches `org.tzi.use.uml` and its subpackages, and stops at a dot, so it does not match `org.tzi.use.umlx`.
+
+The component table becomes `TlaPlugin/src/test/resources/components.tsv` in the scaffold unit, which is then its one copy. The test builds its rules from these rows:
+
+```
+component	package	ports_used	may_use
+shell	org.tzi.use.tla.shell	org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.runtime..,org.tzi.use.main..,org.tzi.use.util.Log
+read	org.tzi.use.tla.read		org.tzi.use.uml..,org.tzi.use.main..
+core	org.tzi.use.tla.core		
+store	org.tzi.use.tla.store		
+tlc	org.tzi.use.tla.tlc		
+api	org.tzi.use.tla.api		
+```
+
+A `ports_used` entry is the full name of one class. A `may_use` entry that ends in `..` is a package and its subpackages, and any other entry is the full name of one class. Every row may also use `java..`, `org.tzi.use.tla.api..` and its own package.
+
+```java
+// TlaPlugin/src/test/java/org/tzi/use/tla/arch/
+record ComponentRow(String name, String pkg, Set<String> portsUsed, Set<String> mayUse)
+final class ComponentTable {
+	static List<ComponentRow> load()                                  // throws on a malformed row
+	static DescribedPredicate<JavaClass> allowedFor(ComponentRow row) // java.., api.., own package, ports_used, may_use
+}
+final class ArchitectureRules {
+	static ArchRule inAComponent(List<ComponentRow> rows)             // R1
+	static ArchRule onlyAllowed(ComponentRow row)                     // R2, one rule per row
+	static ArchRule componentsFreeOfCycles()                          // R3
+	static ArchRule noTestPortInMain()                                // R4
+	static ArchRule useOnlyInAdapterAndShell()                        // R5
+}
+@AnalyzeClasses(packages = "org.tzi.use.tla", importOptions = ImportOption.DoNotIncludeTests.class)
+final class ArchitectureTest       // the five rules over the main classes
+final class ArchitectureCaseTest   // one test per fixture case below
+```
+
+| Rule | ArchUnit form | Fails when |
+| --- | --- | --- |
+| R1 | `classes().should().resideInAnyPackage(<the six packages of the table>)` | a main class sits in a package that no row names, a subpackage of a component included |
+| R2 | `classes().that().resideInAPackage(row.pkg()).should().onlyDependOnClassesThat(allowedFor(row))` | a class of the row depends on a class that the row does not allow |
+| R3 | `slices().matching("org.tzi.use.tla.(*)..").should().beFreeOfCycles()` | two components depend on each other, directly or through a third |
+| R4 | `noClasses().that(areNotTestPorts()).should().dependOnClassesThat(isTestPort())` | a main class other than a test port depends on `org.tzi.use.tla.read.ReadTestPort` or `org.tzi.use.tla.core.CoreTestPort`. Both predicates match a test port and its nested classes |
+| R5 | `noClasses().that().resideOutsideOfPackages("org.tzi.use.tla.read..", "org.tzi.use.tla.shell..").should().dependOnClassesThat(resideInAPackage("org.tzi.use..").and(not(resideInAPackage("org.tzi.use.tla.."))))` | a class outside the USE adapter and the shell depends on a USE class |
+
+R5 repeats part of R2 on purpose. An edit to a row of `components.tsv` cannot open USE to a third component.
+
+Each rule calls `allowEmptyShould(true)`. A case imports one or two classes, so most rules match no class, and ArchUnit 1.x fails such a rule by default (from memory). javac copies a `static final` constant of a primitive or `String` type into the class that reads it, so no rule sees a dependency through such a constant (from memory).
+
+Each case below is one class in the fixture source set `TlaPlugin/src/test/fixtures/java`, compiled with the test classes and never packed in the plugin jar. `ImportOption.DoNotIncludeTests` keeps the fixtures out of `ArchitectureTest`. `ArchitectureCaseTest` imports the case's classes with `new ClassFileImporter().importClasses(...)`, runs the five rules, and asserts the failing rules and the class that the fixture depends on, or no violation. The fixture packages are relative to `org.tzi.use.tla`.
+
+| Case | Fixture class | Fixture depends on | Expected |
+| --- | --- | --- | --- |
+| The real tree | every main class, through `ArchitectureTest` | as written | no violation |
+| A port the table allows | `shell.ShellUsesPort` | `org.tzi.use.tla.read.ModelReader` | no violation |
+| A public core type behind the port | `shell.ShellUsesProgram` | `org.tzi.use.tla.core.Program` | R2: shell, `Program` |
+| A component that uses no port | `core.CoreUsesReader` | `org.tzi.use.tla.read.ModelReader` | R2: core, `ModelReader` |
+| USE in the core | `core.CoreUsesUse` | `import org.tzi.use.uml.mm.MModel;` and a field of that type | R2 and R5: core, `MModel` |
+| A fully qualified name | `core.CoreNamesUse` | the field `org.tzi.use.uml.mm.MModel m;`, with no import | R2 and R5: core, `MModel` |
+| USE's model in the shell | `shell.ShellUsesSystem` | `org.tzi.use.uml.sys.MSystem` | R2: shell, `MSystem` |
+| A test port in main code | `shell.ShellUsesTestPort` | `org.tzi.use.tla.core.CoreTestPort` | R2 and R4: shell, `CoreTestPort` |
+| A test port in its own package | `core.CoreCallsTestPort` | `CoreTestPort.emit`, with no import | R4: core, `CoreTestPort` |
+| A package that starts like an allowed one | `read.ReadUsesLookalike` | `org.tzi.use.umlx.Lookalike`, a fixture class | R2: read, `Lookalike` |
+| A wildcard | `shell.ShellWildcard` | `import org.tzi.use.tla.core.*;` and a local of type `Program` | R2: shell, `Program` |
+| A package with no component | `util.Stray` | nothing | R1: `Stray` |
+| The port types use a component | `api.ApiUsesGenerator` | `org.tzi.use.tla.core.TlaGenerator` | R2: api, `TlaGenerator` |
+| A cycle | `store.StoreUsesTlc` and `tlc.TlcUsesStore`, imported together | `TlcRunner` and `SpecWriter` | R3: store and tlc |
+
+The module behind a port is `Program` and not `ExprLowering`. `ExprLowering` is package-private, so javac refuses the fixture before ArchUnit runs. The case therefore takes a class that is public for a test port. A wildcard import leaves nothing in the class file, so the wildcard case fails on the class that the code uses. The case "a qualified name in a comment" is gone, because a comment does not reach the class file.
+
+### Code rules and their tools
+
+Each tool runs in the gate and fails it on one finding.
+
+| Tool | Runs on | Rule it enforces | What fails |
+| --- | --- | --- | --- |
+| ArchUnit 1.3.0 | the main classes and the fixture classes | R1 to R5 of the architecture test | `ArchitectureTest` or `ArchitectureCaseTest`, so the test build |
+| javac `-Xlint:all -Werror` | `TlaPlugin/src/main/java` | no compiler warning, such as an unchecked conversion, a raw type, a fall-through `case` or a deprecated USE method | the main compile |
+| Error Prone, the release that the scaffold unit pins, checked on Java 21 | `TlaPlugin/src/main/java`, as a javac plugin in the same compile | the checks that Error Prone enables by default. Under `-Werror` a check at level WARNING fails as one at level ERROR does | the main compile |
+| ruff, the version that the scaffold unit pins | `ci/**/*.py`, 2 files today | ruff's default rule set | `ruff check ci` exits non-zero, so the gate step |
+| shellcheck, the version that the scaffold unit pins | `ci/**/*.sh`, 18 files today | every shellcheck warning at its default severity | `shellcheck` exits non-zero, so the gate step |
+
+The counts of CI scripts are from `git ls-files 'ci/**' | grep -cE '\.py$'` and the same with `\.sh$` (measured). The scaffold unit fixes each ruff and shellcheck finding in today's scripts, or disables that one finding with a comment that gives the reason, so the gate step starts green. No mutation testing tool runs. Each claim's broken variant is a typed `Mutation`, and the harness fails when the claim's predicate still holds on it, so each claim test is shown to fail on a wrong spec.
+
 ## Data types
 
-The types live in package `org.tzi.use.tla`. Only the package `org.tzi.use.tla.read`, which holds `SessionReader`, `Source`, `SettingsParser` and `Lowering`, imports `org.tzi.use.uml`. A build test reads the imports of every main source file and fails on any other file that imports it. No type that leaves the read package holds a USE object.
+The types that a port carries live in `org.tzi.use.tla.api`. That is every type of this section except `Source`, `ConstantValues` and `Valued`, which stay in the USE adapter, and `CheckedModel`, `Names`, `TlaIdent`, `Program`, `CheckPlan`, `Exploration` with its variants, `PropertyCheck` and `Prelude`, which stay in the core. The core's types are public only for `CoreTestPort`. Only the USE adapter depends on `org.tzi.use.uml..`, and rule R2 of the architecture test enforces it. No type that leaves the USE adapter holds a USE object.
 
 ### Outcome and refusal
 
@@ -36,7 +196,7 @@ record Ok<T>(T value)
 record Refused<T>(NonEmptyList<Refusal> refusals)
 record Refusal(RefusalCode code, Site site, String message)
 record Site(String element, Optional<SourcePos> pos) // element: "Buf::blockwait", "Lock::SomeoneCanMove"
-record SourcePos(int line, int column)               // the plugin's own, copied from USE in the read package
+record SourcePos(int line, int column)               // the plugin's own, copied from USE in the USE adapter
 enum RefusalCode { ... }                            // one constant per row of inventory section 2 and per refused claim
 ```
 
@@ -51,11 +211,11 @@ A test asserts the code and the named element, then reads the message from the c
 | `AttrRef` | a class and an attribute name | `Lowering` |
 | `LabelRef` | an operation and a label name | `Lowering` |
 | `TlaIdent` | a TLA+ identifier that is not a reserved word and does not clash | `Naming` only, through a package-private constructor |
-| `ModuleName` | a module name that is not a standard module's name | `Naming` only |
+| `ModuleName` | a module name that is not a standard module's name | `ModuleName.of`, which refuses `MODULE_NAME_RESERVED`. `Naming` is its one production caller |
 | `PoolSize` | an integer of at least 1 | `SettingsParser` |
 | `FiniteDomain` | a non-empty finite set of values of one basic type | `SettingsParser` |
 
-`SessionReader` returns a `Source`, the only type that holds a USE object.
+`SessionReader` returns a `Source`, the only type that holds a USE object. `Source` stays in the USE adapter.
 
 ```
 record Source(MModel model, ConstantValues constants)
@@ -144,7 +304,7 @@ sealed interface Stmt extends ProcessStmt permits
 	LinkInsert, LinkDelete, InlineCall, ProcCall, Fail
 ```
 
-An `await` that does not open its step has no field (inventory 1.8, refusal 2.6). A labelled `while` lowers into steps and a `Goto`, so `Stmt` has no `While`, and an unlabelled `while` cannot reach the IR (b-16, b-39). `Either` and `With` stand only at the top of a process step, never in a `Body` or an `If` branch (2.16 to 2.18). `Stmt` has no `for` loop and no nested block, because no claim proves either. `CheckedModel` wraps an `Ir.Model` and a `Names` table. Its constructor is package-private, and `ModelAnalysis` is the only production caller. `CheckPlanner` takes `CheckedModel`, so an IR that skipped the whole-model rules cannot be planned or emitted.
+An `await` that does not open its step has no field (inventory 1.8, refusal 2.6). A labelled `while` lowers into steps and a `Goto`, so `Stmt` has no `While`, and an unlabelled `while` cannot reach the IR (b-16, b-39). `Either` and `With` stand only at the top of a process step, never in a `Body` or an `If` branch (2.16 to 2.18). `Stmt` has no `for` loop and no nested block, because no claim proves either. `CheckedModel` wraps an `Ir.Model` and a `Names` table. Its constructor is package-private, `ModelAnalysis` is the only production caller, and `CoreTestPort.withModel` is the only other caller. `CheckPlanner` takes `CheckedModel`, so an IR that skipped the whole-model rules cannot be planned or emitted.
 
 ### Program and exploration
 
@@ -192,19 +352,19 @@ sealed interface TlcVerdict permits
 	EvaluationError(String message, List<State> trace)
 ```
 
-`StateGraph(Map<StateId, State> states, Set<StateId> initial, Set<Edge> edges)` is the parsed state dump, present when the run options ask for it. A `State` maps each `TlaIdent` of `Names` to a value. The claims that compare state sets, values per state or successors per state read it: a-10, a-14, a-15, a-18, b-3, b-12 to b-14, b-19, b-38, b-43 to b-45, b-50 to b-52, b-55 and b-60. `TlcRunner` never returns `NoError` with 0 distinct states. It returns `VACUOUS_RUN` instead (refusal 2.27, trap 3.8).
+`StateGraph(Map<StateId, State> states, Set<StateId> initial, Set<Edge> edges)` is the parsed state dump, present when the run options ask for it. A `State` maps each variable name that TLC prints to a value. `TlcRunner` cannot make a `TlaIdent`, which only `Naming` makes, so the harness reads each name through `Names`. The claims that compare state sets, values per state or successors per state read it: a-10, a-14, a-15, a-18, b-3, b-12 to b-14, b-19, b-38, b-43 to b-45, b-50 to b-52, b-55 and b-60. `TlcRunner` never returns `NoError` with 0 distinct states. It returns `VACUOUS_RUN` instead (refusal 2.27, trap 3.8).
 
-## Components and contracts
+## Module contracts
 
 ### TlaCommand
-- Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the pipeline and hands the outcome to `Reporter`.
+- Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the ports in the order that "Entry point" gives and hands the outcome to `Reporter`.
 - Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line.
 - Never: reads a file named after the model, reads `.use` text, or catches a refusal to continue. Owns: nothing.
 
 ### SessionReader
 - Input: the USE `Session`. Output: `Outcome<Source>`.
 - Refuses: no model loaded (`NO_MODEL`). A model with constants whose values the session does not hold (`CONSTANTS_UNSET`, claim b-7).
-- Never: compiles text. The model is `session.system().model()`, and the constant values come from `MSystem.constantValue` (read: `MSystem.java`). Owns: the one read of USE state per command.
+- Never: compiles text. The model is `session.system().model()`, and the constant values come from `MSystem.constantValue` (read: `MSystem.java`). Owns: every read of the USE session, `ModelReader.modelName` included.
 
 ### SettingsParser
 - Input: `Source`. Output: `Outcome<Settings>`.
@@ -289,14 +449,14 @@ Deadlock checking is on by default (trap 3.7), so a `View` needs it turned off i
 The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`.
 
 ### SpecWriter
-- Input: `GeneratedSpec` and an output directory, or, for `clear`, the USE model's name and the output directory. Output: `Outcome<Paths>`.
+- Input: `GeneratedSpec` and an output directory, or, for `clear`, the USE model's name and the output directory. Output: `Outcome<SpecFiles>`, or, for `clear`, the deleted files.
 - Refuses: an output directory that cannot be written (`OUTPUT_UNWRITABLE`), and a file it would write that exists without the generated header (`OUTPUT_NOT_GENERATED`).
 - Never: overwrites or deletes a file without the generated header. Owns: the files in the output directory.
 
 `SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests (`OUTPUT_MIXED`). On a refusal or an `InternalError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
 
 ### TlcRunner
-- Input: the written paths, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
+- Input: the `SpecFiles` that `SpecWriter` wrote, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
 - Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its timeout, a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `InternalError` with SANY's text.
 - Never: reads a verdict from the exit code alone, passes `-deadlock` on its own initiative, or skips a line of TLC's output. Owns: the TLC process and its working folder.
 
@@ -308,7 +468,7 @@ It runs with `-workers 1`, so the trace and the state count are stable (trap 3.1
 
 ## Boundaries
 
-The read package, `SpecWriter` and `TlcRunner` are the three boundaries. A refusal reaches the user by one path: a stage returns `Refused`, the pipeline stops before `SpecWriter` writes, `SpecWriter.clear` removes the earlier spec, and `Reporter` writes each refusal through `Log.error`. USE prints an evaluation exception in an `init` or `derive` expression as nothing and stores undefined (trap 3.19, fork#29). The plugin reads the model, not the state, so it cannot see that. The fork fixes it through use-mode's three roles.
+Four components touch something outside the plugin, and each guards its own: the shell guards USE's shell line and console, the USE adapter guards USE's model and session, the spec store guards the output directory, and the model checker guards the TLC process and its jar. The core and the port types touch nothing outside the JVM's memory. A refusal reaches the user by one path: a stage returns `Refused`, `TlaCommand` stops before `SpecWriter` writes, `SpecWriter.clear` removes the earlier spec, and `Reporter` writes each refusal through `Log.error`. USE prints an evaluation exception in an `init` or `derive` expression as nothing and stores undefined (trap 3.19, fork#29). The plugin reads the model, not the state, so it cannot see that. The fork fixes it through use-mode's three roles.
 
 ## The source of truth for the model
 
@@ -323,41 +483,42 @@ tla <outDir>                write <Model>.tla and <Model>.cfg into <outDir>
 tla -check <outDir>         write both, run TLC on them, and print the verdict
 ```
 
-`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. The public Java API is one class, `TlaGenerator`:
+`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
 
 ```
-Outcome<GeneratedSpec> generate(Source source)
-Outcome<TlcVerdict>    check(GeneratedSpec spec, Path outDir, TlcRunOptions options)
+ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)
+on a refusal or an InternalError: SpecWriter.clear(ModelReader.modelName(session), outDir)
+every outcome -> Reporter
 ```
 
-`generate` runs `SettingsParser` through `Emitter`, and never writes a file or runs TLC. `check` calls `SpecWriter`, then `TlcRunner`, and never calls `clear`, which the caller does on a refusal. Neither method catches a refusal, prints, or holds state between calls. `Source.of(MModel, ConstantValues)` in the read package returns `Outcome<Source>` and raises `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values. `TlaGenerator` imports no USE type. A package-private overload, `generate(Source, Hooks hooks)`, applies a `Program` change between `CheckPlanner` and `Emitter` and passes a set of disabled refusal codes to the stages. `TlaCommand` and the check seam are its only callers.
+`Source.of(MModel, ConstantValues)` in the USE adapter returns `Outcome<Source>` and raises `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
 
 ## The check seam
 
-The scaffold unit of step 6 builds a differential harness, `ClaimHarness`, in `TlaPlugin/src/test/`, in package `org.tzi.use.tla`. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
+The scaffold unit of step 6 builds a differential harness, `ClaimHarness`, in `TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
 
 1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)` or `Refused(code, element)`. A predicate the parser cannot place fails the harness.
 2. **Run USE.** The harness runs the claim's scenario in the real USE build, `java -jar use-gui.jar -nogui -q`, with a timeout (trap 3.21). It fails on any error line in the output, not on the exit code alone (trap 3.17), and it counts an `N/A` invariant as a failure (trap 3.18).
 3. **Run the plugin.** The scenario's last command is `tla -check <dir>`, in the same USE run. A refused claim reads the refusal from the same console output (class 4.10).
 4. **Run the judge.** The harness runs TLC on the claim's judge and cfg from `handover/judges/` with the pinned jar and one worker.
-5. **Compare.** The predicate compares the plugin's `TlcVerdict` with the judge's verdict and with USE's output. Projections use `Names`, which the harness gets from `TlaGenerator`.
+5. **Compare.** The predicate compares the plugin's `TlcVerdict` with the judge's verdict and with USE's output. Projections use `Names`, which the harness gets from `CoreTestPort.plan`.
 6. **Run the broken variant.** Each claim's `broken_variant` is a typed `Mutation` in the test source set, never a patch on generated text (U6 finding 3). The harness runs the same predicate on the mutant and fails when the predicate still holds (class 4.7).
 
 ```
 sealed interface Mutation permits ProgramChange, DisableRule
-record ProgramChange(UnaryOperator<Program> change)   // a proved claim, passed to the generate hook
-record DisableRule(RefusalCode code)                  // a refused claim: the stage that owns the code skips that rule
+record ProgramChange(UnaryOperator<Program> change)   // a proved claim: applied between CoreTestPort.plan and CoreTestPort.emit
+record DisableRule(RefusalCode code)                  // a refused claim: in the disabled set of ReadTestPort.read and CoreTestPort.plan
 ```
 
-A `ProgramChange` edits the IR, the plan or the prelude. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the pipeline runs on through `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 no refusal names `op_print` or `Buf::blockwait` (inventory 4.7).
+A `ProgramChange` edits the IR, the plan or the prelude. A change to the IR builds its `Program` with `CoreTestPort.withModel`. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the harness writes the spec with `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 no refusal names `op_print` or `Buf::blockwait` (inventory 4.7).
 
-The coverage table below becomes `TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. A harness test fails when its ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, and when a claim row has no `Mutation`. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `TlaGenerator.generate` with those values and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim that does not go through the shell command. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
+The coverage table below becomes `TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. A harness test fails when its ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, and when a claim row has no `Mutation`. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim that does not go through the shell command. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
 
 Claims b-12 to b-14 share `models/b/probe-soil.use` with the refused b-15 and b-16, and a refusal writes no spec. Their harness cases therefore run on a copy of the model without the refused operations and the `for` loops. The copy also drops the `Color` enum with its attribute `col`, and the attribute `os : OrderedSet(Integer)`, because the allow-list refuses both types and no claim proves either. Dropping `col` and `os` narrows b-12's "every other attribute and link keeps its value" to the attributes the copy keeps. The copy and both narrowings are one oracle gap with the claim files, tracked by issue 239. The unit that lands b-12 logs it in `p2p/tla-plugin/decisions.tsv` with the oracle, the file, the line and the ambition "nothing wrong in silence". A claim with judge `use` compares the plugin's verdict with USE's check output only. A claim with judge `none: a check of TLC against itself` (b-27, b-28) compares two plugin runs.
 
 ## Coverage
 
-A refused claim names the component that refuses it. "Prelude" is the `Prelude.STANDARD` that the emitter writes. Every proved claim also passes through `Emitter` and `TlcRunner`, which the table lists only where they carry the meaning.
+A refused claim names the module that refuses it. "Prelude" is the `Prelude.STANDARD` that the emitter writes. Every proved claim also passes through `Emitter` and `TlcRunner`, which the table lists only where they carry the meaning.
 
 | Claim | Status | Answered by | Note |
 | --- | --- | --- | --- |
@@ -461,16 +622,16 @@ USE computes `div` as Java's `i1 / i2` and `mod` as `i1 % i2` (read: `Op_integer
 
 ## Unit list
 
-Step 6 plans the units. This list fixes their boundaries so that each unit has a component and a claim set. The scaffold comes first.
+Step 6 plans the units. This list fixes their boundaries so that each unit has its components, its modules and a claim set. The scaffold comes first.
 
-1. **Scaffold.** `TlaCommand`, `Outcome` and `Refusal`, `SessionReader`, `SettingsParser`, `SpecWriter`, `TlcRunner`, `Reporter`, an empty `Lowering` that refuses everything with `UNKNOWN_*`, `ClaimHarness`, the build test on imports and the coverage test. Claims: b-7, and the gate command.
-2. **Expressions.** `StateLowering`, `ExprLowering`, `Prelude`. Claims: a-1 to a-23, b-1, b-2, and the new `div` and `mod` claim.
-3. **Settings steps and check plan.** `BodyLowering` for statements without labels, `CheckPlanner` and `Exploration`. Claims: b-3 to b-5, b-12 to b-15, b-21 to b-23, b-25 to b-30, b-32 to b-34, b-36. This unit logs the oracle gap of b-12 to b-14.
-4. **Labelled bodies.** Step cutting, `await`, `goto`, concurrent calls. Claims: b-16, b-19, b-20, b-38, b-39, b-43 to b-46, b-48.
-5. **Processes.** `ProcessBody`, the process call graph rules, `either` and `with`. Claims: b-17, b-18, b-24, b-41, b-47, b-50 to b-54.
-6. **Procedures.** Claims: b-55, b-57, b-58.
-7. **Refinement.** Claims: b-8, b-9, b-11.
-8. **ENABLED.** Claims: b-60, b-62.
+1. **Scaffold.** All six packages with their ports. Shell: `TlaCommand`, `Reporter`. Port types: `Outcome`, `Refusal`, `LoweredModel`, `SpecFiles` and the others the ports name. USE adapter: `ModelReader`, `ReadTestPort`, `SessionReader`, `SettingsParser`, and an empty `Lowering` that refuses everything with `UNKNOWN_*`. Core: `TlaGenerator` and `CoreTestPort`, whose stages throw `InternalError` until unit 2. The empty `Lowering` keeps every run from reaching them. Spec store: `SpecWriter`. Model checker: `TlcRunner`. Tests: `ClaimHarness`, `ArchitectureTest` and `ArchitectureCaseTest` with `components.tsv` and the fixture classes, and the coverage test. Build: `-Xlint:all -Werror` and Error Prone on the main compile. This unit pins the Error Prone release and checks it on Java 21. CI: ruff on `ci/**/*.py` and shellcheck on `ci/**/*.sh`, at versions this unit pins, with today's findings fixed. This unit checks the USE package names of `components.tsv` on the USE jars. Claims: b-7, and the gate command.
+2. **Expressions.** USE adapter: `StateLowering`, `ExprLowering`, `StdOps`. Core: `Prelude`. Claims: a-1 to a-23, b-1, b-2, and the new `div` and `mod` claim.
+3. **Settings steps and check plan.** USE adapter: `BodyLowering` for statements without labels. Core: `CheckPlanner` and `Exploration`. Claims: b-3 to b-5, b-12 to b-15, b-21 to b-23, b-25 to b-30, b-32 to b-34, b-36. This unit logs the oracle gap of b-12 to b-14.
+4. **Labelled bodies.** USE adapter: step cutting, `await`, `goto`. USE adapter and core: concurrent calls. Claims: b-16, b-19, b-20, b-38, b-39, b-43 to b-46, b-48.
+5. **Processes.** USE adapter: `ProcessBody`, `either` and `with`. Core: the process call graph rules of `ModelAnalysis`. Claims: b-17, b-18, b-24, b-41, b-47, b-50 to b-54.
+6. **Procedures.** USE adapter and core. Claims: b-55, b-57, b-58.
+7. **Refinement.** USE adapter: `refinement()`. Core: the limits of `ModelAnalysis`, `Refines` in `CheckPlanner`, and `INSTANCE` in `Emitter`. Claims: b-8, b-9, b-11.
+8. **ENABLED.** USE adapter: the b-62 rules of `Lowering`. Core: `EnabledOf` in `Emitter`. Claims: b-60, b-62.
 
 `either` and `with` have no proved claim, and only b-41 refuses them (read). Inventory 6.5 marks their state counts free until plugins#213 closes. Unit 5 translates them only if it lands a claim with a judge on full states. Otherwise it refuses them everywhere.
 
@@ -485,6 +646,14 @@ Step 6 plans the units. This list fixes their boundaries so that each unit has a
 - **Add a GUI action, or put the plugin in use-core.** Rejected. A GUI action has no exit code, and no claim needs it. The plugin needs no change to USE.
 - **Key `ExpQuery` in a second table next to `StdOps`.** Rejected. Two tables would hold one decision, "which typed operation does a claim prove", in two places.
 - **List refused model features only.** Rejected. A list of refusals is open, so an element kind it forgets passes unread, as `init:`, data types and imports did in round 2.
+- **Lowering in the core, behind a copy of USE's model.** Rejected. See "Why `Lowering` stays in the USE adapter".
+- **Java interfaces for `SpecWriter` and `TlcRunner`.** Rejected. Neither has a second implementation. `Reporter` is tested on `Outcome` values, and `TlcRunner`'s message table on TLC's text, so no test needs a stub of either port.
+- **`check` on `TlaGenerator`, as before.** Rejected. The core would use the spec store and the model checker. With the shell ordering the ports, the core imports nothing but `java` and the port types.
+- **A hand-written scanner of qualified names in the source.** Rejected. It missed a call to `CoreTestPort` or `ReadTestPort` from the same package, which needs no import, and its prefix match took `org.tzi.use.umlx` for `org.tzi.use.uml`. It also needed its own parser for comments and string literals. ArchUnit reads the class files and has neither hole.
+- **A mutation testing tool.** Rejected. Each claim's broken variant already shows that its test can fail.
+- **A hook on a production port, as `generate(Source, Hooks)` was.** Rejected. A production call could then skip a rule or edit a `Program`. The test ports carry both, and the architecture test keeps them out of main code.
+- **The harness in the core's package, on package-private stages.** Rejected. The harness needs both the USE adapter and the core, and a class sits in one package.
+- **The port types inside the core.** Rejected. The spec store and the model checker would then use the core for `Outcome` and `GeneratedSpec`, and the core's public types would mix its input with its internal `Program`.
 - **The base design.** Candidate 3 of three, with grafts from candidates 1 and 2. The evidence files under `p2p/tla-plugin/evidence/` record the candidates and the blind checks.
 
 ### Which principle changed which choice
@@ -493,6 +662,6 @@ Step 6 plans the units. This list fixes their boundaries so that each unit has a
 - **foundational-thinking.** The `Ir` comes before any component. The emitter and the harness share one naming table, `Names`.
 - **model-the-domain.** `OpRole` replaced a set of flags on an operation. `Step` with an optional opening `await` replaced a rule checked in several places. `Exploration` replaced three refusal checks in the planner.
 - **type-system-discipline.** `Formula` keeps `ENABLED` out of action bodies. `CheckedModel` keeps an unanalysed IR from the planner. `TlaIdent` puts the clash check in `Naming`. `IntDiv` keeps `\div` out of the output. `Viewed` cannot hold an invariant. `TypeTag` has no `OrderedSet` or `Real` variant, so such a value cannot enter the IR. `BagMap`, `SeqFilter` and `FirstMatch` give each range kind its own meaning.
-- **boundary-discipline.** The read package is the only importer of `org.tzi.use.uml`, and a build test enforces it. `null` from `MModel.refinement()` becomes `Optional` at the boundary. The `switch` with a refusing `default` makes an unknown USE class an explicit error.
-- **laziness-protocol.** `ExpQuery` rows sit in `StdOps`, the one table of proved operations. The `ExpQuery` table lists only the keys the models use. The round 1 log and the candidate synthesis left this document for the evidence files.
-- **minimize-reader-load.** One writer to the console, one writer to disk, and one package that reads USE. A reader who asks "where does this refusal come from?" finds one `RefusalCode` and one component.
+- **boundary-discipline.** The USE adapter is the only importer of `org.tzi.use.uml`, and it parses USE's model into `Ir`. The core is pure and touches nothing outside memory. The architecture test enforces every edge of the component table. `null` from `MModel.refinement()` becomes `Optional` at the boundary. The `switch` with a refusing `default` makes an unknown USE class an explicit error.
+- **laziness-protocol.** `ExpQuery` rows sit in `StdOps`, the one table of proved operations. The `ExpQuery` table lists only the keys the models use. The round 1 log and the candidate synthesis left this document for the evidence files. ArchUnit, javac, Error Prone, ruff and shellcheck replace the hand-written scanner, so the test keeps only `components.tsv` and five rules.
+- **minimize-reader-load.** One writer to the console, one writer to disk, and one package that reads USE. A port is a facade class, and a component with one module offers that module. No interface has a single implementation. A reader who asks "where does this refusal come from?" finds one `RefusalCode` and one component.
