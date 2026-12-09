@@ -212,8 +212,8 @@ gate, named in its briefs.
 
 ## Decisions persist
 
-- Before you ask the owner anything, search this skill, `CLAUDE.md`, the session rules and the
-  work's protocol and log. When they answer it, apply the answer and do not ask.
+- Before you ask the owner anything, run `decide.md`. When it answers, apply the answer and do
+  not ask.
 - When the owner has to repeat a decision, treat it as a bug: in the same turn, write the
   decision where the next agent reads it (this skill, the protocol, the session rules) and log it.
 - A rule, gate or hook you fix applies in this session too, not from the next one.
@@ -227,46 +227,11 @@ gate, named in its briefs.
 - Durable briefs, skills and scripts go in the repo. The owner's own mode-keeping setup (output
   style, session rules, settings) stays local.
 
-## Decide without asking
+## Decide
 
-You take the decisions on spec text, on changes to USE's language and on architecture that the
-owner would otherwise take. The owner keeps scope, phase order and budget. Never ask for a
-one-off exception to a rule or a check. Follow the rule, or change it with a logged decision.
-
-Before you act, write a triage in the unit's `units/<unit>/evidence/` folder. For work outside a
-unit, write it in the log row's `why`. The triage gives:
-
-- the decision in one sentence, and its class;
-- the ambitions and the oracles at stake;
-- the skill you keep, and the question it answers;
-- the proof, as a command;
-- the reversal criterion, which is the observed fact that would show the decision wrong.
-
-Ambitions never move. They are the goal at the top of this skill: never wrong in silence, the
-transformed USE as the reference judged by a hand-written probe, and a derived artifact that is
-generated, never maintained by hand. Oracles may move. They are USE 7.5 output, ModelValidator
-output, goldens and earlier test expectations. Accept a gap with an oracle only when its log row
-names the oracle, the file, the line and what differs, and justifies the gap by one ambition.
-
-Each class has one skill and one proof.
-
-| Class | Decision | Skill | Proof |
-| --- | --- | --- | --- |
-| D1 | The wording or place of an approved rule | None | Moved text: `git diff --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change` shows it moved, not rewritten. A reworded rule: a reviewer agent finds no change of meaning |
-| D2 | A rule the spec does not state | pstack `interrogate` | A failing test commit, then a green commit |
-| D3 | A contract between components | pstack `architect` | The contract tests pass, and an architecture test enforces the component cut |
-| D4 | A change to USE's language | pstack `blast-radius` | The change runs over the whole test corpus. The triage names the form chosen and the forms rejected |
-
-A D3 design names components, not only modules. Each component is one package behind a port with
-a contract.
-
-The verdict of the kept skill decides. When two options stay open, one Opus agent picks. Apply
-the decision, then tell the owner one line with the decision, its class and its log row.
-
-Record one log row per decision, with `class` set. When the owner reverses a decision, put the
-`ts` of a new row that names it in the `reversed_by_owner` cell of the reversed row.
-`ci/decision-rates.py`, the first step of `tla-ci.sh`, fails when a class has two reversals among
-its last ten rows. Then add one skill or proof step to that class, as a D1 row.
+Read `decide.md`, next to this file, before you ask the owner anything and before any decision on
+spec text, on USE's language or on architecture that the owner would otherwise take. It answers
+most questions. Ask the owner only when it cannot.
 
 ## Talking to the user
 
@@ -313,7 +278,7 @@ purpose.
 | Experimental work starts from the experimental branch, which stays up to date with `develop` | `ci/tla-base-check.sh`, which the `pre-push` guard runs on a push to `TLA+`, refuses a unit merged from a branch cut from `develop` and a `TLA+` behind `develop` |
 | No session link, local path or personal data in anything published | `ci/leak.pattern`, which three checks read: `.claude/hooks/privacy-gate.sh` on each `git push` and `gh api` call, `save-unit.py` when a unit is saved, and `ci/hygiene.sh` in CI on each PR |
 | An agent stopped at its budget gets a top-up or a fresh agent to finish its task; the lead never finishes it or accepts it partial | Nothing mechanical: the budget-tracker reports "Stopped at its budget" on the agent's return, and the lead reads it. Prevention: budgets come from measured role costs plus a margin |
-| Do not ask a question the skill, the rules or the protocol already answer; during the TLA+ work, the ModelValidator's code does not change and its one role is the one `TLA-PROTOCOL.md`, section "Branches", gives | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part |
+| Run `decide.md` before you ask the owner anything, and ask only when it cannot answer; during the TLA+ work, the ModelValidator's code does not change and its one role is the one `TLA-PROTOCOL.md`, section "Branches", gives | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent, or whose question has no line that starts with `Decide:`. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part |
 | A test writer's expected shell output matches what the spec's tried diff prints | `prototypes/use-to-tla/ci/tests-on-tried-diff.sh`, run by the lead before the implementer starts; proved on U7's test commit, where it named the two hand-typed lines of t244 and t245 |
 | Runs of the shared fork never wait on each other's lock | `prototypes/use-to-tla/ci/forklock`, which is reentrant and fails after 30 minutes instead of hanging |
 | A changed task goes to a fresh agent with a new brief. A message never redirects a running agent | Nothing mechanical. The lead stops the agent and starts a fresh one, as poteto-mode's "Fresh subagents by default" says |
