@@ -25,14 +25,14 @@ The first word of the `decision` cell, before a colon, gives the row kind. The c
 | `gate:` | step | The step's gate ran. A `result` that starts with `pass` passes it. |
 | `deviation:` | step | The gate was skipped. The `why` cell gives the reason. |
 | `replan:` | step | The re-planning point. The `result` is `kept` or `changed`, and `why` gives the reason. |
-| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists each key of `CLOSE_ITEMS` in `scripts/check-run.py`, one per item of "Close a unit" in `use-mode`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. |
+| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists each key of `CLOSE_ITEMS` in `scripts/check-run.py`, one per item of "Close a unit" in `use-mode`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. The values of `verify` and `formal` are the exception. Each names one or more skill folders, comma-separated and relative to the root of the repository that holds the run dir, and each folder holds a `SKILL.md`. |
 | `copy-check:` | 4 | `format=<jscpd format> prototype=<dir> production=<dir>`, with the dirs relative to the run dir. Log one row per language. |
 
 ## Rules it checks
 
 - `goal` and `exit`. Each has a row. A row whose text differs from the previous row of its kind passes only when the row just before it is an `owner` row.
 - `step N`, for each step from 1 to the highest step in the log. The step has a passing `gate` row whose evidence paths all exist, or a `deviation` row with a reason. A deviation at step 4 or step 8 also needs an `owner` row in that step whose evidence exists. After the step's last `gate` or `deviation` row, a `replan` row says `kept` or `changed` with a reason.
-- `unit <name>`, for each step 7 `gate` row whose text starts with `unit <name>`. A `unit-close` row for that name comes after the unit's last `gate` row, gives each of the eight items `pass` or `none:` with a reason, and has evidence paths that all exist.
+- `unit <name>`, for each step 7 `gate` row whose text starts with `unit <name>`. A `unit-close` row for that name comes after the unit's last `gate` row, gives each of the eight items its value as the `unit-close` row above says, and has evidence paths that all exist.
 - `copy-check`. For each row, jscpd exits 0 with the options in `check-run.py`. Without `npx`, the check prints a `NOTE` line and skips the copy check.
 
 The check cannot see a renamed or reordered copy, a brief that names a prototype path, a unit of step 7 with no `replan` row of its own, a claim dropped with no `owner` row, or whether a reason is true. The lead and the playbook's gates own those.
