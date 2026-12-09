@@ -120,7 +120,7 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 
 It changes the fork of USE itself, in the use4llm repository. Each unit goes to its own agent, and the lead checks it before giving out the next. Criteria numbers refer to `analysis/notation.md`.
 
-A unit that changes USE follows the `use-mode` skill of use4llm-plugins, sections "One bug, three roles" and "Changes to USE itself", with its `*-use` briefs. For phase D, the verification skills were:
+A unit that changes USE follows the `use-mode` skill of use4llm-plugins, playbooks `fix.md` and `use-change.md`, with its `*-use` briefs. For phase D, the verification skills were:
 
 - `create-verification-skill`: use4llm gets a `verify-use` skill that drives the real USE shell, with a feature map that includes the `label` statement. It is proved end to end before it counts.
 - `create-formal-verification-skill`: USE's promise for the label, that a labelled operation ends in the same state as the same operation without labels, gets a check over generated inputs, with a coverage record and a sync commit. It must be shown failing on a broken variant.

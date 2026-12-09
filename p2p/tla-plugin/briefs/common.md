@@ -10,7 +10,7 @@ The production plugin generates a TLA+ spec from a transformed USE model and is 
 
 - The production code never copies the prototype's code. For this run, the prototype's code of step 4 is `prototypes/use-to-tla/translator/`. A production agent never opens it and gets the handover instead. The prototype's process tooling, `ci/`, `githooks/` and the unit records, stays in use and is not behind this barrier.
 - One agent never writes both the tests and the code of a change. The spec writer, the test writer and the implementer are three agents.
-- A change to USE itself follows use-mode's "Changes to USE itself" with no shortcut, down to the verification skills.
+- A change to USE itself follows use-mode's `playbooks/use-change.md` with no shortcut, down to the verification skills.
 - Keep every file's line endings.
 - The lead opens draft PRs to `TLA+` with use-mode's headings. Agents commit only what their brief asks and open no PR.
 - The scaffold unit of step 6 sets the plugin's gate command, and every later brief names it. Until that command exists, the gate is CI on `TLA+`.

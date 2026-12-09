@@ -1,3 +1,5 @@
+Extends pstack skills/poteto-mode/worker.md.
+
 # Brief for the implementer of a fix in USE itself (kapp667/use4llm)
 
 Variables: as `brief-common.md` defines them.

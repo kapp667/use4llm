@@ -58,7 +58,7 @@ Every unit starts from a fresh `origin/TLA+` after the previous unit merges, so 
 
 ## Units
 
-Every unit runs use-mode's "One bug, three roles" and closes per "Close a unit". Each section lists what the table does not.
+Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-unit.md`. Each section lists what the table does not.
 
 ### U1 Scaffold
 

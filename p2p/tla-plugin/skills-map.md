@@ -15,7 +15,7 @@ The lead picks these by walking pstack's poteto-mode before each brief. Each bri
 | Production shape, step 5 | `architect`, then `arena` with 3 runners | `foundational-thinking`, `redesign-from-first-principles`, `exhaust-the-design-space`, `model-the-domain`, `type-system-discipline`, `boundary-discipline`, `minimize-reader-load` |
 | Blind check of the shape, step 5 | `architect`, `interrogate` when a finding is contested | `boundary-discipline`, `type-system-discipline`, `minimize-reader-load` |
 | Unit plan, step 6 | Multi-phase plan playbook | `sequence-verifiable-units`, `subtract-before-you-add`, `outcome-oriented-execution`, `foundational-thinking` |
-| Each unit, step 7 | use-mode's "One bug, three roles" and "Close a unit", with the Feature playbook as method only | none |
+| Each unit, step 7 | use-mode's `playbooks/fix.md` and `playbooks/close-unit.md`, with the Feature playbook as method only | none |
 | Spec writer, step 7 | Feature playbook, project skill `tla-reference` for every TLA+ or TLC question | `boundary-discipline`, `model-the-domain` |
 | Test writer, step 7 | `tdd` | `test-behavior-not-implementation` |
 | Implementer, step 7 | Feature playbook | `laziness-protocol`, `type-system-discipline`, `boundary-discipline`, `minimize-reader-load` |

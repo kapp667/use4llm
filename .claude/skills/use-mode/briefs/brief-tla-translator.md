@@ -1,3 +1,5 @@
+Extends pstack skills/poteto-mode/worker.md.
+
 # Translator units of the USE to TLA+ roadmap (shared rules)
 
 A unit brief points here and overrides what it names. `$SCRATCH` is the lead's scratch folder.
