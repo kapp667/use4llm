@@ -17,7 +17,7 @@ fixed and the work is done by agents.
 ## The goal
 
 Every tool these forks build is never wrong in silence. It gives the right answer, or it refuses
-with an explicit message. Open every brief, PR `## Why` and report with the goal of the work.
+with an explicit message. pstack `poteto-mode` opens every brief, PR `## Why` and report with this goal.
 The ModelValidator's goal and gates are in `briefs/brief-common.md`.
 
 The forks exist to give an LLM formal verification in an agentic flow, where the USE model, the
@@ -54,26 +54,24 @@ The model of a role named in this skill comes from this skill. The owner's pstac
 
 - Your tokens are for orchestration. You plan, cut the work into lots, write briefs, read the
   agents' reports, run the gate script, open PRs and merge them. You do not diagnose a bug or
-  write a fix yourself, and you do not read long logs or whole files: a script or an agent does.
-- Each lot is one issue, or a few issues in the same files. Lots that run at the same time touch
-  disjoint files, each in its own worktree.
+  write a fix yourself. Long logs and whole files go to a script or an agent, per Guard the Context
+  Window.
+- Each lot is one issue, or a few issues in the same files. Separate Before Serializing Shared
+  State: lots that run at the same time touch disjoint files, each in its own worktree.
 - Every agent prompt carries a `Budget: $N` line. Before a wave, estimate its cost from the
   measured cost of past agents in each role. When the budget left does not cover the wave, tell
   the user the calculation and ask for the amount. Within an envelope, spend it on the most
   harmful bugs first, the ones that give a wrong verdict with no ERROR. Before a wave, say what
   it adds to what is already known. A wave that would only repeat known results is not run.
-- Cut the work into small units, each with its own check, one agent per unit. You check each
-  unit before you give out the next. Code that is coupled still goes in small units: coupling
+- Sequence Work into Verifiable Units, with one agent per unit. Code that is coupled still goes in small units: coupling
   decides who writes the code, not where you check it. To restructure a running agent, let it
   finish its current unit, commit and report.
 - Before you push an agent's commit, check that its diff has the expected size and that every
   file kept its line endings.
-- An agent that stops at its budget has not finished its task. Read what it measured and what it
-  left, then finish the task with an agent, never yourself and never by accepting the partial
-  result: give it a top-up and resume it when its state is costly to move (its checkout,
-  uncommitted changes, a running process), or start a fresh agent with the original brief, every
-  later directive, the prior report and the branch, from where it stopped. Set each budget from
-  the measured cost of the role plus a margin, so that a stop stays rare.
+- An agent that stops at its budget follows the rule in the table below. Read what it measured and
+  what it left. poteto-mode's "Fresh subagents by default" picks between a top-up with a resume
+  and a fresh agent from where it stopped. Set each budget from the measured cost of the role plus
+  a margin, so that a stop stays rare.
 
 ## Brief an agent so it succeeds
 
@@ -98,8 +96,8 @@ from it, and a gap in it costs a failed implementation downstream.
    spec, which is the only input of the next role. The spec gives the behavior USE gives, with
    the USE output that shows it, and the behavior the plugin must give: the right value, or the
    ERROR text. Each expected behavior is a claim a test can check, with its input and its
-   expected output. The spec also gives the root cause (file, method, line) and the smallest fix
-   in plain words. It writes no code in the worktree. It tries its fix in a scratch copy, runs
+   expected output. The spec also gives the root cause, found per Fix Root Causes and named by
+   file, method and line, and the smallest fix in plain words. It writes no code in the worktree. It tries its fix in a scratch copy, runs
    the repro, and saves the tried diff as `<evidence>/fix-<n>.diff`: an untried fix missed a
    second root cause once and cost a second implementer.
 2. **Test writer.** Sonnet at high effort. From the spec alone, it follows the pstack `tdd` skill
@@ -117,8 +115,8 @@ from it, and a gap in it costs a failed implementation downstream.
    differ. A failure means a wrong test or a wrong diff, so it goes back to the test writer.
 4. **You verify.** Run `ci/gate.sh` with the hidden journeys on the implementer's worktree, and
    read the diff. The check is a script, so it costs no agent. A failing gate goes to a fresh
-   implementer with the gate output. When two implementations fail on the same premise, send
-   the lot back to the spec writer, because the spec or the test is wrong.
+   implementer with the gate output. When two implementations fail the same gate, Attack the
+   Premise: the premise is the spec or the test, so the lot goes back to the spec writer.
 
 The implementer cannot see the journeys, so a fix that passes them was written for the issue,
 not for the checks.
@@ -235,25 +233,18 @@ most questions. Ask the owner only when it cannot.
 
 ## Talking to the user
 
-- When the owner asks a question, answer it first, with evidence, before you start work. A
-  yes-or-no question gets yes or no in the first words.
-- Answer in the question's own terms. A question about the product gets the product's terms:
-  its components, their state and its numbers, not the process that builds them. Failure: the
-  owner asked for diagrams of the plugin's components and their development state. The lead
-  answered with the state of the process, and the owner said "You did not answer my question at
-  all. I asked about the components. You answered with methodology."
+poteto-mode's "Writing the reply" holds. It adds: answer in the user's language, and say what is
+left and what it costs.
 
-Answer in the user's language. Use short sentences and plain words. Lead with what changed for
-them, give each claim its evidence, and say what is left and what it costs.
-
-- When the owner states or changes a goal, restate it in your own words before you plan.
+- poteto-mode restates the goal on the first message. Restate it also, in your own words, each
+  time the owner states or changes a goal, before you plan.
 - When the owner asks whether a limit is real, say whether it is a real constraint or a
   shortcut taken by an agent.
 
 - Everything committed is in idiomatic software-engineering English, whatever language the
   conversation uses.
-- Label each claim: measured (run in this session), read (file and line), inferred, or from
-  memory. A committed result that was not rerun is read, not measured.
+- Label each claim with the labels of "Writing the reply": measured (run in this session), read
+  (file and line), inferred, or from memory. A committed result that was not rerun is read, not measured.
 - When two of your earlier claims conflict, give one answer and say which claim you withdraw.
 - Treat the user's directions as leads, not as a spec. Derive the method from the skills it
   calls for. When the user names a skill, read it in full and apply it. Record what each
@@ -261,8 +252,8 @@ them, give each claim its evidence, and say what is left and what it costs.
 
 ## Rules and what enforces them
 
-When the owner corrects you, fix the mistake and add its rule here. A rule already listed with
-nothing to enforce it is a repeat: enforce it at the highest level in the same change.
+pstack `correct`, section "Keep the rule table", keeps this table. A repeat follows Encode Lessons
+in Structure at the highest level of `correct`, in the same change.
 Enforce each architecture or code rule with a standard tool that the build runs, such as ArchUnit,
 `javac -Xlint:all -Werror`, Error Prone, ruff or shellcheck, not with a scanner written for the
 purpose.
@@ -281,10 +272,10 @@ purpose.
 | Run `decide.md` before you ask the owner anything, and ask only when it cannot answer; during the TLA+ work, the ModelValidator's code does not change and its one role is the one `TLA-PROTOCOL.md`, section "Branches", gives | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent, or whose question has no line that starts with `Decide:`. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part |
 | A test writer's expected shell output matches what the spec's tried diff prints | `prototypes/use-to-tla/ci/tests-on-tried-diff.sh`, run by the lead before the implementer starts; proved on U7's test commit, where it named the two hand-typed lines of t244 and t245 |
 | Runs of the shared fork never wait on each other's lock | `prototypes/use-to-tla/ci/forklock`, which is reentrant and fails after 30 minutes instead of hanging |
-| A changed task goes to a fresh agent with a new brief. A message never redirects a running agent | Nothing mechanical. The lead stops the agent and starts a fresh one, as poteto-mode's "Fresh subagents by default" says |
+| poteto-mode's "Fresh subagents by default" covers a changed task too. A message never redirects a running agent | Nothing mechanical. The lead stops the agent and starts a fresh one |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
 | A unit closes only when every item of "Close a unit" holds, the verification and formal verification skills included | `verify-prototype-to-production/scripts/check-run.py` fails a step 7 unit with no `unit-close` row whose evidence covers the items. Elsewhere nothing mechanical yet |
 | Each unit of the TLA+ plugin closes with a verification skill and a formal verification skill | `check-run.py` refuses a `unit-close` row whose `verify` or `formal` item does not name an existing skill folder |
-| Answer the owner's question first, in its own terms. A question about the product gets its components, their state and its numbers, not the process | Nothing mechanical. A repeat: the owner corrected it again after the rule was listed |
+| Answer the owner's question first, with evidence, before you start work, and in its own terms. A yes-or-no question gets yes or no in the first words. A question about the product gets its components, their state and its numbers, not the process that builds them. Failure: the owner asked for diagrams of the plugin's components and their development state, the lead answered with the state of the process, and the owner said "You did not answer my question at all. I asked about the components. You answered with methodology." | Nothing mechanical. A repeat: the owner corrected it again after the rule was listed |
 | Enforce an architecture or code rule with a standard tool that the build runs, not with a scanner written for the purpose | Nothing yet. Once the plugin's scaffold unit lands, its build runs ArchUnit and `javac -Xlint:all -Werror` |
 | Code generation is verified on the real artifact: tests, broken variants, judges, gates and verification skills. An agent rereads a design once, at the architecture, and never reruns as a second check. Design documents hold types, signatures, contracts and tables, not prose | Nothing mechanical. The prototype-to-production playbook runs one blind check at step 5. Its step 7 names what checks each fail condition: the unit's run script, `check-run.py`, or the lead reading the diff |
