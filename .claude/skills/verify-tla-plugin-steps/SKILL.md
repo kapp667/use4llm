@@ -62,16 +62,27 @@ At commit `f9ed363e`, the whole scope runs with no finding. An earlier version o
 
 When the pool of `D` is already full, a body that creates a `D` and then fails its own `assert` stops TLC with the pool-is-full `Assert` before it reaches the `assert`. USE fails with its own assert text. Both sides refuse the call with an explicit message and give no successor, so the check counts them as agreeing, as it does for a second `D` that USE keeps.
 
-## The broken variant
+## The broken variants
 
-An emitter that drops `UNCHANGED` must fail the check.
+The skill's broken variant is `else`. It is an emitter whose `if` lowering always takes the else branch. The module parses and TLC runs, so only the comparison of USE states with TLC successors can catch it.
 
 ```sh
-.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar>
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> else
 python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <broken jar> <tla2tools.jar> --limit 40
 ```
 
-The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. With that jar, TLC cannot parse the generated spec. The check prints `FAIL` with the finding `TLC did not run` for every case: 672 findings in 40 bodies with `--limit 40`. The script prints a clear message when the line it breaks has moved: update it then.
+Measured with `--limit 40`, the check exits 1 with `FAIL 46 findings in 8 bodies`. None of them is "TLC did not run". Two examples:
+
+- `op32 [if self.b then self.n := self.n + 1 else assert self.b end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 0, 0)`.
+- `op34 [if self.b then self.n := self.n + 1 else d := new D end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 1, 0)`.
+
+The second variant, `unchanged`, is an emitter that drops `UNCHANGED`. TLC cannot parse the generated spec of that jar. The check prints `FAIL` with `TLC did not run` for every case, which is 672 findings in 40 bodies. It shows that the check notices a module that does not parse. It does not show that the comparison works.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> unchanged
+```
+
+The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. It prints a message when the line it breaks has moved. Update the script then.
 
 ## Read a failure
 

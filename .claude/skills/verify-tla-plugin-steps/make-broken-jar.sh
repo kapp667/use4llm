@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|overwrite]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]
+#   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|overwrite]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -18,6 +19,10 @@ case "$variant" in
 unchanged)
 	rel=core/Emitter.java
 	edit='s/if (!rest.isEmpty()) {/if (false) {/'
+	;;
+else)
+	rel=core/Emitter.java
+	edit='s/String cond = truth(f.cond(), st);/String cond = "FALSE";/'
 	;;
 overwrite)
 	rel=store/SpecWriter.java
