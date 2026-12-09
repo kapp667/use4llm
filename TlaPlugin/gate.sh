@@ -57,6 +57,9 @@ SLF4J="$LIB/slf4j-api-2.0.12.jar"
 CONSOLE="$LIB/junit-platform-console-standalone-1.11.4.jar"
 # The with-dependencies jar of Error Prone 2.41.0 lacks the dataflow classes of its parent pom (measured: NoClassDefFoundError).
 ERRORPRONE="$LIB/error_prone_core-2.41.0-with-dependencies.jar:$LIB/dataflow-errorprone-3.41.0-eisop1.jar"
+# R15 and R15b: a dropped result of a plugin method and an unused local are errors. One argument, shared by the main
+# compile and the planted-errorprone step.
+ERRORPRONE_PLUGIN='-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR'
 USE_CORE=$(ls "$USE_HOME"/lib/use-core-*.jar | head -1)
 USE_GUI="$USE_HOME/lib/use-gui.jar"
 USE_CP="$USE_CORE:$USE_GUI"
@@ -78,11 +81,17 @@ rm -rf "$WORK/main" && mkdir -p "$WORK/main"
 find "$HERE/src/main/java" -name '*.java' > "$WORK/main-sources.txt"
 if ! javac --release 21 -encoding UTF-8 -Xlint:all -Werror \
 	-XDcompilePolicy=simple --should-stop=ifError=FLOW \
-	-processorpath "$ERRORPRONE" '-Xplugin:ErrorProne' "${EXPORTS[@]}" \
+	-processorpath "$ERRORPRONE" "$ERRORPRONE_PLUGIN" "${EXPORTS[@]}" \
 	-cp "$USE_CP" -d "$WORK/main" "@$WORK/main-sources.txt"; then
 	step_failed main-compile
 fi
 step_ok main-compile
+
+# Step 2b: Checkstyle, one module: no @SuppressWarnings in the main sources.
+if ! java -jar "$LIB/checkstyle-10.21.1-all.jar" -c "$HERE/checkstyle.xml" "$HERE/src/main/java"; then
+	step_failed checkstyle
+fi
+step_ok checkstyle
 
 # Step 3: the test compile. Test code never goes into the plugin jar.
 rm -rf "$WORK/test" && mkdir -p "$WORK/test"
@@ -99,6 +108,9 @@ GENERATED_FILES=(
 	src/test/resources/arch-rules.tsv
 	src/test/resources/port-signatures.tsv
 	src/main/java/org/tzi/use/tla/api/RefusalCode.java
+	src/test/resources/effects.tsv
+	src/test/resources/entries.tsv
+	useplugin.xml
 )
 rm -rf "$WORK/generated" && mkdir -p "$WORK/generated"
 generate_status=0
@@ -119,8 +131,9 @@ if [ "$drift" -ne 0 ] || [ "$generate_status" -ne 0 ]; then
 fi
 step_ok drift
 
+MAIN_CLASS=$(awk -F'\t' '$2 == "org.tzi.use.runtime.IPlugin" { print $1 }' "$HERE/src/test/resources/entries.tsv")
 # Step 4: the plugin jar. Its manifest names the plugin main class, which USE's runtime loads.
-(cd "$WORK/main" && cp "$HERE/useplugin.xml" . && jar cfe "$WORK/TlaPlugin.jar" org.tzi.use.tla.shell.TlaPlugin -C "$WORK/main" .)
+(cd "$WORK/main" && cp "$HERE/useplugin.xml" . && jar cfe "$WORK/TlaPlugin.jar" "$MAIN_CLASS" -C "$WORK/main" .)
 step_ok jar
 
 # Step 5: JUnit. The system properties name the USE home, the jars and the handover that the tests read.
