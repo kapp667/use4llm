@@ -26,14 +26,24 @@ No verifier runs on the plugin's Java code, so the check runs the real artifacts
 python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--limit N] [--keep DIR]
 ```
 
-It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. A full run takes about 15 minutes on 4 cores, because every case starts a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
+It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `FAIL` with the findings and exit 1. 0 cases is a failure. `--limit N` runs the first N bodies. `--keep DIR` keeps each chunk's model, USE transcript, generated spec and TLC dumps. A full run judges 7524 cases in 279 bodies and takes about 40 minutes on 4 cores with `--jobs 4`, because chunks of cases each start a TLC process. Read every failing result with the pstack `/statechart` skill when you need the step sequence behind a TLC error.
 
 ## The scope
 
-- Model: class `C` with `objects="1"`, attributes `n : Integer` and `b : Boolean`, and no `init:`. Class `D` with `objects="1"`. Association `CD` between `C[*]` and `D[0..1]`. Twenty operations go into one model, each called `op<k>`.
+- Model: class `C` with `objects="1"`, attributes `n : Integer` and `b : Boolean`, and no `init:`. Class `D` with `objects="1"`. Association `CD` between `C[*]` and `D[0..1]`. Chunks of operations go into one model, each called `op<k>`.
 - States: `n` in `{0, 1, 2, undefined}`, `b` in `{true, false, undefined}`. A body that names `d` also starts from `D` empty, `D` present without a link, and `D` present with its link (36 states). Other bodies start from `D` empty (12 states).
 - Bodies, with `e` in `{0, 2, self.n + 1, self.n}` and `f` in `{self.b, not self.b, self.n < 2, self.n.isUndefined()}`: the empty body, one statement from `self.n := e`, `self.b := f`, `assert f`, `d := new D`, `insert (self, d) into CD`, or `if c then x else y end` with `c` in `{self.b, self.n < 2}` and `x`, `y` in five statements and the empty branch. Each of these runs with no precondition and with `pre self.n < 2`. Also every sequence of two statements from seven, and every `if` followed by a statement, which checks that the rest of the body reaches both branches. The exact lists are `atoms`, `BRANCHES`, `SEQ`, `IF_CONDS` and `TAILS` in `steps_check.py`.
 - Depth: a statement nests at most one `if`, because the plugin refuses a nested block. This is depth 2.
+
+### Cuts against spec section 5.2
+
+The spec asks for every body of depth 2 or less. The check builds a subset of them.
+
+- Sequences hold exactly two statements, from seven. No sequence of three, and no sequence inside a branch. Reason: the count grows with each statement, and a pair is the smallest body in which one statement can disturb another.
+- An `if` condition is `self.b` or `self.n < 2`, not each of the four `f`. Reason: these two cover a Boolean attribute and a comparison. All four `f` are still checked as `assert` conditions.
+- A branch holds one statement or none. Reason: the plugin refuses a nested block, and the `if` followed by a statement covers the rest of the body.
+- A body that does not name `d` starts from `D` empty only (12 states, not 36). Reason: such a body never reads `D` or `CD`.
+- The broken variant gives a TLC parse error, not `Successor state is not completely specified`. Reason: dropping `UNCHANGED` removes a conjunct that the continuation form needs to parse.
 
 ## How a case is judged
 
@@ -48,7 +58,9 @@ It prints the scope and the case count, then `PASS <n> cases` with exit 0, or `F
 
 ## Findings of the real plugin
 
-The check finds this bug in the plugin as of this commit. A body that inserts a link with a local variable that holds no object (`insert (self, d) into CD` on a path where `d` was never created) fails in USE with `The value of rValue 'd' is undefined`. The generated spec adds the pair `<<C_1, Undef>>` to `CD` and continues, so TLC reaches a state that USE refuses. The check reports each such case. Do not change the check to hide it. The fix is in the plugin: the emitted `LinkInsert` must refuse an undefined end the way USE does.
+At commit `f9ed363e`, the whole scope runs with no finding. An earlier version of this check found that `insert` with an undefined end, a duplicate link, or an assignment through an undefined receiver left a successor in TLC where USE fails. Commit `f9ed363e` fixed that.
+
+When the pool of `D` is already full, a body that creates a `D` and then fails its own `assert` stops TLC with the pool-is-full `Assert` before it reaches the `assert`. USE fails with its own assert text. Both sides refuse the call with an explicit message and give no successor, so the check counts them as agreeing, as it does for a second `D` that USE keeps.
 
 ## The broken variant
 
@@ -59,7 +71,7 @@ An emitter that drops `UNCHANGED` must fail the check.
 python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <broken jar> <tla2tools.jar> --limit 40
 ```
 
-The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. With that jar, TLC stops on the first case with `Successor state is not completely specified`, and the check prints `FAIL` with the finding `TLC did not run`. The script prints a clear message when the line it breaks has moved: update it then.
+The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. With that jar, TLC cannot parse the generated spec. The check prints `FAIL` with the finding `TLC did not run` for every case: 672 findings in 40 bodies with `--limit 40`. The script prints a clear message when the line it breaks has moved: update it then.
 
 ## Read a failure
 
@@ -86,10 +98,10 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `8eeea7b7`. To see whether the covered code changed since then, run this command.
+Sync commit: `f9ed363e`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 8eeea7b7 -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+git diff f9ed363e -- TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
 ```
 
 When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.

@@ -223,6 +223,8 @@ def compare_one(use, tlc_result, state):
         return f"USE refuses the call, TLC {describe_tlc(tlc_result, state)}"
     if use[0] in ("assert", "error"):
         if kind == "assert":
+            if "pool of D" in tlc_result[1] and state[2] >= 1:
+                return None  # the documented bound is reached before USE's own failure
             if use[0] == "assert" and re.sub(r"\s+", "", use[1]) not in re.sub(r"\s+", "", tlc_result[1]):
                 return f"assert text differs: USE '{use[1]}', TLC '{tlc_result[1]}'"
             return None
