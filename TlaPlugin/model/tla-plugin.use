@@ -11,7 +11,7 @@ operations
   begin
     declare shell : Component, read : Component, core : Component, store : Component, tlc : Component, api : Component,
       modelReader : Port, readTestPort : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
-      m : Method, r : Refusal, run : Run, e : Entry, dbg : Entry;
+      m : Method, r : Refusal, run : Run, e : Entry;
     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
     shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
