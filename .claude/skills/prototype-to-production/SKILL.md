@@ -18,7 +18,6 @@ Run the steps of [the playbook](playbook.md). Where the repository has a lead pr
 ## At each step
 
 1. Do the step. Delegate the writing to agents. Production agents get the handover of step 3 and never the prototype's code.
-   Before you brief an agent for a design or a verification task, walk the poteto-mode skill: match the task to its playbook, skills and principle skills, and name each in the brief. Keep the choices in one skills map in the run dir.
 2. Run the step's gate. Copy its evidence into the run dir and log a `gate` row, or log a `deviation` row per the playbook's rule on skips.
 3. Tick the step only with its evidence.
 
