@@ -24,6 +24,8 @@ expect exit-restated 0 ""
 expect exit-reverted 1 "FAIL exit:"
 expect no-close 1 "FAIL unit scaffold: no unit-close row"
 expect formal-missing 1 "FAIL unit scaffold: formal"
+expect formal-none 1 "FAIL unit scaffold: formal=none: the scaffold makes no promise beyond its unit tests does not name a skill folder"
+expect verify-no-skill 1 "FAIL unit scaffold: verify: no SKILL.md in .claude/skills/verify-prototype-to-production/scripts/fixtures/good/evidence"
 if command -v npx >/dev/null; then :; else echo "NOTE npx not found, the copied fixture cannot fail on the copy check"; fi
 echo "selftest: $fails unexpected result(s)"
 [ "$fails" = 0 ]

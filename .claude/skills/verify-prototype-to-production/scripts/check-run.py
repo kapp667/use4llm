@@ -14,6 +14,7 @@ import sys
 
 KINDS = {"goal", "exit", "gate", "deviation", "replan", "owner", "copy-check", "unit-close"}
 CLOSE_ITEMS = ("gate", "verify", "formal", "upkeep", "reviewer", "corrections", "ship", "records")
+SKILL_ITEMS = ("verify", "formal")
 OWNER_STEPS = {4, 8}
 JSCPD = ["npx", "--yes", "jscpd@4.0.5", "--min-tokens", "50", "--min-lines", "5",
          "--mode", "mild", "--threshold", "0", "--skipLocal"]
@@ -84,7 +85,32 @@ def check_step(run_dir, rows, step):
     return ("PASS", f"step {step}: {how}, then replan {replans[-1]['result'].strip()}")
 
 
+def repo_root(path):
+    path = os.path.abspath(path)
+    while not os.path.exists(os.path.join(path, ".git")):
+        parent = os.path.dirname(path)
+        if parent == path:
+            return None
+        path = parent
+    return path
+
+
+def close_item_problem(root, key, value):
+    if key not in SKILL_ITEMS:
+        if value == "pass" or re.fullmatch(r"none:\s*\S.*", value):
+            return None
+        return f"{key}={value} is not pass or none:<reason>"
+    folders = [d.strip() for d in value.split(",") if d.strip()]
+    if value == "pass" or value.startswith("none:") or not folders:
+        return f"{key}={value} does not name a skill folder"
+    if root is None:
+        return f"{key}: no repository root above the run dir"
+    missing = [d for d in folders if not os.path.isfile(os.path.join(root, d, "SKILL.md"))]
+    return f"{key}: no SKILL.md in " + ", ".join(missing) if missing else None
+
+
 def check_units(run_dir, rows, out):
+    root = repo_root(run_dir)
     units = {}
     for r in rows:
         if r["step"] == 7 and r["kind"] == "gate" and r["text"].startswith("unit "):
@@ -97,16 +123,16 @@ def check_units(run_dir, rows, out):
             continue
         row = closes[-1]
         items = dict(re.findall(r"([\w-]+)=(.*?)(?=\s+[\w-]+=|\s*$)", row.get("result") or ""))
-        problems = [f"{k} missing" if k not in items else f"{k}={items[k]} is not pass or none:<reason>"
-                    for k in CLOSE_ITEMS
-                    if k not in items or not (items[k] == "pass" or re.fullmatch(r"none:\s*\S.*", items[k]))]
+        problems = [f"{k} missing" if k not in items else close_item_problem(root, k, items[k])
+                    for k in CLOSE_ITEMS]
+        problems = [p for p in problems if p]
         ok, missing = evidence_ok(run_dir, row)
         if not ok:
             problems.append("evidence missing: " + ", ".join(missing))
         if problems:
             out.append(("FAIL", f"unit {name}: " + "; ".join(problems)))
         else:
-            skipped = [k for k in CLOSE_ITEMS if items[k] != "pass"]
+            skipped = [k for k in CLOSE_ITEMS if items[k].startswith("none:")]
             out.append(("PASS", f"unit {name}: closed" + (", none for " + ", ".join(skipped) if skipped else "")))
 
 

@@ -6,7 +6,7 @@ Usage: python3 -I decision-rates.py [log]   (default: ../tla-protocol-log.tsv fr
 The log has 8 tab-separated fields per line; `class` is the 7th and `reversed_by_owner` the 8th.
 For each class D1 to D4, prints the rows, the reversed rows (non-empty `reversed_by_owner`) and
 the rate. Exits 1 on a line without 8 fields, or with `RAISE PROOF BAR: Dn` when a class has two
-or more reversals among its last ten rows. Use-mode, Decide without asking, says what to do then.
+or more reversals among its last ten rows. Section 7 of use-mode's `decide.md` says what to do then.
 """
 import os, sys
 

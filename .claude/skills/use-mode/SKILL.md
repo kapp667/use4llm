@@ -24,7 +24,18 @@ The forks exist to give an LLM formal verification in an agentic flow, where the
 code and later model updates stay linked. For work that extends USE's language, such as the TLA+
 work, USE 7.5 and the ModelValidator are not the reference: the transformed USE is, with a
 hand-written probe in the target language as an independent judge. A derived artifact, such as a
-TLA+ spec, is generated from the USE model and never maintained by hand.
+TLA+ spec, is generated from the USE model and never maintained by hand. USE checks the TLA+
+plugin under construction: the plugin's design is a USE model. The plugin's formal verification
+skill checks that model with USE's `check`, with the ModelValidator (`mv -validate`, where a SAT
+verdict counts only when USE's `check` accepts the state), and with TLC on the TLA+ spec that the
+plugin generates from it, never on a hand-written spec.
+
+The plugin's Java code conforms to that USE model. The structure is generated from the model: the
+component table, the ArchUnit rules, the refusal codes and the port signatures. CI fails when a
+generated file differs from the committed one. The behavior is checked by one test per transition
+of the model's TLC state graph. Each test runs through the real Java ports, with an abstraction
+function from the observed state to the model state. Transition coverage is measured, and a broken
+Java variant must fail the tests. The plugin's own design rules are in `p2p/tla-plugin/shape.md`.
 
 ## Order of procedures
 
@@ -172,7 +183,7 @@ A unit is done only when every item below holds. Each item points to the section
 
 1. **Gate.** You run the gate with the hidden checks, and you read the diff: its size, the line endings, and the role split (`ci/check-role-split.sh` in the fork). See "One bug, three roles".
 2. **Verification skill.** For a change to USE, the unit's verification agent adds the feature file and the journey with pstack `create-verification-skill` or `maintain-verification-skill`, proved end to end. See "Changes to USE itself".
-3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit with no formal check logs why.
+3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit of the TLA+ plugin always has both skills. Any other unit with no formal check logs why.
 4. **Upkeep.** `ci/skill-checks.sh` passes. A STALE formal skill and a NOTE from `verify-use` go through the "Upkeep loop".
 5. **Blind check.** A TLA+ unit gets its `tla-reviewer` pass, handled as `.claude/agents/tla-reviewer.md` says.
 6. **Corrections.** Each owner correction during the unit went through pstack `correct`: the fix, the rule in the table below, and its enforcement. Read the log's new rows for a correction that happened twice.
@@ -201,8 +212,8 @@ gate, named in its briefs.
 
 ## Decisions persist
 
-- Before you ask the owner anything, search this skill, `CLAUDE.md`, the session rules and the
-  work's protocol and log. When they answer it, apply the answer and do not ask.
+- Before you ask the owner anything, run `decide.md`. When it answers, apply the answer and do
+  not ask.
 - When the owner has to repeat a decision, treat it as a bug: in the same turn, write the
   decision where the next agent reads it (this skill, the protocol, the session rules) and log it.
 - A rule, gate or hook you fix applies in this session too, not from the next one.
@@ -216,52 +227,26 @@ gate, named in its briefs.
 - Durable briefs, skills and scripts go in the repo. The owner's own mode-keeping setup (output
   style, session rules, settings) stays local.
 
-## Decide without asking
+## Decide
 
-You take the decisions on spec text, on changes to USE's language and on architecture that the
-owner would otherwise take. The owner keeps scope, phase order and budget. Never ask for a
-one-off exception to a rule or a check. Follow the rule, or change it with a logged decision.
-
-Before you act, write a triage in the unit's `units/<unit>/evidence/` folder. For work outside a
-unit, write it in the log row's `why`. The triage gives:
-
-- the decision in one sentence, and its class;
-- the ambitions and the oracles at stake;
-- the skill you keep, and the question it answers;
-- the proof, as a command;
-- the reversal criterion, which is the observed fact that would show the decision wrong.
-
-Ambitions never move. They are the goal at the top of this skill: never wrong in silence, the
-transformed USE as the reference judged by a hand-written probe, and a derived artifact that is
-generated, never maintained by hand. Oracles may move. They are USE 7.5 output, ModelValidator
-output, goldens and earlier test expectations. Accept a gap with an oracle only when its log row
-names the oracle, the file, the line and what differs, and justifies the gap by one ambition.
-
-Each class has one skill and one proof.
-
-| Class | Decision | Skill | Proof |
-| --- | --- | --- | --- |
-| D1 | The wording or place of an approved rule | None | Moved text: `git diff --color-moved=dimmed-zebra --color-moved-ws=allow-indentation-change` shows it moved, not rewritten. A reworded rule: a reviewer agent finds no change of meaning |
-| D2 | A rule the spec does not state | pstack `interrogate` | A failing test commit, then a green commit |
-| D3 | A contract between components | pstack `architect` | The contract tests pass |
-| D4 | A change to USE's language | pstack `blast-radius` | The change runs over the whole test corpus. The triage names the form chosen and the forms rejected |
-
-The verdict of the kept skill decides. When two options stay open, one Opus agent picks. Apply
-the decision, then tell the owner one line with the decision, its class and its log row.
-
-Record one log row per decision, with `class` set. When the owner reverses a decision, put the
-`ts` of a new row that names it in the `reversed_by_owner` cell of the reversed row.
-`ci/decision-rates.py`, the first step of `tla-ci.sh`, fails when a class has two reversals among
-its last ten rows. Then add one skill or proof step to that class, as a D1 row.
+Read `decide.md`, next to this file, before you ask the owner anything and before any decision on
+spec text, on USE's language or on architecture that the owner would otherwise take. It answers
+most questions. Ask the owner only when it cannot.
 
 ## Talking to the user
+
+- When the owner asks a question, answer it first, with evidence, before you start work. A
+  yes-or-no question gets yes or no in the first words.
+- Answer in the question's own terms. A question about the product gets the product's terms:
+  its components, their state and its numbers, not the process that builds them. Failure: the
+  owner asked for diagrams of the plugin's components and their development state. The lead
+  answered with the state of the process, and the owner said "You did not answer my question at
+  all. I asked about the components. You answered with methodology."
 
 Answer in the user's language. Use short sentences and plain words. Lead with what changed for
 them, give each claim its evidence, and say what is left and what it costs.
 
 - When the owner states or changes a goal, restate it in your own words before you plan.
-- When the owner asks a question, answer it first, with evidence, before you start work. A
-  yes-or-no question gets yes or no in the first words.
 - When the owner asks whether a limit is real, say whether it is a real constraint or a
   shortcut taken by an agent.
 
@@ -278,6 +263,9 @@ them, give each claim its evidence, and say what is left and what it costs.
 
 When the owner corrects you, fix the mistake and add its rule here. A rule already listed with
 nothing to enforce it is a repeat: enforce it at the highest level in the same change.
+Enforce each architecture or code rule with a standard tool that the build runs, such as ArchUnit,
+`javac -Xlint:all -Werror`, Error Prone, ruff or shellcheck, not with a scanner written for the
+purpose.
 
 | Rule | Enforced by |
 | --- | --- |
@@ -290,10 +278,13 @@ nothing to enforce it is a repeat: enforce it at the highest level in the same c
 | Experimental work starts from the experimental branch, which stays up to date with `develop` | `ci/tla-base-check.sh`, which the `pre-push` guard runs on a push to `TLA+`, refuses a unit merged from a branch cut from `develop` and a `TLA+` behind `develop` |
 | No session link, local path or personal data in anything published | `ci/leak.pattern`, which three checks read: `.claude/hooks/privacy-gate.sh` on each `git push` and `gh api` call, `save-unit.py` when a unit is saved, and `ci/hygiene.sh` in CI on each PR |
 | An agent stopped at its budget gets a top-up or a fresh agent to finish its task; the lead never finishes it or accepts it partial | Nothing mechanical: the budget-tracker reports "Stopped at its budget" on the agent's return, and the lead reads it. Prevention: budgets come from measured role costs plus a margin |
-| Do not ask a question the skill, the rules or the protocol already answer; leave the ModelValidator out of the TLA+ work | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part. `TLA-PROTOCOL.md`, section "Branches", is the rule |
+| Run `decide.md` before you ask the owner anything, and ask only when it cannot answer; during the TLA+ work, the ModelValidator's code does not change and its one role is the one `TLA-PROTOCOL.md`, section "Branches", gives | `.claude/hooks/ask-only-allowed.py` refuses an `AskUserQuestion` whose header is not Budget, Deploy, Deletion, Force-push, Guard or Consent, or whose question has no line that starts with `Decide:`. `.claude/hooks/test-ask-only-allowed.sh` tests it. Nothing enforces the ModelValidator part |
 | A test writer's expected shell output matches what the spec's tried diff prints | `prototypes/use-to-tla/ci/tests-on-tried-diff.sh`, run by the lead before the implementer starts; proved on U7's test commit, where it named the two hand-typed lines of t244 and t245 |
 | Runs of the shared fork never wait on each other's lock | `prototypes/use-to-tla/ci/forklock`, which is reentrant and fails after 30 minutes instead of hanging |
 | A changed task goes to a fresh agent with a new brief. A message never redirects a running agent | Nothing mechanical. The lead stops the agent and starts a fresh one, as poteto-mode's "Fresh subagents by default" says |
 | Each decision gets a log row with its class, and an owner reversal is recorded on that row | `prototypes/use-to-tla/ci/decision-rates.py`, the first step of `tla-ci.sh`, fails on a log line without 8 fields and when a class has two reversals among its last ten rows |
 | A unit closes only when every item of "Close a unit" holds, the verification and formal verification skills included | `verify-prototype-to-production/scripts/check-run.py` fails a step 7 unit with no `unit-close` row whose evidence covers the items. Elsewhere nothing mechanical yet |
+| Each unit of the TLA+ plugin closes with a verification skill and a formal verification skill | `check-run.py` refuses a `unit-close` row whose `verify` or `formal` item does not name an existing skill folder |
+| Answer the owner's question first, in its own terms. A question about the product gets its components, their state and its numbers, not the process | Nothing mechanical. A repeat: the owner corrected it again after the rule was listed |
+| Enforce an architecture or code rule with a standard tool that the build runs, not with a scanner written for the purpose | Nothing yet. Once the plugin's scaffold unit lands, its build runs ArchUnit and `javac -Xlint:all -Werror` |
 | Code generation is verified on the real artifact: tests, broken variants, judges, gates and verification skills. An agent rereads a design once, at the architecture, and never reruns as a second check. Design documents hold types, signatures, contracts and tables, not prose | Nothing mechanical. The prototype-to-production playbook runs one blind check at step 5. Its step 7 names what checks each fail condition: the unit's run script, `check-run.py`, or the lead reading the diff |

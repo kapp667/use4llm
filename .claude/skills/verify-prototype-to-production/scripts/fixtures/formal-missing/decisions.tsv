@@ -16,5 +16,5 @@ ts	phase	decision	why	evidence	result
 2026-12-08T10:15:00Z	6	gate: every claim of step 3 belongs to a unit	step 6 gate	../good/evidence/handover.md	pass
 2026-12-08T10:16:00Z	6	replan: no change	the plan holds	../good/evidence/handover.md	kept
 2026-12-08T10:17:00Z	7	gate: unit scaffold: tests and hidden checks pass	step 7 gate of the scaffold unit	../good/evidence/handover.md	pass
-2026-12-08T10:18:00Z	7	unit-close: scaffold	close of the scaffold unit	../good/evidence/handover.md,../good/evidence/ls-files.txt	gate=pass verify=pass upkeep=pass reviewer=pass corrections=none:no owner correction ship=pass records=pass
+2026-12-08T10:18:00Z	7	unit-close: scaffold	close of the scaffold unit	../good/evidence/handover.md,../good/evidence/ls-files.txt	gate=pass verify=.claude/skills/verify-prototype-to-production/scripts/fixtures/good/skills/verify-printer upkeep=pass reviewer=pass corrections=none:no owner correction ship=pass records=pass
 2026-12-08T10:19:00Z	7	replan: no change	the scaffold unit closed as planned	../good/evidence/handover.md	kept

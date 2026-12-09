@@ -13,7 +13,7 @@ How to read the rows:
 
 ## 1. Decisions to keep
 
-The production build keeps each decision below. A change to one needs a new log row with its class, per use-mode's "Decide without asking".
+The production build keeps each decision below. A change to one needs a new log row with its class, per use-mode's `decide.md`.
 
 | # | Decision | Log row | Failure it prevents | Check |
 | --- | --- | --- | --- | --- |
