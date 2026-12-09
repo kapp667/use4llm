@@ -9,7 +9,14 @@ The TLA+ work lives on a branch named `TLA+` in each repository:
 - `TLA+` in kapp667/use4llm-plugins holds this protocol and the prototype translator. It started from `claude/brave-gauss-m0bmj8`, which stays untouched as an archive.
 - `TLA+` in kapp667/use4llm holds the changes to USE itself, starting with the `label` statement and its two verification skills.
 
-Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, never from `develop`. A unit is merged back into `TLA+` with `--no-ff`, and a change to USE is merged only there. `ci/tla-base-check.sh` refuses a `TLA+` behind `develop` and a unit merged from a branch cut from `develop`. The ModelValidator is not touched during this work: whatever part of the hypotheses it may take on is decided once the TLA+ plugin exists.
+Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, never from `develop`. A unit is merged back into `TLA+` with `--no-ff`, and a change to USE is merged only there. `ci/tla-base-check.sh` refuses a `TLA+` behind `develop` and a unit merged from a branch cut from `develop`. The ModelValidator is not touched during this work, and the lead proposes no role for it: whatever part of the hypotheses it may take on is decided once the TLA+ plugin exists.
+
+Pull requests of this work follow two rules:
+
+- The owner's rule (2026-12-08): the GitHub CI is the gate of a unit. Push the unit to a
+  `claude/<topic>-<ts>` branch, open a draft PR to `TLA+`, and merge it once its CI is green.
+  The full `tla-ci.sh` does not run locally.
+- Every PR, the session branch's included, targets `TLA+`, and its CI is judged there. A showcase PR to `develop` says "do not merge" in its title and is never merged.
 
 ## Push guard
 
@@ -33,8 +40,6 @@ For each notion TLA+ needs, answer three questions:
 3. What does the addition cost, and what stays out of reach?
 
 Fidelity is then judged against the transformed USE, whose semantics we define on purpose. It is also judged against a reference that does not depend on USE: the same probe written by hand in TLA+ or PlusCal.
-
-The ModelValidator only checks that test models are well formed, and only when that check is worth its cost.
 
 ## Skills applied and what they left
 
@@ -115,15 +120,7 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 
 It changes the fork of USE itself, in the use4llm repository. Each unit goes to its own agent, and the lead checks it before giving out the next. Criteria numbers refer to `analysis/notation.md`.
 
-A unit that changes USE follows the `use-mode` skill of use4llm-plugins and its `*-use` briefs, with three agents:
-
-1. A spec writer, on Opus, measures today's behavior and writes numbered claims a test can check. It writes no code.
-2. A test writer, on Sonnet, works from the spec alone. It commits failing tests, shown failing for the stated reason, and writes hidden end-to-end checks that it does not commit.
-3. An implementer, on Haiku, gets the spec and the tests, never the hidden checks. It changes production code only, and never edits a test.
-
-The lead then runs the hidden checks on the implementer's worktree and reads the diff.
-
-A change to USE also goes down to the verification skills, with no drop in quality, so that it can be reused later:
+A unit that changes USE follows the `use-mode` skill of use4llm-plugins, sections "One bug, three roles" and "Changes to USE itself", with its `*-use` briefs. For phase D, the verification skills were:
 
 - `create-verification-skill`: use4llm gets a `verify-use` skill that drives the real USE shell, with a feature map that includes the `label` statement. It is proved end to end before it counts.
 - `create-formal-verification-skill`: USE's promise for the label, that a labelled operation ends in the same state as the same operation without labels, gets a check over generated inputs, with a coverage record and a sync commit. It must be shown failing on a broken variant.
@@ -176,7 +173,7 @@ The owner widened the goal: a USE language that contains TLA+'s modeling subset,
 - [x] Fix kapp667/use4llm-plugins#193: a body that starts with a label can jump back to it, or the translator refuses it. Fixed, not refused. When a jump returns to the label that starts the body, `Split` gives the entry a segment of its own with that label's code. The label keeps its segment, which gets a `call` step. Other bodies split as before. U3b's refusal of a goto to that label is removed. `phase-s/run-193.sh` exits 0 on `i193/entry.use`, whose body opens with a labelled while and ends with a goto back to that label. USE ends the call at n = k = 4. The generated spec and the PlusCal judge reach the same six states of (n, k) and end the call at the same state. With deadlock checking on, the generated spec deadlocks only after the call ends. The probe `op_while_labelled` now has `Step_call_COp_while_labelledCall_op_while_labelled_lw`. A mutant with the old behaviour reaches only two states, TLC reports no error on it, and it fails the comparison. `ci/tla-ci.sh` prints `ALL TLA CHECKS PASS`. Complete: 70 of 81
 - [x] Minimal `await` slice: USE stops a body at `await` and resumes it, judged by a PlusCal probe. USE's side is in the fork at d9df17f: `await c` as a top-level statement of an operation body and the shell command `resume N`. `Split` starts a segment at each top-level `await` and writes `c` as a precondition of that segment's step. Before, the translator refused the step with `statement MAwaitStatement`. `phase-s/run-await.sh` runs 3281 schedules of 8 actions in one USE run. USE, the generated spec and a hand-written PlusCal judge reach the same 12 states of (n, started, got). Without the producer, TLC reports a deadlock in both specs and USE keeps both consumers blocked. A translator that drops the guard reaches n = -1 and fails the comparison. Probe `await:take_Wait` replaces `noform:await`. `ci/tla-ci.sh` prints `ALL TLA CHECKS PASS`. Complete: 71 of 81
 - [x] Phase 2, U8: `await` at any depth of one operation body. USE's side is in the fork's `TLA+` at 03dbaef, built with the three roles. An `await` stands in a branch of an if, in a while body or in a nested block. It is a compile error in a `for`. A false await stops the call at it, and `resume N` runs on from just after it, so an enclosing `while` re-tests its condition. `write` records each `resume N` that ran, and a call that blocks inside another call stays an error. `Split` writes every await as a segment of its own, as PlusCal with a label before it, and names the while and the statement after an if that PlusCal would need a label on. It refuses an await inside a nested block with a message. `phase-s/run-u8.sh` shows that USE, the generated spec and hand-written PlusCal judges reach the same 13 states of a consumer that loops on an await, and the same 6 states of an await in an if branch. A while body that skips the new test of its condition and an await that guards nothing each fail the comparison. Complete stays 71 of 81
-- [ ] Phase 2, U9: `process`, `procedure`, refinement map
+- [x] Phase 2, U9: `process`, `procedure`, refinement map (U9a, U9b and U9c below, each ticked with its run script)
   - [x] U9a: `process` and `fair process` translate from the native declaration (`run-u9a.sh`, U9a OK)
   - [x] U9b: a call to a labelled operation inside a process step translates as a PlusCal procedure (`run-u9b.sh`: USE, the generated spec and the judges reach the same 39 and 19 states, U9b OK)
   - [x] U9c: the model's `refines atomic` and its maps translate as `INSTANCE ... WITH` and `PROPERTY Refines` (`run-u9c.sh`: TLC and USE give the judges' verdicts on the lock with and without the map and on the race, U9c OK)

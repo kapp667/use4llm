@@ -23,7 +23,7 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
    - **Stays.** Production code already. An artifact enters only when its row names the review and the test runs. They must show that the artifact was built through the full procedure of step 7, outside the prototype's rules, with its own tests. Step 7 re-verifies it: run its verification skills and its gates again. Step 7 does not rebuild it.
    - **Throwaway.** Everything else built during the prototype. That includes the prototype's code, its internal names, and every judge, golden, or expected output derived from that code.
    - **Knowledge.** What crosses in step 3.
-   A judge is an independent check: a probe, golden, or acceptance script that states the expected result. A judge crosses only when it was written from the specification and not from the code. For each judge, an agent that reads the judge and the prototype code writes a verdict, `independent` or `restates the code`, with the line that shows it. That agent writes no production code. A judge written by an agent that saw the prototype code needs that verdict too.
+   A judge is an independent check: a probe, golden, or acceptance script that states the expected result. A judge crosses only when it was written from the specification and not from the code. Check each judge by script first. jscpd between the judge and the spec that the prototype generated from the judge's model finds no copy. The judge rejects the claim's broken variant, as an independent judge does. Then an agent that reads the judge and the prototype code writes a verdict, `independent` or `restates the code`, with the line that shows it. It judges only what the scripts cannot see. That agent writes no production code. A judge written by an agent that saw the prototype code needs that verdict too.
    Gate: every artifact has one bin, and each crossing judge has an `independent` verdict on file. A judge without that verdict goes to throwaway.
 
 3. **Write the handover as checks first.** Turn each lesson into something that runs:
@@ -47,15 +47,15 @@ A failed gate can show that an earlier step was wrong. Then log a return to step
 
 7. **Build each unit.** Run the **Feature** playbook for the unit. Separate agents write the spec, the failing tests with hidden checks per the **tdd** skill, and the code. No agent writes both the tests and the code. Use the repository's own procedure where it has one. Then run the project's verification skills that cover the unit. When none drives the production tool, write one with the **create-verification-skill** skill, or the **create-formal-verification-skill** skill for a promise that tests rarely reach. When a change touches a shared file or language, use the **blast-radius** skill. Verify on the real artifact, per the **prove-it-works** principle skill.
    Close each unit per the lead procedure of the repository, such as "Close a unit" in `use-mode`, verification skills and formal verification skills included.
-   The unit fails when any of these holds:
-   - a test or judge restates the production code's rule instead of the expected result,
-   - a failure path or an undefined path has no test,
-   - a check reads a proxy instead of the real tool's output, such as a regex on generated text,
-   - a refusal claim is wider than what the tests show,
-   - the unit's handover claims give a different verdict than the prototype's judges, with no logged reason,
-   - a `copy-check` line of `check-run.py` fails.
+   The unit fails when any of these holds. Each condition names what checks it.
+   - A test or judge restates the production code's rule instead of the expected result. The lead reads the diff.
+   - A failure path or an undefined path has no test. The lead reads the diff.
+   - A check reads a proxy instead of the real tool's output, such as a regex on generated text. The lead reads the diff.
+   - A refusal claim is wider than what the tests show. The lead reads the diff.
+   - The unit's handover claims give a different verdict than the prototype's judges, with no logged reason. The unit's run script runs the judges in TLC or the target tool, and each claim's broken variant must fail its test there.
+   - A `copy-check` line fails. `check-run.py` runs it.
 
-   Scripts check these conditions on the real artifact: each claim's broken variant must fail its test, the lead runs the hidden checks, the judges run in TLC or the target tool, and `check-run.py` runs the copy check. The lead reads the diff for a condition no script covers. Any hit fails the unit. No agent rereads the unit beyond the reviewer pass that the repository's own procedure names.
+   Any hit fails the unit. No agent rereads the unit beyond the reviewer pass that the repository's own procedure names.
 
 8. **Run the differential check.** Run every judge from step 3 against the production build. Each verdict must match the prototype's verdict. A difference is one of three things: a logged decision that changed the expected result, a prototype bug that a step 3 issue marked fix, or a production bug. Check each binding number against its fail threshold and noise floor from step 3, per the **explain-the-number** principle skill. Use the **benchmark-checklist** skill for a performance number.
    Gate: no difference without a log row, and no binding number past its threshold. A bug found here goes back to step 7.

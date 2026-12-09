@@ -25,7 +25,7 @@ The first word of the `decision` cell, before a colon, gives the row kind. The c
 | `gate:` | step | The step's gate ran. A `result` that starts with `pass` passes it. |
 | `deviation:` | step | The gate was skipped. The `why` cell gives the reason. |
 | `replan:` | step | The re-planning point. The `result` is `kept` or `changed`, and `why` gives the reason. |
-| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists `gate`, `verify`, `formal`, `upkeep`, `reviewer`, `corrections`, `ship`, and `records`, the items of "Close a unit" in `use-mode`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. |
+| `unit-close:` | 7 | The close of one unit, named after the colon. The `result` lists each key of `CLOSE_ITEMS` in `scripts/check-run.py`, one per item of "Close a unit" in `use-mode`, as `key=value` pairs separated by spaces. Each value is `pass` or `none:<reason>`. |
 | `copy-check:` | 4 | `format=<jscpd format> prototype=<dir> production=<dir>`, with the dirs relative to the run dir. Log one row per language. |
 
 ## Rules it checks
@@ -39,4 +39,4 @@ The check cannot see a renamed or reordered copy, a brief that names a prototype
 
 ## Prove the check
 
-`scripts/selftest.sh` runs the check on each run dir under `scripts/fixtures/` and exits 1 when any result differs from the expected one. `good/` holds a correct run with one justified deviation, an exit change after an owner row, and one closed unit. It must pass. `skipped/` has no gate row for step 3, and `copied/` has a production file copied from the prototype. `no-owner/`, `goal-drift/`, and `no-replan/` each break one more rule. `no-close/` has a step 7 unit with no `unit-close` row, and `formal-missing/` has a `unit-close` row with no `formal` item. `exit-restated/` restates an exit that an owner row changed, and must pass. `exit-reverted/` reverts that exit with no owner row. Each fixture other than `good/` and `exit-restated/` must fail on its own line. Run the selftest after any change to `check-run.py`.
+`scripts/selftest.sh` runs the check on each run dir under `scripts/fixtures/` and exits 1 when any result differs from the expected one. Its `expect` lines name each fixture, the exit code it must give, and the line it must print. Run the selftest after any change to `check-run.py`.

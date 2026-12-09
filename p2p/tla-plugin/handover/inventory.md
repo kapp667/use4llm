@@ -9,6 +9,7 @@ How to read the rows:
 - "tla.md rule N", "pluscal.md rule N" and "tlc.md rule N" are rules of the `tla-reference` skill. Each rule has an example that `check.sh` runs on the pinned jar.
 - "Judge" means a hand-written TLA+ or PlusCal spec that states the expected result. "Toy" means a small USE model that a judge mirrors.
 - In the Check column, "gate" names a check that step 7 must build. "No check fits" gives the reason.
+- `doubtful-a.md` and `doubtful-b.md` give the verdict on each doubtful judge of scopes a and b.
 
 ## 1. Decisions to keep
 
