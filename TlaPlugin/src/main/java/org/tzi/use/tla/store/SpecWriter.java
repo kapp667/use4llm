@@ -1,7 +1,6 @@
 package org.tzi.use.tla.store;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,7 +9,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.tzi.use.tla.api.GeneratedSpec;
@@ -32,62 +33,99 @@ public final class SpecWriter {
 	private SpecWriter() {
 	}
 
-	/** Writes the spec into outDir, or refuses with every file that would be overwritten by hand. */
+	/**
+	 * Writes the spec into outDir, or refuses. Every entry the write touches is read and checked before any file is
+	 * deleted or written. An I/O failure is a refusal, and the folder is left as it was when the failure is in the
+	 * check or in the staging of the new files.
+	 */
 	public static Outcome<SpecFiles> write(GeneratedSpec spec, Path outDir) {
 		if (!prepareDirectory(outDir)) {
-			return Refused.of(Refusal.of(RefusalCode.OUTPUT_UNWRITABLE, Site.of(outDir.toString())));
+			return unwritable(outDir);
 		}
 		String useName = spec.main().name().value();
 		String digest = digestOf(spec);
 		Path main = outDir.resolve(useName + ".tla");
 		Path cfg = outDir.resolve(useName + ".cfg");
 		Optional<Path> atomic = spec.atomic().map(m -> outDir.resolve(m.name().value() + ".tla"));
-		List<Path> targets = new ArrayList<>(List.of(main, cfg));
-		atomic.ifPresent(targets::add);
-		List<Refusal> refusals = new ArrayList<>();
-		for (Path target : targets) {
-			if (Files.exists(target) && !generated(target)) {
-				refusals.add(Refusal.of(RefusalCode.OUTPUT_NOT_GENERATED, Site.of(target.toString())));
-			}
+		Map<Path, String> texts = new LinkedHashMap<>();
+		texts.put(main, spec.main().tla());
+		if (spec.atomic().isPresent()) {
+			Module atomicModule = spec.atomic().get();
+			texts.put(outDir.resolve(atomicModule.name().value() + ".tla"), atomicModule.tla());
 		}
-		if (!refusals.isEmpty()) {
-			return new Refused<>(new NonEmptyList<>(refusals.get(0), refusals.subList(1, refusals.size())));
-		}
-		clear(useName, outDir);
+		texts.put(cfg, spec.cfg());
+		List<Path> staged = new ArrayList<>();
 		try {
-			writeGenerated(main, header(useName, digest), spec.main().tla());
-			if (spec.atomic().isPresent()) {
-				Module atomicModule = spec.atomic().get();
-				writeGenerated(outDir.resolve(atomicModule.name().value() + ".tla"), header(useName, digest), atomicModule.tla());
+			List<Refusal> refusals = new ArrayList<>();
+			for (Path target : texts.keySet()) {
+				if (Files.exists(target)) {
+					if (!Files.isRegularFile(target)) {
+						return unwritable(outDir);
+					}
+					if (!generated(target)) {
+						refusals.add(Refusal.of(RefusalCode.OUTPUT_NOT_GENERATED, Site.of(target.toString())));
+					}
+				}
 			}
-			writeGenerated(cfg, header(useName, digest), spec.cfg());
+			if (!refusals.isEmpty()) {
+				return new Refused<>(new NonEmptyList<>(refusals.get(0), refusals.subList(1, refusals.size())));
+			}
+			List<Path> old = generatedFiles(useName, outDir);
+			String header = header(useName, digest);
+			for (Map.Entry<Path, String> entry : texts.entrySet()) {
+				Path temp = tempOf(entry.getKey());
+				Files.writeString(temp, header + entry.getValue(), StandardCharsets.UTF_8);
+				staged.add(temp);
+			}
+			for (Path file : old) {
+				Files.delete(file);
+			}
+			for (Path target : texts.keySet()) {
+				Files.move(tempOf(target), target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (IOException e) {
-			return Refused.of(Refusal.of(RefusalCode.OUTPUT_UNWRITABLE, Site.of(outDir.toString())));
+			removeQuietly(staged);
+			return unwritable(outDir);
 		}
 		return new Ok<>(new SpecFiles(main, atomic, cfg));
 	}
 
 	/**
 	 * Deletes every file of outDir whose header names useName, and returns the deleted files. A missing directory
-	 * has no such file. A file with another model's header, or no header, stays.
+	 * has no such file. A file with another model's header, or no header, stays. If any entry cannot be read, nothing
+	 * is deleted and the result is a refusal.
 	 */
 	public static Outcome<List<Path>> clear(String useName, Path outDir) {
 		if (!Files.isDirectory(outDir)) {
 			return new Ok<>(List.of());
 		}
-		List<Path> deleted = new ArrayList<>();
+		try {
+			List<Path> doomed = generatedFiles(useName, outDir);
+			for (Path file : doomed) {
+				Files.delete(file);
+			}
+			return new Ok<>(doomed);
+		} catch (IOException e) {
+			return unwritable(outDir);
+		}
+	}
+
+	/** The files of outDir whose first line names useName as generated. Reads every regular file, and deletes none. */
+	private static List<Path> generatedFiles(String useName, Path outDir) throws IOException {
 		String prefix = HEADER + useName + DIGEST;
+		List<Path> found = new ArrayList<>();
 		try (Stream<Path> files = Files.list(outDir)) {
 			for (Path file : files.sorted().toList()) {
 				if (Files.isRegularFile(file) && firstLine(file).startsWith(prefix)) {
-					Files.delete(file);
-					deleted.add(file);
+					found.add(file);
 				}
 			}
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
 		}
-		return new Ok<>(deleted);
+		return found;
+	}
+
+	private static <T> Outcome<T> unwritable(Path outDir) {
+		return Refused.of(Refusal.of(RefusalCode.OUTPUT_UNWRITABLE, Site.of(outDir.toString())));
 	}
 
 	/** True when outDir is a directory the plugin can write. */
@@ -100,26 +138,30 @@ public final class SpecWriter {
 		return Files.isDirectory(outDir) && Files.isWritable(outDir);
 	}
 
+	private static Path tempOf(Path target) {
+		return target.resolveSibling(target.getFileName() + ".tmp");
+	}
+
+	private static void removeQuietly(List<Path> files) {
+		for (Path file : files) {
+			try {
+				Files.deleteIfExists(file);
+			} catch (IOException ignored) {
+				// The refusal is already the answer; a leftover temp file is named by the plugin and harmless.
+			}
+		}
+	}
+
 	private static String header(String useName, String digest) {
 		return HEADER + useName + DIGEST + digest + "\n";
 	}
 
-	private static boolean generated(Path file) {
+	private static boolean generated(Path file) throws IOException {
 		return firstLine(file).startsWith(HEADER);
 	}
 
-	private static String firstLine(Path file) {
-		try {
-			return Files.readString(file, StandardCharsets.UTF_8).lines().findFirst().orElse("");
-		} catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-	}
-
-	private static void writeGenerated(Path target, String header, String text) throws IOException {
-		Path temp = target.resolveSibling(target.getFileName() + ".tmp");
-		Files.writeString(temp, header + text, StandardCharsets.UTF_8);
-		Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+	private static String firstLine(Path file) throws IOException {
+		return Files.readString(file, StandardCharsets.UTF_8).lines().findFirst().orElse("");
 	}
 
 	/** The digest of every module and the cfg of a spec. */

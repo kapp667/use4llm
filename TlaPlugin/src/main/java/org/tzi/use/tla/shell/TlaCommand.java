@@ -95,8 +95,11 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		if (name.isEmpty() || outDir == null) {
 			return;
 		}
-		if (SpecWriter.clear(name.get(), outDir) instanceof Ok<List<Path>> ok) {
+		Outcome<List<Path>> cleared = SpecWriter.clear(name.get(), outDir);
+		if (cleared instanceof Ok<List<Path>> ok) {
 			Reporter.deleted(ok.value());
+		} else if (cleared instanceof Refused<List<Path>> refused) {
+			Reporter.refusals(refused.refusals().toList());
 		}
 	}
 
