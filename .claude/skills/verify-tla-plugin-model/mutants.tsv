@@ -1,0 +1,5 @@
+mutant	old	new
+edge-core-read	insert (shell, tlcRunner) into Uses;	insert (shell, tlcRunner) into Uses; insert (core, modelReader) into Uses;
+r2-dropped	self.used->notEmpty() implies self.name = 'shell'	true
+contradiction	self.used->forAll(p | not p.test)	self.used->forAll(p | not p.test) and false
+step-wrong-exit	self.exitCode := 0; self.stage := 'done'	self.exitCode := 2; self.stage := 'done'

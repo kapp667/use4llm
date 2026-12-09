@@ -1,0 +1,9 @@
+case	model	cmds	require	forbid
+init	real	init.cmd	checked 11 invariants in [0-9.]+s, 0 failures\.;;-> 6 : Integer;;-> 38 : Integer;;-> 11 : Integer	FAILED
+steps	real	steps.cmd	checked 11 invariants in [0-9.]+s, 0 failures\.;;-> Bag\{'2','false','refused'\} : Bag\(String\);;-> Bag\{'0','done','true'\} : Bag\(String\)	FAILED
+sat	real	mv-sat.cmd	INFO: SATISFIABLE;;Component +: +3;;Uses +: +2;;checked 11 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+unsat	real	mv-unsat.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE
+broken-edge	edge-core-read	init.cmd	checking invariant \([0-9]+\) `Component::R2_OnlyShellUsesPorts': FAILED\.;;checked 11 invariants in [0-9.]+s, 1 failure\.
+broken-r2-dropped	r2-dropped	mv-unsat.cmd	INFO: SATISFIABLE	UNSATISFIABLE
+broken-contradiction	contradiction	mv-sat.cmd	INFO: (TRIVIALLY_)?UNSATISFIABLE	INFO: SATISFIABLE
+broken-step	step-wrong-exit	steps.cmd	checking invariant \([0-9]+\) `Run::DoneHasSpec': FAILED\.
