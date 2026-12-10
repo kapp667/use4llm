@@ -74,6 +74,18 @@ The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K
 
 The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out dir> ConstProbe Counter_n Counter`. It dumps TLC's states of the generated spec and prints `0,1,2,3`.
 
+## CI entry
+
+`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
+
+1. Build the inputs.
+	`./mvnw -P checks -pl plugins/TlaPlugin/checks -am pre-integration-test -DskipTests`
+2. From the repository root, run the check on the shipped distribution. The doctor of `verify-tla-plugin` needs absolute paths.
+	`d="$PWD/plugins/TlaPlugin/checks/target"`
+	`.claude/skills/verify-tla-plugin/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`
+
+`ci.sh` exits 1 when the check fails. It exits 2 with `missing input: <path>` when the USE home, the plugin jar or `tla2tools.jar` is absent.
+
 ## Coverage record
 
 | File | Covered part |

@@ -69,7 +69,7 @@ The spec asks for every body of depth 2 or less. The check builds a subset of th
 
 ## How the CI selects chunks
 
-`ci.sh` runs `steps_check.py` with `--always 40` and a store of digests. A chunk is 20 bodies that share one generated module.
+`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` exits 2 with `missing input: <path>` when the USE home, the plugin jar or `tla2tools.jar` is absent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe. `ci.sh` runs `steps_check.py` with `--always 40` and a store of digests. A chunk is 20 bodies that share one generated module.
 
 1. USE runs every chunk, as in step 1 of "How a case is judged". For the 14 chunks of the scope, this takes about 15 seconds on 4 cores.
 2. The script computes the chunk's digest from every input of the chunk's verdicts:

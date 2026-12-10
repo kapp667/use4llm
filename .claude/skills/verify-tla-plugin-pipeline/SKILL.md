@@ -71,6 +71,18 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 - A `.cfg` or atomic module file, files of another model, and a path for `out` that is a regular file.
 - The `TLA_USAGE` line and the `INTERNAL_ERROR` of a model with no element. The `usage` journey of `verify-tla-plugin` and JUnit cover them.
 
+## CI entry
+
+`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
+
+1. Build the inputs.
+	`./mvnw -P checks -pl plugins/TlaPlugin/checks -am pre-integration-test -DskipTests`
+2. From the repository root, run the check on the shipped distribution. The doctor of `verify-tla-plugin` needs absolute paths.
+	`d="$PWD/plugins/TlaPlugin/checks/target"`
+	`.claude/skills/verify-tla-plugin-pipeline/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`
+
+`ci.sh` exits 1 when the check fails. It exits 2 with `missing input: <path>` when the USE home or the plugin jar is absent.
+
 ## Coverage record
 
 | File | Covered part |

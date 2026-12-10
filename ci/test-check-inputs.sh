@@ -13,7 +13,7 @@ for t in mvn mvnw javac jar; do
 	printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\nexit 1\n' "$t" "$tmp" >"$tmp/bin/$t"
 	chmod +x "$tmp/bin/$t"
 done
-# verify-tla-plugin-model/ci.sh keeps the argument list that ci/plugin-skills.sh gives every ci.sh,
+# verify-tla-plugin-model/ci.sh keeps the argument list that TlaPluginSkillsIT gives every ci.sh,
 # so it finds the jar under its own checkout: run a copy in a checkout with no jar.
 fake="$tmp/repo/.claude/skills/verify-tla-plugin-model"
 mkdir -p "$fake"; cp "$root/.claude/skills/verify-tla-plugin-model/ci.sh" "$fake/"
@@ -49,6 +49,13 @@ check verify-tla-plugin-model "missing input: $tmp/repo/plugins/ModelValidator/t
 	"$fake/ci.sh" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
 check tla-gate "missing input: $tmp/repo/plugins/TlaPlugin/target/classes" \
 	"$tmp/repo/plugins/TlaPlugin/gate.sh" "$d" work
+# Every other ci.sh of a verify-tla-plugin* skill refuses a missing plugin jar. The glob checks a new
+# skill with no list to update.
+for ci in "$root"/.claude/skills/verify-tla-plugin*/ci.sh; do
+	s=$(basename "$(dirname "$ci")")
+	[ "$s" = verify-tla-plugin-model ] && continue
+	check "$s" "missing input: $d/TlaPlugin.jar" "$ci" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
+done
 gui="$tmp/repo/use-gui/target/use-gui.jar"
 check drive "no $gui; build first (see SKILL.md, Launch)" \
 	env USE_HOME="$tmp/home" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive"
