@@ -5,7 +5,7 @@
 # a deliberate translation bug (see Translator.MUTANT).
 # Required: USE_HOME, an unpacked USE 7.5.0 release; USE_SRC, a checkout of USE's sources at
 # v7.5.0 (its test models are the second corpus); MV_JAR, the ModelValidatorPlugin.jar that
-# ci/build-and-test.sh --build-only writes; TLA2TOOLS, the tla2tools.jar of the TLA+ tools.
+# ./mvnw -pl plugins/ModelValidator -am package -DskipTests writes; TLA2TOOLS, the tla2tools.jar of the TLA+ tools.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 use="${USE_HOME:?set USE_HOME}"

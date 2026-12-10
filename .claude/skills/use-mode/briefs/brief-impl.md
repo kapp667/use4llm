@@ -21,10 +21,10 @@ Rules
 - If a long shell command is refused by a hook, write it into a script under `$WORK` and run it with `bash`.
 
 One command runs gates 1 to 3 and prints PASS or FAIL per gate:
-`ci/lead-gate.sh <worktree> <out dir>`. Use it. It takes about 8 minutes, so run the given JUnit tests alone first while you work (see `ci/build-and-test.sh`). The lead runs more checks after you, which you do not see. Make the fix right for the issue, not only for the given tests.
+`ci/lead-gate.sh <worktree> <out dir>`. Use it. It takes about 8 minutes, so run the given JUnit tests alone first while you work, with `./mvnw -pl plugins/ModelValidator -am test`. The lead runs more checks after you, which you do not see. Make the fix right for the issue, not only for the given tests.
 
 Gates, with W=$MV_CACHE (USE in $W/use/use-7.5.0, JUnit jars in $W/junit, corpora $W/use/use-7.5.0/examples and $W/use-tests). Run them in this order and fix until each passes.
-1. `ci/build-and-test.sh $W/use/use-7.5.0 $W/junit <out>` exits 0, and the given tests are in the run and pass.
+1. `./mvnw -pl plugins/ModelValidator -am test` exits 0, and the given tests are in the run and pass.
 2. `ci/oracle/run.sh` then `ci/oracle/compare.sh` on both corpora (read their headers for the arguments). No verdict changes, or explain each one in your report.
 3. `ci/translation-oracle/run.sh $W/use/use-7.5.0 $W/junit <out>` prints OK. If the fix plan says the expected rows change, run it again with `--update`, check each changed row against the plan, and commit the files with the fix.
 

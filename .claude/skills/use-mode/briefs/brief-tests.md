@@ -15,6 +15,6 @@ Done means:
 2. **Hidden journeys**, one or more, at `<evidence>/hidden/<name>/`: `model.use`, `journey.cmd` (USE shell commands, ending with `exit`), any properties file it names, and `judge.args` (the options of `.claude/skills/verify-modelvalidator/scripts/judge.sh`, quoted as in a shell, for example `--expect SAT --require 'INFO: true'`). Read that skill's SKILL.md for the judge options. Show each journey FAIL on develop with `ci/run-journeys.sh <worktree> <out> <evidence>/hidden`, and read the judge output to check it fails for the bug, not for a format mistake.
 3. **Fix plan**: copy the spec's root cause and smallest-fix sections to `<evidence>/fix-plan-<n>.md`. It must not mention the journeys.
 
-Write no production code. Work only in your worktree. Do not push. With W=$MV_CACHE, run JUnit with `ci/build-and-test.sh $W/use/use-7.5.0 $W/junit <out>`. If a long shell command is refused by a hook, write it into a script under `$WORK` and run it with `bash`.
+Write no production code. Work only in your worktree. Do not push. Run JUnit with `./mvnw -pl plugins/ModelValidator -am test`. If a long shell command is refused by a hook, write it into a script under `$WORK` and run it with `bash`.
 
 Report: commit hash, each test with its failure message on `TLA+`, each journey with its FAIL lines, and anything found but not fixed, one line each.
