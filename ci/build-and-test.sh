@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build the ModelValidator and Filmstrip plugin jars against a USE install, then run the
-# ModelValidator JUnit suite, unless --build-only is given. Uses javac, jar and java from PATH.
+# Build the ModelValidator plugin jar against a USE install, then run its JUnit suite, unless
+# --build-only is given. Uses javac, jar and java from PATH.
 # Usage: ci/build-and-test.sh <USE install dir> <JUnit jar dir> <output dir> [<JaCoCo jar dir>]
 #        ci/build-and-test.sh --build-only <USE install dir> <output dir>
 #   USE install dir: the unpacked USE binary release (searched for lib/use-core-*.jar and lib/use-gui.jar)
 #   JUnit jar dir:   holds junit-4.13.2.jar and hamcrest-core-1.3.jar
 #   JaCoCo jar dir:  optional, holds org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar;
 #                    when given, the JUnit run is measured and a report is written
-# Outputs: <output dir>/ModelValidatorPlugin.jar and <output dir>/use-filmstrip.jar,
+# Outputs: <output dir>/ModelValidatorPlugin.jar,
 #          plus <output dir>/coverage (html/, coverage.csv, coverage.xml) with a JaCoCo dir
 set -euo pipefail
 
@@ -55,17 +55,6 @@ build_mv() {
   echo "[mv] jar: $out/ModelValidatorPlugin.jar"
 }
 
-build_fs() {
-  local fs="$root/plugins/FilmstripTransformation/trunk" b="$out/fs"
-  mkdir -p "$b/classes"
-  find "$fs/src" -name '*.java' >"$b/sources.txt"
-  javac -nowarn -Xmaxerrs 500 -encoding UTF-8 --release 21 -proc:none -cp "$usecp" -d "$b/classes" @"$b/sources.txt"
-  cp -r "$fs/resources" "$b/classes/resources"
-  cp "$fs/useplugin.xml" "$fs/README" "$fs/AUTHORS" "$b/classes/"
-  jar cfm "$out/use-filmstrip.jar" "$fs/META-INF/MANIFEST.MF" -C "$b/classes" .
-  echo "[fs] jar: $out/use-filmstrip.jar"
-}
-
 run_junit() {
   local mv="$root/plugins/ModelValidator/trunk" tc="$out/mv/test-classes"
   local cp="$out/mv/classes:$usecp:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
@@ -89,7 +78,6 @@ run_junit() {
 
 # The report runs even when JUnit fails; run_junit still returns JUnit's status.
 # Only the plugin's own packages (org/tzi) are measured, not the libraries unpacked into the same folder.
-# The Filmstrip plugin has no tests, so it is left out.
 report_coverage() {
   local mv="$root/plugins/ModelValidator/trunk" cli
   cli="$(find "$jacoco" -name 'org.jacoco.cli-*-nodeps.jar' | sort | sed -n 1p)"
@@ -99,5 +87,4 @@ report_coverage() {
 }
 
 build_mv
-build_fs
 [ "$build_only" -eq 1 ] || run_junit

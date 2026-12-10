@@ -118,9 +118,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: plugin-jars
-          path: |
-            ${{ runner.temp }}/out/ModelValidatorPlugin.jar
-            ${{ runner.temp }}/out/use-filmstrip.jar
+          path: ${{ runner.temp }}/out/ModelValidatorPlugin.jar
 
       # Also when the tests fail; nothing is uploaded if the report was not written.
       - name: Upload coverage report
