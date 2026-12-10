@@ -1,6 +1,6 @@
 # USE to TLA+: throwaway prototype
 
-**Do not merge. Do not copy this code into a plugin.** This folder records an experiment. A real plugin, if one follows, will be written from scratch next to `plugins/ModelValidator/` and `plugins/FilmstripTransformation/`.
+**Do not merge. Do not copy this code into a plugin.** This folder records an experiment. A real plugin, if one follows, will be written from scratch next to `plugins/ModelValidator/`.
 
 ## Question
 
