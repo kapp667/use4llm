@@ -78,14 +78,14 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 - Verified: the 18 invariants over the diagram that `build()` makes, the `Run` step table on one run, and the three bounds scopes. Inside `sat.properties` and `unsat.properties`, every diagram of 2 to 3 components and 2 to 3 ports. Inside `effects.properties`, every diagram of 2 to 4 components named from `shell`, `core`, `read` and `store` with the effects `console` and `fs`. Inside `entries.properties`, every diagram of one component and 2 to 3 entries.
 - Not verified by the ModelValidator: `R14_ConsoleOwner` and `R10_CommandIsThePortAndItsUsage`, which use `size`, `substring` and `concat`. Only USE's `check` judges them, on the diagram that `build()` makes and on the broken variants of `init.cmd`.
-- Not verified: the generated files (the gate's drift step), the compiled ports against `port-signatures.tsv` (`ModelConformanceTest`), TLC on the model's spec (from unit U11), R3 beyond depth 2, and whether a `mayUse` entry is a USE package (no string operation tests a prefix).
+- Not verified: the generated files (`DriftTest` of the plugin's Maven build), the compiled ports against `port-signatures.tsv` (`ModelConformanceTest`), TLC on the model's spec (from unit U11), R3 beyond depth 2, and whether a `mayUse` entry is a USE package (no string operation tests a prefix).
 - Gap in the model, found with `entries.properties`. `R10_OneMainOneCommand` counts the `IPlugin` entries whose `shellCmd` is empty, and the `Delegate` entries whose `shellCmd` is not. A third entry with the `IPlugin` interface and a non-empty `shellCmd` counts in neither group, so the validator finds a state with two non-empty `shellCmd` values that `check` accepts. The skill has no row for it, because a row would pass on the gap and fail when the model closes it.
 - Known ModelValidator bug, issue #262. With bounds that name fewer string atoms than the model needs, it answers UNSATISFIABLE in silence. A second behavior shows on this model: when `String_max` is above a window, it prints `ERROR ... no this.atoms.String_stringN` and no verdict. Measured with the variants of the rows: `sat.properties` is SATISFIABLE for `String_max` 10 to 12, UNSATISFIABLE at 8 and 9, and an error from 13. `effects.properties` is SATISFIABLE for 9 to 13, UNSATISFIABLE at 8 and an error from 14. `entries.properties` is SATISFIABLE at 9 and 10 in its broken variant and an error from 11. `unsat.properties` is UNSATISFIABLE up to 12 and an error from 13. The four files set 12, 13, 10 and 12. Every UNSATISFIABLE row has a broken-variant row on the same file that is SATISFIABLE, so a silent UNSATISFIABLE from too few atoms would fail that row. Set `String_max` again when you add a string to a bounds file.
 - The `unsat` rows say that no state of their scope exists. They do not say that no state exists.
 
 ## Planted routes
 
-`planted-routes.md` is the public journey of the guard rules. It plants routes 1, 5 and 8 in copies of the plugin and runs the gate on each. `planted-routes.sh` runs the same steps and passes only on the expected failure lines. `ci.sh` runs it after `check.py`.
+The plugin's Maven build, `./mvnw -pl plugins/TlaPlugin -am verify`, refuses the routes around the self-model. A row appended to `components.tsv` fails `DriftTest`. A reference from `core` to `shell` fails ArchUnit rule R2. A dropped result in the main sources fails Error Prone with `[CheckReturnValue]`. `ci.sh` runs only `check.py`.
 
 ## Coverage record
 
@@ -93,7 +93,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 | --- | --- |
 | `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run` and `Entry`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
 
-`plugins/TlaPlugin/model/generate.cmd` is not covered. The gate's drift step reads it.
+`plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
 Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. To see whether the covered code changed since then, run this command.
 

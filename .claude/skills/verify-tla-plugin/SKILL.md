@@ -13,9 +13,11 @@ A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a
 
 USE is a short-lived process here. Launch means build the plugin jar once per source change.
 
-1. Build the jar with the gate. It needs Java 21 and a USE home of the fork's `TLA+` build.
-	`plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`
-	The gate ends with `claims live=... failed=0 surviving-mutants=0`. The jar is `<work dir>/TlaPlugin.jar`.
+1. Build and test the jar with Maven. It needs Java 21.
+	`./mvnw -pl plugins/TlaPlugin -am verify`
+	It compiles with Error Prone, runs `DriftTest` and the JUnit and ArchUnit tests, and writes `plugins/TlaPlugin/target/TlaPlugin.jar`. Then run the checks that Maven does not run, Checkstyle and the planted sources:
+	`plugins/TlaPlugin/gate.sh <USE home> <work dir>`
+	The gate exits 2 with `missing input: .../plugins/TlaPlugin/target/classes` when the Maven build has not run.
 2. Ready means that the doctor prints `doctor: worth driving`.
 
 `drive.sh` builds a private USE home for each run with `scripts/use-home.sh`. It symlinks the USE home's entries and puts the plugin jar alone in `lib/plugins`, so the USE home you pass stays unchanged.
