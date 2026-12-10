@@ -45,12 +45,26 @@ targets `TLA+` and nothing goes into `develop`.
 | P9 | use4llm | Weekly cherry-pick intake from upstream USE | P6 | yes |
 | P10 | use4llm | Branch rules, guards and agent documents for one repository | P4 | yes |
 | P11 | both | Freeze use4llm-plugins | P7, P8, P9, P10 | yes |
-| P12 | use4llm | Leaf-check selection and branching moved into Maven | P11 | no |
-| P13 | use4llm | Decision gate for a hermetic build tool | P12 | yes |
+| P12.0 | use4llm | Pin Maven, give the fork modules their own parent POM, and guard the reactor | P11 | no |
+| P12.1 | use4llm | Delete the dispatch-only and never-run workflows | P11 | no |
+| P12.2 | use4llm | Build the ModelValidator once | P11 | no |
+| P12.3 | use4llm | Lint the CI scripts in the `light` job | P11 | no |
+| P12.4 | use4llm | Guard the selector and the required status | P11 | yes |
+| P12.5 | use4llm | Run the USE skill checks as Failsafe tests in a new module | P12.0, P12.4 | no |
+| P12.6 | use4llm | Compile the TLA+ plugin once | P12.3, P12.5 | no |
+| P12.7 | use4llm | Run the TLA+ plugin skills as Failsafe tests | P12.6 | no |
+| P12.8 | use4llm | Run the ModelValidator checks as Failsafe tests | P12.2, P12.5 | no |
+| P12.9 | use4llm | Run the ModelValidator oracle from Maven on pull requests | P12.8 | no |
+| P12.10 | use4llm | Check the assembled zip in a new module | P12.5 | no |
+| P12.11 | use4llm | Make every check write only under its module's `target/` | P12.7, P12.9, P12.10 | no |
+| P12.12 | use4llm | Build the reactor in parallel | P12.11 | no |
+| P12.13 | use4llm | Check the build under Maven 4 in a non-blocking job | P12.0 | no |
+| P13 | use4llm | Decision gate for the build tool | P12.12, P12.13 | yes |
 
 P3 is the one-way door. Once it merges into `TLA+`, only a revert undoes it, and the imported
 history stays. P9 lets a bot open PRs to the trunk. P10 changes the rules that agents follow.
-P11 needs the owner, who alone can archive a repository. P13 can replace the build tool.
+P11 needs the owner, who alone can archive a repository. P12.4 changes the required status
+of every PR. P13 can replace the build tool.
 
 ## Dependency graph
 
@@ -60,6 +74,15 @@ P1 ──┐
 P2 ──┘              │              ├── P8 ──┼── P11 ── P12 ── P13
                     │              └── P9 ──┤
                     └── P10 ────────────────┘
+
+P11 ── P12.1
+P11 ── P12.2 ──────────────── P12.8
+P11 ── P12.3 ──────────────── P12.6
+P11 ── P12.0 ──┐
+P11 ── P12.4 ──┴── P12.5 ──┬─ P12.6 ── P12.7 ──┐
+                           ├─ P12.8 ── P12.9 ──┼── P12.11 ── P12.12 ── P13
+                           └─ P12.10 ──────────┘
+P12.0 ── P12.13 ────────────────────────────────────────────────────── P13
 ```
 
 - P1 and P2 are independent and branch from their own `origin/TLA+`.
@@ -68,7 +91,11 @@ P2 ──┘              │              ├── P8 ──┼── P11 ─�
 - From the start of P3 to the merge of P4, no other PR lands on either `TLA+`. This is the
   migration freeze. In that window the plugins' workflows and hooks sit under `plugins/`, where
   GitHub and Claude Code do not read them. The window is planned and ends with P4.
-- P12 and P13 run in sequence after P11. Neither starts until the owner says so.
+- P12 and P13 start only when the owner says so. P13 waits for P12.12 and P12.13.
+- P12.0 to P12.4 are independent and branch from `origin/TLA+`. P12.8 also waits for P12.2.
+- P12.5 waits for P12.0. So P12.5 to P12.12 add their fork-wide Maven settings to `plugins/pom.xml`, never to the root `pom.xml`.
+- P12.6, P12.8 and P12.10 each branch from `origin/TLA+` once P12.5 lands, and run in parallel.
+- P12.13 branches from `origin/TLA+` once P12.0 lands, and runs in parallel with P12.1 to P12.12.
 
 ### Files each PR may touch
 
@@ -85,7 +112,20 @@ P2 ──┘              │              ├── P8 ──┼── P11 ─�
 | P9 | `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new) |
 | P10 | the files listed in P10. The environment setup script changes outside the repository |
 | P11 | in use4llm-plugins, `README.md` on `TLA+`. Repository settings are the owner's |
-| P12 | `pom.xml`, `plugins/**/pom.xml`, `.github/workflows/pr.yml`, `.github/workflows/full.yml`, `ci/check-map.tsv`, `ci/select-checks.sh`, and the leaf check scripts whose logic moves into the POMs: `plugins/TlaPlugin/gate.sh`, `.claude/skills/verify-tla-plugin-steps/steps_check.py` and `ci/*.sh` |
+| P12.0 | `mvnw`, `.mvn/wrapper/maven-wrapper.properties`, `.mvn/maven.config` (all new), `plugins/pom.xml`, `plugins/ModelValidator/pom.xml`, `plugins/TlaPlugin/pom.xml`, `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `ci/check-reactor.sh` (new), `.github/workflows/pr.yml` and `.github/workflows/full.yml` (`./mvnw` replaces `mvn`, and the `light` job runs the reactor check) |
+| P12.1 | `.github/workflows/ci.yml`, `maven.yml`, `tla.yml`, `metrics-collection.yml` (all deleted) |
+| P12.2 | `ci/build-and-test.sh` (deleted), `ci/translation-oracle/run.sh`, `ci/gate.sh`, `ci/test-check-inputs.sh` (new), `.github/workflows/pr.yml`, `plugins/ModelValidator/pom.xml`, `.claude/skills/verify-modelvalidator/scripts/setup.sh`, `.claude/skills/verify-tla-plugin-model/ci.sh`, the `SKILL.md` of `verify-modelvalidator`, `verify-ocl-translation` and `verify-tla-plugin-model` |
+| P12.3 | `.github/workflows/pr.yml`, `plugins/TlaPlugin/gate.sh` |
+| P12.4 | `ci/test-select-checks.sh`, `ci/check-failsafe-reports.sh` (new), `.github/workflows/pr.yml` |
+| P12.5 | `plugins/use-skill-checks/**` (new), `plugins/pom.xml`, `ci/skill-checks.sh` (deleted), `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`, `.claude/skills/verify-use/scripts/prove.sh`, the eight Python checks and the nine `SKILL.md` of the USE skills |
+| P12.6 | `plugins/TlaPlugin/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.mvn/jvm.config` (new), `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-tla-plugin` and `verify-tla-plugin-model` |
+| P12.7 | `plugins/TlaPlugin/checks/**`, `ci/plugin-skills.sh` (deleted), the `ci.sh` and `SKILL.md` of the four `verify-tla-plugin*` skills, `ci/test-check-inputs.sh` |
+| P12.8 | `plugins/ModelValidator/checks/**`, `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation` |
+| P12.9 | `plugins/ModelValidator/oracle/**` (new), `plugins/pom.xml`, `.github/workflows/oracle.yml` (deleted), `.github/workflows/full.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/oracle/run.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` |
+| P12.10 | `plugins/assembly-checks/**` (new), `plugins/pom.xml`, `ci/check-jar-source.sh`, `use-assembly/check-plugins.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh` |
+| P12.11 | `plugins/**/pom.xml`, `.claude/skills/verify-process/process_check.py`, `ci/journeys/use-home.sh`, `ci/audit-writes.sh` (new) |
+| P12.12 | `.github/workflows/pr.yml`, `plugins/ModelValidator/checks/pom.xml` |
+| P12.13 | `.github/workflows/maven4-compat.yml` (new) |
 | P13 | the gate: a log row and the P13 boxes. A prototype lives on a branch that never merges. A migration: every `pom.xml` (deleted), `MODULE.bazel` and the `BUILD` files (new), `.github/workflows/*.yml`, and every script that calls `mvn` |
 
 ## Decisions this plan takes
@@ -129,7 +169,9 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    has a row per module and maps the other paths, such as `.claude/skills/verify-tla-plugin*/`,
    to a module or to a script check. A path
    that no row matches selects every check. The plan does not use the Maven Build Cache Extension.
-   The steps check already keeps its own digest store, and a second cache is a second thing to trust.
+   The extension keys each module on the input globs of its configuration. An input that no glob
+   names stays out of the key, so the extension skips a check in silence. The steps check keeps its
+   own digest store until a guard proves that each check's declared inputs are complete.
 8. **Upstream commits arrive by cherry-pick, in a PR to the trunk, `TLA+`.** use4llm is a hard
    fork with no backward compatibility with upstream USE, so upstream is never merged (owner
    decision, issue #59). The PR must run the plugin checks, and only the trunk has the plugins.
@@ -137,9 +179,17 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    are an owner guard, so the owner's go on this plan is the owner's word on this target.
 9. **`latest-develop` and the `v7.5.0-pin.1` releases are not deleted.** They stop being
    updated. Deletion is the owner's decision.
-10. **One build system at a time.** P13 either keeps Maven or migrates the whole build to Bazel
-    in one wave and deletes every `pom.xml`. Bazel is the only migration target. The repository
-    never keeps two build systems (owner decision, issue #58).
+10. **One build system at a time.** P13 keeps Maven 3.10, moves to Maven 4 once it is GA, or
+    migrates the whole build to Bazel in one wave and deletes every `pom.xml`. Maven 4 is the same
+    build system. Bazel is the only other build system that P13 considers. The repository never
+    keeps two build systems (owner decision, issue #58).
+11. **Ruled out, so not reopened.** The owner closed these on 2026-12-10.
+    - Publication to Maven Central, so no release profile, GPG signing, SBOM or `${revision}`
+      version. The fork ships its zip from GitHub.
+    - POM model version 4.1.0, the `before:` and `after:` phases, and the `-b concurrent` builder
+      in a gate. They need Maven 4, and CI runs Maven 3.10 until P13 decides.
+    - mvnd in CI. Each job makes one `mvn` call on a fresh runner, so mvnd saves about 1 s
+      (exp mvnd).
 
 ## Throwaway runs made for this plan
 
@@ -369,45 +419,288 @@ cherry-pick (owner decision, issue #59).
 - [ ] Live: `curl -fsSIL` of the `tla2tools.jar` asset of release `tla2tools-2.0-2026-11-28` answers 200 after the archive, and a nightly run of `full.yml` that downloads it passes.
 - [ ] Perf: none.
 
-## P12. Move leaf-check selection and branching into Maven
+## P12. Move check selection and branching into Maven
 
-The inner loop of a PR runs only the checks that the changed modules reach. The full gates stay
-in the outer loop, daily and weekly. No check is skipped in silence (owner decision, issue #58).
+Maven decides which checks run, in what order and on which inputs, so the CI is never wrong in
+silence. The CI map in `plugins/docs/ci-map/` measured where these decisions live today, at
+78c82915. It found 975 decisions outside `prototypes/`, and 806 of the 873 traced ones ran. The
+cost of the CI is repeated builds, not Maven start-up: the ModelValidator compiles three times,
+`gate.sh` compiles the TLA+ plugin a second time, and one Maven start-up takes 1.15 s. `findings.md`
+there holds the numbers and the experiments that this section cites.
+
+P12 is fourteen PRs to `TLA+`, P12.0 to P12.13. P12.0 pins Maven with the Maven Wrapper and
+gives the fork modules a parent POM that the fork owns, so later PRs never add fork-wide settings
+to an upstream POM. Dead weight goes
+next, so P12.1 to P12.4 only delete code or add guards. P12.0 to P12.4 branch from `origin/TLA+`
+independently. P12.13 adds a non-blocking Maven 4 job once P12.0 lands. P12.5 is the riskiest unknown: the
+first check that reports through Failsafe instead of an exit status. Hermetic outputs land in
+P12.11, before any `-T` in P12.12. Each PR that moves a script's caller into Maven deletes that
+script's own `mvn` call, and its wrapper, in the same PR.
+
+P12 keeps its place before P13. The order of the two is the owner's call.
+
+### Rules for every P12 PR
+
+- Three owners, with no overlap (owner rule of 2026-12-10):
+  - Maven owns which checks run, in what order, and on which inputs. It builds every input
+    before a check runs.
+  - The script owns only its check's logic. It never calls `mvn` and never decides whether it
+    runs. When an input is missing, it exits 2 with a message that names the input. It never
+    builds the input.
+  - The skill owns the manual procedure. Its `SKILL.md` names the `mvn` command that builds the
+    inputs, then the script call.
+- CI never runs a skill. A P12 PR verifies the Maven side only. The script's contract protects
+  the skill side: its arguments, working directory, environment variables, and its refusal on a
+  missing input. A PR that changes that contract updates the skill's `SKILL.md` in the same PR.
+- Every check stays fail-closed under Maven. A check that verified zero cases fails the build.
+  No POM uses the `successCodes` parameter of exec-maven-plugin.
+- A check reports through the Surefire or Failsafe XML report, not through its exit status.
+  Maven turns every non-zero status into exit 1 (exp faithful). The test that runs a script
+  maps exit 1 to a test failure and any other non-zero status to a test error.
+- New modules go under `plugins/pom.xml` and take `use-plugins` as their parent. From P12.0,
+  fork-wide plugin versions, plugin settings and properties go in the `pluginManagement` and
+  `properties` of `plugins/pom.xml`. No P12 PR changes `pom.xml`, `use-core/pom.xml`,
+  `use-gui/pom.xml` or `use-assembly/pom.xml`, so upstream cherry-picks stay clean.
+- One Maven module per group of checks, not one per script. The groups are the two checks
+  modules of P6, `plugins/use-skill-checks`, `plugins/ModelValidator/oracle` and
+  `plugins/assembly-checks`.
+- From P12.0, CI calls `./mvnw`, never `mvn`. The wrapper pins Maven 3.10.2 by its SHA-256.
+- Failsafe and Surefire are 3.6.1 in every fork module. Their versions, and Failsafe's two goals
+  `integration-test` and `verify`, sit once in the `pluginManagement` of `plugins/pom.xml`. Each
+  checks module declares the plugin with no version. Version 2.22.2, which `use-core` and
+  `use-gui` keep, does not shard JUnit 5 classes across forks (exp failsafe-forks).
+- A Failsafe test class name ends in `IT`. A module that does not declare Failsafe runs none of
+  its `IT` classes, and no Failsafe parameter can report that. The `verdict` job of P12.4 checks
+  that each such module wrote a Failsafe report with at least one test.
+- Each PR that creates a checks module, P12.5, P12.7, P12.8, P12.9 and P12.10, plants two
+  Failsafe faults in its Live box. A failing integration test must fail `./mvnw verify`. The
+  module with its Failsafe declaration removed must fail the `verdict` job.
+- Not in any gate: mvnd and gitflow-incremental-builder. GitHub runners are fresh per job, and
+  each job makes one `mvn` call, so mvnd saves about 1 s. gib skips the root aggregator (exp gib).
+- No gate uses the Maven build cache extension. The extension keys each module on the input
+  files that the globs of its configuration name. A check input that no glob names stays out of
+  the key, so a changed input restores a stale pass, and nothing reports it. The steps store of
+  `verify-tla-plugin-steps` stays until a guard proves that each check's declared inputs are
+  complete. The plan withdraws its earlier reason, a check skipped in exp build-cache. That
+  result held only for version 1.2.0 with its default configuration.
+- The translator under `prototypes/` gets no module. `tla-ci.sh` and its 19 translator builds
+  stay as they are until the plan retires the prototype.
+- Each PR's Live box runs on a probe PR or a scratch branch that is closed unmerged. Each Perf
+  box reads job times with `gh api repos/kapp667/use4llm/actions/runs/<id>/jobs`, and measures
+  the trunk baseline on the base's last green `full.yml` run first.
+
+### P12.0. Pin Maven, give the fork modules their own parent POM, and guard the reactor
 
 - [ ] Depends on: P11, and the owner's go.
-- [ ] Files: the P12 row of "Files each PR may touch".
-- [ ] Change:
-  1. Measure the time of each internal step of every leaf check script: `plugins/TlaPlugin/gate.sh`, `steps_check.py` and `ci/*.sh`. The job baselines are `tla` 1,225 s, `tla-plugin` 326 s, `skill-checks` 303 s and `build` 102 s. They do not say which internal step dominates.
-  2. For each script, list its in-house selection or branching logic, and each run that is wider than the change.
-  3. Move into the POMs what Maven does natively: lifecycle phase bindings, profiles that split the inner loop from the outer loop, Surefire and Failsafe with JUnit tags, Checkstyle and Error Prone as plugin executions, pitest with incremental history, and `exec-maven-plugin` executions with declared inputs.
-  4. A PR build runs `-pl <changed modules> -amd`. The full gates keep running on the daily and weekly schedules.
-  5. Keep the in-house logic that Maven cannot replace without a build cache, such as the chunk digests of `steps_check.py`. Decision 7 rejects the Maven Build Cache Extension.
-- [ ] Rules: selection stays conservative, so a path that no row of `ci/check-map.tsv` matches runs every check. Each run lists the checks that it skipped, with the reason. Each script stays runnable on its own with one command.
-- [ ] Result: a PR runs the checks that its changed modules reach, and the daily and weekly gates run every check.
-- [ ] Perf: a per-step timing table for each leaf script, before and after.
-- [ ] Live: a PR that touches one module runs only that module's checks and the checks of its dependents, shown in the CI log.
-- [ ] Live: a PR that touches an unknown path runs every check.
-- [ ] Live: the daily and weekly gates still run every check, shown in their logs.
+- [ ] Files: `mvnw`, `.mvn/wrapper/maven-wrapper.properties` and `.mvn/maven.config` (all new), `plugins/pom.xml`, `plugins/ModelValidator/pom.xml`, `plugins/TlaPlugin/pom.xml`, `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `ci/check-reactor.sh` (new), `.github/workflows/pr.yml` and `.github/workflows/full.yml` (`./mvnw` replaces every `mvn` call, and the `light` job runs the reactor check).
+- [ ] Change: four changes. None of them touches an upstream POM.
+  - The Maven Wrapper pins the tool. `mvnw` is the `only-script` type, and `.mvn/wrapper/maven-wrapper.properties` names Maven 3.10.2 with its `distributionSha256Sum`. `.mvn/maven.config` holds `--no-transfer-progress` and `--strict-checksums`, so a bad checksum on any download fails the build. These files are new, so no upstream POM changes. CI calls `./mvnw`.
+  - Today the four fork modules take `org.tzi.use:use`, the root POM that upstream owns, as their parent, and `plugins/pom.xml` only aggregates. Each fork module now takes `org.tzi.use:use-plugins` as its parent. `plugins/ModelValidator` and `plugins/TlaPlugin` use the `relativePath` `../pom.xml`, and their `checks` modules use `../../pom.xml`. `plugins/pom.xml` keeps `use` as its parent. It holds the fork-wide `pluginManagement` and `properties`, and the plugin versions that the fork POMs repeat move there. It pins Failsafe and Surefire at 3.6.1, with Failsafe's goals `integration-test` and `verify`.
+  - The Maven Enforcer Plugin runs at `validate` in each fork module. `plugins/pom.xml` declares it in its `<build><plugins>`, so the upstream modules do not inherit it. Its rules are `requireMavenVersion`, `requireJavaVersion`, `requirePluginVersions`, `banDynamicVersions`, `requireNoRepositories` and `banDuplicatePomDependencyVersions`. `requireMavenVersion` accepts 3.10.2 and later, so the Maven 4 job of P12.13 still runs. `requireJavaVersion` accepts the JDK that `actions/setup-java` installs. `plugins/pom.xml` pins every plugin that the fork modules run, the lifecycle defaults and the compiler plugin included, so `requirePluginVersions` passes with no change to an upstream POM. The upstream modules' unpinned plugins stay out of scope, because upstream owns their POMs (issue #88). The root `pom.xml` keeps only its existing `<module>plugins</module>`.
+  - `ci/check-reactor.sh` fails when a tracked `pom.xml` outside a `src/` folder is not in the reactor. Today a module folder that no `<modules>` list names is never built and never checked, and nothing reports it. No standard Maven tool does this check, as far as the plan knows. The Enforcer rules check the POMs in the reactor, not the POMs left out of it. The script compares `git ls-files '*pom.xml'` with Maven's own reactor list. One `mvn` call prints each module's `project.basedir`, with every profile that adds a `<module>` active. The script fails on zero tracked POMs and on an empty reactor list. The `light` job runs it, after the `actions/setup-java` step that the `maven` job uses.
+- [ ] Result: every run uses the same Maven, checked by its SHA-256. A fork-wide Maven setting has one home that upstream does not own. A fork module with an unpinned plugin fails `validate`, and a module that the reactor does not build fails the `light` job.
+- [ ] Never executed: none.
+- [ ] Unit: `./mvnw help:effective-pom` shows maven-failsafe-plugin and maven-surefire-plugin 3.6.1 in each of the four fork modules, and `use-core` and `use-gui` keep their own Failsafe 2.22.2. `./mvnw validate` passes on the PR's head. When an Enforcer rule fails on a setting that an upstream parent POM brings, the PR records the failure and narrows that rule's configuration in `plugins/pom.xml`, never the upstream POM.
+- [ ] Live: three planted faults on a scratch branch each fail.
+  - A wrong `distributionSha256Sum` makes `./mvnw` fail the Maven download.
+  - A plugin with no version in `plugins/TlaPlugin/pom.xml` fails `validate` on `requirePluginVersions`.
+  - `plugins/Unlisted/pom.xml`, which no `<modules>` list names, makes `ci/check-reactor.sh` fail and name it.
+  - The full `./mvnw -B -P checks verify` still passes on the same branch without the planted faults.
+- [ ] Perf: the `light` and `maven` jobs' wall times. Fail when either changes by more than its run-to-run noise in the job times of `findings.md`.
 
-## P13. Decide whether a hermetic build tool earns its cost
+### P12.1. Delete the dispatch-only and never-run workflows
 
-P13 is a decision gate, not a planned migration. It finds out whether hermetic,
-content-addressed test caching makes the inner loop of a PR faster without ever giving a false
-green. Maven stays unless a measured prototype shows that it does (owner decision, issue #58).
+- [ ] Depends on: P11, and the owner's go.
+- [ ] Files: `.github/workflows/ci.yml`, `maven.yml`, `tla.yml` and `metrics-collection.yml`, all deleted.
+- [ ] Change: delete the four workflows. `ci.yml`, `maven.yml` and `tla.yml` are dispatch-only copies of `pr.yml` jobs since P8, and `metrics-collection.yml` never runs.
+- [ ] Result: `pr.yml` and `full.yml` are the only workflows that run checks, apart from `oracle.yml` until P12.9.
+- [ ] Never executed: removes the 28 untraced decisions of `metrics-collection.yml`. No row of `never-executed.tsv`.
+- [ ] Unit: `actionlint` passes on `.github/workflows/`. `grep -rn 'ci.yml\|maven.yml\|tla.yml\|metrics-collection' .github ci .claude` prints nothing.
+- [ ] Live: a scratch branch that breaks one use-core test fails the `maven` job of `pr.yml`. No check changes, so no zero-case probe applies.
+- [ ] Perf: none. No job changes.
 
-- [ ] Depends on: P12, and the owner's go.
+### P12.2. Build the ModelValidator once
+
+- [ ] Depends on: P11, and the owner's go.
+- [ ] Files: `ci/build-and-test.sh` (deleted), `ci/translation-oracle/run.sh`, `ci/gate.sh`, `.claude/skills/verify-modelvalidator/scripts/setup.sh`, `.claude/skills/verify-tla-plugin-model/ci.sh`, the `SKILL.md` of `verify-modelvalidator`, `verify-ocl-translation` and `verify-tla-plugin-model`, `plugins/ModelValidator/pom.xml`, `ci/test-check-inputs.sh` (new), `.github/workflows/pr.yml` (the `light` job runs the new test).
+- [ ] Change: delete `ci/build-and-test.sh`, the second and third compiles of the ModelValidator. Each caller takes the jar that the reactor built, `plugins/ModelValidator/target/`, as an argument. It exits 2 with `missing input: <path>` when the jar is absent.
+- [ ] Result: the ModelValidator compiles once per run. Each of the three skills names `mvn -pl plugins/ModelValidator -am package -DskipTests` and then its script.
+- [ ] Never executed: removes the 5 rows of `ci/build-and-test.sh`, the JaCoCo branch that no run takes.
+- [ ] Unit: `ci/test-check-inputs.sh` runs each changed script in an empty folder and expects exit 2 and the name of the missing jar. A broken variant that builds the jar instead of refusing fails it.
+- [ ] Live: a scratch branch plants a wrong expected answer in the translation oracle's corpus. The `maven` job fails on it. A corpus folder emptied on the same branch makes the job fail with zero cases.
+- [ ] Perf: the `maven` job's wall time on a use-core probe. Map baseline: 762 s locally (`cov2/steps.tsv`). The deleted steps took 23.4 s (javac 8.2 s and 10.3 s, jar 4.9 s). Fail when the job is slower than the trunk baseline.
+
+### P12.3. Lint the CI scripts in the `light` job
+
+- [ ] Depends on: P11, and the owner's go.
+- [ ] Files: `.github/workflows/pr.yml`, `plugins/TlaPlugin/gate.sh`.
+- [ ] Change: `ruff check ci` and `shellcheck` of `ci/*.sh` move from step 6 of `gate.sh` to the `light` job, with the pinned `ruff==0.16.9` and `shellcheck-py==0.10.0.1`. Ruff runs with `--no-cache`, so nothing writes `.ruff_cache` at the checkout root. Closes issue #83.
+- [ ] Result: a PR that selects only `light` cannot pass with a lint error in `ci/`.
+- [ ] Never executed: none.
+- [ ] Unit: the step fails when `git ls-files` returns no shell script, so the lint never passes on zero files.
+- [ ] Live: a probe PR adds an unused import to `ci/pstack-extends.py` and selects only `light`. The `light` job fails on ruff. A second commit with a shellcheck error in `ci/hygiene.sh` fails it on shellcheck.
+- [ ] Perf: the `light` job's wall time. Map baseline: 53 s. Fail above 90 s.
+
+### P12.4. Guard the selector and the required status
+
+- [ ] Depends on: P11, and the owner's go.
+- [ ] Files: `ci/test-select-checks.sh`, `.github/workflows/pr.yml`.
+- [ ] Change: three guards.
+  - `ci/test-select-checks.sh` gains one case per tracked `pom.xml` that expects its module, so a new module without a `check-map.tsv` row fails the `changes` job.
+  - A `verdict` job needs every job of `pr.yml` and fails when one failed or was cancelled. It becomes the one required status.
+  - The `verdict` job runs `ci/check-failsafe-reports.sh` (new). The `maven` job uploads its reactor list, read from Maven's "Reactor Build Order" output, and each module's `target/failsafe-reports/`. The script fails when a module in that list holds a `src/test/java/**/*IT.java` file and has no `TEST-*.xml` report, or only reports with zero tests. It also fails on an empty reactor list.
+- [ ] Result: a skipped job is never mistaken for a missing one, and every later P12 module is selected from the PR that adds it. A checks module that runs no Failsafe test fails the required status.
+- [ ] Never executed: none.
+- [ ] Unit: the per-POM cases pass. A broken variant that deletes the `plugins/TlaPlugin/*` row fails them. The `-pl plugins/ModelValidator -am -amd` gap stays covered: the `,use-assembly` rows (lines 19 and 20 of `ci/check-map.tsv`) keep their cases, because `-am` does not apply to modules that `-amd` adds (exp pl-am-amd). `ci/check-failsafe-reports.sh` fails on three fixtures: an `IT` module with no report folder, a report with `tests="0"`, and an empty reactor list. A broken variant that passes on a missing report folder fails them.
+- [ ] Live: a scratch branch makes `light` fail. The `verdict` job fails, and the PR cannot merge. A Markdown probe shows `verdict` green with `maven` skipped. The Failsafe report check gets its first live module in P12.5.
+- [ ] Perf: the `changes` job stays under 20 s. Map baseline: 0.6 s for `select-checks.sh` and 0.3 s for its test.
+
+### P12.5. Run the USE skill checks as Failsafe tests in a new module
+
+- [ ] Depends on: P12.0, P12.4.
+- [ ] Files: `plugins/use-skill-checks/pom.xml` and its test sources (new), `plugins/pom.xml`, `ci/skill-checks.sh` (deleted), `.github/workflows/pr.yml` (the `use-skills` job is deleted), `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`, `.claude/skills/verify-use/scripts/prove.sh`, the eight Python checks of the USE skills, the `SKILL.md` of each of the nine USE skills.
+- [ ] Change: the module `use-skill-checks`, profile `checks`, runs every USE skill check under Failsafe 3.6.1.
+  - download-maven-plugin fetches and unpacks USE 7.5.0 with its sha256 (exp use-zip-maven). It replaces the `curl` step of the `use-skills` job.
+  - A JUnit 5 `@TestFactory` yields one test per verify-use journey and calls `drive.sh` (exp journeys-testfactory). A failing journey's message holds its diff. Closes issue #85.
+  - One test per Python check runs it and maps exit 1 to a failure and any other non-zero status to an error. Each check prints its case count, and the test fails on a count of zero.
+  - The `use-skills` rows of `ci/check-map.tsv` target `plugins/use-skill-checks`. The `use-skills` job, its own `mvn -pl use-core,use-gui -am package` call and `ci/skill-checks.sh` are deleted.
+- [ ] Result: a use-core PR runs the USE skill checks in the `maven` job's one `mvn` call. The Failsafe report tells a broken check from a missing input.
+- [ ] Never executed: covers the six `len(failures) > 40` branches of the Python checks when the planted fault gives more than 40 failures. The PR records which ones ran.
+- [ ] Unit: `ci/test-check-inputs.sh` runs `drive.sh` and each Python check without the USE jar and expects exit 2 and the jar's name. A broken variant of the test class that passes on exit 2 fails a fixture test.
+- [ ] Live: a scratch branch with a wrong value in `label/expected.txt` fails the build, and the Failsafe XML shows a `<failure>` whose message holds the diff. A missing USE zip shows an `<error>`. A journeys folder with no journey fails the build with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
+- [ ] Perf: the `use-skills` work inside the `maven` job. Map baseline: 340 s for `ci/skill-checks.sh` plus 28.6 s for its `mvn` call. Fail above 369 s. The PR also reruns exp failsafe-forks on Failsafe 3.6.1. That run is the baseline for the forks of P12.12, because the map measured 3.5.2.
+
+### P12.6. Compile the TLA+ plugin once
+
+- [ ] Depends on: P12.3, P12.5.
+- [ ] Files: `plugins/TlaPlugin/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.mvn/jvm.config` (new), `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-tla-plugin` and `verify-tla-plugin-model`.
+- [ ] Change: the build steps of `gate.sh` move into the plugin's POM.
+  - maven-compiler-plugin compiles with `-Xlint:all -Werror` and Error Prone 2.41.0, through `annotationProcessorPaths` and the exports in `.mvn/jvm.config`.
+  - Surefire runs `DriftTest`, which calls `SelfModelGenerator.run` in-process.
+  - Failsafe 3.6.1 runs the 327 JUnit and ArchUnit tests with `classesDirectory` set to `target/classes`. With the default, ArchUnit gets the jar and finds no class.
+  - `gate.sh` reads `target/classes` and exits 2 when it is missing. The `clear-shipped-classes`, `unzip-shipped-classes` and `compare-shipped-classes` executions are deleted, because only one compile remains.
+  - Line 18 of `plugins/TlaPlugin/pom.xml` sets `<maven.test.skip>true</maven.test.skip>` in `properties` (read). `jar:test-jar` reads that property, so it skips the test-jar that the checks modules depend on. P12.6 deletes the property, so the plugin's tests compile and run under Surefire and Failsafe.
+- [ ] Result: the TLA+ plugin compiles once, and "What stays unproven" item 4 no longer applies.
+- [ ] Never executed: removes `gate.sh:118`, the `||` after the self-model run.
+- [ ] Unit: `ci/test-check-inputs.sh` runs `gate.sh` without `target/classes` and expects exit 2. `./mvnw -pl plugins/TlaPlugin -am package` writes the plugin's `-tests.jar`.
+- [ ] Live: three planted faults each fail the build: a row appended to `components.tsv` fails `DriftTest`, a core-to-shell reference fails ArchUnit rule R2, and `DropsResult.java` fails Error Prone with [CheckReturnValue] (exp tla-module). A Failsafe run with `classesDirectory` removed fails, not passes on zero classes.
+- [ ] Perf: the `maven` job's wall time on a TlaPlugin probe. The deleted `javac` steps took 5 to 5.8 s and 2.8 to 3.1 s. Fail when the job is slower than the trunk baseline.
+
+### P12.7. Run the TLA+ plugin skills as Failsafe tests
+
+- [ ] Depends on: P12.6.
+- [ ] Files: `plugins/TlaPlugin/checks/pom.xml` and its test sources (new), `ci/plugin-skills.sh` (deleted), the `ci.sh` of the four `verify-tla-plugin*` skills, `ci/test-check-inputs.sh`, their `SKILL.md`.
+- [ ] Change: a `@TestFactory` yields one test per `.claude/skills/verify-tla-plugin*/ci.sh` and passes each one its inputs explicitly. A new skill folder still runs with no list to update. `ci/plugin-skills.sh` and its exec execution are deleted. The steps store keeps its `actions/cache` restore.
+- [ ] Result: each plugin skill has its own line in the Failsafe report.
+- [ ] Never executed: covers `verify-tla-plugin-model/ci.sh:11`, the fourth argument. The `STEPS_STORE` default of `verify-tla-plugin-steps/ci.sh:10` stays for the skill.
+- [ ] Unit: `ci/test-check-inputs.sh` runs each `ci.sh` without the plugin jar and expects exit 2.
+- [ ] Live: a broken plugin jar from the steps skill's `make-broken-jar.sh` fails the build in the steps test. An empty skills glob fails the factory with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
+- [ ] Perf: the plugin-skills time. Map baseline: 98 s for the steps check with a warm store and 1,419 s cold. Fail when a warm run passes 120 s.
+
+### P12.8. Run the ModelValidator checks as Failsafe tests
+
+- [ ] Depends on: P12.2, P12.5.
+- [ ] Files: `plugins/ModelValidator/checks/pom.xml` and its test sources (new), `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation`.
+- [ ] Change: the `journeys` and `translation-oracle` exec executions become Failsafe tests. A `@TestFactory` yields one test per journey and calls `drive.sh`. The translation oracle runs once per corpus. `ci/run-journeys.sh` is deleted. The POM passes `ORACLE_MAX_STATES` explicitly.
+- [ ] Result: each journey and each corpus has its own line in the Failsafe report.
+- [ ] Never executed: covers `judge.sh:45`, the unknown-option arm, in the unit box. `drive.sh:35`, `judge.sh:94`, `run.sh:54` and `summarize.py:70` stay as check logic or skill defaults.
+- [ ] Unit: `ci/test-check-inputs.sh` runs `judge.sh --bogus` and expects exit 2, and runs `drive.sh` without the distribution and expects exit 2.
+- [ ] Live: a wrong expected verdict in one journey fails the build with a `<failure>`. An empty journeys folder fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
+- [ ] Perf: the ModelValidator checks time inside the `maven` job. Fail when the job is slower than the trunk baseline.
+
+### P12.9. Run the ModelValidator oracle from Maven on pull requests
+
+- [ ] Depends on: P12.8.
+- [ ] Files: `plugins/ModelValidator/oracle/pom.xml` and its test sources (new), `plugins/pom.xml`, `.github/workflows/oracle.yml` (deleted), `.github/workflows/full.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/oracle/run.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator`.
+- [ ] Change: the module `modelvalidator-oracle` runs `ci/oracle/bounds-tests/run.sh` at `test`, with no build input. Under profile `oracle`, it runs `ci/oracle/run.sh` and `ci/oracle/compare.sh` once per corpus against the assembled zip. The rows `use-core/*`, `use-gui/*`, `use-assembly/*`, `plugins/ModelValidator/*` and `ci/oracle/*` select it, and so does an unmatched path. `oracle.yml` and the oracle job of `full.yml` are deleted. Closes issue #84.
+- [ ] Result: a ModelValidator PR runs the oracle before it merges.
+- [ ] Never executed: covers `compare.sh:15` and `compare.sh:16` with the planted fault, and `bounds.sh:32` in the unit box.
+- [ ] Unit: `ci/test-check-inputs.sh` runs `bounds.sh` with a bad mode and `run.sh` without the zip, and expects exit 2. `ci/test-select-checks.sh` gains an oracle case and an unknown-path case that expects the oracle.
+- [ ] Live: a probe PR that touches `plugins/ModelValidator/` runs the oracle. A wrong verdict row in `ci/oracle/expected/tests.tsv` fails it. A corpus folder with no model fails it with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
+- [ ] Perf: the oracle's time. Map baseline: 246 s and 452 s for the two corpora, and 536 s in CI (run 48555149326). Fail above 760 s.
+
+### P12.10. Check the assembled zip in a new module
+
+- [ ] Depends on: P12.5.
+- [ ] Files: `plugins/assembly-checks/pom.xml` (new), `plugins/pom.xml`, `ci/check-jar-source.sh`, `use-assembly/check-plugins.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`.
+- [ ] Change: the module `assembly-checks` runs `check-plugins.sh` and `check-jar-source.sh` after `use-assembly`. The two `mvn` calls inside `check-jar-source.sh` and the two steps after `mvn` in the `maven` job are deleted.
+- [ ] Result: the `maven` job makes one `mvn` call.
+- [ ] Never executed: none.
+- [ ] Unit: `ci/test-check-inputs.sh` runs both scripts without the zip and expects exit 2.
+- [ ] Live: one byte appended to `TlaPlugin.jar` in the zip fails the build (exp check-jar-source). A zip with no plugin jar fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
+- [ ] Perf: none. Map baseline: 0.1 s for both checks.
+
+### P12.11. Make every check write only under its module's `target/`
+
+- [ ] Depends on: P12.7, P12.9, P12.10.
+- [ ] Files: `plugins/**/pom.xml`, `.claude/skills/verify-process/process_check.py`, `ci/journeys/use-home.sh`, `ci/audit-writes.sh` (new).
+- [ ] Change: each POM sets `TMPDIR` and `MV_CACHE` under its own `target/` for every check it runs. The shared Surefire and Failsafe values sit once in `plugins/pom.xml`, under `${project.build.directory}`. `process_check.py` removes its `mkdtemp` folder when it ends. Closes issue #86. `ci/audit-writes.sh` runs `mvn -P checks verify` under `strace -f` and lists every file written outside a `target/` folder. The allowed writes are `~/.m2` and the steps store.
+- [ ] Result: two modules can build at the same time without writing the same file.
+- [ ] Never executed: none.
+- [ ] Unit: `ci/audit-writes.sh` on a recorded trace that writes `.ruff_cache` at the root fails.
+- [ ] Live: one run of `ci/audit-writes.sh` on `TLA+` prints no file. A scratch branch that writes to `/tmp` from a test fails it.
+- [ ] Perf: none. The audit runs only on demand.
+
+### P12.12. Build the reactor in parallel
+
+- [ ] Depends on: P12.11.
+- [ ] Files: `.github/workflows/pr.yml`, `plugins/ModelValidator/checks/pom.xml`.
+- [ ] Change: the `maven` job runs `mvn -B -T 1C -P checks -pl <list> -am -amd verify`. Failsafe runs the translation oracle with `forkCount` 4, each fork in its own working folder. The step fails when the Maven log holds the warning that Maven prints under `-T` for a plugin that is not marked thread-safe. The PR records the exact text of that warning, copied from a run.
+- [ ] Result: independent modules build at the same time, and the oracle's corpora run in parallel.
+- [ ] Never executed: none.
+- [ ] Unit: `actionlint` passes. The step fails on a saved log that holds the recorded warning, and passes on one without it.
+- [ ] Live: a use-core probe passes with `-T 1C`. A planted failing journey still fails the build, with one `<failure>`.
+- [ ] Perf: the `maven` job's wall time on a use-core probe. Baseline: the same probe at P12.11. Fail when `-T 1C` is not at least 10% faster. With forkCount 4, 4 classes took 9.5 s against 17.8 s with one fork on Failsafe 3.5.2 (exp failsafe-forks). The 3.6.1 rerun of P12.5 replaces these numbers.
+
+### P12.13. Check the build under Maven 4 in a non-blocking job
+
+- [ ] Depends on: P12.0.
+- [ ] Files: `.github/workflows/maven4-compat.yml` (new).
+- [ ] Change: the `maven4-compat` job downloads Maven 4.0.0-rc-7 and checks its SHA-512 before it unpacks it. It runs `mvn -B verify -Dmaven.plugin.validation=verbose`, then `mvn -B -pl plugins/ModelValidator -am -amd package`. It writes three results to the job summary: the build time, the plugin validation warnings, and whether the second call still leaves `use-plugin-tla` out of the reactor. The job runs on each push to `TLA+` and on `workflow_dispatch`. It is not a required status, and `verdict` does not need it. It changes no POM.
+- [ ] Result: P13 reads measured Maven 4 results.
+- [ ] Never executed: none.
+- [ ] Unit: `actionlint` passes.
+- [ ] Live: one dispatch on `TLA+` writes the three results to the job summary. A wrong SHA-512 on a scratch branch fails the download step.
+- [ ] Perf: none. The job blocks no PR.
+
+### P12, all PRs
+
+- [ ] Result: a PR runs the checks that its changed modules reach through one `mvn` call per job. Each check reports its cases through Failsafe, and the push and nightly runs run every check.
+- [ ] Not in P12: the 40 never-executed decisions of the hooks, `ci/hygiene.sh`, `ci/check-role-split.sh` and `selftest.sh`. Their input is a git range, so they stay in the `light` job. The `libs.tsv` sha256 pins and `check-run.py` at `validate` also stay out: the experiments worked, but `check-run.py` took 25 s under Maven against 5.4 s in `light`.
+- [ ] Hand-off to P13: the `maven` job's wall time per probe class, the in-house caching left, which is the chunk digests of `steps_check.py`, and the `maven4-compat` results of P12.13.
+
+## P13. Decide which build tool the fork keeps
+
+P13 is a decision gate, not a planned migration. It picks the cheapest build tool that keeps
+the inner loop of a PR under a threshold without ever giving a false green. It weighs three
+options, cheapest first: stay on Maven 3.10, move to Maven 4 once it is GA, or migrate to Bazel.
+Maven stays unless a measured result says otherwise (owner decision, issue #58).
+
+- [ ] Depends on: P12.12, P12.13, and the owner's go.
 - [ ] Files: the P13 row of "Files each PR may touch".
 - [ ] Change:
-  1. Measure the time of the inner loop of a PR after P12.
+  1. Measure the time of the inner loop of a PR after P12. The owner sets the threshold in the gate's log row before the measurement.
   2. List the in-house caching logic left after P12, such as the chunk digests of `steps_check.py`.
-  3. If both are small, stop here and keep Maven.
-  4. Otherwise, build a throwaway prototype of one slice under Bazel: the TLA+ plugin and its steps check. Use the hermetic sandbox and the disk cache, saved with `actions/cache` on GitHub Actions. Use no outside cache server.
-  5. If the prototype wins on every criterion below, migrate the whole build to Bazel in one wave and delete every `pom.xml`. Otherwise, delete the prototype and keep Maven. The repository never keeps two build systems, and Bazel is the only migration target.
+  3. Read the `maven4-compat` results of P12.13: the build time, the plugin validation warnings, and the `-pl -am -amd` reactor.
+  4. If the inner-loop time is under the threshold and the caching list is small, stay on Maven 3.10 and stop here.
+  5. Otherwise, once Maven 4 is GA, measure the same inner loop under it. If it meets the threshold, move to Maven 4 and stop here.
+  6. Only if both Maven options miss the threshold, build a throwaway prototype of one slice under Bazel: the TLA+ plugin and its steps check. Use the hermetic sandbox and the disk cache, saved with `actions/cache` on GitHub Actions. Use no outside cache server.
+  7. If the prototype wins on every criterion below, migrate the whole build to Bazel in one wave and delete every `pom.xml`. Otherwise, delete the prototype and keep Maven. The repository never keeps two build systems, and Bazel is the only migration target.
+- [ ] Inputs that the CI map settled (`plugins/docs/ci-map/findings.md`):
+  - Maven start-up is not the cost. It takes 1.15 s, and one more exec execution in a running
+    reactor takes about 90 ms. mvnd cuts start-up to 0.08 s with the same 92 ms per execution.
+  - The Maven build cache extension is rejected for gates. It keys a module on the input globs
+    of its configuration, and a check input that no glob names is skipped in silence. The steps
+    store stays until a guard proves the inputs complete. The earlier reason, a check skipped in a
+    `pom` module, held only for version 1.2.0 with its default configuration.
+  - gitflow-incremental-builder 4.5.4 is rejected for gates. It skips the root aggregator when no
+    root file changed.
+  - So step 6 compares Bazel with the Maven of P12.12, not with a cached Maven.
 - [ ] Conversion path: no maintained tool converts a `pom.xml` into `BUILD` files, as far as the plan knows. Google's `migration-tooling` and Wix's `exodus` are no longer maintained. Check this before the prototype starts. The usual path has three parts:
   - `rules_jvm_external` imports the Maven dependencies, listed in `MODULE.bazel`.
   - The Gazelle Java extension generates the `BUILD` files from the imports in the Java sources, and regenerates them after each change.
   - Custom rules run the ANTLR generation of USE, the TLC runs and the USE shell runs.
-- [ ] Criteria:
+- [ ] Criteria for the Bazel prototype:
   - Correctness. An incremental build gives the same verdict as a full build.
   - Minimality and early cutoff. A change outside the slice reruns nothing in it.
   - Hermeticity. A check that reads an undeclared input fails.
@@ -417,8 +710,8 @@ green. Maven stays unless a measured prototype shows that it does (owner decisio
   - A non-deterministic output, such as a timestamp, prevents cache hits. A cached flaky pass hides the next failure.
   - Tool versions are inputs. The JDK, `tla2tools.jar` and the USE jars must be part of each cache key.
   - The GitHub cache holds about 10 GB per repository and evicts entries unused for 7 days. A PR reads only the cache of its base branch and of the default branch.
-- [ ] Result: a gate decision, Maven kept or the whole build on Bazel, with no second build system.
-- [ ] Perf: the inner-loop time and the list of in-house caching logic after P12.
+- [ ] Result: a gate decision, Maven 3.10, Maven 4, or the whole build on Bazel, with no second build system.
+- [ ] Perf: the inner-loop time, the list of in-house caching logic after P12, and the `maven4-compat` results.
 - [ ] Unit: the gate decision, with a log row.
 - [ ] Live: if the prototype runs, the result of each criterion, from CI logs.
 
@@ -445,7 +738,7 @@ The PR named in each item proves it, or its failing box stops that PR.
 3. Maven bundles the ModelValidator's `trunk/lib` jars into a jar with the same entry list as
    `ci/build-and-test.sh` gives, with no file added under `trunk/` (P5).
 4. `javac` run by Maven and by `gate.sh` gives byte-identical classes for the TLA+ plugin (P6).
-   If it does not, the gate takes the reactor's jar as an input, which is a change to `gate.sh`.
+   P12.6 removes the question: `gate.sh` stops compiling and reads the reactor's classes.
 5. The steps check's digest store survives the path change of P4. Otherwise the first run judges
    all 14 chunks, about 15 to 30 minutes.
 6. A cherry-pick of an upstream version bump applies without a conflict next to the one
@@ -458,6 +751,15 @@ The PR named in each item proves it, or its failing box stops that PR.
 9. `git log --follow` crosses both moves, at P3 and at P4. It crossed the P3 move in the
    throwaway run. The second move is inferred.
 
+10. Error Prone needs the exports of `.mvn/jvm.config` (exp tla-module). An upstream commit that
+    adds its own `.mvn/jvm.config` conflicts with P12.6. This is inferred, and the intake shows it.
+11. Failsafe sharding with `forkCount` 4 was measured on four synthetic 3 s classes, not on the
+    translation oracle (P12.12).
+12. The steps store of `verify-tla-plugin-steps` keeps its hits when Failsafe runs `ci.sh` from a
+    fork's working folder (P12.7).
+13. The decisions of `tla-ci.sh` after unit u2 were not traced. The coverage rerun stopped there
+    for budget.
+
 ## Bugs found and not fixed by this plan
 
 - use4llm `TLA+` holds older copies of 4 shared files, so `ci/check-shared.sh` exits 1 against plugins `TLA+` (measured). The `shared` job fails on its next run. P2 removes the check.
@@ -467,9 +769,15 @@ The PR named in each item proves it, or its failing box stops that PR.
 - use4llm-plugins carries 1,206 commits, 500 of them from the upstream SVN repository `use_plugins` between 2011 and 2021, imported with `git-svn` (measured). So its roots are not only the owner's commits of 2026-11-25. No live upstream git repository was found for the plugins.
 - Maven Central answered `429 Too Many Requests` to `maven-failsafe-plugin` twice, on PR runs before P8 (measured). The inferred cause is that `TLA+` had no Maven cache, because a PR's cache stays with its PR. The push run of P8 on `TLA+` restored the `m2-Linux-` cache. Watch the next failures.
 - The privacy guard's model read the local path of a PR body file as published text and refused clean posts (measured). PR #79 fixed it in the repository. The guard copy that the cloud environment installs runs the old code until its setup script changes.
-- P12 step 4 names the Maven command without `-am` (read). P7 showed that `use-assembly` needs `-am`.
 - `github.token` cannot push a cherry-pick that changes `.github/workflows/`, and the `pick` job opens its PR only when the setting "Allow GitHub Actions to create and approve pull requests" is on (PR #73).
 - `upstream-watch.yml` already lists upstream commits weekly by date, and overlaps the intake's listing (PR #73).
 - `ci/check-role-split.sh` skips a commit whose cherry-pick line names any upstream ancestor, even when its diff does not match that commit. Issue #76.
 - actionlint reports SC2155 at `tla.yml` line 76 (PR #74).
 - `ci.yml`, `maven.yml` and `tla.yml` are dispatch-only copies of `pr.yml` jobs, and `metrics-collection.yml` never runs. Pushes no longer upload the `maven.yml` artifacts: the package zip, the build log and the ArchUnit reports (PR #78).
+- `-pl X -am -amd` leaves out the upstream modules of a module that `-amd` adds (exp pl-am-amd). `-pl plugins/ModelValidator -am -amd package` fails in `use-assembly`, because `use-plugin-tla` is not in the reactor. The `,use-assembly` rows of `ci/check-map.tsv` work around it, and P12.4 guards them.
+- Maven exits 1 whatever status a script exits with (exp faithful). P12.5 moves the failure and error distinction into the Failsafe report.
+- download-maven-plugin under `-o` reports a wrong sha256 as "No file in cache", and the `tla2tools` download passes offline only from its cache (exp download-cache, exp use-zip-maven).
+- The Maven build cache extension keys a module only on the input globs of its configuration. With version 1.2.0 and its default configuration, it skipped a check in a `pom` module whose input changed (exp build-cache). The plan does not adopt it.
+- Some modules leave a plugin unpinned: `maven-assembly-plugin` in `use-gui`, and the compiler plugin in `use-gui`, `plugins/ModelValidator` and `plugins/TlaPlugin` (read). An unpinned plugin takes the Super POM default, which changes between Maven versions. P12.0 pins the plugins of the fork modules. The upstream POMs stay as they are. Issue #88.
+- Bash running as root ignores `PS4` from the environment, so `bash -x` traces carry no source line. `plugins/docs/ci-map/cov/bashenv.sh` works around it.
+- repo1.maven.org answered 429 for `junit-platform-console-standalone-1.11.4.jar`, to both Maven and curl (exp libs-sha256).

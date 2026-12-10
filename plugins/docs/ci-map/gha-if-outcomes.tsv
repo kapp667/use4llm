@@ -1,0 +1,4 @@
+script	text	executed	outcomes	evidence
+.github/workflows/full.yml#report	failure() && !inputs.ref	yes	false	gha/48548153004.json and gha/48555149326.json: job report skipped in both runs
+.github/workflows/pr.yml#light	github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')	yes	true	step "Check the role split of each commit" success in both runs
+.github/workflows/pr.yml#light	github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))	yes	true,false	step "Check that TLA+ has develop and that units start from TLA+" success in 48548153004 (push), skipped in 48555149326 (dispatch)

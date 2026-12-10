@@ -1,0 +1,12 @@
+## branch nodes per zone
+zone	scope	nodes	orchestration	decision	sequencing	condition	loop	filter	check	decision_executed	decision_not_executed	decision_no_trace
+use	all	467	364	246	13	75	6	24	103	239	7	0
+use	no-prototype	467	364	246	13	75	6	24	103	239	7	0
+mv	all	331	262	209	46	4	3	0	69	185	14	10
+mv	no-prototype	331	262	209	46	4	3	0	69	185	14	10
+tla	all	1717	1087	689	298	94	6	0	630	640	35	14
+tla	no-prototype	361	246	173	49	23	1	0	115	167	6	0
+cross	all	559	455	347	22	76	10	0	104	215	40	92
+cross	no-prototype	559	455	347	22	76	10	0	104	215	40	92
+all	all	3074	2168	1491	379	249	25	24	906	1279	96	116
+all	no-prototype	1718	1327	975	130	178	20	24	391	806	67	102
