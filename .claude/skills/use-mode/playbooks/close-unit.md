@@ -5,7 +5,7 @@ Extends pstack skills/poteto-mode/playbooks/opening-a-pr.md, skills/poteto-mode/
 **You own what lands. A unit is done only when every item below holds.** Each item points to the
 file that defines it.
 
-1. **Gate.** You run the gate with the hidden checks, and you read the diff: its size, the line endings, and the role split (`ci/check-role-split.sh` in the fork). See `playbooks/fix.md`.
+1. **Gate.** You run the gate with the hidden checks, and you read the diff: its size, the line endings, and the role split (`ci/check-role-split.sh`). See `playbooks/fix.md`.
 2. **Verification skill.** For a change to USE, the unit's verification agent adds the feature file and the journey with pstack `create-verification-skill` or `maintain-verification-skill`, proved end to end. See `playbooks/use-change.md`.
 3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit of the TLA+ plugin always has both skills. Any other unit with no formal check logs why.
 4. **Upkeep.** `ci/skill-checks.sh` passes. A STALE formal skill and a NOTE from `verify-use` go through `playbooks/upkeep.md`.
@@ -16,12 +16,15 @@ file that defines it.
 
 ## Shipping
 
+- Work in kapp667/use4llm, which holds USE and its bundled plugins. kapp667/use4llm-plugins is
+  frozen and takes no new PR.
 - Start each worktree from a freshly fetched `origin/develop`. During experimental work it is
   `origin/TLA+`, which already has `develop` merged in.
 - Push each unit to its own `claude/<topic>-<ts>` branch and open one draft PR for it, with the
   headings Why, Decision and reasons, What changed, Verification, Found, not fixed. CI on that PR
-  is the unit's gate. Merge the PR once CI is green.
-- On an experimental branch, such as `TLA+` in each repo, the rules on branches, merges, PR
+  is the unit's gate. Merge the PR once CI is green. A unit that changes both USE and a plugin
+  is still one PR.
+- On an experimental branch, such as `TLA+`, the rules on branches, merges, PR
   targets and scope are in `prototypes/use-to-tla/TLA-PROTOCOL.md`, sections "Branches" and
   "Push guard".
 - Open an issue for each bug found and not fixed.

@@ -1,12 +1,12 @@
-# use4llm-plugins, branch `TLA+`: deriving TLA+ specs from USE models
+# Bundled plugins, branch `TLA+`: deriving TLA+ specs from USE models
 
-This branch holds a prototype that generates a TLA+ specification from a [USE](https://github.com/useocl/use) model. The `develop` branch keeps the README of the plugins fork.
+This branch holds a prototype that generates a TLA+ specification from a [USE](https://github.com/useocl/use) model. The plugins in this folder ship with USE. They came with their history from kapp667/use4llm-plugins, which is frozen and takes no new PR.
 
 ## The hypothesis
 
 The prototype decides one claim: a TLA+ spec generated from a USE model means what the transformed USE does with that model.
 
-The prototype transforms USE so that its language holds what TLA+ and PlusCal need. The changes to USE live on branch `TLA+` of the USE fork [kapp667/use4llm](https://github.com/kapp667/use4llm). A translator, written as a USE plugin under [`prototypes/use-to-tla/translator/`](../prototypes/use-to-tla/translator/), writes the spec from the model. The current USE 7.5 and the ModelValidator are not the reference. Each construct is judged against the transformed USE and against a TLA+ or PlusCal probe written by hand.
+The prototype transforms USE so that its language holds what TLA+ and PlusCal need. The changes to USE live on the same branch, outside `plugins/`. A translator, written as a USE plugin under [`prototypes/use-to-tla/translator/`](../prototypes/use-to-tla/translator/), writes the spec from the model. The current USE 7.5 and the ModelValidator are not the reference. Each construct is judged against the transformed USE and against a TLA+ or PlusCal probe written by hand.
 
 ## USE language added so far
 
@@ -69,7 +69,7 @@ When a unit closes, it adds its row or line to this README. The check `prototype
 - [`TLA-PROTOCOL.md`](../prototypes/use-to-tla/TLA-PROTOCOL.md) is the plan, with a box per step and its evidence. [`tla-protocol-log.tsv`](../prototypes/use-to-tla/tla-protocol-log.tsv) has one row per decision.
 - The [unit folders](../prototypes/use-to-tla/units/) hold the spec, the claims and the evidence of each change.
 
-Branch `TLA+` takes `develop` by a merge and is never rebased. Nothing from this work goes into `develop` until the owner decides.
+Branch `TLA+` takes `develop` by a merge and is never rebased. Each change is one pull request to `TLA+`, even when it changes both USE and a plugin. Nothing from this work goes into `develop` until the owner decides.
 
 ## Credits
 

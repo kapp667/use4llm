@@ -9,11 +9,11 @@ Variables: `$MV_CACHE` is the cache folder of `ci/lead-gate.sh` (default `$HOME/
 The ModelValidator plugin is faithful to OCL as USE 7.5 evaluates it and is never wrong in
 silence. Every verdict or answer is right, or an explicit ERROR. A WARN followed by a verdict
 counts as silent. A SAT verdict is proved only when USE's `check` accepts the state.
-The plugin is `plugins/ModelValidator/trunk` in kapp667/use4llm-plugins.
+The plugin is `plugins/ModelValidator/trunk` in kapp667/use4llm, the repository that also holds USE.
 
 ## Your workspace
 
-- You work in your own git worktree of use4llm-plugins, based on `origin/develop`. Make your commits there. Do not push, do not open a PR, and do not touch GitHub.
+- You work in your own git worktree of kapp667/use4llm, based on a freshly fetched `origin/TLA+`. Make your commits there. Do not push, do not open a PR, and do not touch GitHub.
 - Make your role's commit only. End its message with this line:
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 - Commit messages and code hold no local paths, no session or model names, and no notes on how the work was produced.
@@ -30,7 +30,7 @@ Prebuilt inputs, read-only, in `$MV_CACHE` (`ci/lead-gate.sh` fills it): `use` (
 
 - Full build and suite, from the worktree root, about 2 minutes:
   `ci/build-and-test.sh $MV_CACHE/use $MV_CACHE/junit $WORK/<your folder>/out > $WORK/<your folder>/suite.log 2>&1; grep -E "^OK|^Tests run|^[0-9]+\) " $WORK/<your folder>/suite.log`
-  The baseline on develop is `OK (3533 tests)`.
+  Run it on `TLA+` before your change. The `OK` count it prints there is your baseline.
 - Oracle on a folder of `.use` models, which runs `mv -validate` and then USE's `check` on each solution:
   `ci/oracle/run.sh $MV_CACHE/use $WORK/<your folder>/out <model folder> $WORK/<your folder>/oracle`
   Put your repro model in a folder of its own and run the oracle on it before and after the fix. The jar comes from the build step above.
@@ -42,7 +42,7 @@ corpus oracle on both corpora, the OCL translation oracle, and, when it is given
 folder, the journeys judged with `.claude/skills/verify-modelvalidator`. Read its header for the
 arguments and the journey format. A run counts only after the script prints `ALL GATES PASS`.
 `ci/lead-gate.sh <worktree> <out dir>` runs it with the USE release, the JUnit jars and the USE test corpus fetched into `$MV_CACHE`, and with the journeys in `ci/journeys`, so a fresh clone reruns the whole lead gate with one command.
-Before you trust a changed gate, run it on `develop` and see each gate pass there.
+Before you trust a changed gate, run it on `TLA+` and see each gate pass there.
 
 ## Tool hooks in this session
 

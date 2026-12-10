@@ -18,7 +18,7 @@ USE here is a short-lived process. Launch means build the jar once per source ch
 	If the offline build fails for a missing dependency, run it once without `-o`. The result is `use-gui/target/use-gui.jar`.
 2. Point `USE_HOME` at a USE 7.5.0 release, the folder that holds `etc/use.properties`.
 	`export USE_HOME=<USE 7.5.0 folder>`
-	If `USE_HOME` is not set, `ci/journeys/use-home.sh` downloads the release from `github.com/useocl/use`, checks its SHA-256 and caches it in `$HOME/.cache/use4llm-gate`. That is the cache that `ci/lead-gate.sh` in kapp667/use4llm-plugins also uses.
+	If `USE_HOME` is not set, `ci/journeys/use-home.sh` downloads the release from `github.com/useocl/use`, checks its SHA-256 and caches it in `$HOME/.cache/use4llm-gate`. That is the cache that `ci/lead-gate.sh` also uses.
 3. Ready means that `doctor.sh` prints `doctor: worth driving`.
 
 Do not use `bin/use` from the release. It has CRLF line endings and fails on Linux. Run the jar with `java -jar`, as the scripts do.

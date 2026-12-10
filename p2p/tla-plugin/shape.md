@@ -1,6 +1,6 @@
 # Production shape of the TLA+ plugin
 
-This document fixes the shape of the plugin that generates a TLA+ spec from a transformed USE model. It holds no code. The plugin lives in `plugins/TlaPlugin/` of kapp667/use4llm-plugins. It is a USE plugin jar with a `useplugin.xml`, built against the use-core and use-gui jars of the fork's `TLA+` branch, on Java 21. Every claim below is labelled. "Read" means a file of the handover or the USE checkout says it. "Inferred" means this document concludes it and no run backs it.
+This document fixes the shape of the plugin that generates a TLA+ spec from a transformed USE model. It holds no code. The plugin lives in `plugins/TlaPlugin/` of kapp667/use4llm, next to USE. It is a USE plugin jar with a `useplugin.xml`, built against the use-core and use-gui jars of the same `TLA+` branch, on Java 21. Every claim below is labelled. "Read" means a file of the handover or the USE checkout says it. "Inferred" means this document concludes it and no run backs it.
 
 ## The rule every module follows
 

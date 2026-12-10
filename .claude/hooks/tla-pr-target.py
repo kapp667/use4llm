@@ -5,7 +5,8 @@ Remove it, with its settings entry, once the TLA+ plugin exists and the owner me
 
 Every PR of the TLA+ work targets `TLA+`, and nothing is merged into `develop` until the plugin
 exists. On a `gh api` call it refuses a PR created or retargeted to `develop`, unless its title
-says "do not merge", and a merge of a PR whose base is not `TLA+`.
+says "do not merge", and a merge of a PR whose base is not `TLA+`. It also refuses any PR created,
+changed or merged in kapp667/use4llm-plugins. That repository is frozen, and its code lives in `plugins/` here.
 """
 import json, os, re, subprocess, sys
 
@@ -14,6 +15,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from ghapi import calls, field
 
 PULL = re.compile(r"repos/([^/]+)/([^/]+)/pulls(?:/(\d+))?(/merge)?/?$")
+FROZEN = {"kapp667/use4llm-plugins"}
 
 
 def deny(reason):
@@ -41,6 +43,8 @@ for c in found:
 	if c["method"] == "GET" or not m:
 		continue
 	owner, repo, number, merge = m.groups()
+	if f"{owner}/{repo}".lower() in FROZEN:
+		deny(f"{owner}/{repo} is frozen and takes no new PR; open the PR to `TLA+` of kapp667/use4llm")
 	if merge:
 		base = pr_base(owner, repo, number, ev.get("cwd") or None)
 		if base != "TLA+":

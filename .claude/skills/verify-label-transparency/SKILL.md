@@ -31,7 +31,7 @@ No verifier runs on the USE Java code, so the check tests the real jar with gene
 	unzip -q use-7.5.0-use-bin.zip -d use-home
 	```
 
-	The home is the `use-7.5.0` folder inside `use-home`. The same release and checksum are in `ci/lead-gate.sh` of use4llm-plugins.
+	The home is the `use-7.5.0` folder inside `use-home`. The same release and checksum are in `ci/lead-gate.sh`.
 
 3. Run the check from the repository root.
 
