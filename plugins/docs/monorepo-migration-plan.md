@@ -81,7 +81,7 @@ P2 ──┘              │              ├── P8 ──┼── P11 ─�
 | P5 | `pom.xml` (one `<module>` line), `plugins/pom.xml`, `plugins/ModelValidator/pom.xml`, `plugins/TlaPlugin/pom.xml` (all new), `use-assembly/pom.xml`, `use-assembly/src/assembly/assembly.xml`, `use-assembly/check-plugins.sh`, `.github/workflows/maven.yml`, `.github/workflows/ci.yml`, `.github/workflows/pin-release.yml` (deleted), `ci/build-and-test.sh`, `ci/journeys/9-ship-fork-plugin/run.sh`, `ci/journeys/run-all.sh`, `README.md`, `ci/check-jar-source.sh` (new) |
 | P6 | `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml` (new), `plugins/pom.xml`, `.github/workflows/ci.yml`, `.github/workflows/tla.yml`, `.github/workflows/oracle.yml`, `ci/oracle/expected/*.tsv` and journey judges only where P6 records a reason, `prototypes/use-to-tla/ci/tla-ci.sh` |
 | P7 | `.github/workflows/pr.yml` (new, replaces the `pull_request` triggers of the other workflows), `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh` (new) |
-| P8 | `.github/workflows/full.yml` (new), the `schedule` and `push` triggers of `.github/workflows/oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml` |
+| P8 | `.github/workflows/full.yml` (new), `.github/workflows/pr.yml` (`workflow_call`), `.github/workflows/upstream-intake.yml` (the call to `full.yml`), the `schedule` and `push` triggers of `.github/workflows/oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml` |
 | P9 | `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new) |
 | P10 | the files listed in P10. The environment setup script changes outside the repository |
 | P11 | in use4llm-plugins, `README.md` on `TLA+`. Repository settings are the owner's |
@@ -123,10 +123,11 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    module builds the jar that ships. The checks module runs the gate and then checks that the
    gate's classes equal the shipped jar's classes byte for byte, so the shipped jar is the
    checked jar.
-7. **Selection by the Maven graph, with one table for the paths outside it.** `-pl <changed
-   modules> -amd` selects every module that depends on a changed one, so a use-core change
-   selects both plugins and their checks with no extra rule. `ci/check-map.tsv` maps the other
-   paths, such as `.claude/skills/verify-tla-plugin*/`, to a module or to a script check. A path
+7. **Selection by the Maven graph, with one table for the paths.** `-pl <changed modules> -am
+   -amd` selects every module that depends on a changed one, and the modules it needs, so a
+   use-core change selects both plugins and their checks with no extra rule. `ci/check-map.tsv`
+   has a row per module and maps the other paths, such as `.claude/skills/verify-tla-plugin*/`,
+   to a module or to a script check. A path
    that no row matches selects every check. The plan does not use the Maven Build Cache Extension.
    The steps check already keeps its own digest store, and a second cache is a second thing to trust.
 8. **Upstream commits arrive by cherry-pick, in a PR to the trunk, `TLA+`.** use4llm is a hard
@@ -295,24 +296,24 @@ does not change yet.
 
 ## P7. PR checks selected by the diff
 
-- [ ] Depends on: P6.
+- [x] Depends on: P6. P7 merged into `TLA+` as ef0f4fcc (PR #74).
 - [ ] Files: `.github/workflows/pr.yml` (new), `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh` (new). The other workflows lose their `pull_request` trigger.
-- [ ] Change: the data shape comes first. `ci/check-map.tsv` has one row per path pattern, with two columns: a glob and a target, which is a Maven module or a script check (`use-skills`, `tla-prototype`, `light`). The first matching row decides. A path with no matching row selects every check. `ci/select-checks.sh <base> <head>` maps each changed file to its nearest folder with a `pom.xml`, else to its row. It prints the Maven `-pl` list and the script checks. `pr.yml` runs a `changes` job, then `mvn -B -P checks -pl <list> -amd verify` and the selected script jobs, each with a job-level `if`. The `light` checks always run: hygiene, role split, base check, pstack-extends, the hook tests and both skill sync checks. They take seconds.
-- [ ] Result: a PR that changes only Markdown outside the skill folders runs only the light checks. A PR that changes use-core runs the ModelValidator, the TLA+ plugin, their checks, the USE skill checks and the prototype checks.
-- [ ] Unit: `ci/test-select-checks.sh` runs fixed diffs through the selector: a `.md` file, a use-core source, a `plugins/TlaPlugin/src/main` source, a `.claude/skills/verify-tla-plugin-steps/` file, and an unknown path. It compares each selection with its expected set. A broken variant that deletes the use-core row must fail it.
-- [ ] Live: two probe PRs. The first changes one line of `prototypes/use-to-tla/README.md`: only the light jobs run, and the others show as skipped. The second changes a comment in `use-core`: every plugin check runs. Close both probes unmerged.
-- [ ] Perf: the Markdown-only probe's wall time. Baseline: the `TLA` run of plugins `TLA+`, 1,229 s (run 48391080925). Fail above 120 s.
+- [ ] Change: the data shape comes first. `ci/check-map.tsv` has one row per path pattern, with two columns: a glob and a list of targets. A target is a Maven module folder or a script check (`use-skills`, `tla-prototype`, `light`). A row may name several targets, so the `use-core` row also selects `use-skills` and `tla-prototype`. Each module has its own row. A lookup of the nearest folder with a `pom.xml` does not work, because `plugins/` is an aggregator that no module has as parent. The first matching row decides. A path with no matching row selects every check. `ci/select-checks.sh <base> <head>` prints the Maven `-pl` list and the script checks. `pr.yml` runs its steps in bash with `pipefail`, so a failing selector cannot leave empty outputs that skip every job. It runs a `changes` job, then `mvn -B -P checks -pl <list> -am -amd verify` and the selected script jobs, each with a job-level `if`. Without `-am`, `use-assembly` misses `use-plugin-modelvalidator` and the reactor takes USE from the local repository. The `light` checks always run: hygiene, role split, base check, pstack-extends, the hook tests, both skill sync checks and the plugin run-records check. They take seconds.
+- [x] Result: a PR that changes only Markdown outside the skill folders runs only the light checks. A PR that changes use-core runs the ModelValidator, the TLA+ plugin, their checks, the USE skill checks and the prototype checks. The two probes of the Live box show both halves.
+- [x] Unit: `ci/test-select-checks.sh` runs fixed diffs through the selector: a `.md` file, a use-core source, a `plugins/TlaPlugin/src/main` source, a `.claude/skills/verify-tla-plugin-steps/` file, and an unknown path. It compares each selection with its expected set. A broken variant that deletes the use-core row must fail it. PR #74: `ALL SELECT CASES PASS` over 6 cases, and the broken variant that deletes the `use-core/*` row fails it.
+- [x] Live: two probe PRs. The first changes one line of `prototypes/use-to-tla/README.md`: only the light jobs run, and the others show as skipped. The second changes a comment in `use-core`: every plugin check runs. Close both probes unmerged. Probe #77 (Markdown) ran only `changes` and `light`, and skipped `maven`, `use-skills` and `tla-prototype`. Probe #80 (use-core) ran `mvn -B -P checks -pl "$MODULES" -am -amd verify` from `use-core` through `use-plugin-modelvalidator-checks` and `use-plugin-tla-checks`, with `Tests run: 4078, Failures: 0` and `claims live=14 pending=62 failed=0 surviving-mutants=0`, and `use-skills` and `tla-prototype` passed. Both probes are closed unmerged.
+- [x] Perf: the Markdown-only probe's wall time. Baseline: the `TLA` run of plugins `TLA+`, 1,229 s (run 48391080925). Fail above 120 s. Probe #77: the `pr.yml` jobs ran from 09:59:22 to 10:00:15, 53 s.
 
 ## P8. Heavy checks on a schedule and after each merge
 
-- [ ] Depends on: P6.
-- [ ] Files: `.github/workflows/full.yml` (new), and the `schedule` and `push` triggers of `oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml`.
-- [ ] Change: `full.yml` runs every check, with no selection, on each push to `TLA+` and on `workflow_dispatch`. Its nightly run adds the ModelValidator oracle and the steps check's whole scope without its digest store. The oracle keeps its current nightly cadence. A failed scheduled run opens an issue.
-- [ ] Result: every merge to the trunk gets one full run, and every night gets the long checks.
-- [ ] Unit: `actionlint` passes on the new workflow.
-- [ ] Live: a `workflow_dispatch` of `full.yml` on `TLA+` is green and lists every check job.
-- [ ] Live: a broken variant on a scratch branch, a check that exits 1, makes the dispatched run fail and open its issue. Delete the scratch branch and close the issue.
-- [ ] Perf: the nightly run's wall time. Baseline: the oracle on a PR took 11 min 43 s (run 48391096899), and the `tla` job took 1,225 s. Fail when the nightly run reaches the oracle's 240-minute timeout.
+- [x] Depends on: P6. P8 merged into `TLA+` as 9bcdd8d4 (PR #78).
+- [ ] Files: `.github/workflows/full.yml` (new), the `workflow_call` trigger of `pr.yml`, the call to `full.yml` in `upstream-intake.yml`, and the `schedule` and `push` triggers of `oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml`.
+- [ ] Change: `full.yml` runs every check, with no selection, on each push to `TLA+` and to `develop`, every night, and on `workflow_dispatch`. It calls `pr.yml` through `workflow_call`, so one file defines each check. Outside a PR, the `changes` job of `pr.yml` selects every check. The push to `develop` keeps the push coverage that `ci.yml` and `maven.yml` gave. The nightly run, or a dispatch with the input `nightly`, adds the ModelValidator oracle and the steps check's whole scope without its digest store. `oracle.yml` loses its schedule and gains `workflow_call`, so the oracle keeps its nightly cadence through `full.yml`. A failed run opens an issue, or comments on the open one. The upstream intake calls `full.yml` on its pick branch, so `full.yml` is the one list of checks.
+- [ ] Result: every merge to the trunk gets one full run, and every night gets the long checks. Open: the merge of 9bcdd8d4 got its full run. The nightly half waits for `TLA+` as the default branch, because GitHub runs a `schedule` trigger only from the default branch, which is still `develop`.
+- [x] Unit: `actionlint` passes on the new workflow. PR #78: actionlint passes on `full.yml`, and a copy with a misspelled input to `pr.yml` fails it.
+- [x] Live: a `workflow_dispatch` of `full.yml` on `TLA+` is green and lists every check job. The push of 9bcdd8d4 replaced the dispatch, because GitHub registers a dispatchable workflow only from the default branch. It started only the `Full` run 48528321781, and no `TLA` or `Java CI with Maven` run. The run succeeded in 19 min 15 s: `checks / changes`, `light`, `maven`, `use-skills` and `tla-prototype` passed, and `oracle` and `report` were skipped. The `maven` job restored the `m2-Linux-` cache.
+- [ ] Live: a broken variant on a scratch branch, a check that exits 1, makes the dispatched run fail and open its issue. Delete the scratch branch and close the issue. Open: a dispatch needs `TLA+` as the default branch.
+- [ ] Perf: the nightly run's wall time. Baseline: the oracle on a PR took 11 min 43 s (run 48391096899), and the `tla` job took 1,225 s. Fail when the nightly run reaches the oracle's 240-minute timeout. Open: a nightly run, scheduled or dispatched, needs `TLA+` as the default branch.
 
 ## P9. Weekly cherry-pick intake from upstream USE
 
@@ -320,20 +321,20 @@ use4llm is a hard fork with no backward compatibility with upstream USE. Upstrea
 merged. A weekly job finds the new upstream commits, and the relevant ones are taken by
 cherry-pick (owner decision, issue #59).
 
-- [ ] Depends on: P6.
+- [x] Depends on: P6. P9 merged into `TLA+` as c768c719 (PR #73). PR #75 (df6a916d) made the picks pass the light checks.
 - [ ] Files: `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new).
 - [ ] Change:
-  1. `ci/upstream-intake-mark` holds the last upstream commit already reviewed. P9 sets it to the newest commit of `useocl/use` main that use4llm already holds.
+  1. `ci/upstream-intake-mark` holds the last upstream commit already reviewed. P9 sets it to `be907351`, the merge base of `useocl/use` main and `TLA+`.
   2. Every week, `upstream-intake.yml` runs `ci/upstream-intake.sh`, which lists the commits of `useocl/use` main that are newer than the mark.
   3. The job reports the list in an issue, with the files that each commit touches.
-  4. Each commit kept from the list is cherry-picked with `git cherry-pick -x` on a `claude/` branch, so that the message names the upstream commit. The branch runs every check. The job opens the PR to `TLA+` only when the checks pass, and it needs no new secret.
-  5. The same PR moves `ci/upstream-intake-mark` to the last commit of the list.
+  4. A dispatch with `commits` and `upto` cherry-picks each kept commit with `ci/upstream-intake.sh pick` on a `claude/` branch. The pick runs `git cherry-pick -x`, so that the message names the upstream commit, and strips the session trailers and session links of the upstream message. The job then runs `full.yml` on the branch, which runs every check. The job opens the PR to `TLA+` only when the checks pass, and it needs no new secret.
+  5. The same PR moves `ci/upstream-intake-mark` to `upto`, the tip of the listed range. A commit from an upstream side branch is not an ancestor of the last listed commit, so a mark on that commit would list it again.
   6. The plugins get no routine yet. Their upstream is the SVN repository `use_plugins`, last changed in 2021, and the plan found no live upstream git repository for them. Their routine starts once a live upstream is found.
-- [ ] Result: upstream commits arrive as cherry-picks in a PR that the full plugin checks judge. No merge of upstream enters `TLA+`, and `ci/tla-base-check.sh` needs no exemption.
-- [ ] Unit: `ci/test-upstream-intake.sh` builds small repositories. The script lists exactly the commits newer than the mark. A broken variant that ignores the mark must fail the test.
-- [ ] Unit: `ci/tla-base-check.sh` prints `TLA BASE OK` over a branch that holds one `git cherry-pick -x` of an upstream commit.
-- [ ] Live: `workflow_dispatch` of the job opens an issue that lists the commits of upstream PR #153, or reports that no commit is newer than the mark. A cherry-pick of #153 opens a PR to `TLA+` with green checks. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured locally).
-- [ ] Perf: the job's listing and issue, without the checks. Fail above 10 minutes.
+- [ ] Result: upstream commits arrive as cherry-picks in a PR that the full plugin checks judge. No merge of upstream enters `TLA+`, and `ci/tla-base-check.sh` needs no exemption. Open: no pick has reached a PR yet. The Live box shows it.
+- [x] Unit: `ci/test-upstream-intake.sh` builds small repositories. The script lists exactly the commits newer than the mark. A broken variant that ignores the mark must fail the test. PR #73: `UPSTREAM INTAKE TEST OK` over 7 cases, and the broken variant fails it. PR #75 brings the test to 11 cases with the pick cases.
+- [x] Unit: `ci/tla-base-check.sh` prints `TLA BASE OK` over a branch that holds one `git cherry-pick -x` of an upstream commit. PR #73: the `run:` block of the `pick` job, run on upstream commit `e47db944`, made the pick commit and the mark commit, and `ci/tla-base-check.sh` printed `TLA BASE OK`. PR #75: the same pick also passes `ci/hygiene.sh` and `ci/check-role-split.sh`.
+- [ ] Live: `workflow_dispatch` of the job opens an issue that lists the commits of upstream PR #153, or reports that no commit is newer than the mark. A cherry-pick of #153 opens a PR to `TLA+` with green checks. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured locally). Open: the listing dispatch and the pick of `e47db944` need `TLA+` as the default branch, because GitHub registers a dispatchable workflow only from the default branch.
+- [ ] Perf: the job's listing and issue, without the checks. Fail above 10 minutes. Open: it needs the listing dispatch of the Live box.
 
 ## P10. Branch rules, guards and agent documents for one repository
 
@@ -464,3 +465,11 @@ The PR named in each item proves it, or its failing box stops that PR.
 - The ModelValidator jar that use4llm ships is built against the USE 7.5.0 release, not against the fork (read in `ci.yml`). A fork change to USE's internal API is never compiled against it. P5 closes this.
 - `ci.yml` of use4llm-plugins runs only on PRs to `develop`, so no `TLA+` PR runs the ModelValidator's build, JUnit suite or journeys (read). P4 closes this.
 - use4llm-plugins carries 1,206 commits, 500 of them from the upstream SVN repository `use_plugins` between 2011 and 2021, imported with `git-svn` (measured). So its roots are not only the owner's commits of 2026-11-25. No live upstream git repository was found for the plugins.
+- Maven Central answered `429 Too Many Requests` to `maven-failsafe-plugin` twice, on PR runs before P8 (measured). The inferred cause is that `TLA+` had no Maven cache, because a PR's cache stays with its PR. The push run of P8 on `TLA+` restored the `m2-Linux-` cache. Watch the next failures.
+- The privacy guard's model read the local path of a PR body file as published text and refused clean posts (measured). PR #79 fixed it in the repository. The guard copy that the cloud environment installs runs the old code until its setup script changes.
+- P12 step 4 names the Maven command without `-am` (read). P7 showed that `use-assembly` needs `-am`.
+- `github.token` cannot push a cherry-pick that changes `.github/workflows/`, and the `pick` job opens its PR only when the setting "Allow GitHub Actions to create and approve pull requests" is on (PR #73).
+- `upstream-watch.yml` already lists upstream commits weekly by date, and overlaps the intake's listing (PR #73).
+- `ci/check-role-split.sh` skips a commit whose cherry-pick line names any upstream ancestor, even when its diff does not match that commit. Issue #76.
+- actionlint reports SC2155 at `tla.yml` line 76 (PR #74).
+- `ci.yml`, `maven.yml` and `tla.yml` are dispatch-only copies of `pr.yml` jobs, and `metrics-collection.yml` never runs. Pushes no longer upload the `maven.yml` artifacts: the package zip, the build log and the ArchUnit reports (PR #78).
