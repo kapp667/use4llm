@@ -17,14 +17,14 @@ any WARN it does not know, a stack trace, a timeout, and an `mv ?` that did not 
 
 USE and a build are needed once per checkout state; there is no server to keep alive.
 
-1. Get USE 7.5.0 into a new folder (verifies the SHA-256 that `.github/workflows/ci.yml` pins; needs
+1. Get USE 7.5.0 into a new folder (verifies the SHA-256 that `.github/workflows/tla.yml` pins; needs
    access to github.com). It prints the install dir on its last line.
    `.claude/skills/verify-modelvalidator/scripts/fetch-use.sh <new dir>`
    A USE you already have works if it is 7.5.0: pass its folder instead (the one above `lib/use-gui.jar`).
-2. Build the jars and make a private USE copy that loads them (about a minute; needs Java 21 and a JDK on PATH).
+2. Build the jar and make a private USE copy that loads it (about a minute; needs Java 21 and a JDK on PATH).
    `.claude/skills/verify-modelvalidator/scripts/setup.sh <USE install dir> <work>`
    It runs `ci/build-and-test.sh --build-only`, then copies USE's `lib`, `etc` and `oclextensions` to
-   `<work>/use` and swaps the bundled ModelValidator and Filmstrip jars for the built ones, as
+   `<work>/use` and swaps the bundled ModelValidator jar for the built one, as
    `ci/oracle/run.sh` does. Rerun it after every source change: the jars are not rebuilt by anything else.
 3. Ready means `doctor.sh` prints `doctor: worth driving`.
 

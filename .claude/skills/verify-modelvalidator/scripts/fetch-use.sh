@@ -7,7 +7,7 @@ set -euo pipefail
 
 [ "$#" -eq 1 ] || { sed -n '2,5p' "$0" >&2; exit 2; }
 version=7.5.0
-# Keep in step with USE_ZIP_SHA256 in .github/workflows/ci.yml.
+# Keep in step with USE_ZIP_SHA256 in .github/workflows/tla.yml.
 sha=9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
 mkdir -p "$1"
 dest="$(cd "$1" && pwd)"
@@ -22,6 +22,6 @@ if ! curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$zip" \
 fi
 echo "$sha  $zip" | sha256sum --check
 unzip -q "$zip" -d "$dest/unpacked"
-jar="$(find "$dest/unpacked" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+jar="$(find "$dest/unpacked" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$jar" ] || { echo "use-gui.jar not found in the release" >&2; exit 1; }
 dirname "$(dirname "$jar")"

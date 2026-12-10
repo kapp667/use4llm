@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs the ModelValidator's checks on the distribution that use-assembly ships: the
+         translation oracle and the end-to-end journeys. Only the profile checks of
+         plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <packaging>pom</packaging>
+    <artifactId>use-plugin-modelvalidator-checks</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../../..</repo>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-assembly</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>use-bin</classifier>
+            <scope>provided</scope>
+        </dependency>
+        <!-- ci/translation-oracle/run.sh compiles the ModelValidator's test sources, which need JUnit. -->
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <!-- ci/run-journeys.sh drives the USE install in $MV_CACHE/use. -->
+                    <execution>
+                        <id>unpack-distribution</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>use-assembly</includeArtifactIds>
+                            <outputDirectory>${project.build.directory}/use</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>copy-junit</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>junit,hamcrest-core</includeArtifactIds>
+                            <outputDirectory>${project.build.directory}/junit</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <workingDirectory>${repo}</workingDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>translation-oracle</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${repo}/ci/translation-oracle/run.sh</executable>
+                            <arguments>
+                                <argument>${project.build.directory}/use</argument>
+                                <argument>${project.build.directory}/junit</argument>
+                                <argument>${project.build.directory}/translation-oracle</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>journeys</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${repo}/ci/run-journeys.sh</executable>
+                            <arguments>
+                                <argument>${repo}</argument>
+                                <argument>${project.build.directory}/journeys</argument>
+                                <argument>${repo}/ci/journeys</argument>
+                            </arguments>
+                            <environmentVariables>
+                                <MV_CACHE>${project.build.directory}</MV_CACHE>
+                            </environmentVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

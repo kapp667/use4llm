@@ -18,4 +18,16 @@
         <module>ModelValidator</module>
         <module>TlaPlugin</module>
     </modules>
+
+    <profiles>
+        <!-- mvn -P checks verify adds each plugin's checks, run on the distribution that
+             use-assembly ships. A build without the profile runs none of them. -->
+        <profile>
+            <id>checks</id>
+            <modules>
+                <module>ModelValidator/checks</module>
+                <module>TlaPlugin/checks</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>

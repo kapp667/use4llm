@@ -18,8 +18,10 @@ check "java 21 or later" '[ "$(java -XshowSettings:properties -version 2>&1 | se
 check "use-gui.jar in the USE home" '[ -f "$home/lib/use-gui.jar" ]'
 check "use-core jar in the USE home" 'ls "$home"/lib/use-core-*.jar'
 check "etc/use.properties in the USE home" '[ -e "$home/etc/use.properties" ]'
-check "plugin jar holds useplugin.xml" 'unzip -l "$jar" | grep -q " useplugin.xml$"'
-check "plugin jar holds TlaCommand" 'unzip -l "$jar" | grep -q "org/tzi/use/tla/shell/TlaCommand.class"'
+# unzip -l with a member name exits non-zero when the jar lacks it. Piping the whole listing into grep -q
+# fails at random under pipefail: grep exits at the first match and unzip dies of SIGPIPE.
+check "plugin jar holds useplugin.xml" 'unzip -l "$jar" useplugin.xml'
+check "plugin jar holds TlaCommand" 'unzip -l "$jar" org/tzi/use/tla/shell/TlaCommand.class'
 probe=$(mktemp -d)
 here=$(cd "$(dirname "$0")" && pwd)
 check "private USE home with the plugin" '"$here/use-home.sh" "$home" "$jar" "$probe/home"'

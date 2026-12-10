@@ -9,7 +9,7 @@
 # Uses java and timeout from PATH.
 # Usage: ci/oracle/run.sh <USE install dir> <plugin jar dir> <corpus dir> <out dir>
 #   USE install dir: the unpacked USE binary release (searched for lib/use-gui.jar)
-#   plugin jar dir:  holds ModelValidatorPlugin.jar and use-filmstrip.jar
+#   plugin jar dir:  holds ModelValidatorPlugin.jar
 #   corpus dir:      searched for *.use files; each one is a case
 # A SAT solution whose state USE's check accepts is also checked against the bounds of its
 # properties file by bounds.sh: the default run gets the class and association counts only, the
@@ -35,7 +35,7 @@ out="$(cd "$4" && pwd)"
 limit="${ORACLE_TIMEOUT:-120}"
 
 # The release zip may or may not have a top folder: look for the jar instead of assuming a path.
-usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$usegui" ] || { echo "use-gui.jar not found under $usedir" >&2; exit 1; }
 usehome="$(dirname "$(dirname "$usegui")")"
 
@@ -49,8 +49,8 @@ if [ ! -d "$out/use" ]; then
   for d in etc oclextensions; do
     if [ -d "$usehome/$d" ]; then cp -r "$usehome/$d" "$out/use/"; fi
   done
-  rm -f "$out/use/lib/plugins"/ModelValidatorPlugin-*.jar "$out/use/lib/plugins/use-filmstrip.jar"
-  cp "$jars/ModelValidatorPlugin.jar" "$jars/use-filmstrip.jar" "$out/use/lib/plugins/"
+  rm -f "$out/use/lib/plugins"/ModelValidatorPlugin-*.jar
+  cp "$jars/ModelValidatorPlugin.jar" "$out/use/lib/plugins/"
 fi
 
 # Default bounds: with no properties file, mv -validate writes <model>.properties next to the
