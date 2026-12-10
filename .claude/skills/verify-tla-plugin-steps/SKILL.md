@@ -84,7 +84,7 @@ The run prints one line per chunk, with its digest and the reason why the chunk 
 
 A skip is safe because a chunk's verdicts depend on nothing outside its digest. TLC reads `K<k>.tla`, `J.tla`, `J.cfg` and the standard modules in its own jar. The script writes `J.tla` and `J.cfg` from digested inputs only. A change to the plugin, USE, the judge, TLC or the JVM that alters a digested input changes the digest. A change that alters none of them cannot change a verdict. A refactoring that leaves the emitted text unchanged, such as the rename of a Java method, leaves every digest unchanged. The run then sends only the first 40 bodies to TLC. When you make TLC read another file, add that file to `chunk_digest` or `judge_identity`.
 
-The workflow `.github/workflows/tla.yml` restores the store from the last passing run of the branch, or else of the base branch. It saves the store when the job passes. The push to `TLA+` that merges a pull request cannot read the pull request's store, so that push sends the changed chunks to TLC again.
+The `maven` job of `.github/workflows/pr.yml` restores the store from the last passing run of the branch, or else of the base branch. It saves the store when the job passes. `.github/workflows/full.yml` calls that job after each push to `TLA+`, and its nightly run judges every chunk without the store. The push to `TLA+` that merges a pull request cannot read the pull request's store, so that push sends the changed chunks to TLC again.
 
 ## Findings of the real plugin
 

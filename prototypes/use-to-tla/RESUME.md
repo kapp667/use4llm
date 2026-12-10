@@ -4,6 +4,21 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
+## Monorepo migration (2026-12-10)
+
+The plan is `plugins/docs/monorepo-migration-plan.md`. Its boxes hold the evidence of each step.
+
+- P1 to P9 are merged into `TLA+` of kapp667/use4llm.
+- P10, PR #66, waits for the owner's review.
+- The owner still has to set `TLA+` as the default branch of use4llm. Until then, the nightly
+  run of `full.yml` and the dispatches of `full.yml` and `upstream-intake.yml` cannot run, and
+  the open boxes of P8 and P9 wait.
+- At P11, the owner archives kapp667/use4llm-plugins.
+- After the owner reviews P10, the setup script of the cloud environment and the owner's local
+  rules must point at use4llm only. The guard then runs the fixed code of PR #79.
+- The TLA+ work resumes after P11, from `TLA+` of use4llm, with the next steps that the section
+  below names.
+
 ## Where the work stands (2026-12-09)
 
 - `python3 -I analysis/tla-inventory/coverage.py` prints how many constructs are complete. Each
@@ -41,8 +56,8 @@ rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
 
 1. Clone both repositories at `TLA+`. Set `USE_FORK` to the fork's checkout.
 2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of this
-   repository), and check their sha256, as the steps of
-   `.github/workflows/tla.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
+   repository), and check their sha256, as the steps of the `tla-prototype` job of
+   `.github/workflows/pr.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
    `TLA2TOOLS` to the jar.
 3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
 4. Activate the push guard in each checkout, as `TLA-PROTOCOL.md` says under "Push guard".
