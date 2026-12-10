@@ -3,9 +3,6 @@ on:
   push:
   pull_request:
     branches: ['TLA\+']
-  # Sent by the use4llm-plugins CI after it publishes a new plugin jar.
-  repository_dispatch:
-    types: [plugin-published]
   workflow_dispatch:
 jobs:
   shared:
@@ -42,6 +39,8 @@ jobs:
         end_time=$(date +%s)
         build_time=$((end_time - start_time))
         echo "BUILD_TIME_SECONDS=$build_time" >> build_output.log
+    - name: Check that the zip ships the plugin jars this build compiled
+      run: bash ci/check-jar-source.sh
     - name: Check the plugins in the zip
       run: bash use-assembly/check-plugins.sh use-assembly/target/use-*-use-bin.zip
     - name: Upload build result
