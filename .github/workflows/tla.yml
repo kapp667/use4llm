@@ -7,8 +7,6 @@ name: TLA
 on:
   push:
     branches: ['TLA\+']
-  pull_request:
-    branches: ['TLA\+']
   workflow_dispatch:
 
 permissions:
@@ -158,20 +156,13 @@ jobs:
             plugins/ModelValidator/checks/target/translation-oracle/answers.tsv
           if-no-files-found: ignore
 
-  # The checks of ci.yml that are not tied to develop: ci.yml runs only on pull requests to develop.
+  # The checks of ci.yml, on pushes to TLA+. ci.yml runs on pushes to develop.
   mode-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
-
-      # Session links in commit messages, judge.args quoting, and line-ending changes.
-      - name: Check commit and file hygiene
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
 
       # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
       - name: Check the pstack files use-mode extends

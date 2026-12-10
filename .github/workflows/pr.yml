@@ -1,0 +1,252 @@
+name: PR
+
+# Runs on each pull request the checks that its changed files reach. The changes job maps each
+# changed file through ci/check-map.tsv with ci/select-checks.sh, and a file that no row matches
+# selects every check. The light job always runs. Each other job runs only when the changes job
+# selects it, and shows as skipped otherwise.
+on:
+  pull_request:
+    branches: [develop, 'TLA\+']
+
+permissions:
+  contents: read
+
+# With shell: bash a step runs with -o pipefail, so a failing selector fails its tee step instead
+# of leaving the outputs empty, which would skip every selected job in silence.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.select.outputs.modules }}
+      use-skills: ${{ steps.select.outputs.use-skills }}
+      tla-prototype: ${{ steps.select.outputs.tla-prototype }}
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Test the selector
+        run: bash ci/test-select-checks.sh
+
+      - name: Select the checks
+        id: select
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash ci/select-checks.sh "origin/${BASE_REF}" HEAD | tee -a "$GITHUB_OUTPUT"
+
+  light:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        run: bash ci/hygiene.sh "origin/develop..HEAD"
+
+      - name: Check the role split of each commit
+        if: github.base_ref == 'TLA+'
+        run: bash ci/check-role-split.sh origin/develop HEAD
+
+      - name: Check that TLA+ has develop and that units start from TLA+
+        if: github.base_ref == 'TLA+'
+        run: bash ci/tla-base-check.sh "origin/TLA+..HEAD"
+
+      # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
+      - name: Check the pstack files use-mode extends
+        run: |
+          python3 ci/pstack-extends.py
+          bash ci/test-pstack-extends.sh
+
+      - name: Test the hooks
+        run: |
+          for t in .claude/hooks/test-*.sh; do bash "$t"; done
+
+      # A skill is stale when a file it covers changed after its sync commit.
+      - name: Check the verification skills are in sync
+        run: |
+          bash ci/verification-sync.sh
+          bash ci/plugin-skill-sync.sh
+
+      # Every closed unit of the plugin run has its items, and each hidden check names a public journey.
+      - name: Check the plugin run records
+        run: |
+          .claude/skills/verify-prototype-to-production/scripts/selftest.sh
+          python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
+
+  # The selected modules, every module they need and every module that needs them. Any selected
+  # module reaches use-assembly or a checks module, so this job always builds the distribution.
+  maven:
+    needs: changes
+    if: needs.changes.outputs.modules != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
+      # from the last passing run of this branch, else of the base branch. The post step saves it on success.
+      - name: Restore the steps check's store of passed chunks
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/tla-plugin-steps
+          key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: steps-passed-
+
+      - name: Build and check the selected modules
+        env:
+          MODULES: ${{ needs.changes.outputs.modules }}
+        run: mvn -B -P checks -pl "$MODULES" -am -amd verify
+
+      - name: Check that the zip ships the plugin jars this build compiled
+        run: bash ci/check-jar-source.sh
+
+      - name: Check the plugins in the zip
+        run: bash use-assembly/check-plugins.sh use-assembly/target/use-*-use-bin.zip
+
+      # Fails when the OCL translation gives another value than USE on an expression and state
+      # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
+      - name: Upload the translation comparison
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: translation-oracle
+          path: |
+            plugins/ModelValidator/checks/target/translation-oracle/findings.txt
+            plugins/ModelValidator/checks/target/translation-oracle/expected.diff
+            plugins/ModelValidator/checks/target/translation-oracle/expected-not-compared.diff
+            plugins/ModelValidator/checks/target/translation-oracle/answers.tsv
+          if-no-files-found: ignore
+
+  # Every verification skill check of USE, against the jar built from this checkout.
+  use-skills:
+    needs: changes
+    if: needs.changes.outputs.use-skills == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build use-gui.jar
+        run: mvn -B -pl use-core,use-gui -am package -DskipTests
+
+      - name: Fetch USE 7.5.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v7.5.0 --repo useocl/use --pattern use-7.5.0-use-bin.zip
+          echo "9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10  use-7.5.0-use-bin.zip" | sha256sum --check
+          unzip -q use-7.5.0-use-bin.zip -d use-home
+
+      - name: Run the skill checks
+        run: bash ci/skill-checks.sh "$PWD/use-home/use-7.5.0"
+
+  # The checks of the USE to TLA+ prototype: the translator is built from the USE of this checkout,
+  # and its output is parsed by SANY and model-checked by TLC.
+  tla-prototype:
+    needs: changes
+    if: needs.changes.outputs.tla-prototype == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      USE_VERSION: 7.5.0
+      # SHA-256 of use-7.5.0-use-bin.zip
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      # tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882), hosted as a release asset of
+      # use4llm-plugins because upstream v1.8.0 is a rolling build.
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
+      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+    steps:
+      # Full history: run-e1.sh compares the translator with its source at an older commit.
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4.2.3
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      - name: Download tla2tools.jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
+          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
+
+      # The release zip may or may not have a top folder: USE's home is the folder with lib/use-gui.jar.
+      - name: Run the TLA checks
+        run: |
+          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
+          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
+          USE_RELEASE="$(dirname "$(dirname "$jar")")"
+          export USE_RELEASE USE_FORK="$GITHUB_WORKSPACE" TLA2TOOLS="${RUNNER_TEMP}/tla/tla2tools.jar"
+          prototypes/use-to-tla/ci/tla-ci.sh "${RUNNER_TEMP}/tla-out" | tee "${RUNNER_TEMP}/tla-ci.txt"
+          [ "$(tail -n 1 "${RUNNER_TEMP}/tla-ci.txt")" = "ALL TLA CHECKS PASS" ]
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: tla-out
+          path: ${{ runner.temp }}/tla-out/*.log
+          if-no-files-found: ignore
