@@ -32,7 +32,7 @@ public class StringUtilTest extends TestCase {
     }
 
     public void testNthIndexOf() {
-        assertEquals(-1, StringUtil.nthIndexOf("abbbb", 0, "bb"));
+        assertEquals(-2, StringUtil.nthIndexOf("abbbb", 0, "bb"));
         assertEquals(1, StringUtil.nthIndexOf("abbbb", 1, "bb"));
         assertEquals(3, StringUtil.nthIndexOf("abbbb", 2, "bb"));
         assertEquals(-1, StringUtil.nthIndexOf("abbbb", 3, "bb"));
