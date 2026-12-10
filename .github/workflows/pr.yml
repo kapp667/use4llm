@@ -67,6 +67,11 @@ jobs:
           python3 ci/pstack-extends.py
           bash ci/test-pstack-extends.sh
 
+      - name: Test the upstream intake and the role split
+        run: |
+          bash ci/test-upstream-intake.sh
+          bash ci/test-check-role-split.sh
+
       - name: Test the hooks
         run: |
           for t in .claude/hooks/test-*.sh; do bash "$t"; done
