@@ -63,8 +63,8 @@ while IFS= read -r pom; do
 	dir="$(dirname "$pom")"
 	got="$(bash ci/select-checks.sh HEAD "$(commit_with "$pom")" | sed -n 's/^modules=//p')"
 	case "$dir" in
-	. | plugins) want=. ok=$([ "$got" = . ] && echo y || true) ;;
-	*) want="a list with $dir" ok=$([[ ,$got, == *",$dir,"* ]] && echo y || true) ;;
+	. | plugins) want=. ok=$(if [ "$got" = . ]; then echo y; fi) ;;
+	*) want="a list with $dir" ok=$(if [[ ,$got, == *",$dir,"* ]]; then echo y; fi) ;;
 	esac
 	if [ -n "$ok" ]; then
 		echo "PASS $pom selects its module"
