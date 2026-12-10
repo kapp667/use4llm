@@ -35,7 +35,7 @@ out="$(cd "$4" && pwd)"
 limit="${ORACLE_TIMEOUT:-120}"
 
 # The release zip may or may not have a top folder: look for the jar instead of assuming a path.
-usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$usegui" ] || { echo "use-gui.jar not found under $usedir" >&2; exit 1; }
 usehome="$(dirname "$(dirname "$usegui")")"
 

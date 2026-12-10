@@ -15,7 +15,7 @@ usedir="$(cd "$1" && pwd)"
 mkdir -p "$2"
 work="$(cd "$2" && pwd)"
 
-usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$usegui" ] || { echo "use-gui.jar not found under $usedir" >&2; exit 1; }
 usehome="$(dirname "$(dirname "$usegui")")"
 

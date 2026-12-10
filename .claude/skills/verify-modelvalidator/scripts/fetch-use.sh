@@ -22,6 +22,6 @@ if ! curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$zip" \
 fi
 echo "$sha  $zip" | sha256sum --check
 unzip -q "$zip" -d "$dest/unpacked"
-jar="$(find "$dest/unpacked" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+jar="$(find "$dest/unpacked" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$jar" ] || { echo "use-gui.jar not found in the release" >&2; exit 1; }
 dirname "$(dirname "$jar")"

@@ -29,8 +29,8 @@ jacoco=""
 if [ "$#" -eq 4 ]; then jacoco="$(cd "$4" && pwd)"; fi
 
 # The release zip may or may not have a top folder: look for the jars instead of assuming a path.
-usecore="$(find "$usedir" -path '*/lib/use-core-*.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
-usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+usecore="$(find "$usedir" -path '*/lib/use-core-*.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
+usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 # Reason: the || branch exits, so A && B || C is the intended test here
 # shellcheck disable=SC2015
 [ -n "$usecore" ] && [ -n "$usegui" ] || { echo "use-core-*.jar or use-gui.jar not found under $usedir" >&2; exit 1; }
