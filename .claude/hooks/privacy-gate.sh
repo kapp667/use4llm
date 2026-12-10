@@ -35,8 +35,9 @@ if grep -qE '(^|[^[:alnum:]_-])git[[:space:]]+push([[:space:]]|$)' <<<"$cmd"; th
 		hygiene="$(git rev-parse --show-toplevel)/ci/hygiene.sh"
 		[ -f "$hygiene" ] || hygiene="$here/../../ci/hygiene.sh"
 		bash "$hygiene" "$base..HEAD" >&2 || block "ci/hygiene.sh found the problems above in the commits to push"
-		# The imported plugin history (ci/imported-plugins-tip) is already public in use4llm-plugins.
-		# Skip its commits, and read plugins/ from that tip, so only what is new gets checked.
+		# The imported plugin history (ci/imported-plugins-tip) is already public in the frozen
+		# kapp667/use4llm-plugins.
+		# Skip its commits, and read plugins/ from that tip, so the check reads only what is new.
 		tip="$(sed -n 1p "$(git rev-parse --show-toplevel)/ci/imported-plugins-tip" 2>/dev/null)"
 		if [ -n "$tip" ] && git cat-file -e "$tip^{commit}" 2>/dev/null && ! git merge-base --is-ancestor "$tip" "$base"; then
 			skip=("^$tip") paths=(-- . ':(exclude)plugins')

@@ -25,7 +25,7 @@ check() { # <name> <expected exit> <expected model: ran|skipped> <command>
 	else echo "FAIL $1 (exit $rc, model $model; expected exit $2, model $3): $(head -c 300 "$dir/err")"; fails=$((fails + 1)); fi
 }
 
-r=repos/kapp667/use4llm-plugins
+r=repos/kapp667/use4llm
 check "body file with a local path" 2 skipped "gh api -X POST $r/issues -f title=Bug -F body=@leaky.md"
 check "inline body with a local path" 2 skipped "gh api $r/issues/3/comments -f body='see $leak'"
 check "clean PR" 0 ran "gh api -X POST $r/pulls -f base=TLA+ -f head=x -f title='fix: parser' -F body=@clean.md"
