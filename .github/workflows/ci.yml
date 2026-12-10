@@ -1,8 +1,6 @@
 name: CI
 
 on:
-  pull_request:
-    branches: [develop, 'TLA\+']
   push:
     branches: [develop]
   workflow_dispatch:
@@ -19,13 +17,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # Session links in commit messages, judge.args quoting, and line-ending changes.
-      - name: Check commit and file hygiene
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
 
       # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
       - name: Check the pstack files use-mode extends

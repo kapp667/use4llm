@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Run fixed diffs through ci/select-checks.sh and compare each selection with its expected one.
+# Usage: ci/test-select-checks.sh
+# Each case is a commit object on top of HEAD that changes the files it names. The commits are
+# built with a scratch index, so the work tree, the index and the refs stay as they are.
+# Prints PASS or FAIL per case, then ALL SELECT CASES PASS. Exits 1 if a case fails.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# A CI runner has no git identity, and git commit-tree needs one.
+export GIT_AUTHOR_NAME=select-test GIT_AUTHOR_EMAIL=select-test@localhost
+export GIT_COMMITTER_NAME=select-test GIT_COMMITTER_EMAIL=select-test@localhost
+index="$(mktemp)"
+trap 'rm -f "$index"' EXIT
+blob="$(echo 'a line no check expects' | git hash-object -w --stdin)"
+bad=0
+
+# commit_with <file>...: HEAD with each file given a new content. A file named old=>new is renamed.
+commit_with() {
+	GIT_INDEX_FILE="$index" git read-tree HEAD
+	for f in "$@"; do
+		case "$f" in
+		*'=>'*) local from="${f%%=>*}" to="${f##*=>}"
+			GIT_INDEX_FILE="$index" git update-index --add --cacheinfo "100644,$(git rev-parse "HEAD:$from"),$to"
+			GIT_INDEX_FILE="$index" git update-index --force-remove "$from" ;;
+		*) GIT_INDEX_FILE="$index" git update-index --add --cacheinfo "100644,$blob,$f" ;;
+		esac
+	done
+	echo "case" | git commit-tree "$(GIT_INDEX_FILE="$index" git write-tree)" -p HEAD
+}
+
+# check <name> <expected modules> <use-skills> <tla-prototype> <file>...
+check() {
+	local name="$1" want got
+	want="$(printf 'modules=%s\nuse-skills=%s\ntla-prototype=%s' "$2" "$3" "$4")"
+	shift 4
+	got="$(bash ci/select-checks.sh HEAD "$(commit_with "$@")")"
+	if [ "$got" = "$want" ]; then
+		echo "PASS $name"
+	else
+		echo "FAIL $name"; diff <(echo "$want") <(echo "$got") | sed 's/^/  /' || true; bad=1
+	fi
+}
+
+main=use-core/src/main/java/module-info.java
+tla=plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
+git cat-file -e "HEAD:$main" && git cat-file -e "HEAD:$tla"
+
+check "Markdown only: the light checks" "" false false prototypes/use-to-tla/README.md
+check "a use-core source: every plugin, its checks, the USE skills and the prototype" use-core true true "$main"
+check "a TLA+ plugin source: the plugin, and the assembly for -am" plugins/TlaPlugin,use-assembly false false "$tla"
+check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin/checks false false \
+	.claude/skills/verify-tla-plugin-steps/SKILL.md
+check "an unknown path: every check" . true true no-such-folder/file.txt
+check "a use-core source renamed to Markdown: its old path counts" use-core true true "$main=>notes.md"
+
+[ "$bad" -eq 0 ] || exit 1
+echo "ALL SELECT CASES PASS"
