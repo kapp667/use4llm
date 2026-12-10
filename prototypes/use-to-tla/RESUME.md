@@ -30,18 +30,19 @@ to run the work again.
 
 | Repository | Branch | Holds |
 | --- | --- | --- |
-| kapp667/use4llm-plugins | `TLA+` | the prototype, this protocol, use-mode and its briefs |
-| kapp667/use4llm (the fork) | `TLA+` | the changes to USE, merged from feature branches built on `TLA+` |
+| kapp667/use4llm (the fork) | `TLA+` | USE, the bundled plugins under `plugins/`, the prototype, this protocol and the `use-mode` skill |
+| kapp667/use4llm-plugins | none | nothing new. The repository is frozen and takes no new PR. Its older issues and its releases stay readable |
 
-Each unit's changes to USE come from a branch built on a fresh `origin/TLA+` of the fork, such as
-`feat-model-constants`. The branch is merged into the fork's `TLA+` with `--no-ff`. Never
-rebase or force-push either `TLA+` branch. Take `develop` into them by a merge.
+Each unit comes from a branch built on a fresh `origin/TLA+`, such as `feat-model-constants`.
+It is one PR to `TLA+`, even when it changes both USE and a plugin. The branch is merged into
+`TLA+` with `--no-ff`. Never rebase or force-push `TLA+`. Take `develop` into it by a merge.
+`TLA-PROTOCOL.md`, section "Branches", gives every rule on branches and upstream.
 
 ## Set up a container
 
-1. Clone both repositories at `TLA+`. Set `USE_FORK` to the fork's checkout.
-2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of this
-   repository), and check their sha256, as the steps of
+1. Clone kapp667/use4llm at `TLA+`. Set `USE_FORK` to that checkout.
+2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of the
+   frozen kapp667/use4llm-plugins, whose releases stay downloadable), and check their sha256, as the steps of
    `.github/workflows/tla.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
    `TLA2TOOLS` to the jar.
 3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
@@ -85,7 +86,7 @@ verification skills and the translator.
 
 ## Open items
 
-List the open issues of both repositories:
+List the open issues of both repositories. The frozen kapp667/use4llm-plugins still holds older ones:
 
 ```
 for r in use4llm-plugins use4llm; do

@@ -4,12 +4,15 @@ This plan finds out how far USE, its language and its checker, can be transforme
 
 ## Branches
 
-The TLA+ work lives on a branch named `TLA+` in each repository:
+The TLA+ work lives in one repository, kapp667/use4llm, on its branch `TLA+`. The repository holds USE, its bundled plugins under `plugins/`, this protocol and the prototype translator. The rules on branches are:
 
-- `TLA+` in kapp667/use4llm-plugins holds this protocol and the prototype translator. It started from `claude/brave-gauss-m0bmj8`, which stays untouched as an archive.
-- `TLA+` in kapp667/use4llm holds the changes to USE itself, starting with the `label` statement and its two verification skills.
+- Each unit is one PR to `TLA+`, even when it changes both USE and a plugin.
+- Every PR of this work targets `TLA+`. Nothing goes into `develop` until the owner says so.
+- `claude/brave-gauss-m0bmj8` stays an archive in both repositories, with PR #43 of kapp667/use4llm-plugins and PR #3 of kapp667/use4llm. `CLAUDE.md` lists what nobody may do to them.
+- use4llm is a hard fork of upstream USE. An upstream commit arrives by `git cherry-pick -x` in a PR to `TLA+`, never by a merge. P9 of `plugins/docs/monorepo-migration-plan.md` runs the weekly intake.
+- kapp667/use4llm-plugins, where the plugins and this protocol lived until their import, is frozen and takes no new PR. P11 of the migration plan archives it. `.claude/hooks/tla-pr-target.py` refuses a PR created, changed or merged there.
 
-Both branches take `develop` by a merge, never a rebase, each time `develop` gains a pull request. They never push to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges them into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and the lead does not ask the owner when to merge. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, never from `develop`. A unit is merged back into `TLA+` with `--no-ff`, and a change to USE is merged only there. `ci/tla-base-check.sh` refuses a `TLA+` behind `develop` and a unit merged from a branch cut from `develop`. Do not change the ModelValidator's code during the TLA+ work. Owner, 2026-12-09: its one role is to check the USE model of the TLA+ plugin under construction, by running it. A SAT verdict counts only when USE's `check` accepts the state. Open an issue for each ModelValidator failure on that model. Propose no other role.
+`TLA+` takes `develop` by a merge, never a rebase, each time `develop` gains a pull request. It never pushes to `develop`. Once the hypothesis is proved and the work becomes a plugin, the owner merges `TLA+` into `develop` and lifts the push guard. Until then nothing from this work goes into `develop`: no pull request from it targets `develop`, and nobody asks the owner when to merge. Every unit starts from a fresh `origin/TLA+`, which has `develop` merged in, never from `develop`. A unit is merged back into `TLA+` with `--no-ff`, and a change to USE is merged only there. `ci/tla-base-check.sh` refuses a `TLA+` behind `develop` and a unit merged from a branch cut from `develop`. Do not change the ModelValidator's code during the TLA+ work. Owner, 2026-12-09: its one role is to check the USE model of the TLA+ plugin under construction, by running it. A SAT verdict counts only when USE's `check` accepts the state. Open an issue for each ModelValidator failure on that model. Propose no other role.
 
 While a unit is open, save its briefs, spec, evidence and hidden checks after each role with `prototypes/use-to-tla/ci/save-open-unit.sh <unit scratch dir> <unit name>`. The script pushes them to `claude/open-unit-<unit name>`, a branch with its own history that holds only the unit's records and is never merged. The paths go through the scrubbing of `save-unit.py`, and the push goes through the pre-push hook. Give an implementer a worktree of the unit's code branch only. A new session recovers the records with `git fetch origin claude/open-unit-<unit name>` and `git archive FETCH_HEAD prototypes/use-to-tla/units/<unit name> | tar -x -C <folder>`. After the unit merges, `save-unit.py` saves its hidden checks, its Markdown evidence and the evidence files that the decision log cites on `TLA+`. It saves no briefs and no other raw outputs.
 
@@ -22,7 +25,7 @@ Pull requests of this work follow two rules:
 
 ## Push guard
 
-`githooks/pre-push` refuses any push to `develop`, `main` or `master`. The same file is on both `TLA+` branches. Activate it in every checkout of either branch before the first push:
+`githooks/pre-push` refuses any push to `develop`, `main` or `master`. Activate it in every checkout of `TLA+` before the first push:
 
 ```
 git config extensions.worktreeConfig true
@@ -31,7 +34,7 @@ git config --worktree core.hooksPath prototypes/use-to-tla/githooks
 
 A dry-run push to `develop` is refused, and one to this branch goes through (measured).
 
-In this repository, the hook also runs the privacy check. It refuses a push when a new commit's message or added line matches `ci/leak.pattern`, and it names the commit and the file. The fork's copy of the hook does not run this check yet.
+The hook also runs the privacy check. It refuses a push when a new commit's message or added line matches `ci/leak.pattern`, and it names the commit and the file.
 
 ## Goal
 
@@ -124,7 +127,7 @@ Results in `analysis/phase-b.md`. Rerun with `analysis/phase-b/run.sh <out dir>`
 
 It changes the fork of USE itself, in the use4llm repository. Each unit goes to its own agent, and the lead checks it before giving out the next. Criteria numbers refer to `analysis/notation.md`.
 
-A unit that changes USE follows the `use-mode` skill of use4llm-plugins, playbooks `fix.md` and `use-change.md`, with its `*-use` briefs. For phase D, the verification skills were:
+A unit that changes USE follows the `use-mode` skill, playbooks `fix.md` and `use-change.md`, with its `*-use` briefs. For phase D, the verification skills were:
 
 - `create-verification-skill`: use4llm gets a `verify-use` skill that drives the real USE shell, with a feature map that includes the `label` statement. It is proved end to end before it counts.
 - `create-formal-verification-skill`: USE's promise for the label, that a labelled operation ends in the same state as the same operation without labels, gets a check over generated inputs, with a coverage record and a sync commit. It must be shown failing on a broken variant.
