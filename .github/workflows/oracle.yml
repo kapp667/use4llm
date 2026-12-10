@@ -6,10 +6,9 @@ name: Oracle
 # check rejects an object diagram the validator returned as a solution, when the validator finds
 # no solution within the sizes of a state USE's check accepts, or when a verdict differs from the
 # expected ones committed in ci/oracle/expected. USE and the ModelValidator are the distribution
-# that this commit's Maven build assembles.
+# that this commit's Maven build assembles. full.yml calls it every night.
 on:
-  schedule:
-    - cron: '17 3 * * *'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
