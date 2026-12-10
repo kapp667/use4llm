@@ -7,7 +7,7 @@ set -euo pipefail
 
 [ "$#" -eq 1 ] || { sed -n '2,5p' "$0" >&2; exit 2; }
 version=7.5.0
-# Keep in step with USE_ZIP_SHA256 in .github/workflows/tla.yml.
+# Keep in step with USE_ZIP_SHA256 in .github/workflows/pr.yml.
 sha=9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
 mkdir -p "$1"
 dest="$(cd "$1" && pwd)"
