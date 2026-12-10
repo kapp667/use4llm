@@ -19,7 +19,7 @@ In several places, USE reported success when the model or the state was wrong. A
 - The `check` summary counts multiplicity violations ([#11](https://github.com/kapp667/use4llm/issues/11)).
 - A `!opexit` whose postcondition is false keeps the operation on the call stack ([#6](https://github.com/kapp667/use4llm/issues/6)).
 - A copied system state computes its derived values from its own data, not from the source state's ([#1](https://github.com/kapp667/use4llm/issues/1)).
-- The distribution ships the ModelValidator plugin built from [use4llm-plugins](https://github.com/kapp667/use4llm-plugins) instead of the prebuilt upstream jar, and the build checks it ([#9](https://github.com/kapp667/use4llm/issues/9)). Each new plugin build triggers a new build of the distribution ([#21](https://github.com/kapp667/use4llm/pull/21)).
+- The distribution ships the ModelValidator and the TLA+ plugin. The same `mvn verify` that builds USE compiles both from `plugins/`, and the build checks the shipped jars. The prebuilt upstream ModelValidator jar is gone ([#9](https://github.com/kapp667/use4llm/issues/9)).
 - The `net` command listens on the loopback address only.
 
 The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. For example, `!opexit` on a postcondition that fails to evaluate still exits the operation ([#18](https://github.com/kapp667/use4llm/issues/18)).
