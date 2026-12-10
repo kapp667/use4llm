@@ -1,18 +1,18 @@
 ---
 name: use-mode
 description: >-
-  Lead multi-agent bug fixing in kapp667/use4llm and kapp667/use4llm-plugins on top of
-  /poteto-mode, within a fixed budget: a clear spec first, then separate agents for the tests
-  and the fix, each on the cheapest model that does its role well, with hidden journeys and one
-  gate script as the judge. Use for /use-mode, or when you orchestrate fixes of USE or the
-  ModelValidator plugin.
+  Lead multi-agent bug fixing in kapp667/use4llm, the repository of USE and its bundled
+  plugins, on top of /poteto-mode, within a fixed budget: a clear spec first, then separate
+  agents for the tests and the fix, each on the cheapest model that does its role well, with
+  hidden journeys and one gate script as the judge. Use for /use-mode, or when you orchestrate
+  fixes of USE or the ModelValidator plugin.
 disable-model-invocation: true
 ---
 Extends pstack skills/poteto-mode/SKILL.md.
 
 # Use mode
 
-Follow `/poteto-mode`. This skill adds how to lead work in these two repos when the budget is
+Follow `/poteto-mode`. This skill adds how to lead work in this repository when the budget is
 fixed and the work is done by agents: the project's facts, roles and gates. Method stays with
 pstack. Paths below are relative to this folder.
 
