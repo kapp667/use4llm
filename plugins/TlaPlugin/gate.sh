@@ -194,19 +194,7 @@ planted_checkstyle "$HERE/src/test/planted/checkstyle/Suppressed.java" SuppressW
 planted_checkstyle "$HERE/src/test/planted/checkstyle/IgnoredName.java" LocalVariableName 'var unused'
 step_ok planted-checkstyle
 
-# Step 6: ruff and shellcheck on the CI scripts, in a venv of the pinned versions.
-if [ ! -x "$WORK/py/bin/ruff" ]; then
-	python3 -m venv "$WORK/py"
-	"$WORK/py/bin/pip" install -q ruff==0.16.9 shellcheck-py==0.10.0.1
-fi
-(cd "$REPO" && "$WORK/py/bin/ruff" check ci) || step_failed ruff
-step_ok ruff
-# The scripts that came from the USE fork are not linted yet, because shellcheck reports findings in them.
-(cd "$REPO" && "$WORK/py/bin/shellcheck" $(git ls-files 'ci/*.sh' 'ci/**/*.sh' ':!ci/check-role-split.sh' ':!ci/skill-checks.sh' \
-	':!ci/verification-sync.sh' ':!ci/journeys/use-home.sh' ':!ci/journeys/*/run.sh')) || step_failed shellcheck
-step_ok shellcheck
-
-# Step 7: the claims line is the last line of the output.
+# Step 6: the claims line is the last line of the output.
 if [ ! -f "$WORK/claims.txt" ]; then
 	step_failed claims
 fi

@@ -28,9 +28,9 @@ The plugin is `plugins/ModelValidator/trunk` in kapp667/use4llm, the repository 
 
 Prebuilt inputs, read-only, in `$MV_CACHE` (`ci/lead-gate.sh` fills it): `use` (USE 7.5.0 release) and `junit` (JUnit jars). Write your outputs to a new folder of your own under `$WORK`, named after your issue.
 
-- Full build and suite, from the worktree root, about 2 minutes:
-  `ci/build-and-test.sh $MV_CACHE/use $MV_CACHE/junit $WORK/<your folder>/out > $WORK/<your folder>/suite.log 2>&1; grep -E "^OK|^Tests run|^[0-9]+\) " $WORK/<your folder>/suite.log`
-  Run it on `TLA+` before your change. The `OK` count it prints there is your baseline.
+- Full build and suite, from the worktree root:
+  `./mvnw -pl plugins/ModelValidator -am test > $WORK/<your folder>/suite.log 2>&1; grep -E "Tests run:|FAIL" $WORK/<your folder>/suite.log`
+  Run it on `TLA+` before your change. The `Tests run` lines it prints there are your baseline.
 - Oracle on a folder of `.use` models, which runs `mv -validate` and then USE's `check` on each solution:
   `ci/oracle/run.sh $MV_CACHE/use $WORK/<your folder>/out <model folder> $WORK/<your folder>/oracle`
   Put your repro model in a folder of its own and run the oracle on it before and after the fix. The jar comes from the build step above.

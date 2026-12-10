@@ -25,7 +25,7 @@ Set four variables:
 
 - `USE_HOME` names an unpacked USE 7.5.0 release.
 - `USE_SRC` names a checkout of USE's sources at `v7.5.0`. Its test models are the second corpus.
-- `MV_JAR` names the `ModelValidatorPlugin.jar` that `ci/build-and-test.sh --build-only` writes.
+- `MV_JAR` names the `ModelValidatorPlugin.jar` that `./mvnw -pl plugins/ModelValidator -am package -DskipTests` writes to `plugins/ModelValidator/target/`.
 - `TLA2TOOLS` names `tla2tools.jar` from the TLA+ tools release.
 
 Then run `translator/all.sh`. The corpus run takes about 5 minutes on 4 cores, and the mutant runs take about 25 more. `CORPUS=<file> translator/run.sh <out> <results>` reruns a subset.

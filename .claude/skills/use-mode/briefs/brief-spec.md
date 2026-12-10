@@ -19,7 +19,7 @@ Done means one file `<evidence>/spec-<n>.md` with these sections:
 
 Tools, with W=$MV_CACHE:
 - Build and drive USE with the plugin: `.claude/skills/verify-modelvalidator/` (read its SKILL.md; scripts setup.sh, drive.sh, judge.sh). USE is at $W/use/use-7.5.0.
-- JUnit run: `ci/build-and-test.sh $W/use/use-7.5.0 $W/junit <out>`.
+- JUnit run: `./mvnw -pl plugins/ModelValidator -am test`.
 - If a long shell command is refused by a hook, write it into a script under `$WORK` and run it with `bash`.
 
 Report: the path of the spec, the claims in one line each, the root cause, and the found-not-fixed lines. Do not push. Never write a session link anywhere.
