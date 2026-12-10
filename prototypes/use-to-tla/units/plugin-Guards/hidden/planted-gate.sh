@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Public journey: .claude/skills/verify-tla-plugin-model/planted-routes.md
+# Public journey: .claude/skills/verify-tla-plugin-model/SKILL.md
 # Hidden check of guard unit lot P. It plants routes 1, 5 and 8 into real src/main classes of a copy of the checkout, runs
 # TlaPlugin/gate.sh on each copy, and passes only when the gate fails with one line per planted route that names the rule
 # and the class:

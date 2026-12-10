@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # CI entry of verify-tla-plugin-model: runs every row of cases.tsv with the ModelValidator jar that the
-# reactor built, plugins/ModelValidator/target/ModelValidatorPlugin.jar, then plants the
-# routes of planted-routes.md in copies of the plugin and runs the gate on each.
+# reactor built, plugins/ModelValidator/target/ModelValidatorPlugin.jar.
 # Usage: ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>
 # The plugin jar is not used. It keeps the argument list of every ci.sh the same.
 # Exits 2 with "missing input: <path>" when the ModelValidator jar is absent.
