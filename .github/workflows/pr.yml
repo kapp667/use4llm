@@ -3,8 +3,9 @@ name: PR
 # Runs on each pull request the checks that its changed files reach. The changes job maps each
 # changed file through ci/check-map.tsv with ci/select-checks.sh, and a file that no row matches
 # selects every check. The light job always runs. Each other job runs only when the changes job
-# selects it, and shows as skipped otherwise. Called by another workflow, such as full.yml, it
-# selects every check, so this file stays the one definition of each check.
+# selects it, and shows as skipped otherwise. The verdict job is the one required status. Called
+# by another workflow, such as full.yml, it selects every check, so this file stays the one
+# definition of each check.
 on:
   pull_request:
     branches: [develop, 'TLA\+']
@@ -135,6 +136,17 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # The key names the wrapper's properties, so a cached distribution was checked by its SHA-256
+      # under the same properties, and a changed checksum or URL downloads and checks it again.
+      - name: Cache the Maven distribution and repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
+
       # A module folder that no <modules> list names is never built. The checks profile adds modules.
       - name: Check that the reactor builds every tracked POM
         run: |
@@ -168,12 +180,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Cache Maven repository
+      # The key names the wrapper's properties, as in the light job.
+      - name: Cache the Maven distribution and repository
         uses: actions/cache@v4.2.3
         with:
-          path: ~/.m2/repository
-          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: m2-${{ runner.os }}-
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
 
       # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
       # from the last passing run of this branch, else of the base branch. The post step saves it on success.
@@ -188,7 +203,17 @@ jobs:
       - name: Build and check the selected modules
         env:
           MODULES: ${{ needs.changes.outputs.modules }}
-        run: ./mvnw -B -P checks -pl "$MODULES" -am -amd verify
+        run: ./mvnw -B -P checks -pl "$MODULES" -am -amd verify | tee maven.log
+
+      # The verdict job reads the reactor list in maven.log and each module's Failsafe reports.
+      - name: Upload the reactor list and the Failsafe reports
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: failsafe-reports
+          path: |
+            maven.log
+            **/target/failsafe-reports/TEST-*.xml
+          if-no-files-found: error
 
       - name: Check that the zip ships the plugin jars this build compiled
         run: bash ci/check-jar-source.sh
@@ -225,7 +250,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+
+      # The key names the wrapper's properties, as in the light job.
+      - name: Cache the Maven distribution and repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-use-skills-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-use-skills-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
 
       - name: Build use-gui.jar
         run: ./mvnw -B -pl use-core,use-gui -am package -DskipTests
@@ -317,3 +351,34 @@ jobs:
           name: tla-out
           path: ${{ runner.temp }}/tla-out/*.log
           if-no-files-found: ignore
+
+  # The one required status. A skipped job passes and a failed or cancelled job fails it, so a job
+  # that the changes job did not select is never mistaken for one that broke.
+  verdict:
+    needs: [changes, light, maven, use-skills, tla-prototype]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success | skipped) ;; *) exit 1 ;; esac
+          done
+
+      - uses: actions/checkout@v4.2.2
+        if: needs.maven.result == 'success'
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v4.1.8
+        if: needs.maven.result == 'success'
+        with:
+          name: failsafe-reports
+
+      # A module with *IT classes that wrote no Failsafe report, or reports of zero tests, fails.
+      - name: Check that each module with integration tests ran them
+        if: needs.maven.result == 'success'
+        run: bash ci/check-failsafe-reports.sh maven.log

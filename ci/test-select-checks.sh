@@ -54,5 +54,25 @@ check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin
 check "an unknown path: every check" . true true no-such-folder/file.txt
 check "a use-core source renamed to Markdown: its old path counts" use-core true true "$main=>notes.md"
 
+# Each tracked POM selects its own module, so a new module without a row of ci/check-map.tsv fails
+# here instead of selecting every check. The root and the fork parent, plugins/, which every module
+# inherits, select every check.
+poms=0
+while IFS= read -r pom; do
+	poms=$((poms + 1))
+	dir="$(dirname "$pom")"
+	got="$(bash ci/select-checks.sh HEAD "$(commit_with "$pom")" | sed -n 's/^modules=//p')"
+	case "$dir" in
+	. | plugins) want=. ok=$(if [ "$got" = . ]; then echo y; fi) ;;
+	*) want="a list with $dir" ok=$(if [[ ,$got, == *",$dir,"* ]]; then echo y; fi) ;;
+	esac
+	if [ -n "$ok" ]; then
+		echo "PASS $pom selects its module"
+	else
+		echo "FAIL $pom selects modules=$got, expected $want"; bad=1
+	fi
+done < <(git ls-tree -r --name-only HEAD | grep -E '(^|/)pom\.xml$' | grep -v -E '(^|/)src/')
+[ "$poms" -gt 0 ] || { echo "FAIL git lists no tracked pom.xml"; bad=1; }
+
 [ "$bad" -eq 0 ] || exit 1
 echo "ALL SELECT CASES PASS"
