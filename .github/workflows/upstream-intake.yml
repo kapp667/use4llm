@@ -6,9 +6,8 @@ name: Upstream intake
 # - Every Monday, and on a dispatch with no commits, the list job opens an issue with
 #   ci/upstream-intake.sh's list of the upstream commits newer than the mark.
 # - A dispatch with commits cherry-picks them onto a claude/ branch cut from TLA+, moves the mark
-#   to `upto`, runs the light checks, pushes the branch, dispatches the check workflows on it and
-#   opens the pull request to TLA+ only when every one of them passes. It needs no secret: a
-#   workflow_dispatch event sent with the workflow's own token starts a run.
+#   to `upto`, runs the light checks, pushes the branch, runs every check of full.yml on it and
+#   opens the pull request to TLA+ only when every check passes. It needs no secret.
 on:
   schedule:
     - cron: '41 5 * * 1'
@@ -62,15 +61,12 @@ jobs:
   pick:
     if: github.event_name == 'workflow_dispatch' && inputs.commits != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 30
     permissions:
       contents: write
-      actions: write
-      pull-requests: write
-    env:
-      # The workflows that judge the branch. Each has a workflow_dispatch trigger.
-      CHECKS: ci.yml maven.yml tla.yml
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      branch: ${{ steps.pick.outputs.branch }}
+      upto: ${{ steps.pick.outputs.upto }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -78,6 +74,7 @@ jobs:
           fetch-depth: 0
 
       - name: Cherry-pick the commits and move the mark
+        id: pick
         env:
           COMMITS: ${{ inputs.commits }}
           UPTO: ${{ inputs.upto }}
@@ -101,8 +98,7 @@ jobs:
           fi
           echo "$upto" > ci/upstream-intake-mark
           git commit -q -m "chore(ci): move the upstream intake mark to ${upto:0:12}" ci/upstream-intake-mark
-          echo "BRANCH=$branch" >> "$GITHUB_ENV"
-          echo "UPTO_FULL=$upto" >> "$GITHUB_ENV"
+          { echo "branch=$branch"; echo "upto=$upto"; } >> "$GITHUB_OUTPUT"
 
       - name: Run the light checks
         run: |
@@ -110,37 +106,43 @@ jobs:
           ci/check-role-split.sh origin/TLA+ HEAD
           ci/tla-base-check.sh origin/TLA+..HEAD
 
-      - name: Push the branch and run the check workflows on it
-        run: |
-          git push origin "HEAD:refs/heads/$BRANCH"
-          for wf in $CHECKS; do gh workflow run "$wf" --ref "$BRANCH"; done
-          status=0
-          for wf in $CHECKS; do
-            id=
-            for _ in $(seq 60); do
-              id="$(gh run list --workflow "$wf" --branch "$BRANCH" --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-              [ -n "$id" ] && break
-              sleep 10
-            done
-            [ -n "$id" ] || { echo "::error::no run of $wf started on $BRANCH"; status=1; continue; }
-            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
-            if gh run watch "$id" --exit-status --interval 60 > /dev/null; then
-              echo "- $wf passed: $url" >> "$RUNNER_TEMP/checks.md"
-            else
-              echo "::error::$wf failed on $BRANCH: $url"
-              status=1
-            fi
-          done
-          exit "$status"
+      - name: Push the branch
+        env:
+          BRANCH: ${{ steps.pick.outputs.branch }}
+        run: git push origin "HEAD:refs/heads/$BRANCH"
 
+  # Every check, on the pushed branch, as on each push to TLA+.
+  checks:
+    needs: pick
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/full.yml
+    with:
+      ref: ${{ needs.pick.outputs.branch }}
+
+  open-pr:
+    needs: [pick, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    steps:
       - name: Open the pull request to TLA+
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.pick.outputs.branch }}
+          UPTO_FULL: ${{ needs.pick.outputs.upto }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           { echo "## Why"; echo
             echo "use4llm is a hard fork of useocl/use. Upstream is never merged: the upstream commits kept from the intake list arrive here by \`git cherry-pick -x\`."
             echo; echo "## What changed"; echo
             echo "The cherry-picks of the listed commits, oldest first, and \`ci/upstream-intake-mark\` moved to ${UPTO_FULL}."
             echo; echo "## Verification"; echo
-            echo "The light checks passed in the intake run, and each check workflow passed on this branch:"
-            echo; cat "$RUNNER_TEMP/checks.md"
+            echo "The light checks and every check of full.yml passed on this branch in [the intake run]($RUN_URL)."
           } > "$RUNNER_TEMP/body.md"
-          gh pr create --base TLA+ --head "$BRANCH" --title "chore(upstream): take upstream USE commits up to ${UPTO_FULL:0:12}" --body-file "$RUNNER_TEMP/body.md"
+          gh api "repos/$GH_REPO/pulls" -f base=TLA+ -f head="$BRANCH" \
+            -f title="chore(upstream): take upstream USE commits up to ${UPTO_FULL:0:12}" \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .html_url

@@ -3,10 +3,9 @@ name: TLA
 # Reruns the checks of the USE to TLA+ prototype (prototypes/use-to-tla/ci/tla-ci.sh) on the
 # branch TLA+: the translator is built from the USE of this checkout, and its output is parsed by
 # SANY and model-checked by TLC. Fails on the first failing step. The plugin-checks job runs the
-# checks of both bundled plugins on the distribution that the build ships.
+# checks of both bundled plugins on the distribution that the build ships. full.yml runs these
+# checks, through pr.yml, after each push.
 on:
-  push:
-    branches: ['TLA\+']
   workflow_dispatch:
 
 permissions:

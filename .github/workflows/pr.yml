@@ -3,10 +3,21 @@ name: PR
 # Runs on each pull request the checks that its changed files reach. The changes job maps each
 # changed file through ci/check-map.tsv with ci/select-checks.sh, and a file that no row matches
 # selects every check. The light job always runs. Each other job runs only when the changes job
-# selects it, and shows as skipped otherwise.
+# selects it, and shows as skipped otherwise. Called by another workflow, such as full.yml, it
+# selects every check, so this file stays the one definition of each check.
 on:
   pull_request:
     branches: [develop, 'TLA\+']
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit to check out. Empty: the commit of the calling run.'
+        type: string
+        default: ''
+      every-steps-chunk:
+        description: 'Judge every chunk of the steps check, without its store of passed digests.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,8 +28,10 @@ defaults:
   run:
     shell: bash
 
+# A new push to a pull request cancels its older run. A called run has a group of its own, so no
+# run of another push or schedule is cancelled or dropped.
 concurrency:
-  group: pr-${{ github.ref }}
+  group: pr-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -31,35 +44,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - name: Test the selector
         run: bash ci/test-select-checks.sh
 
+      # Outside a pull request every check runs, as select-checks.sh prints for an unmapped path.
       - name: Select the checks
         id: select
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: bash ci/select-checks.sh "origin/${BASE_REF}" HEAD | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            bash ci/select-checks.sh "origin/${BASE_REF}" HEAD
+          else
+            printf 'modules=.\nuse-skills=true\ntla-prototype=true\n'
+          fi | tee -a "$GITHUB_OUTPUT"
 
   light:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       # Session links in commit messages, judge.args quoting, and line-ending changes.
       - name: Check commit and file hygiene
         run: bash ci/hygiene.sh "origin/develop..HEAD"
 
+      # A pull request to TLA+, or a called run on anything but develop.
       - name: Check the role split of each commit
-        if: github.base_ref == 'TLA+'
+        if: github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')
         run: bash ci/check-role-split.sh origin/develop HEAD
 
+      # A pull request to TLA+ checks its commits. A push to TLA+ checks the commits it adds.
       - name: Check that TLA+ has develop and that units start from TLA+
-        if: github.base_ref == 'TLA+'
-        run: bash ci/tla-base-check.sh "origin/TLA+..HEAD"
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bash ci/tla-base-check.sh "$RANGE"
 
       # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
       - name: Check the pstack files use-mode extends
@@ -98,6 +123,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-java@v4.7.1
@@ -119,6 +145,7 @@ jobs:
       # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
       # from the last passing run of this branch, else of the base branch. The post step saves it on success.
       - name: Restore the steps check's store of passed chunks
+        if: ${{ !inputs.every-steps-chunk }}
         uses: actions/cache@v4.2.3
         with:
           path: ~/.cache/tla-plugin-steps
@@ -158,6 +185,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4.2.2
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-java@v4.7.1
@@ -199,6 +227,7 @@ jobs:
       # Full history: run-e1.sh compares the translator with its source at an older commit.
       - uses: actions/checkout@v4.2.2
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-java@v4.7.1
