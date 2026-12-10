@@ -505,8 +505,8 @@ P12 keeps its place before P13. The order of the two is the owner's call.
   - [x] A wrong `distributionSha256Sum` makes `./mvnw` fail the Maven download. Local, with an empty `MAVEN_USER_HOME`: `Failed to validate Maven distribution SHA-256`, exit 1.
   - [x] A plugin with no version in `plugins/TlaPlugin/pom.xml` fails `validate` on `requirePluginVersions`. Local: `maven-antrun-plugin` with no version fails `use-plugin-tla` on Rule 2, `RequirePluginVersions`.
   - [x] `plugins/Unlisted/pom.xml`, which no `<modules>` list names, makes `ci/check-reactor.sh` fail and name it. Local: exit 1, `plugins/Unlisted/pom.xml is tracked but no <modules> list of the reactor names it`. Without the fault it prints `all 9 tracked POMs are in the reactor of 9 modules`. Without `-P checks` it names the two `checks` POMs. With no argument it exits 2.
-  - [x] The full `./mvnw -B -P checks verify` still passes on the same branch without the planted faults. CI: https://github.com/kapp667/use4llm/actions/runs/48636509963.
-- [ ] Perf: waits on CI. The `light` and `maven` jobs' wall times. Fail when either changes by more than its run-to-run noise in the job times of `findings.md`.
+  - [x] The full `./mvnw -B -P checks verify` still passes on the same branch without the planted faults. CI: the `maven` job of run https://github.com/kapp667/use4llm/actions/runs/48636509963, on the head of PR #89, is green.
+- [ ] Perf: waits on CI. Open: the green run is in, but nobody has yet compared its job times with the base's last green `full.yml` run. The `light` and `maven` jobs' wall times. Fail when either changes by more than its run-to-run noise in the job times of `findings.md`.
 
 ### P12.1. Delete the dispatch-only and never-run workflows
 
@@ -656,14 +656,17 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 
 ### P12.13. Check the build under Maven 4 in a non-blocking job
 
-- [ ] Depends on: P12.0.
-- [ ] Files: `.github/workflows/maven4-compat.yml` (new).
-- [ ] Change: the `maven4-compat` job downloads Maven 4.0.0-rc-7 and checks its SHA-512 before it unpacks it. It runs `mvn -B verify -Dmaven.plugin.validation=verbose`, then `mvn -B -pl plugins/ModelValidator -am -amd package`. It writes three results to the job summary: the build time, the plugin validation warnings, and whether the second call still leaves `use-plugin-tla` out of the reactor. The job runs on each push to `TLA+` and on `workflow_dispatch`. It is not a required status, and `verdict` does not need it. It changes no POM.
-- [ ] Result: P13 reads measured Maven 4 results.
-- [ ] Never executed: none.
-- [ ] Unit: `actionlint` passes.
-- [ ] Live: one dispatch on `TLA+` writes the three results to the job summary. A wrong SHA-512 on a scratch branch fails the download step.
-- [ ] Perf: none. The job blocks no PR.
+- [x] Depends on: P12.0. Merged as b0c838dc.
+- [x] Files: `.github/workflows/maven4-compat.yml` (new).
+- [x] Change: the `maven4-compat` job downloads Maven 4.0.0-rc-7 and checks its SHA-512 before it unpacks it. It runs `mvn -B verify -Dmaven.plugin.validation=verbose`, then `mvn -B -pl plugins/ModelValidator -am -amd package`. It writes three results to the job summary: the build time, the plugin validation warnings, and whether the second call still leaves `use-plugin-tla` out of the reactor. The job runs on each push to `TLA+` and on `workflow_dispatch`. It is not a required status, and `verdict` does not need it. It changes no POM. The SHA-512 is the one that archive.apache.org publishes, and `sha512sum` of the downloaded archive matches it. The summary step runs after a failed build too. It names each result that it cannot read, and it fails the job when it cannot read the reactor order.
+- [ ] Result: P13 reads measured Maven 4 results. Open: waits on the first run on `TLA+`.
+- [x] Never executed: none.
+- [x] Unit: `actionlint` passes. Evidence: `actionlint .github/workflows/maven4-compat.yml` exits 0.
+- [ ] Live: one dispatch on `TLA+` writes the three results to the job summary. A wrong SHA-512 on a scratch branch fails the download step. Open: the dispatch needs the workflow on `TLA+`. Local evidence, with each step's `run` script taken from the workflow:
+  - The download step with the right SHA-512 exits 0 and puts Maven 4.0.0-rc-7 on the path. With one wrong digit it exits 1 on `computed checksum did NOT match`, and it unpacks nothing.
+  - Maven 4.0.0-rc-7 offline: `mvn -o -B -pl plugins/ModelValidator -am -amd validate` exits 0, and its reactor leaves `use-plugin-tla` out. `mvn -o -B package -DskipTests` exits 1, because `plexus-component-annotations` 1.6 is not in the local repository, and Maven Central answers 429 in this container. Before that failure it reports two plugin validation warnings: `merge-maven-plugin` 1.2.0 declares Maven artifacts outside the `provided` scope, and `copy-rename-maven-plugin` 1.0 is a Maven 2.x plugin, which Maven 4 will not support.
+  - The summary step on those two logs writes the three results. With `use-plugin-tla` added to the reactor log, it writes `includes use-plugin-tla`. With no log, it names each missing result and exits 1.
+- [x] Perf: none. The job blocks no PR.
 
 ### P12, all PRs
 
