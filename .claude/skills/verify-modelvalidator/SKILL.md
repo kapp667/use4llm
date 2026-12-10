@@ -17,7 +17,7 @@ any WARN it does not know, a stack trace, a timeout, and an `mv ?` that did not 
 
 USE and a build are needed once per checkout state; there is no server to keep alive.
 
-1. Get USE 7.5.0 into a new folder (verifies the SHA-256 that `.github/workflows/tla.yml` pins; needs
+1. Get USE 7.5.0 into a new folder (verifies the SHA-256 that `.github/workflows/pr.yml` pins; needs
    access to github.com). It prints the install dir on its last line.
    `.claude/skills/verify-modelvalidator/scripts/fetch-use.sh <new dir>`
    A USE you already have works if it is 7.5.0: pass its folder instead (the one above `lib/use-gui.jar`).

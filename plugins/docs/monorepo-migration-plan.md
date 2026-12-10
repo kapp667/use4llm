@@ -511,13 +511,13 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 ### P12.1. Delete the dispatch-only and never-run workflows
 
 - [ ] Depends on: P11, and the owner's go.
-- [ ] Files: `.github/workflows/ci.yml`, `maven.yml`, `tla.yml` and `metrics-collection.yml`, all deleted.
-- [ ] Change: delete the four workflows. `ci.yml`, `maven.yml` and `tla.yml` are dispatch-only copies of `pr.yml` jobs since P8, and `metrics-collection.yml` never runs.
-- [ ] Result: `pr.yml` and `full.yml` are the only workflows that run checks, apart from `oracle.yml` until P12.9.
-- [ ] Never executed: removes the 28 untraced decisions of `metrics-collection.yml`. No row of `never-executed.tsv`.
-- [ ] Unit: `actionlint` passes on `.github/workflows/`. `grep -rn 'ci.yml\|maven.yml\|tla.yml\|metrics-collection' .github ci .claude` prints nothing.
-- [ ] Live: a scratch branch that breaks one use-core test fails the `maven` job of `pr.yml`. No check changes, so no zero-case probe applies.
-- [ ] Perf: none. No job changes.
+- [x] Files: `.github/workflows/ci.yml`, `maven.yml`, `tla.yml` and `metrics-collection.yml`, all deleted. The Unit box's `grep` also needs three lines outside this list. `ci/hygiene.sh` drops its exclusion of the deleted `metrics-collection.yml`. `.claude/skills/verify-modelvalidator/SKILL.md` and `scripts/fetch-use.sh` name `pr.yml` instead of `tla.yml` as the home of the USE 7.5.0 SHA-256 pin.
+- [x] Change: delete the four workflows. `ci.yml`, `maven.yml` and `tla.yml` are dispatch-only copies of `pr.yml` jobs since P8, and `metrics-collection.yml` never runs.
+- [x] Result: `pr.yml` and `full.yml` are the only workflows that run checks, apart from `oracle.yml` until P12.9. Evidence: `ls .github/workflows` lists `full.yml`, `oracle.yml`, `pr.yml`, `release.yml`, `upstream-intake.yml` and `upstream-watch.yml`. `release.yml` builds on a `v*.*.*` tag, `upstream-watch.yml` lists upstream commits, and `upstream-intake.yml` runs its checks through `full.yml`.
+- [x] Never executed: removes the 28 untraced decisions of `metrics-collection.yml`. No row of `never-executed.tsv`. Evidence: `grep -c metrics plugins/docs/ci-map/never-executed.tsv` prints 0.
+- [x] Unit: `actionlint` passes on `.github/workflows/`. `grep -rn 'ci.yml\|maven.yml\|tla.yml\|metrics-collection' .github ci .claude` prints nothing. Evidence: `actionlint .github/workflows/*.yml` exits 1 on two findings in `release.yml`, `actions/checkout@v3` and `actions/setup-java@v3` too old, and the base `origin/TLA+` exits 1 on the same two. `actionlint -ignore 'too old to run on GitHub Actions' .github/workflows/*.yml` exits 0. The `grep` prints nothing and exits 1.
+- [ ] Live: a scratch branch that breaks one use-core test fails the `maven` job of `pr.yml`. No check changes, so no zero-case probe applies. Open: `pr.yml` runs only on a pull request, so the probe needs a draft probe PR to `TLA+`, closed unmerged.
+- [x] Perf: none. No job changes. Evidence: the diff leaves `pr.yml` and `full.yml` unchanged.
 
 ### P12.2. Build the ModelValidator once
 

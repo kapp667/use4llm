@@ -80,7 +80,7 @@ while IFS= read -r hit; do
 	say "${hit#"$to":} holds a local path, a session id or an address"
 done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
 	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' \
-	':!manual/main.md' ':!use-gui/src/it/resources/testfiles/shell/t051.use' ':!.github/workflows/metrics-collection.yml' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
+	':!manual/main.md' ':!use-gui/src/it/resources/testfiles/shell/t051.use' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"
