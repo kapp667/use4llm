@@ -12,3 +12,5 @@ section	pr	merged_commit	ci_run
 12.13-first-run	TLA+ push f7dc84f1 (maven4-compat ran on Maven 4.0.0-rc-7 and passed; job summary holds the three results; warnings: 7 effective-model problems in use-plugin-modelvalidator, 1 in use-gui)	-	https://github.com/kapp667/use4llm/actions/runs/48650005741/job/149522527530
 12.5	101	1ef67a84	https://github.com/kapp667/use4llm/actions/runs/48654158017
 12.10	104	860bc4bf	https://github.com/kapp667/use4llm/actions/runs/48656033282
+12.8	106	eb7d90aa	https://github.com/kapp667/use4llm/actions/runs/48660201309
+12.6	108	bda44304	https://github.com/kapp667/use4llm/actions/runs/48663518602

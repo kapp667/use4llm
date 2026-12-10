@@ -14,8 +14,8 @@ sections that waited only on CI.
 - P1 to P10 are merged into `TLA+` of kapp667/use4llm.
 - P11: the README PR of kapp667/use4llm-plugins (#294 there) and the archive of that repository
   are the owner's steps. P12 runs without waiting for them (log row 2026-12-10T20:30:05Z).
-- P12 merged: P12.0 to P12.5, P12.10 and P12.13. Check the PRs to `TLA+` for P12.6 (#108) and
-  P12.8 (#106): merge each once its CI is green.
+- P12 merged: P12.0 to P12.6, P12.8, P12.10 and P12.13. `verdict` counts the Failsafe reports of
+  6 modules, the TLA+ plugin's 327 tests included.
 - P12 next, in order: P12.7 after P12.6, P12.9 after P12.8, then P12.11, P12.12 and P12.14.
   P12.14, set by the owner, makes the TLA+ plugin build incremental and idempotent, and starts
   with a pstack `architect` analysis. No P12 PR changes the build to suit Maven 4; P13 decides.
