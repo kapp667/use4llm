@@ -63,8 +63,10 @@ expression that agreed and now is not compared (or the reverse), and on a change
 number of states (152) or expressions. `ORACLE_DEPTH=1` gives a 20-second smoke run. Do not commit `expected.tsv` from a depth
 other than 2.
 
-CI runs it in `mvn -B -P checks verify`, through the module `plugins/ModelValidator/checks`, in
-the `plugin-checks` job of `.github/workflows/tla.yml`. On a failure the job uploads
+CI runs it in `mvn -B -P checks -pl <modules> -am -amd verify`, through the module
+`plugins/ModelValidator/checks`, in the `maven` job of `.github/workflows/pr.yml`. A pull request
+runs it when its diff selects that module, and `.github/workflows/full.yml` runs it after each
+push to `TLA+`. On a failure the job uploads
 `findings.txt`, both diffs and `answers.tsv` as the `translation-oracle` artifact.
 
 ## Read a failure
