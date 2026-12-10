@@ -23,6 +23,8 @@ use="$tmp/repo/.claude/skills/verify-use"
 mkdir -p "$use/scripts" "$use/journeys/label" "$tmp/repo/ci/journeys" "$tmp/home/etc"
 cp "$root/.claude/skills/verify-use/scripts/drive.sh" "$root/.claude/skills/verify-use/scripts/prove.sh" "$use/scripts/"
 cp "$root/ci/journeys/use-home.sh" "$tmp/repo/ci/journeys/"
+# plugins/TlaPlugin/gate.sh reads target/classes next to itself: run a copy with no target/.
+mkdir -p "$tmp/repo/plugins/TlaPlugin"; cp "$root/plugins/TlaPlugin/gate.sh" "$tmp/repo/plugins/TlaPlugin/"
 touch "$tmp/home/etc/use.properties"
 d="$tmp/dir"; jar="$tmp/none/ModelValidatorPlugin.jar"
 fail=0; n=0
@@ -45,6 +47,8 @@ check gate "missing input: $jar" "$root/ci/gate.sh" "$d" "$jar" "$d" "$d" out
 check setup "missing input: $jar" "$root/.claude/skills/verify-modelvalidator/scripts/setup.sh" "$d" "$jar" work
 check verify-tla-plugin-model "missing input: $tmp/repo/plugins/ModelValidator/target/ModelValidatorPlugin.jar" \
 	"$fake/ci.sh" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
+check tla-gate "missing input: $tmp/repo/plugins/TlaPlugin/target/classes" \
+	"$tmp/repo/plugins/TlaPlugin/gate.sh" "$d" work
 gui="$tmp/repo/use-gui/target/use-gui.jar"
 check drive "no $gui; build first (see SKILL.md, Launch)" \
 	env USE_HOME="$tmp/home" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive"
@@ -56,6 +60,26 @@ for py in verify-label-transparency/label_transparency.py verify-assert-transpar
 	check "${py%%/*}" "missing input: $tmp/none/use-gui.jar" python3 -I "$root/.claude/skills/$py" check \
 		--jar "$tmp/none/use-gui.jar" --use-home "$tmp/home"
 done
+# check-failsafe-reports.sh: a module that declares Failsafe and has no *IT.java class must still
+# write a report with a test.
+fs="$tmp/failsafe"; mkdir -p "$fs/m"
+git -C "$fs" init -q
+printf '<project xmlns="http://maven.apache.org/POM/4.0.0"><artifactId>m</artifactId><build><plugins><plugin><artifactId>maven-failsafe-plugin</artifactId></plugin></plugins></build></project>\n' >"$fs/m/pom.xml"
+git -C "$fs" add m/pom.xml
+printf '[INFO] Reactor Build Order:\n[INFO] \n[INFO] m                                                  [jar]\n' >"$tmp/maven.log"
+if (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1 \
+	|| ! grep -qF "m declares maven-failsafe-plugin or failsafe.required in its pom.xml and no" "$tmp/out"; then
+	echo "FAIL check-failsafe-reports: accepted a Failsafe module with no report"; sed -n '1,5p' "$tmp/out"; fail=1
+fi
+mkdir -p "$fs/m/target/failsafe-reports"; printf '<testsuite tests="1"/>\n' >"$fs/m/target/failsafe-reports/TEST-a.xml"
+if ! (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1; then
+	echo "FAIL check-failsafe-reports: refused a Failsafe module with one test"; sed -n '1,5p' "$tmp/out"; fail=1
+fi
+# The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
+mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-evidence/transcript.txt"
+mv="$root/.claude/skills/verify-modelvalidator/scripts"
+check mv-drive "missing input: $d/use/lib/use-gui.jar" "$mv/drive.sh" "$d" "$d/model.use" "$d/journey.cmd" evidence
+check mv-judge "unknown option --bogus" "$mv/judge.sh" "$tmp/mv-evidence" --bogus x
 # The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
 zip="$tmp/none/use-7.5.0-use-bin.zip"
 check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"

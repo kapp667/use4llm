@@ -47,7 +47,8 @@ One command file per journey. Write USE shell commands into it, one per line, en
 start as `ci/oracle/run.sh`. It copies the model's folder and the command file into `<evidence>/<name>/run`, so
 the properties files beside the model are found and the validator's own writes stay out of your checkout.
 A properties file named in a command file resolves against the command file's folder. A new `<evidence>/<name>`
-is required; a drive never overwrites evidence.
+is required; a drive never overwrites evidence. `drive.sh` exits 2 with `missing input:
+<work>/use/lib/use-gui.jar` when `setup.sh` has not made `<work>`.
 
 Then judge it:
 
@@ -59,6 +60,13 @@ Then judge it:
   `check` passes on it, which proves nothing.
 - `--expect NONE`: no verdict line (for `mv -vc`, `mv ?` alone, `mv -config`). Add `--require` lines for what
   the journey must print.
+
+`judge.sh` exits 0 on `PASS`, 1 on `FAIL`, and 2 on an unknown option or a missing `--expect`.
+
+CI runs every journey of `ci/journeys` that has a `judge.args` file, one Failsafe test each, in
+`ModelValidatorChecksIT` of `plugins/ModelValidator/checks`. The test runs `setup.sh` once, then
+`drive.sh` and `judge.sh` with the options of `judge.args`, read as `xargs` reads them. To run the
+same tests, use `./mvnw -B -P checks -pl plugins/ModelValidator/checks -am verify`.
 
 The feature files in `.claude/skills/verify-modelvalidator/features/` hold the command file and the judge
 options for each feature. Read the index first: `.claude/skills/verify-modelvalidator/features/README.md`.

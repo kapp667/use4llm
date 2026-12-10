@@ -8,7 +8,7 @@ file that defines it.
 1. **Gate.** You run the gate with the hidden checks, and you read the diff: its size, the line endings, and the role split (`ci/check-role-split.sh`). See `playbooks/fix.md`.
 2. **Verification skill.** For a change to USE, the unit's verification agent adds the feature file and the journey with pstack `create-verification-skill` or `maintain-verification-skill`, proved end to end. See `playbooks/use-change.md`.
 3. **Formal verification skill.** The same agent adds the formal check with pstack `create-formal-verification-skill` or `maintain-formal-verification-skill`: every case of a stated scope, a broken variant that fails, the coverage record and the sync commit. A unit of the TLA+ plugin always has both skills. Any other unit with no formal check logs why.
-4. **Upkeep.** `ci/skill-checks.sh` passes. A STALE formal skill and a NOTE from `verify-use` go through `playbooks/upkeep.md`.
+4. **Upkeep.** `./mvnw -P checks -pl plugins/use-skill-checks -am verify` passes. A STALE formal skill and a NOTE from `verify-use` go through `playbooks/upkeep.md`.
 5. **Blind check.** A TLA+ unit gets its `tla-reviewer` pass, handled as `.claude/agents/tla-reviewer.md` says.
 6. **Corrections.** Each owner correction during the unit went through pstack `correct`: the fix, the rule in `reference/rules.md` or in `SKILL.md`, and its enforcement. Read the log's new rows for a correction that happened twice.
 7. **Ship.** The draft PR to `TLA+` is green in CI and merged. `save-unit.py` saves the hidden checks, the Markdown evidence and the evidence files that the decision log cites in the same change.
