@@ -19,13 +19,18 @@
 # the states were cut off by ORACLE_MAX_STATES.
 # ORACLE_DEPTH sets the depth of the grammar (default 2), ORACLE_MAX_STATES the states (default 400),
 # ORACLE_SHARDS the number of JVMs that share the expressions (default: the number of CPUs).
-# Exits 2 with "missing input: <path>" when the ModelValidator jar is absent.
+# Exits 2 with "missing input: <path>" when the ModelValidator jar, the USE install dir, its use-core and
+# use-gui jars, or a JUnit jar is absent.
 set -euo pipefail
 
 update=0
 if [ "${5:-}" = --update ]; then update=1; set -- "$1" "$2" "$3" "$4"; fi
 [ "$#" -eq 4 ] || { sed -n '2,22p' "$0" >&2; exit 2; }
 [ -f "$2" ] || { echo "missing input: $2" >&2; exit 2; }
+[ -d "$1" ] || { echo "missing input: $1" >&2; exit 2; }
+for j in "$3/junit-4.13.2.jar" "$3/hamcrest-core-1.3.jar"; do
+  [ -f "$j" ] || { echo "missing input: $j" >&2; exit 2; }
+done
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 mvjar="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
@@ -35,6 +40,8 @@ out="$(cd "$4" && pwd)"
 
 usecore="$(find "$1" -path '*/lib/use-core-*.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 usegui="$(find "$1" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
+[ -n "$usecore" ] || { echo "missing input: $1/lib/use-core-*.jar" >&2; exit 2; }
+[ -n "$usegui" ] || { echo "missing input: $1/lib/use-gui.jar" >&2; exit 2; }
 cp="$mvjar:$usecore:$usegui:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
 tc="$out/classes"
 mkdir -p "$tc"

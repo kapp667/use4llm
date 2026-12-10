@@ -56,7 +56,8 @@ ci/translation-oracle/run.sh use plugins/ModelValidator/target/ModelValidatorPlu
 ```
 
 The package step builds the plugin jar, and the script builds none. It exits 2 with `missing
-input: <path>` when the jar is absent. It compiles the test sources and the
+input: <path>` when the jar, the USE folder, its `use-core` or `use-gui` jar, or a JUnit jar is
+absent. It compiles the test sources and the
 driver, and runs one JVM per CPU. It takes about 2 minutes on 4 CPUs. It prints `OK: the
 disagreements and the not-compared expressions are the ones expected` and exits 0, or prints
 `FAILED` and a diff and exits 1. It fails on a disagreement that is new or gone, on an
@@ -64,8 +65,11 @@ expression that agreed and now is not compared (or the reverse), and on a change
 number of states (152) or expressions. `ORACLE_DEPTH=1` gives a 20-second smoke run. Do not commit `expected.tsv` from a depth
 other than 2.
 
-CI runs it in `./mvnw -B -P checks -pl <modules> -am -amd verify`, through the module
-`plugins/ModelValidator/checks`, in the `maven` job of `.github/workflows/pr.yml`. A pull request
+CI runs it in `./mvnw -B -P checks -pl <modules> -am -amd verify`, through the Failsafe test
+`ModelValidatorChecksIT.translationOracle` of `plugins/ModelValidator/checks`, in the `maven` job
+of `.github/workflows/pr.yml`. The module's POM sets `ORACLE_MAX_STATES` to 400. The test fails
+when the script exits 1, or when it prints `expressions: 0`, `states: 0` or neither count. Any other
+non-zero exit is a test error. A pull request
 runs it when its diff selects that module, and `.github/workflows/full.yml` runs it after each
 push to `TLA+`. On a failure the job uploads
 `findings.txt`, both diffs and `answers.tsv` as the `translation-oracle` artifact.

@@ -56,6 +56,11 @@ for py in verify-label-transparency/label_transparency.py verify-assert-transpar
 	check "${py%%/*}" "missing input: $tmp/none/use-gui.jar" python3 -I "$root/.claude/skills/$py" check \
 		--jar "$tmp/none/use-gui.jar" --use-home "$tmp/home"
 done
+# The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
+mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-evidence/transcript.txt"
+mv="$root/.claude/skills/verify-modelvalidator/scripts"
+check mv-drive "missing input: $d/use/lib/use-gui.jar" "$mv/drive.sh" "$d" "$d/model.use" "$d/journey.cmd" evidence
+check mv-judge "unknown option --bogus" "$mv/judge.sh" "$tmp/mv-evidence" --bogus x
 # The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
 zip="$tmp/none/use-7.5.0-use-bin.zip"
 check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"

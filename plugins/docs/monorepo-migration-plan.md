@@ -121,7 +121,7 @@ P12.0 ── P12.13 ────────────────────
 | P12.5 | `plugins/use-skill-checks/**` (new), `plugins/pom.xml`, `ci/skill-checks.sh` (deleted), `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`, `.claude/skills/verify-use/scripts/prove.sh`, the eight Python checks and the nine `SKILL.md` of the USE skills |
 | P12.6 | `plugins/TlaPlugin/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.mvn/jvm.config` (new), `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-tla-plugin` and `verify-tla-plugin-model` |
 | P12.7 | `plugins/TlaPlugin/checks/**`, `ci/plugin-skills.sh` (deleted), the `ci.sh` and `SKILL.md` of the four `verify-tla-plugin*` skills, `ci/test-check-inputs.sh` |
-| P12.8 | `plugins/ModelValidator/checks/**`, `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation` |
+| P12.8 | `plugins/ModelValidator/checks/**`, `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `.claude/skills/verify-modelvalidator/scripts/drive.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation` |
 | P12.9 | `plugins/ModelValidator/oracle/**` (new), `plugins/pom.xml`, `.github/workflows/oracle.yml` (deleted), `.github/workflows/full.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/oracle/run.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` |
 | P12.10 | `plugins/assembly-checks/**` (new), `plugins/pom.xml`, `ci/check-jar-source.sh`, `use-assembly/check-plugins.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh` |
 | P12.11 | `plugins/**/pom.xml`, `.claude/skills/verify-process/process_check.py`, `ci/journeys/use-home.sh`, `ci/audit-writes.sh` (new) |
@@ -615,14 +615,22 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 
 ### P12.8. Run the ModelValidator checks as Failsafe tests
 
-- [ ] Depends on: P12.2, P12.5.
-- [ ] Files: `plugins/ModelValidator/checks/pom.xml` and its test sources (new), `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation`.
-- [ ] Change: the `journeys` and `translation-oracle` exec executions become Failsafe tests. A `@TestFactory` yields one test per journey and calls `drive.sh`. The translation oracle runs once per corpus. `ci/run-journeys.sh` is deleted. The POM passes `ORACLE_MAX_STATES` explicitly.
-- [ ] Result: each journey and each corpus has its own line in the Failsafe report.
-- [ ] Never executed: covers `judge.sh:45`, the unknown-option arm, in the unit box. `drive.sh:35`, `judge.sh:94`, `run.sh:54` and `summarize.py:70` stay as check logic or skill defaults.
-- [ ] Unit: `ci/test-check-inputs.sh` runs `judge.sh --bogus` and expects exit 2, and runs `drive.sh` without the distribution and expects exit 2.
-- [ ] Live: a wrong expected verdict in one journey fails the build with a `<failure>`. An empty journeys folder fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
-- [ ] Perf: the ModelValidator checks time inside the `maven` job. Fail when the job is slower than the trunk baseline.
+- [ ] Depends on: P12.2, P12.5. Open: P12.2 merged as 7fb83657. P12.5 is PR #101, not merged yet, and this PR branches from its head.
+- [x] Files: `plugins/ModelValidator/checks/pom.xml` and its test sources (new), `ci/run-journeys.sh` (deleted), `ci/translation-oracle/run.sh`, `.claude/skills/verify-modelvalidator/scripts/judge.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-modelvalidator` and `verify-ocl-translation`. By a deviation, the PR also changes `.claude/skills/verify-modelvalidator/scripts/drive.sh`. The Unit box expects it to exit 2 without the distribution, and it exited 1. `judge.sh` needs no change, because its unknown-option arm already exits 2.
+- [x] Change: the `journeys` and `translation-oracle` exec executions become Failsafe tests. A `@TestFactory` yields one test per journey and calls `drive.sh`. The translation oracle runs once per corpus. `ci/run-journeys.sh` is deleted. The POM passes `ORACLE_MAX_STATES` explicitly.
+  - The module's packaging changes from `pom` to `jar`, so Failsafe runs `ModelValidatorChecksIT`. Its `Script` class follows the `Script` of `use-skill-checks`. Exit 1 is a `<failure>`, and any other non-zero status is an `<error>`.
+  - `journeys` runs `setup.sh` once. Then, for each folder of `ci/journeys` that has no `run.sh`, it runs `drive.sh` and `judge.sh`. `xargs` splits `judge.args`, as in `ci/run-journeys.sh`. A folder with no journey is a failure.
+  - `translationOracle` runs `ci/translation-oracle/run.sh`. It fails when the `expressions:` or the `states:` count is missing or zero. Failsafe sets `ORACLE_MAX_STATES` to 400.
+  - `dependency:copy` copies JUnit 4 for `run.sh`. JUnit 4 stays off the test classpath, where Failsafe would ask for the vintage engine.
+  - `run.sh` exits 2 with `missing input: <path>` on a missing USE folder, `use-core` jar, `use-gui` jar, or JUnit jar. It exited 1 on these before. `drive.sh` exits 2 with `missing input: <work>/use/lib/use-gui.jar`.
+- [x] Result: each journey and each corpus has its own line in the Failsafe report. Local: `./mvnw -o -B -P checks -pl plugins/ModelValidator,plugins/ModelValidator/checks verify -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false` ran 62 integration tests with 0 failures and 0 errors, exit 0. The report names `translationOracle` and 61 lines `journeys() <journey>`, through `usePhrasedTestCaseMethodName`.
+- [x] Never executed: covers `judge.sh:45`, the unknown-option arm, in the unit box. `drive.sh:35`, `judge.sh:94`, `run.sh:54` and `summarize.py:70` stay as check logic or skill defaults.
+- [x] Unit: `ci/test-check-inputs.sh` runs `judge.sh --bogus` and expects exit 2, and runs `drive.sh` without the distribution and expects exit 2. Local: `all 16 scripts refuse a missing jar`, exit 0, with `PASS mv-drive` and `PASS mv-judge`. `drive.sh` with its refusal removed fails `mv-drive` with exit 1. `judge.sh` with exit 1 on an unknown option fails `mv-judge`. `run.sh` exits 2 on a missing USE folder, on a folder with no `use-core` jar, and on a missing JUnit jar.
+- [ ] Live: a wrong expected verdict in one journey fails the build with a `<failure>`. An empty journeys folder fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job. Open: the probe PR waits on CI. Local, each fault reverted after it failed:
+  - `--expect UNSAT` in `ci/journeys/176-class-outrange/judge.args`: exit 1, 61 tests, one `<failure>` on `journeys() 176-class-outrange` with `expected: UNSAT; verdict: SAT`.
+  - An empty `ci/journeys`: exit 1, one `<failure>` `no journey under .../ci/journeys`.
+  - Failsafe removed from the module POM: Maven exits 0, and `ci/check-failsafe-reports.sh` exits 1 with `plugins/ModelValidator/checks has 1 *IT.java files and no target/failsafe-reports/TEST-*.xml report`. With Failsafe, it prints `plugins/ModelValidator/checks ran 62 integration tests`, exit 0.
+- [ ] Perf: the ModelValidator checks time inside the `maven` job. Fail when the job is slower than the trunk baseline. Open: waits on CI. Local: `ModelValidatorChecksIT` took 173 s, and the module's `verify` took 177 s.
 
 ### P12.9. Run the ModelValidator oracle from Maven on pull requests
 
