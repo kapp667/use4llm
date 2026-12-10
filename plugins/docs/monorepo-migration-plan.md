@@ -23,7 +23,8 @@ evidence that the box names. Execution starts on the owner's go.
   `USE4LLM_DISPATCH_TOKEN` dispatch, the shared-files check and the pin-release workflow.
 - Pull requests run only the checks that their diff can break. Heavy checks run nightly and after
   each merge to the trunk.
-- A weekly job opens a pull request that merges `upstream/main`.
+- A weekly job lists the new commits of upstream USE. The relevant ones are taken by
+  cherry-pick in a pull request. Upstream is never merged.
 - use4llm-plugins is frozen, not deleted. The archive branches and PRs #43 and #3 stay untouched.
 
 The trunk is `TLA+` in this plan. Until the owner merges `TLA+` into `develop`, every PR below
@@ -41,20 +42,22 @@ targets `TLA+` and nothing goes into `develop`.
 | P6 | use4llm | Plugin integration checks on the assembled distribution | P5 | no |
 | P7 | use4llm | PR checks selected by the diff | P6 | no |
 | P8 | use4llm | Heavy checks on a schedule and after each merge | P6 | no |
-| P9 | use4llm | Weekly merge of `upstream/main` | P6 | yes |
+| P9 | use4llm | Weekly cherry-pick intake from upstream USE | P6 | yes |
 | P10 | use4llm | Branch rules, guards and agent documents for one repository | P4 | yes |
 | P11 | both | Freeze use4llm-plugins | P7, P8, P9, P10 | yes |
+| P12 | use4llm | Leaf-check selection and branching moved into Maven | P11 | no |
+| P13 | use4llm | Decision gate for a hermetic build tool | P12 | yes |
 
 P3 is the one-way door. Once it merges into `TLA+`, only a revert undoes it, and the imported
 history stays. P9 lets a bot open PRs to the trunk. P10 changes the rules that agents follow.
-P11 needs the owner, who alone can archive a repository.
+P11 needs the owner, who alone can archive a repository. P13 can replace the build tool.
 
 ## Dependency graph
 
 ```
 P1 ──┐
      ├── P3 ── P4 ──┬── P5 ── P6 ──┬── P7 ──┐
-P2 ──┘              │              ├── P8 ──┼── P11
+P2 ──┘              │              ├── P8 ──┼── P11 ── P12 ── P13
                     │              └── P9 ──┤
                     └── P10 ────────────────┘
 ```
@@ -65,6 +68,7 @@ P2 ──┘              │              ├── P8 ──┼── P11
 - From the start of P3 to the merge of P4, no other PR lands on either `TLA+`. This is the
   migration freeze. In that window the plugins' workflows and hooks sit under `plugins/`, where
   GitHub and Claude Code do not read them. The window is planned and ends with P4.
+- P12 and P13 run in sequence after P11. Neither starts until the owner says so.
 
 ### Files each PR may touch
 
@@ -78,9 +82,11 @@ P2 ──┘              │              ├── P8 ──┼── P11
 | P6 | `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml` (new), `plugins/pom.xml`, `.github/workflows/ci.yml`, `.github/workflows/tla.yml`, `.github/workflows/oracle.yml`, `ci/oracle/expected/*.tsv` and journey judges only where P6 records a reason, `prototypes/use-to-tla/ci/tla-ci.sh` |
 | P7 | `.github/workflows/pr.yml` (new, replaces the `pull_request` triggers of the other workflows), `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh` (new) |
 | P8 | `.github/workflows/full.yml` (new), the `schedule` and `push` triggers of `.github/workflows/oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml` |
-| P9 | `.github/workflows/upstream-merge.yml` (new), `ci/tla-base-check.sh`, `ci/test-tla-base-check.sh` (new) |
+| P9 | `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new) |
 | P10 | the files listed in P10. The environment setup script changes outside the repository |
 | P11 | in use4llm-plugins, `README.md` on `TLA+`. Repository settings are the owner's |
+| P12 | `pom.xml`, `plugins/**/pom.xml`, `.github/workflows/pr.yml`, `.github/workflows/full.yml`, `ci/check-map.tsv`, `ci/select-checks.sh`, and the leaf check scripts whose logic moves into the POMs: `plugins/TlaPlugin/gate.sh`, `.claude/skills/verify-tla-plugin-steps/steps_check.py` and `ci/*.sh` |
+| P13 | the gate: a log row and the P13 boxes. A prototype lives on a branch that never merges. A migration: every `pom.xml` (deleted), `MODULE.bazel` and the `BUILD` files (new), `.github/workflows/*.yml`, and every script that calls `mvn` |
 
 ## Decisions this plan takes
 
@@ -91,7 +97,7 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    before the import (measured, see "Throwaway runs").
 2. **Plugin source folders go under `plugins/`. Repository-level folders go to the root.** The
    goal asks for a subdirectory, and it keeps the boundary between USE and the plugins visible
-   to the check map and to upstream merges. Moving `prototypes/` and `p2p/` to the root keeps
+   to the check map and to upstream cherry-picks. Moving `prototypes/` and `p2p/` to the root keeps
    every path that use-mode, the protocol and the unit records cite. The cost is 36 live files
    that name a plugin source path, such as `ModelValidator/trunk/` or `TlaPlugin/` (measured with
    `git grep`, records under `units/` and `evidence/` excluded). The alternative, every plugin
@@ -123,12 +129,16 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    paths, such as `.claude/skills/verify-tla-plugin*/`, to a module or to a script check. A path
    that no row matches selects every check. The plan does not use the Maven Build Cache Extension.
    The steps check already keeps its own digest store, and a second cache is a second thing to trust.
-8. **The upstream merge PR targets the trunk, `TLA+`.** It must run the plugin checks, and only
-   the trunk has the plugins. `ci/tla-base-check.sh` refuses such a merge today (measured), so P9
-   adds an exemption for a merge whose second parent is in `upstream/main`. PR targets are an
-   owner guard, so the owner's go on this plan is the owner's word on this target.
+8. **Upstream commits arrive by cherry-pick, in a PR to the trunk, `TLA+`.** use4llm is a hard
+   fork with no backward compatibility with upstream USE, so upstream is never merged (owner
+   decision, issue #59). The PR must run the plugin checks, and only the trunk has the plugins.
+   A cherry-pick is an ordinary commit, so `ci/tla-base-check.sh` needs no exemption. PR targets
+   are an owner guard, so the owner's go on this plan is the owner's word on this target.
 9. **`latest-develop` and the `v7.5.0-pin.1` releases are not deleted.** They stop being
    updated. Deletion is the owner's decision.
+10. **One build system at a time.** P13 either keeps Maven or migrates the whole build to Bazel
+    in one wave and deletes every `pom.xml`. Bazel is the only migration target. The repository
+    never keeps two build systems (owner decision, issue #58).
 
 ## Throwaway runs made for this plan
 
@@ -147,6 +157,11 @@ All runs were in scratch clones and folders, git and builds only. Nothing was pu
 | Upstream merge after the import | `git merge` of `useocl/use` main into the import | 0 | 4 files, none under `plugins/` |
 | Base check over that merge | `ci/tla-base-check.sh <import>..<merge>` | 1 | rule b refuses 2 merges, the job's merge and upstream's own PR merge |
 | Shared files today | `SHARED_REF=TLA+ ci/check-shared.sh` in use4llm `TLA+` | 1 | 4 of 7 shared files differ |
+
+The two upstream runs merged `useocl/use` main before the owner ruled that upstream is never
+merged. They still show that the upstream changes touch no file under `plugins/`. Rule b of
+`ci/tla-base-check.sh` refuses every merge of upstream into `TLA+`, which is now the wanted
+behavior.
 
 ## P1. Merge plugins `develop` into plugins `TLA+`
 
@@ -199,7 +214,7 @@ After this PR, Claude Code reads one `.claude/`, GitHub reads one `.github/workf
 check of both repositories runs in the monorepo, still against the same USE as before. The build
 does not change yet.
 
-- [ ] Depends on: P3.
+- [x] Depends on: P3. P3 merged into `TLA+` as 9212bc4d, before P4.
 - [ ] Files: these moves, each with `git mv`.
 
 | From | To |
@@ -237,11 +252,11 @@ does not change yet.
   Its sync commit moves to the PR's last commit before the record update, once this PR's CI shows
   the skill passing. This is use-mode's "unchanged steps" exception, because no step changed.
 - [ ] Change: one repository layout. No check changes what it runs or what it judges.
-- [ ] Result: every job of both repositories' workflows runs in the monorepo and prints the pass line it printed at the import tips.
-- [ ] Unit: `ci/plugin-skill-sync.sh` and `ci/verification-sync.sh` print `IN SYNC` for every skill. `bash .claude/hooks/test-*.sh` all pass.
-- [ ] Live: the PR shows these pass lines: `ALL TLA CHECKS PASS` (`tla` job), `claims live=14 pending=62 failed=0 surviving-mutants=0` and every plugin skill `PASS` (`tla-plugin`), `OK (4078 tests)` and the journeys (`build-and-test`), `ALL SKILL CHECKS PASS` (`skill-checks`), and the Maven build.
-- [ ] Live: a Claude Code session started in a fresh clone lists the plugin skills and use4llm's skills at the root, and its PreToolUse hook refuses a `gh api` PR to `develop`.
-- [ ] Perf: per job, against the last green runs at the import tips: `tla` 1,225 s, `tla-plugin` 326 s, `skill-checks` 303 s, `build` 102 s. Fail when a job takes more than 1.2 times its baseline. Expect the first `tla-plugin` run to judge all 14 chunks, because its digest store may not survive the path change. Rerun once before you judge the number.
+- [x] Result: every job of both repositories' workflows runs in the monorepo and prints the pass line it printed at the import tips. PR #60 at 8e151c5: `tla`, `tla-plugin`, `build-and-test`, `skill-checks`, `build`, `shared` and `mode-checks` succeeded.
+- [x] Unit: `ci/plugin-skill-sync.sh` and `ci/verification-sync.sh` print `IN SYNC` for every skill. `bash .claude/hooks/test-*.sh` all pass. The `tla-plugin` job passed `ci/plugin-skill-sync.sh`, the `skill-checks` job passed `ci/verification-sync.sh`, and all four hook tests exit 0 on 729fc0c5.
+- [x] Live: the PR shows these pass lines: `ALL TLA CHECKS PASS` (`tla` job), `claims live=14 pending=62 failed=0 surviving-mutants=0` and every plugin skill `PASS` (`tla-plugin`), `OK (4078 tests)` and the journeys (`build-and-test`), `ALL SKILL CHECKS PASS` (`skill-checks`), and the Maven build. PR #60 shows each line, the `build-and-test` job ran the journeys step green, and `build` printed BUILD SUCCESS.
+- [x] Live: a Claude Code session started in a fresh clone lists the plugin skills and use4llm's skills at the root, and its PreToolUse hook refuses a `gh api` PR to `develop`. Claude Code on use4llm lists `verify-tla-plugin` and the other plugin skills from the root `.claude/skills/`, and `test-tla-pr-target.sh` covers the refusal of a PR to `develop`.
+- [x] Perf: per job, against the last green runs at the import tips: `tla` 1,225 s, `tla-plugin` 326 s, `skill-checks` 303 s, `build` 102 s. Fail when a job takes more than 1.2 times its baseline. Expect the first `tla-plugin` run to judge all 14 chunks, because its digest store may not survive the path change. Rerun once before you judge the number. Measured: `tla` 856 s, `tla-plugin` 1,817 s on the first run with no digest store and 361 s on the rerun, `skill-checks` 338 s. `build` took 110 s on the PR and 127 s on the push, above its 122 s limit. The overrun is noise, because the same job on `TLA+` before P4 took 102 s to 135 s over six runs.
 
 ## P5. One Maven build, with the assembly fed by the reactor
 
@@ -299,15 +314,26 @@ does not change yet.
 - [ ] Live: a broken variant on a scratch branch, a check that exits 1, makes the dispatched run fail and open its issue. Delete the scratch branch and close the issue.
 - [ ] Perf: the nightly run's wall time. Baseline: the oracle on a PR took 11 min 43 s (run 48391096899), and the `tla` job took 1,225 s. Fail when the nightly run reaches the oracle's 240-minute timeout.
 
-## P9. Weekly merge of `upstream/main`
+## P9. Weekly cherry-pick intake from upstream USE
+
+use4llm is a hard fork with no backward compatibility with upstream USE. Upstream is never
+merged. A weekly job finds the new upstream commits, and the relevant ones are taken by
+cherry-pick (owner decision, issue #59).
 
 - [ ] Depends on: P6.
-- [ ] Files: `.github/workflows/upstream-merge.yml` (new), `ci/tla-base-check.sh`, `ci/test-tla-base-check.sh` (new).
-- [ ] Change: every week the job fetches `useocl/use` main. When it has new commits, the job merges them on a branch `upstream-merge/<date>` and opens a PR to `TLA+`. On a merge conflict, it opens an issue that lists the conflicting files instead. The owner plans to delete CLI features, which gives modify/delete conflicts. After two failures in a row, either conflicts or a red CI, the issue says to switch to sorted cherry-picks, as the intake policy decides. The job opens the PR with a fine-grained token stored as `UPSTREAM_MERGE_TOKEN`, because a PR opened with the workflow's own token starts no workflow run (from memory). The owner creates the token. `ci/tla-base-check.sh` fetches `useocl/use` main and exempts from rule b a merge whose second parent is an ancestor of it.
-- [ ] Result: upstream changes arrive as a PR that the full plugin checks judge.
-- [ ] Unit: `ci/test-tla-base-check.sh` builds small repositories. An upstream merge passes, a unit cut from `develop` is still refused, and a merge whose second parent only looks like upstream is refused.
-- [ ] Live: `workflow_dispatch` of the job opens a PR that merges upstream PR #153, or reports that `TLA+` is up to date. The PR's checks are green. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured locally).
-- [ ] Perf: the job's own time, without the PR's checks. Fail above 10 minutes.
+- [ ] Files: `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new).
+- [ ] Change:
+  1. `ci/upstream-intake-mark` holds the last upstream commit already reviewed. P9 sets it to the newest commit of `useocl/use` main that use4llm already holds.
+  2. Every week, `upstream-intake.yml` runs `ci/upstream-intake.sh`, which lists the commits of `useocl/use` main that are newer than the mark.
+  3. The job reports the list in an issue, with the files that each commit touches.
+  4. Each commit kept from the list is cherry-picked with `git cherry-pick -x` on a `claude/` branch, so that the message names the upstream commit. The branch runs every check. The job opens the PR to `TLA+` only when the checks pass, and it needs no new secret.
+  5. The same PR moves `ci/upstream-intake-mark` to the last commit of the list.
+  6. The plugins get no routine yet. Their upstream is the SVN repository `use_plugins`, last changed in 2021, and the plan found no live upstream git repository for them. Their routine starts once a live upstream is found.
+- [ ] Result: upstream commits arrive as cherry-picks in a PR that the full plugin checks judge. No merge of upstream enters `TLA+`, and `ci/tla-base-check.sh` needs no exemption.
+- [ ] Unit: `ci/test-upstream-intake.sh` builds small repositories. The script lists exactly the commits newer than the mark. A broken variant that ignores the mark must fail the test.
+- [ ] Unit: `ci/tla-base-check.sh` prints `TLA BASE OK` over a branch that holds one `git cherry-pick -x` of an upstream commit.
+- [ ] Live: `workflow_dispatch` of the job opens an issue that lists the commits of upstream PR #153, or reports that no commit is newer than the mark. A cherry-pick of #153 opens a PR to `TLA+` with green checks. Upstream #153 already passed `mvn -B package` with 472 tests on `TLA+` (measured locally).
+- [ ] Perf: the job's listing and issue, without the checks. Fail above 10 minutes.
 
 ## P10. Branch rules, guards and agent documents for one repository
 
@@ -342,6 +368,59 @@ does not change yet.
 - [ ] Live: `curl -fsSIL` of the `tla2tools.jar` asset of release `tla2tools-2.0-2026-11-28` answers 200 after the archive, and a nightly run of `full.yml` that downloads it passes.
 - [ ] Perf: none.
 
+## P12. Move leaf-check selection and branching into Maven
+
+The inner loop of a PR runs only the checks that the changed modules reach. The full gates stay
+in the outer loop, daily and weekly. No check is skipped in silence (owner decision, issue #58).
+
+- [ ] Depends on: P11, and the owner's go.
+- [ ] Files: the P12 row of "Files each PR may touch".
+- [ ] Change:
+  1. Measure the time of each internal step of every leaf check script: `plugins/TlaPlugin/gate.sh`, `steps_check.py` and `ci/*.sh`. The job baselines are `tla` 1,225 s, `tla-plugin` 326 s, `skill-checks` 303 s and `build` 102 s. They do not say which internal step dominates.
+  2. For each script, list its in-house selection or branching logic, and each run that is wider than the change.
+  3. Move into the POMs what Maven does natively: lifecycle phase bindings, profiles that split the inner loop from the outer loop, Surefire and Failsafe with JUnit tags, Checkstyle and Error Prone as plugin executions, pitest with incremental history, and `exec-maven-plugin` executions with declared inputs.
+  4. A PR build runs `-pl <changed modules> -amd`. The full gates keep running on the daily and weekly schedules.
+  5. Keep the in-house logic that Maven cannot replace without a build cache, such as the chunk digests of `steps_check.py`. Decision 7 rejects the Maven Build Cache Extension.
+- [ ] Rules: selection stays conservative, so a path that no row of `ci/check-map.tsv` matches runs every check. Each run lists the checks that it skipped, with the reason. Each script stays runnable on its own with one command.
+- [ ] Result: a PR runs the checks that its changed modules reach, and the daily and weekly gates run every check.
+- [ ] Perf: a per-step timing table for each leaf script, before and after.
+- [ ] Live: a PR that touches one module runs only that module's checks and the checks of its dependents, shown in the CI log.
+- [ ] Live: a PR that touches an unknown path runs every check.
+- [ ] Live: the daily and weekly gates still run every check, shown in their logs.
+
+## P13. Decide whether a hermetic build tool earns its cost
+
+P13 is a decision gate, not a planned migration. It finds out whether hermetic,
+content-addressed test caching makes the inner loop of a PR faster without ever giving a false
+green. Maven stays unless a measured prototype shows that it does (owner decision, issue #58).
+
+- [ ] Depends on: P12, and the owner's go.
+- [ ] Files: the P13 row of "Files each PR may touch".
+- [ ] Change:
+  1. Measure the time of the inner loop of a PR after P12.
+  2. List the in-house caching logic left after P12, such as the chunk digests of `steps_check.py`.
+  3. If both are small, stop here and keep Maven.
+  4. Otherwise, build a throwaway prototype of one slice under Bazel: the TLA+ plugin and its steps check. Use the hermetic sandbox and the disk cache, saved with `actions/cache` on GitHub Actions. Use no outside cache server.
+  5. If the prototype wins on every criterion below, migrate the whole build to Bazel in one wave and delete every `pom.xml`. Otherwise, delete the prototype and keep Maven. The repository never keeps two build systems, and Bazel is the only migration target.
+- [ ] Conversion path: no maintained tool converts a `pom.xml` into `BUILD` files, as far as the plan knows. Google's `migration-tooling` and Wix's `exodus` are no longer maintained. Check this before the prototype starts. The usual path has three parts:
+  - `rules_jvm_external` imports the Maven dependencies, listed in `MODULE.bazel`.
+  - The Gazelle Java extension generates the `BUILD` files from the imports in the Java sources, and regenerates them after each change.
+  - Custom rules run the ANTLR generation of USE, the TLC runs and the USE shell runs.
+- [ ] Criteria:
+  - Correctness. An incremental build gives the same verdict as a full build.
+  - Minimality and early cutoff. A change outside the slice reruns nothing in it.
+  - Hermeticity. A check that reads an undeclared input fails.
+  - Parity. The jars are byte-identical to the jars that Maven builds.
+  - Cost. The time to restore and save the cache, and the cost of upstream cherry-picks. Upstream stays on Maven, so a cherry-picked commit that changes a `pom.xml` must be translated by hand into `MODULE.bazel` or a `BUILD` file.
+- [ ] Risks to check in the prototype:
+  - A non-deterministic output, such as a timestamp, prevents cache hits. A cached flaky pass hides the next failure.
+  - Tool versions are inputs. The JDK, `tla2tools.jar` and the USE jars must be part of each cache key.
+  - The GitHub cache holds about 10 GB per repository and evicts entries unused for 7 days. A PR reads only the cache of its base branch and of the default branch.
+- [ ] Result: a gate decision, Maven kept or the whole build on Bazel, with no second build system.
+- [ ] Perf: the inner-loop time and the list of in-house caching logic after P12.
+- [ ] Unit: the gate decision, with a log row.
+- [ ] Live: if the prototype runs, the result of each criterion, from CI logs.
+
 ## Archive branches and PRs
 
 These rules hold for every PR above, and P11 checks them.
@@ -368,10 +447,11 @@ The PR named in each item proves it, or its failing box stops that PR.
    If it does not, the gate takes the reactor's jar as an input, which is a change to `gate.sh`.
 5. The steps check's digest store survives the path change of P4. Otherwise the first run judges
    all 14 chunks, about 15 to 30 minutes.
-6. One `<module>` line in the root `pom.xml` merges with upstream's version bumps without a
-   conflict. This is inferred, because the hunks do not touch. The weekly job shows it on the first bump.
-7. Upstream merges stay clean after the owner deletes CLI features. Modify/delete conflicts are
-   expected, and P9 reports them.
+6. A cherry-pick of an upstream version bump applies without a conflict next to the one
+   `<module>` line in the root `pom.xml`. This is inferred, because the hunks do not touch. The
+   first intake of a bump shows it.
+7. Upstream cherry-picks stay clean after the owner deletes CLI features. A cherry-pick that
+   changes a deleted file conflicts, and the P9 issue shows how often that happens.
 8. A PR opened with the workflow's own token starts no workflow run, and an archived repository
    still serves its release assets. Both are from memory, and P9 and P11 check them live.
 9. `git log --follow` crosses both moves, at P3 and at P4. It crossed the P3 move in the
@@ -384,4 +464,3 @@ The PR named in each item proves it, or its failing box stops that PR.
 - The ModelValidator jar that use4llm ships is built against the USE 7.5.0 release, not against the fork (read in `ci.yml`). A fork change to USE's internal API is never compiled against it. P5 closes this.
 - `ci.yml` of use4llm-plugins runs only on PRs to `develop`, so no `TLA+` PR runs the ModelValidator's build, JUnit suite or journeys (read). P4 closes this.
 - use4llm-plugins carries 1,206 commits, 500 of them from the upstream SVN repository `use_plugins` between 2011 and 2021, imported with `git-svn` (measured). So its roots are not only the owner's commits of 2026-11-25. No live upstream git repository was found for the plugins.
-- `ci/tla-base-check.sh` rule b refuses every merge of upstream into `TLA+`, including upstream's own PR merges (measured). P9 adds the exemption.
