@@ -2,12 +2,10 @@ name: TLA
 
 # Reruns the checks of the USE to TLA+ prototype (prototypes/use-to-tla/ci/tla-ci.sh) on the
 # branch TLA+: the translator is built from the USE of this checkout, and its output is parsed by
-# SANY and model-checked by TLC. Fails on the first failing step.
+# SANY and model-checked by TLC. Fails on the first failing step. The plugin-checks job runs the
+# checks of both bundled plugins on the distribution that the build ships. full.yml runs these
+# checks, through pr.yml, after each push.
 on:
-  push:
-    branches: ['TLA\+']
-  pull_request:
-    branches: ['TLA\+']
   workflow_dispatch:
 
 permissions:
@@ -91,16 +89,14 @@ jobs:
           path: ${{ runner.temp }}/tla-out/*.log
           if-no-files-found: ignore
 
-  # The gate of the production plugin (plugins/TlaPlugin/). It builds the fork's USE jars, lays them over the USE 7.5
-  # release, and runs plugins/TlaPlugin/gate.sh. It passes only when the gate's last line is the pass line.
-  tla-plugin:
+  # The checks of both bundled plugins, on the distribution that the build ships. mvn -P checks
+  # builds USE and both plugins, assembles the distribution, and runs the modules
+  # plugins/ModelValidator/checks (translation oracle, journeys) and plugins/TlaPlugin/checks
+  # (gate.sh, the byte comparison of the gate's classes with the shipped TlaPlugin.jar, and the
+  # script layer of every verify-tla-plugin* skill).
+  plugin-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env:
-      USE_VERSION: 7.5.0
-      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
-      TLA_RELEASE: tla2tools-2.0-2026-11-28
-      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
     steps:
       # Full history: the sync check diffs covered files against older commits.
       - uses: actions/checkout@v4.2.2
@@ -133,49 +129,6 @@ jobs:
           key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: m2-${{ runner.os }}-
 
-      - name: Build the fork's USE jars
-        run: |
-          mvn -B -q -DskipTests package
-
-      - name: Restore USE binary release
-        id: use-cache
-        uses: actions/cache@v4.2.3
-        with:
-          path: ${{ runner.temp }}/use
-          key: use-${{ env.USE_VERSION }}-bin
-
-      - name: Download USE binary release
-        if: steps.use-cache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "v${USE_VERSION}" --repo useocl/use \
-            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
-          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
-          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
-
-      - name: Download tla2tools.jar
-        run: |
-          mkdir -p "$RUNNER_TEMP/tla"
-          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
-            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
-            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
-          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
-
-      # USE's home is the release folder, with the fork's core and GUI jars in its lib folder.
-      - name: Run the plugin gate
-        run: |
-          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
-          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
-          home="$(dirname "$(dirname "$jar")")"
-          cp use-gui/target/use-gui.jar "$home/lib/use-gui.jar"
-          cp use-core/target/use-core-*.jar "$home/lib/"
-          # gate.sh checks its own claims line; pipefail keeps its exit status through tee.
-          set -o pipefail
-          plugins/TlaPlugin/gate.sh "$home" "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-work" \
-            | tee "$RUNNER_TEMP/plugin-gate.txt"
-          echo "USE_HOME=$home" >> "$GITHUB_ENV"
-
       # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
       # from the last passing run of this branch, else of the base branch. The post step saves it on success.
       - name: Restore the steps check's store of passed chunks
@@ -185,26 +138,30 @@ jobs:
           key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: steps-passed-
 
-      # The script layer of every verify-tla-plugin* skill, on the jar the gate built.
-      - name: Run the plugin verification skills
-        run: |
-          ci/plugin-skills.sh "$USE_HOME" "$RUNNER_TEMP/plugin-work/TlaPlugin.jar" \
-            "$RUNNER_TEMP/tla/tla2tools.jar" "$RUNNER_TEMP/plugin-skills"
+      - name: Run the plugin checks on the assembled distribution
+        run: mvn -B -P checks verify
 
-  # The checks of ci.yml that are not tied to develop: ci.yml runs only on pull requests to develop.
+      # Fails when the OCL translation gives another value than USE on an expression and state
+      # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
+      - name: Upload the translation comparison
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: translation-oracle
+          path: |
+            plugins/ModelValidator/checks/target/translation-oracle/findings.txt
+            plugins/ModelValidator/checks/target/translation-oracle/expected.diff
+            plugins/ModelValidator/checks/target/translation-oracle/expected-not-compared.diff
+            plugins/ModelValidator/checks/target/translation-oracle/answers.tsv
+          if-no-files-found: ignore
+
+  # The checks of ci.yml, on pushes to TLA+. ci.yml runs on pushes to develop.
   mode-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
-
-      # Session links in commit messages, judge.args quoting, and line-ending changes.
-      - name: Check commit and file hygiene
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: ci/hygiene.sh "origin/${BASE_REF}..HEAD"
 
       # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
       - name: Check the pstack files use-mode extends

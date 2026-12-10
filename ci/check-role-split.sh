@@ -5,6 +5,10 @@
 # A commit may carry the trailer
 #   Role-split-exception: <reason>; expires YYYY-MM-DD; approved-by: <owner login>
 # which is honoured only while today (UTC) is before the expiry date.
+# A commit whose message has a line "(cherry picked from commit X)", as `git cherry-pick -x` writes,
+# skips this rule when every such X is an ancestor of upstream: branch $UPSTREAM_BRANCH (default
+# main) of $UPSTREAM_URL (default https://github.com/useocl/use), fetched once, only when needed.
+# Exits 2 when upstream cannot be fetched: a pick is never skipped unverified.
 # Also fail when a commit flips the line endings (CRLF <-> LF) of a file it modifies.
 # Commits reachable from the hash in ci/imported-plugins-tip are skipped: they are the imported
 # use4llm-plugins history, which predates these rules.
@@ -12,9 +16,9 @@
 # Prints one PASS or FAIL line per commit, then ROLE SPLIT OK, or exits 1.
 set -uo pipefail
 
-case "${1:-}" in -h|--help) sed -n '2,10p' "$0"; exit 0 ;; esac
+case "${1:-}" in -h|--help) sed -n '2,16p' "$0"; exit 0 ;; esac
 base="${1:-origin/develop}"; head="${2:-HEAD}"
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
 git rev-parse --verify -q "$head^{commit}" >/dev/null || { echo "unknown head: $head" >&2; exit 2; }
 tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"
@@ -24,6 +28,28 @@ prod_re='(^|/)src/main/'
 test_re='(^|/)src/(test|it)/'
 today="$(date -u +%F)"
 bad=0
+upstream_url="${UPSTREAM_URL:-https://github.com/useocl/use}"
+upstream_branch="${UPSTREAM_BRANCH:-main}"
+upstream_tip=
+
+# Sets picked to the upstream commits that the "(cherry picked from commit X)" lines of commit $1
+# name, and verified to 1 when there is at least one and each is an ancestor of upstream.
+upstream_pick() {
+	picked="$(git show -s --format=%B "$1" | sed -nE 's/^\(cherry picked from commit ([0-9a-f]{40})\)$/\1/p')"
+	verified=0
+	[ -n "$picked" ] || return 0
+	if [ -z "$upstream_tip" ]; then
+		if ! git fetch -q --no-tags "$upstream_url" "$upstream_branch" || ! upstream_tip="$(git rev-parse --verify -q FETCH_HEAD)"; then
+			echo "cannot fetch $upstream_url $upstream_branch to verify the upstream pick $(git rev-parse --short "$1")" >&2
+			exit 2
+		fi
+	fi
+	local x
+	for x in $picked; do
+		git merge-base --is-ancestor "$x" "$upstream_tip" 2>/dev/null || return 0
+	done
+	verified=1
+}
 
 cr_count() { git cat-file blob "$1" | tr -cd '\r' | wc -c; }
 is_binary() { [ "$(git cat-file blob "$1" | wc -c)" != "$(git cat-file blob "$1" | tr -d '\000' | wc -c)" ]; }
@@ -39,7 +65,14 @@ for c in $(git rev-list --reverse --no-merges "$base..$head" ${tip:+"^$tip"}); d
 	if [ -n "$prod" ] && [ -n "$tests" ]; then
 		exception="$(git show -s --format=%B "$c" | git interpret-trailers --parse | sed -n 's/^Role-split-exception:[[:space:]]*//p' | head -n1)"
 		allowed=0
-		if [ -n "$exception" ]; then
+		upstream_pick "$c"
+		if [ "$verified" = 1 ]; then
+			allowed=1
+			subject="$subject (upstream pick: production and test rule skipped)"
+		elif [ -n "$picked" ]; then
+			problems+=("its \"cherry picked from commit\" line names no ancestor of $upstream_url $upstream_branch")
+		fi
+		if [ "$allowed" = 0 ] && [ -n "$exception" ]; then
 			expiry="$(printf '%s' "$exception" | sed -nE 's/.*expires[[:space:]]+([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')"
 			approver="$(printf '%s' "$exception" | sed -nE 's/.*approved-by:[[:space:]]*([^[:space:];]+).*/\1/p')"
 			if [ -z "$expiry" ] || [ -z "$approver" ]; then

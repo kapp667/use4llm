@@ -46,13 +46,12 @@ any links of `R`: 152 states.
 
 ## Run it
 
-You need USE 7.5.0 and JUnit 4.13.2 with Hamcrest 1.3, the same as `ci/build-and-test.sh`:
+You need the distribution that this checkout builds, and JUnit 4.13.2 with Hamcrest 1.3:
 
 ```
-curl -fLO https://github.com/useocl/use/releases/download/v7.5.0/use-7.5.0-use-bin.zip
-sha256sum use-7.5.0-use-bin.zip   # must equal USE_ZIP_SHA256 in .github/workflows/ci.yml
-unzip -q use-7.5.0-use-bin.zip -d use
-# junit-4.13.2.jar and hamcrest-core-1.3.jar from Maven Central into junit/, sums in ci.yml too
+mvn -B -DskipTests package
+unzip -q use-assembly/target/use-7.5.0-use-bin.zip -d use
+# junit-4.13.2.jar and hamcrest-core-1.3.jar from Maven Central into junit/
 ci/translation-oracle/run.sh use junit oracle-out
 ```
 
@@ -64,9 +63,11 @@ expression that agreed and now is not compared (or the reverse), and on a change
 number of states (152) or expressions. `ORACLE_DEPTH=1` gives a 20-second smoke run. Do not commit `expected.tsv` from a depth
 other than 2.
 
-CI runs it on every pull request and push to `develop`, in the `build-and-test` job of
-`.github/workflows/ci.yml`. On a failure the job uploads `findings.txt`, both diffs and
-`answers.tsv` as the `translation-oracle` artifact.
+CI runs it in `mvn -B -P checks -pl <modules> -am -amd verify`, through the module
+`plugins/ModelValidator/checks`, in the `maven` job of `.github/workflows/pr.yml`. A pull request
+runs it when its diff selects that module, and `.github/workflows/full.yml` runs it after each
+push to `TLA+`. On a failure the job uploads
+`findings.txt`, both diffs and `answers.tsv` as the `translation-oracle` artifact.
 
 ## Read a failure
 

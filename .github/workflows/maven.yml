@@ -1,8 +1,6 @@
 name: Java CI with Maven
+# full.yml runs these checks, through pr.yml, after each push.
 on:
-  push:
-  pull_request:
-    branches: ['TLA\+']
   workflow_dispatch:
 jobs:
   shared:
@@ -14,14 +12,11 @@ jobs:
     - name: Check commit and file hygiene
       run: bash ci/hygiene.sh "origin/develop..HEAD"
     - name: Check the role split of each commit (TLA+ only)
-      if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
+      if: github.ref == 'refs/heads/TLA+'
       run: bash ci/check-role-split.sh origin/develop HEAD
     - name: Check that TLA+ has develop and that units start from TLA+ (push)
       if: github.ref == 'refs/heads/TLA+' && github.event_name == 'push' && !startsWith(github.event.before, '0000000')
       run: bash ci/tla-base-check.sh "${{ github.event.before }}..HEAD"
-    - name: Check that TLA+ has develop and that units start from TLA+ (pull request)
-      if: github.base_ref == 'TLA+'
-      run: bash ci/tla-base-check.sh "origin/${{ github.base_ref }}..HEAD"
   build:
     runs-on: ubuntu-latest
     steps:
@@ -89,7 +84,7 @@ jobs:
 
   # Keeps the verification skills honest: a mechanical sync check, then every skill check on the built jar.
   skill-checks:
-    if: github.ref == 'refs/heads/TLA+' || github.base_ref == 'TLA+'
+    if: github.ref == 'refs/heads/TLA+'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4

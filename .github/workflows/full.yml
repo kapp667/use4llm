@@ -1,0 +1,63 @@
+name: Full
+
+# Runs every check, with no selection by the diff, on each push to the trunk, every night and on a
+# dispatch. The checks job calls pr.yml, which selects every check outside a pull request, so
+# pr.yml stays the one definition of each check. The nightly run also runs the ModelValidator
+# oracle of oracle.yml, and its steps check judges every chunk without the store of passed digests.
+# A failed run opens an issue, or comments on the issue that a former failure opened.
+on:
+  push:
+    branches: [develop, 'TLA\+']
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      nightly:
+        description: 'Also run the nightly checks: the oracle, and every chunk of the steps check.'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit to check. A called run leaves the failure report to its caller.'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/pr.yml
+    with:
+      ref: ${{ inputs.ref }}
+      every-steps-chunk: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
+
+  oracle:
+    if: github.event_name == 'schedule' || inputs.nightly == true
+    uses: ./.github/workflows/oracle.yml
+
+  report:
+    needs: [checks, oracle]
+    if: failure() && !inputs.ref
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: 'Full checks fail on ${{ github.ref_name }}'
+          BODY: >-
+            The ${{ github.event_name }} run
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            failed at ${{ github.sha }}. Close this issue once a run of full.yml passes.
+        run: |
+          number="$(gh api --paginate "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number' | head -n 1)"
+          if [ -n "$number" ]; then
+            gh api "repos/$GH_REPO/issues/$number/comments" -f body="$BODY" --jq .html_url
+          else
+            gh api "repos/$GH_REPO/issues" -f title="$TITLE" -f body="$BODY" --jq .html_url
+          fi

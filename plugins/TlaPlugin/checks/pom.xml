@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, a byte
+         comparison of the gate's classes with the shipped TlaPlugin.jar, and the script layer of
+         every verify-tla-plugin* skill on the shipped jar. Only the profile checks of
+         plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <packaging>pom</packaging>
+    <artifactId>use-plugin-tla-checks</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../../..</repo>
+        <use.home>${project.build.directory}/use/use-${project.version}</use.home>
+        <shipped.jar>${use.home}/lib/plugins/TlaPlugin.jar</shipped.jar>
+        <tla2tools>${project.build.directory}/tla/tla2tools.jar</tla2tools>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-assembly</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>use-bin</classifier>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882). Upstream v1.8.0 is a
+                     rolling build, so use4llm-plugins hosts a byte-for-byte copy as a release asset. -->
+                <groupId>com.googlecode.maven-download-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <version>1.9.0</version>
+                <executions>
+                    <execution>
+                        <id>tla2tools</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <url>https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar</url>
+                            <sha256>df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469</sha256>
+                            <outputDirectory>${project.build.directory}/tla</outputDirectory>
+                            <outputFileName>tla2tools.jar</outputFileName>
+                            <!-- Fetch and check the sha256 on every run, even when the file exists. -->
+                            <overwrite>true</overwrite>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>unpack-distribution</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>use-assembly</includeArtifactIds>
+                            <outputDirectory>${project.build.directory}/use</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <workingDirectory>${repo}</workingDirectory>
+                </configuration>
+                <!-- The executions run in this order. The byte comparison runs before the skills so
+                     that a foreign jar fails fast. -->
+                <executions>
+                    <execution>
+                        <id>gate</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${repo}/plugins/TlaPlugin/gate.sh</executable>
+                            <arguments>
+                                <argument>${use.home}</argument>
+                                <argument>${tla2tools}</argument>
+                                <argument>${project.build.directory}/gate</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>clear-shipped-classes</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>rm</executable>
+                            <arguments>
+                                <argument>-rf</argument>
+                                <argument>${project.build.directory}/shipped</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>unzip-shipped-classes</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>unzip</executable>
+                            <arguments>
+                                <argument>-q</argument>
+                                <argument>${shipped.jar}</argument>
+                                <argument>-x</argument>
+                                <argument>META-INF/*</argument>
+                                <argument>-d</argument>
+                                <argument>${project.build.directory}/shipped</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- gate.sh compiles its classes and copies useplugin.xml into gate/main, then
+                         jars that folder. The shipped jar holds the same files and its manifest. -->
+                    <execution>
+                        <id>compare-shipped-classes</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>diff</executable>
+                            <arguments>
+                                <argument>-r</argument>
+                                <argument>${project.build.directory}/shipped</argument>
+                                <argument>${project.build.directory}/gate/main</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>plugin-skills</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${repo}/ci/plugin-skills.sh</executable>
+                            <arguments>
+                                <argument>${use.home}</argument>
+                                <argument>${shipped.jar}</argument>
+                                <argument>${tla2tools}</argument>
+                                <argument>${project.build.directory}/plugin-skills</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

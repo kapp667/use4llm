@@ -21,16 +21,10 @@ if [ -f "$work/use/lib/use-gui.jar" ]; then ok "private USE at $work/use"; else 
 
 plugins="$work/use/lib/plugins"
 mvjars=("$plugins"/ModelValidatorPlugin*.jar)
-fsjars=("$plugins"/use-filmstrip*.jar)
 if [ "${#mvjars[@]}" -eq 1 ] && [ -f "${mvjars[0]}" ] && cmp -s "${mvjars[0]}" "$work/jars/ModelValidatorPlugin.jar"; then
   ok "exactly one ModelValidator jar, identical to jars/ModelValidatorPlugin.jar"
 else
   no "the plugins folder does not hold exactly the built ModelValidatorPlugin.jar (a bundled one USE 7.5.0 ships would shadow it)"
-fi
-if [ "${#fsjars[@]}" -eq 1 ] && [ -f "${fsjars[0]}" ] && cmp -s "${fsjars[0]}" "$work/jars/use-filmstrip.jar"; then
-  ok "exactly one Filmstrip jar, identical to jars/use-filmstrip.jar"
-else
-  no "the plugins folder does not hold exactly the built use-filmstrip.jar"
 fi
 
 # A jar older than a source file means the build under test is not this checkout.

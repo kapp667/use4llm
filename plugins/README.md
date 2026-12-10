@@ -55,7 +55,7 @@ The unit passes when USE, the generated spec and the judge reach the same states
 prototypes/use-to-tla/ci/tla-ci.sh <out dir>
 ```
 
-It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpacked USE 7.5.0) and `TLA2TOOLS` (the path of `tla2tools.jar`). The workflow `.github/workflows/tla.yml` runs it on each pull request to `TLA+`. A full run writes about 3.5 GB.
+It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpacked USE 7.5.0) and `TLA2TOOLS` (the path of `tla2tools.jar`). The `tla-prototype` job of `.github/workflows/pr.yml` runs it when a pull request's diff selects that check, and `.github/workflows/full.yml` runs it after each push to `TLA+`. A full run writes about 3.5 GB.
 
 ## What comes next
 

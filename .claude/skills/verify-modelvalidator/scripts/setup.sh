@@ -5,7 +5,7 @@
 #   work dir:        created if missing; gets jars/, use/ and a build.log. Reuse it across drives;
 #                    rerunning rebuilds the jars from the current sources and refreshes use/.
 # The private copy mirrors ci/oracle/run.sh: USE refuses a second plugin of the same name, so the
-# bundled ModelValidator and Filmstrip jars are removed before the jars under test are copied in.
+# bundled ModelValidator jar is removed before the jar under test is copied in.
 set -euo pipefail
 
 [ "$#" -eq 2 ] || { sed -n '2,8p' "$0" >&2; exit 2; }
@@ -15,7 +15,7 @@ usedir="$(cd "$1" && pwd)"
 mkdir -p "$2"
 work="$(cd "$2" && pwd)"
 
-usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/plugins/*' | sort | sed -n 1p)"
+usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 [ -n "$usegui" ] || { echo "use-gui.jar not found under $usedir" >&2; exit 1; }
 usehome="$(dirname "$(dirname "$usegui")")"
 
@@ -32,7 +32,7 @@ cp -r "$usehome/lib" "$work/use/"
 for d in etc oclextensions; do
   if [ -d "$usehome/$d" ]; then cp -r "$usehome/$d" "$work/use/"; fi
 done
-rm -f "$work/use/lib/plugins"/ModelValidatorPlugin-*.jar "$work/use/lib/plugins/use-filmstrip.jar"
-cp "$work/jars/ModelValidatorPlugin.jar" "$work/jars/use-filmstrip.jar" "$work/use/lib/plugins/"
+rm -f "$work/use/lib/plugins"/ModelValidatorPlugin-*.jar
+cp "$work/jars/ModelValidatorPlugin.jar" "$work/use/lib/plugins/"
 echo "ready: $work/use/lib/use-gui.jar runs with the jars built from $(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo 'this checkout')"
 echo "next: $here/doctor.sh $work"
