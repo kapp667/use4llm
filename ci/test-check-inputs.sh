@@ -75,6 +75,10 @@ mkdir -p "$fs/m/target/failsafe-reports"; printf '<testsuite tests="1"/>\n' >"$f
 if ! (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1; then
 	echo "FAIL check-failsafe-reports: refused a Failsafe module with one test"; sed -n '1,5p' "$tmp/out"; fail=1
 fi
+# The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
+zip="$tmp/none/use-7.5.0-use-bin.zip"
+check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"
+check check-jar-source "missing input: $zip" "$root/ci/check-jar-source.sh" "$zip"
 [ "$n" -gt 0 ] || { echo "FAIL no script checked"; fail=1; }
 [ "$fail" -eq 0 ] && echo "all $n scripts refuse a missing jar"
 exit "$fail"

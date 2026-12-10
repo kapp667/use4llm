@@ -54,6 +54,7 @@ check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin
 	.claude/skills/verify-tla-plugin-steps/SKILL.md
 check "an unknown path: every check" . true no-such-folder/file.txt
 check "a verify-goto file: the USE skill checks" plugins/use-skill-checks false .claude/skills/verify-goto/SKILL.md
+check "the jar source check: the assembly checks" plugins/assembly-checks false ci/check-jar-source.sh
 check "a use-core source renamed to Markdown: its old path counts" plugins/use-skill-checks,use-core true \
 	"$main=>notes.md"
 

@@ -2,15 +2,20 @@
 # Checks the plugins in a USE binary zip: lib/plugins must hold exactly one
 # ModelValidatorPlugin, and it must be the fork build of plugins/ModelValidator, not
 # the upstream one. lib/plugins must also hold TlaPlugin.jar, the TLA+ plugin.
-# Needs only bash and unzip.
+# The module plugins/assembly-checks runs it after use-assembly. Needs only bash and unzip.
 # Usage: check-plugins.sh <use-*-use-bin.zip>
+# Exit 0: the plugins are right. Exit 1: a plugin is missing or wrong. Exit 2: the zip is missing.
 set -euo pipefail
 
-if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+if [ "$#" -ne 1 ]; then
   echo "usage: $0 <use-bin.zip>" >&2
   exit 2
 fi
 zip=$1
+if [ ! -f "$zip" ]; then
+  echo "missing input: $zip" >&2
+  exit 2
+fi
 
 # Classes that exist only in the fork (added in use4llm-plugins, absent upstream).
 fork_classes=(
