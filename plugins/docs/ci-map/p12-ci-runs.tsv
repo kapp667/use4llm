@@ -1,0 +1,14 @@
+section	pr	merged_commit	ci_run
+12.0	89	b0c838dc	https://github.com/kapp667/use4llm/actions/runs/48636509963
+12.1	90	0f447718	https://github.com/kapp667/use4llm/actions/runs/48637797215
+12.1-live-probe	91 (closed, planted test failure in StringUtilTest; maven job failed as intended: testNthIndexOf expected:<-2> but was:<-1>)	-	https://github.com/kapp667/use4llm/actions/runs/48637821466/job/149479047548
+12.2	92	7fb83657	https://github.com/kapp667/use4llm/actions/runs/48641672630
+12.3-live-probe-ruff	97 (commit a68f3da8, unused import in ci/pstack-extends.py; light failed on ruff F401. The probe diff also carried #96 files, so the selector ran every job)	-	https://github.com/kapp667/use4llm/actions/runs/48646874150/job/149511297934
+12.3-live-probe-shellcheck	97 (commit 9d8bd2a5, unassigned variable in ci/hygiene.sh; ruff passed, light failed on shellcheck SC2154)	-	https://github.com/kapp667/use4llm/actions/runs/48647161851/job/149512525406
+12.3	96	824b2bbf	https://github.com/kapp667/use4llm/actions/runs/48646697395
+12.13	93	f7dc84f1	https://github.com/kapp667/use4llm/actions/runs/48645957522
+12.4	98	e8280c3a	https://github.com/kapp667/use4llm/actions/runs/48650440417
+12.4-verdict-live	98 (head 6ef6a31f; verdict ran check-failsafe-reports.sh on the maven log: use-core ran 1 integration test, use-gui ran 269, reactor of 9 modules; the earlier head 030812a8 had verdict fail on cancelled jobs)	-	https://github.com/kapp667/use4llm/actions/runs/48650440417/job/149533812772
+12.13-first-run	TLA+ push f7dc84f1 (maven4-compat ran on Maven 4.0.0-rc-7 and passed; job summary holds the three results; warnings: 7 effective-model problems in use-plugin-modelvalidator, 1 in use-gui)	-	https://github.com/kapp667/use4llm/actions/runs/48650005741/job/149522527530
+12.5	101	1ef67a84	https://github.com/kapp667/use4llm/actions/runs/48654158017
+12.10	104	860bc4bf	https://github.com/kapp667/use4llm/actions/runs/48656033282
