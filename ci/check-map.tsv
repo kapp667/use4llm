@@ -16,9 +16,11 @@ use-assembly/*	use-assembly
 plugins/ModelValidator/checks/*	plugins/ModelValidator/checks
 plugins/TlaPlugin/checks/*	plugins/TlaPlugin/checks
 plugins/use-skill-checks/*	plugins/use-skill-checks
+plugins/assembly-checks/*	plugins/assembly-checks
 plugins/ModelValidator/*	plugins/ModelValidator,use-assembly
 plugins/TlaPlugin/*	plugins/TlaPlugin,use-assembly
 # Inputs of the checks modules that live outside them.
+ci/check-jar-source.sh	plugins/assembly-checks
 ci/translation-oracle/*	plugins/ModelValidator/checks
 ci/run-journeys.sh	plugins/ModelValidator/checks
 ci/journeys/*	plugins/ModelValidator/checks,plugins/use-skill-checks
