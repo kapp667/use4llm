@@ -75,6 +75,11 @@ mkdir -p "$fs/m/target/failsafe-reports"; printf '<testsuite tests="1"/>\n' >"$f
 if ! (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1; then
 	echo "FAIL check-failsafe-reports: refused a Failsafe module with one test"; sed -n '1,5p' "$tmp/out"; fail=1
 fi
+# The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
+mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-evidence/transcript.txt"
+mv="$root/.claude/skills/verify-modelvalidator/scripts"
+check mv-drive "missing input: $d/use/lib/use-gui.jar" "$mv/drive.sh" "$d" "$d/model.use" "$d/journey.cmd" evidence
+check mv-judge "unknown option --bogus" "$mv/judge.sh" "$tmp/mv-evidence" --bogus x
 # The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
 zip="$tmp/none/use-7.5.0-use-bin.zip"
 check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"
