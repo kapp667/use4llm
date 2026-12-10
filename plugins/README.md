@@ -6,7 +6,7 @@ This branch holds a prototype that generates a TLA+ specification from a [USE](h
 
 The prototype decides one claim: a TLA+ spec generated from a USE model means what the transformed USE does with that model.
 
-The prototype transforms USE so that its language holds what TLA+ and PlusCal need. The changes to USE live on branch `TLA+` of the USE fork [kapp667/use4llm](https://github.com/kapp667/use4llm). A translator, written as a USE plugin under [`prototypes/use-to-tla/translator/`](prototypes/use-to-tla/translator/), writes the spec from the model. The current USE 7.5 and the ModelValidator are not the reference. Each construct is judged against the transformed USE and against a TLA+ or PlusCal probe written by hand.
+The prototype transforms USE so that its language holds what TLA+ and PlusCal need. The changes to USE live on branch `TLA+` of the USE fork [kapp667/use4llm](https://github.com/kapp667/use4llm). A translator, written as a USE plugin under [`prototypes/use-to-tla/translator/`](../prototypes/use-to-tla/translator/), writes the spec from the model. The current USE 7.5 and the ModelValidator are not the reference. Each construct is judged against the transformed USE and against a TLA+ or PlusCal probe written by hand.
 
 ## USE language added so far
 
@@ -14,31 +14,31 @@ Each row is one addition to USE on the fork's `TLA+` branch. The unit folder hol
 
 | USE form | What USE does with it | TLA+ or PlusCal construct | Unit |
 | --- | --- | --- | --- |
-| `s->powerset()` | Returns the set of all subsets of `s`. | `SUBSET s` | [`units/u1-powerset/`](prototypes/use-to-tla/units/u1-powerset/) |
-| Model `constants` and `assume` | Accepts the values given to the constants only when every `assume` holds, and names the first false `assume` when it refuses them. | `CONSTANT`, `ASSUME` | [`units/u2-constants/`](prototypes/use-to-tla/units/u2-constants/) |
-| `label L: stmt` | Changes nothing. The operation still runs as one call. | A PlusCal label, which ends an atomic step | [`units/label/`](prototypes/use-to-tla/units/label/) |
-| `assert cond` | Does nothing when `cond` is true. Fails the call and undoes it when `cond` is false or undefined. | PlusCal `assert`, TLC's `Assert` | [`units/u3a-assert/`](prototypes/use-to-tla/units/u3a-assert/) |
-| `goto L` | Jumps to the label `L` of the same body. | PlusCal `goto` | [`units/u3b-goto/`](prototypes/use-to-tla/units/u3b-goto/) |
-| `await cond`, and the shell command `resume N` | Stops the call at a false `await`. `resume N` runs the call on from there. Since U8, an `await` may stand at any depth of one body. | PlusCal `await` | [`units/await-slice/`](prototypes/use-to-tla/units/await-slice/), [`units/u8-await/`](prototypes/use-to-tla/units/u8-await/) |
-| `process go()`, `fair process go()`, `fair+ process go()`, and the shell command `step p` | Makes the instances of the class a process set. `step p` runs one PlusCal step of the process `p`. | `process`, `WF_vars`, `SF_vars` | [`units/u9a-process/`](prototypes/use-to-tla/units/u9a-process/) |
-| A call, inside a process step, of an operation that holds a label | Runs the callee as a procedure: it takes steps, it can block on an `await`, and it returns to the caller. | `procedure`, `call`, `return` | [`units/u9b-procedure/`](prototypes/use-to-tla/units/u9b-procedure/) |
-| `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](prototypes/use-to-tla/units/u9c-refines/) |
-| `p.oclIsEnabled()`, on an object whose class has a `process` operation | Returns true when some choice of branches and elements runs one step of `p` without a failure or a block, on a copy of the state. A done process gives false. It is an error while a call or a step is open. | `ENABLED` of the step action of process `p` | [`units/u7-enabled/`](prototypes/use-to-tla/units/u7-enabled/) |
-| `Map(K, V)`, `Map{k \|-> v, ...}`, `m->get(k)`, `m->keys()`, `m->put(k, v)` | A finite map. The shell prints its keys in order. A repeated literal key keeps its last value, and `put` adds or replaces a key. `get` on a missing key is undefined. `Map{}` and a comprehension are refused. | A TLA+ function. A literal is its pairs `k :> v` joined by `@@`, `put` is `(k :> v) @@ m`, `get` is `m[k]` guarded by `DOMAIN m`, and `keys` is `DOMAIN m` | [`units/u5-map/`](prototypes/use-to-tla/units/u5-map/) |
-| `s->functions(t)`, on two Sets | Returns the set of all total Maps from `s` to `t`. It is undefined when `s` or `t` holds an undefined element, and USE refuses more than 65536 maps. | `[s -> t]`, with `\E f \in [s -> t]`, `\A f \in [s -> t]` and `m \in [s -> t]` for `->exists`, `->forAll` and `->includes` | [`units/u6-functions/`](prototypes/use-to-tla/units/u6-functions/) |
-| `either S1 \| S2 end` and `with v in S do T end`, in a process step | `step p n m` names the branch of each `either` and the element of each `with`. A false `await` in the chosen branch or an empty range disables the step. | PlusCal `either` and `with`, TLA+ `\/` and `\E` | [`units/u4a-either/`](prototypes/use-to-tla/units/u4a-either/) |
+| `s->powerset()` | Returns the set of all subsets of `s`. | `SUBSET s` | [`units/u1-powerset/`](../prototypes/use-to-tla/units/u1-powerset/) |
+| Model `constants` and `assume` | Accepts the values given to the constants only when every `assume` holds, and names the first false `assume` when it refuses them. | `CONSTANT`, `ASSUME` | [`units/u2-constants/`](../prototypes/use-to-tla/units/u2-constants/) |
+| `label L: stmt` | Changes nothing. The operation still runs as one call. | A PlusCal label, which ends an atomic step | [`units/label/`](../prototypes/use-to-tla/units/label/) |
+| `assert cond` | Does nothing when `cond` is true. Fails the call and undoes it when `cond` is false or undefined. | PlusCal `assert`, TLC's `Assert` | [`units/u3a-assert/`](../prototypes/use-to-tla/units/u3a-assert/) |
+| `goto L` | Jumps to the label `L` of the same body. | PlusCal `goto` | [`units/u3b-goto/`](../prototypes/use-to-tla/units/u3b-goto/) |
+| `await cond`, and the shell command `resume N` | Stops the call at a false `await`. `resume N` runs the call on from there. Since U8, an `await` may stand at any depth of one body. | PlusCal `await` | [`units/await-slice/`](../prototypes/use-to-tla/units/await-slice/), [`units/u8-await/`](../prototypes/use-to-tla/units/u8-await/) |
+| `process go()`, `fair process go()`, `fair+ process go()`, and the shell command `step p` | Makes the instances of the class a process set. `step p` runs one PlusCal step of the process `p`. | `process`, `WF_vars`, `SF_vars` | [`units/u9a-process/`](../prototypes/use-to-tla/units/u9a-process/) |
+| A call, inside a process step, of an operation that holds a label | Runs the callee as a procedure: it takes steps, it can block on an `await`, and it returns to the caller. | `procedure`, `call`, `return` | [`units/u9b-procedure/`](../prototypes/use-to-tla/units/u9b-procedure/) |
+| `refines atomic` with `map C::a = e` lines | Checks each `step p` against the atomic reading of the processes, and refuses a step that breaks it. | `INSTANCE ... WITH`, `PROPERTY Refines` | [`units/u9c-refines/`](../prototypes/use-to-tla/units/u9c-refines/) |
+| `p.oclIsEnabled()`, on an object whose class has a `process` operation | Returns true when some choice of branches and elements runs one step of `p` without a failure or a block, on a copy of the state. A done process gives false. It is an error while a call or a step is open. | `ENABLED` of the step action of process `p` | [`units/u7-enabled/`](../prototypes/use-to-tla/units/u7-enabled/) |
+| `Map(K, V)`, `Map{k \|-> v, ...}`, `m->get(k)`, `m->keys()`, `m->put(k, v)` | A finite map. The shell prints its keys in order. A repeated literal key keeps its last value, and `put` adds or replaces a key. `get` on a missing key is undefined. `Map{}` and a comprehension are refused. | A TLA+ function. A literal is its pairs `k :> v` joined by `@@`, `put` is `(k :> v) @@ m`, `get` is `m[k]` guarded by `DOMAIN m`, and `keys` is `DOMAIN m` | [`units/u5-map/`](../prototypes/use-to-tla/units/u5-map/) |
+| `s->functions(t)`, on two Sets | Returns the set of all total Maps from `s` to `t`. It is undefined when `s` or `t` holds an undefined element, and USE refuses more than 65536 maps. | `[s -> t]`, with `\E f \in [s -> t]`, `\A f \in [s -> t]` and `m \in [s -> t]` for `->exists`, `->forAll` and `->includes` | [`units/u6-functions/`](../prototypes/use-to-tla/units/u6-functions/) |
+| `either S1 \| S2 end` and `with v in S do T end`, in a process step | `step p n m` names the branch of each `either` and the element of each `with`. A false `await` in the chosen branch or an empty range disables the step. | PlusCal `either` and `with`, TLA+ `\/` and `\E` | [`units/u4a-either/`](../prototypes/use-to-tla/units/u4a-either/) |
 
 Three more unit folders change the translator, not the USE language:
 
-- [`units/phase1/`](prototypes/use-to-tla/units/phase1/) holds the briefs of the translator units S1 to S6: sequence operators, tuples and records, `UNION` and bags, macros, configuration annotations and a real-time bound probe.
-- [`units/review-1/`](prototypes/use-to-tla/units/review-1/) fixes the three weaknesses that the first blind review found (#195, #196 and #197). Since then, a call runs through an `await` that holds.
-- [`units/u4b-choose/`](prototypes/use-to-tla/units/u4b-choose/) writes `s->any(x | p)` on a Set or a Bag as a `CHOOSE` over the matches when exactly one element matches, and as `Undef` when none does. With several matches, USE and TLC may pick different elements, so TLC stops with an explicit error instead of a verdict.
-- [`units/plugin-U1/`](prototypes/use-to-tla/units/plugin-U1/) is the first unit of the production plugin under `TlaPlugin/`: the scaffold of its six components, its gate `TlaPlugin/gate.sh`, its claim harness and its two verification skills. It lowers no construct yet, so every model is refused with an explicit message.
-- [`units/plugin-U2/`](prototypes/use-to-tla/units/plugin-U2/) adds the plugin's self-model, `TlaPlugin/model/tla-plugin.use`. The component table, the architecture rule parameters, the port signatures and `RefusalCode.java` are generated from it, and `TlaPlugin/gate.sh` fails when a committed file differs from the generated one.
-- [`units/plugin-U3/`](prototypes/use-to-tla/units/plugin-U3/) lowers the settings steps of a USE model to TLA+: constants and assumes, Integer and Boolean attributes, operations made of SOIL steps, and invariants. Twelve handover claims compare TLC on the generated spec with USE, each with a broken variant. A call that fails in USE has no successor in TLA+. The formal skill `verify-tla-plugin-steps` compares every body of a stated scope.
-- [`units/plugin-Guards/`](prototypes/use-to-tla/units/plugin-Guards/) holds the plugin's code to its self-model. The model declares each component's effects and the shell's entries, and the build turns them into ArchUnit rules. Error Prone and Checkstyle refuse a dropped result, an unused variable and `@SuppressWarnings`. Three routes planted in real classes make the gate fail with a line that names the rule and the class. CI replays each plugin verification skill and fails a skill that is behind its covered code.
+- [`units/phase1/`](../prototypes/use-to-tla/units/phase1/) holds the briefs of the translator units S1 to S6: sequence operators, tuples and records, `UNION` and bags, macros, configuration annotations and a real-time bound probe.
+- [`units/review-1/`](../prototypes/use-to-tla/units/review-1/) fixes the three weaknesses that the first blind review found (#195, #196 and #197). Since then, a call runs through an `await` that holds.
+- [`units/u4b-choose/`](../prototypes/use-to-tla/units/u4b-choose/) writes `s->any(x | p)` on a Set or a Bag as a `CHOOSE` over the matches when exactly one element matches, and as `Undef` when none does. With several matches, USE and TLC may pick different elements, so TLC stops with an explicit error instead of a verdict.
+- [`units/plugin-U1/`](../prototypes/use-to-tla/units/plugin-U1/) is the first unit of the production plugin under `TlaPlugin/`: the scaffold of its six components, its gate `TlaPlugin/gate.sh`, its claim harness and its two verification skills. It lowers no construct yet, so every model is refused with an explicit message.
+- [`units/plugin-U2/`](../prototypes/use-to-tla/units/plugin-U2/) adds the plugin's self-model, `TlaPlugin/model/tla-plugin.use`. The component table, the architecture rule parameters, the port signatures and `RefusalCode.java` are generated from it, and `TlaPlugin/gate.sh` fails when a committed file differs from the generated one.
+- [`units/plugin-U3/`](../prototypes/use-to-tla/units/plugin-U3/) lowers the settings steps of a USE model to TLA+: constants and assumes, Integer and Boolean attributes, operations made of SOIL steps, and invariants. Twelve handover claims compare TLC on the generated spec with USE, each with a broken variant. A call that fails in USE has no successor in TLA+. The formal skill `verify-tla-plugin-steps` compares every body of a stated scope.
+- [`units/plugin-Guards/`](../prototypes/use-to-tla/units/plugin-Guards/) holds the plugin's code to its self-model. The model declares each component's effects and the shell's entries, and the build turns them into ArchUnit rules. Error Prone and Checkstyle refuse a dropped result, an unused variable and `@SuppressWarnings`. Three routes planted in real classes make the gate fail with a line that names the rule and the class. CI replays each plugin verification skill and fails a skill that is behind its covered code.
 
-The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](prototypes/use-to-tla/README.md).
+The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](../prototypes/use-to-tla/README.md).
 
 ## How a construct is judged
 
@@ -59,15 +59,15 @@ It needs `USE_FORK` (a checkout of the fork at `TLA+`), `USE_RELEASE` (an unpack
 
 ## What comes next
 
-No unit of [`analysis/roadmap.md`](prototypes/use-to-tla/analysis/roadmap.md) is left.
+No unit of [`analysis/roadmap.md`](../prototypes/use-to-tla/analysis/roadmap.md) is left.
 
 When a unit closes, it adds its row or line to this README. The check `prototypes/use-to-tla/ci/readme-units.py` fails when a folder under `prototypes/use-to-tla/units/` has no mention here.
 
 ## Where to start reading
 
-- [`RESUME.md`](prototypes/use-to-tla/RESUME.md) says where the work stands and how to set up a machine to rerun it.
-- [`TLA-PROTOCOL.md`](prototypes/use-to-tla/TLA-PROTOCOL.md) is the plan, with a box per step and its evidence. [`tla-protocol-log.tsv`](prototypes/use-to-tla/tla-protocol-log.tsv) has one row per decision.
-- The [unit folders](prototypes/use-to-tla/units/) hold the spec, the claims and the evidence of each change.
+- [`RESUME.md`](../prototypes/use-to-tla/RESUME.md) says where the work stands and how to set up a machine to rerun it.
+- [`TLA-PROTOCOL.md`](../prototypes/use-to-tla/TLA-PROTOCOL.md) is the plan, with a box per step and its evidence. [`tla-protocol-log.tsv`](../prototypes/use-to-tla/tla-protocol-log.tsv) has one row per decision.
+- The [unit folders](../prototypes/use-to-tla/units/) hold the spec, the claims and the evidence of each change.
 
 Branch `TLA+` takes `develop` by a merge and is never rebased. Nothing from this work goes into `develop` until the owner decides.
 
