@@ -29,11 +29,11 @@ commit_with() {
 	echo "case" | git commit-tree "$(GIT_INDEX_FILE="$index" git write-tree)" -p HEAD
 }
 
-# check <name> <expected modules> <use-skills> <tla-prototype> <file>...
+# check <name> <expected modules> <tla-prototype> <file>...
 check() {
 	local name="$1" want got
-	want="$(printf 'modules=%s\nuse-skills=%s\ntla-prototype=%s' "$2" "$3" "$4")"
-	shift 4
+	want="$(printf 'modules=%s\ntla-prototype=%s' "$2" "$3")"
+	shift 3
 	got="$(bash ci/select-checks.sh HEAD "$(commit_with "$@")")"
 	if [ "$got" = "$want" ]; then
 		echo "PASS $name"
@@ -46,13 +46,16 @@ main=use-core/src/main/java/module-info.java
 tla=plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
 git cat-file -e "HEAD:$main" && git cat-file -e "HEAD:$tla"
 
-check "Markdown only: the light checks" "" false false prototypes/use-to-tla/README.md
-check "a use-core source: every plugin, its checks, the USE skills and the prototype" use-core true true "$main"
-check "a TLA+ plugin source: the plugin, and the assembly for -am" plugins/TlaPlugin,use-assembly false false "$tla"
-check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin/checks false false \
+check "Markdown only: the light checks" "" false prototypes/use-to-tla/README.md
+check "a use-core source: every plugin, its checks, the USE skills and the prototype" \
+	plugins/use-skill-checks,use-core true "$main"
+check "a TLA+ plugin source: the plugin, and the assembly for -am" plugins/TlaPlugin,use-assembly false "$tla"
+check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin/checks false \
 	.claude/skills/verify-tla-plugin-steps/SKILL.md
-check "an unknown path: every check" . true true no-such-folder/file.txt
-check "a use-core source renamed to Markdown: its old path counts" use-core true true "$main=>notes.md"
+check "an unknown path: every check" . true no-such-folder/file.txt
+check "a verify-goto file: the USE skill checks" plugins/use-skill-checks false .claude/skills/verify-goto/SKILL.md
+check "a use-core source renamed to Markdown: its old path counts" plugins/use-skill-checks,use-core true \
+	"$main=>notes.md"
 
 # Each tracked POM selects its own module, so a new module without a row of ci/check-map.tsv fails
 # here instead of selecting every check. The root and the fork parent, plugins/, which every module

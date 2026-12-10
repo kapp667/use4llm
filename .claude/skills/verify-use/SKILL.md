@@ -14,7 +14,7 @@ A run counts only after `drive.sh` printed `PASS` for it. `drive.sh` compares th
 USE here is a short-lived process. Launch means build the jar once per source change. No server stays up.
 
 1. Build the jar. It needs Java 21 and Maven on `PATH`.
-	`mvn -q -B -o -pl use-core,use-gui -am package -DskipTests`
+	`./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests`
 	If the offline build fails for a missing dependency, run it once without `-o`. The result is `use-gui/target/use-gui.jar`.
 2. Point `USE_HOME` at a USE 7.5.0 release, the folder that holds `etc/use.properties`.
 	`export USE_HOME=<USE 7.5.0 folder>`
@@ -65,7 +65,7 @@ Follow these proof standards:
 - USE exits `0` after a shell command fails. Only a model that does not load gives exit `1`. Never read success from the exit status alone.
 - A judge that never failed proves nothing. Run `prove.sh` after you edit a script, an expectation or the normalization, and on a new machine.
 
-`.claude/skills/verify-use/scripts/prove.sh <evidence root>` runs every journey, which must all pass. It also runs a control, the label journey with one expected value changed, which must fail. It prints `ALL PASS` or `SOME FAIL`.
+`.claude/skills/verify-use/scripts/prove.sh <evidence root>` runs every journey, which must all pass. It also runs a control, the label journey with one expected value changed, which must fail. It prints `ALL PASS` or `SOME FAIL`. When `drive.sh` cannot run USE, for example without the jar, `prove.sh` prints the message of `drive.sh` and exits 2.
 
 ## Cleanup
 

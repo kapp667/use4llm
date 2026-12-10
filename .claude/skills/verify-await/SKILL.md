@@ -22,7 +22,7 @@ No verifier runs on the USE Java code, so the check tests the real jar with gene
 1. Build the jar from the repository root.
 
 	```sh
-	mvn -q -B -o -pl use-core,use-gui -am package -DskipTests
+	./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests
 	```
 
 	If the offline build fails, run it again without `-o`. The jar is `use-gui/target/use-gui.jar`.
@@ -41,6 +41,7 @@ It prints one of three results and exits with the matching code.
 
 - `PASS 10551 schedules (52755 commands of length 5, at most 3 calls of put, take, twice or put, guard, loop1, loop2, start n in 0..2) in one USE run of 158266 commands`. Exit 0.
 - `FAIL N findings ...`, then one line per finding that names the condition (`output`, `state`, `list`) and the schedule. Exit 1.
+- `missing input: <jar>` or `set USE_HOME or pass --use-home`. Exit 2. Build the jar, or point `--use-home` at a USE 7.5.0 release.
 - `USE did not start` or `cannot read the transcript`. Exit 2. The environment is wrong, not USE.
 
 ## What is checked

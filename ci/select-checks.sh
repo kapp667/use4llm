@@ -3,16 +3,15 @@
 # Usage: ci/select-checks.sh <base> <head>
 # The changed files are those of git diff <base>...<head>, renames counted as a deletion and an
 # addition. Each file takes the targets of the first row whose glob matches it. A file that no row
-# matches selects every check. Prints three lines, in the format of $GITHUB_OUTPUT:
+# matches selects every check. Prints two lines, in the format of $GITHUB_OUTPUT:
 #   modules=<the -pl list of Maven modules, empty when none. "." is the root, the parent of every module>
-#   use-skills=<true|false>
 #   tla-prototype=<true|false>
 # The light checks always run, so they are not printed. Exits 2 on a row with an unknown target.
 set -euo pipefail
 
 [ "$#" -eq 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-scripts=" light use-skills tla-prototype "
+scripts=" light tla-prototype "
 
 globs=() targets=() n=0
 while IFS=$'\t' read -r glob target; do
@@ -42,7 +41,7 @@ while IFS= read -r -d '' file; do
 done <"$changed"
 
 if [ -n "${selected[all]:-}" ]; then
-	printf 'modules=.\nuse-skills=true\ntla-prototype=true\n'
+	printf 'modules=.\ntla-prototype=true\n'
 	exit 0
 fi
 modules=()
@@ -50,6 +49,4 @@ for t in "${!selected[@]}"; do
 	[[ $scripts == *" $t "* ]] || modules+=("$t")
 done
 echo "modules=$(printf '%s\n' "${modules[@]}" | sort | paste -sd, -)"
-for s in use-skills tla-prototype; do
-	if [ -n "${selected[$s]:-}" ]; then echo "$s=true"; else echo "$s=false"; fi
-done
+if [ -n "${selected[tla-prototype]:-}" ]; then echo tla-prototype=true; else echo tla-prototype=false; fi

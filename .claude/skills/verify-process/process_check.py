@@ -839,7 +839,7 @@ def main():
 		print("set USE_HOME or pass --use-home: a USE 7.5.0 folder with etc/use.properties", file=sys.stderr)
 		return 2
 	if not os.path.isfile(a.jar):
-		print("no jar at %s; build it first" % a.jar, file=sys.stderr)
+		print("missing input: %s" % a.jar, file=sys.stderr)
 		return 2
 	return check(os.path.abspath(a.jar), os.path.abspath(a.use_home), a.keep and os.path.abspath(a.keep))
 

@@ -17,7 +17,7 @@ No verifier runs on the USE Java code, so the check tests the real jar with ever
 
 ## Run it
 
-1. Build the jar from the repository root: `mvn -q -B -o -pl use-core,use-gui -am package -DskipTests` (run it again without `-o` if the offline build fails).
+1. Build the jar from the repository root: `./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests` (run it again without `-o` if the offline build fails).
 2. Set `USE_HOME` to a USE 7.5.0 release (the folder with `etc/use.properties`). `ci/journeys/use-home.sh` downloads one when `USE_HOME` is unset. Source it, or pass `--use-home`.
 3. Run the check.
 
@@ -31,6 +31,7 @@ It prints one of three results and exits with the matching code.
 
 - `PASS 3768 schedules (race 13 states over 16 schedules of length 4, locked 17 states over 256 schedules of length 8, procrace 17 states over 64 schedules of length 6, proc 39 states over 3432 schedules of length 14) in one USE run of 186009 commands, 13s; refines atomic: 528 schedules (lockright 16 steps accepted, 0 refused over 256 schedules of length 8, lockwrong 0 steps accepted, 2 refused over 256 schedules of length 8, racelast 12 steps accepted, 2 refused over 16 schedules of length 4) in one USE run of 17217 commands; either and with: 128 schedules (choice 7 states over 64 schedules of 2 steps, 72 steps refused, choiceone 3 states over 64 schedules of 2 steps, 100 steps refused) in one USE run of 2049 commands; oclIsEnabled: 4352 schedules (enabled 9 states over 4096 schedules of length 6, 13958 steps refused, enabledfail 5 states over 256 schedules of length 4, 564 steps refused) in two USE runs of 145922 commands`. A step counts once per state and process, and an accepted step counts only when it changes the state. Exit 0.
 - `FAIL N findings ...`, then one line per finding that names the condition (`extra`, `missing`, `refused`) and the schedule. Exit 1.
+- `missing input: <jar>` or `set USE_HOME or pass --use-home`. Exit 2. Build the jar, or point `--use-home` at a USE 7.5.0 release.
 - `USE did not start`, `cannot read the transcript` or `cannot read the TLC states` or `cannot run the refinement scopes` or `cannot run the choice scopes` or `cannot run the enabled scope`. Exit 2. The environment is wrong, not USE.
 
 ## What is checked

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Check that each script reading the ModelValidator jar of the reactor refuses when the jar is
-# absent: it exits 2, names the jar in "missing input: <path>", writes nothing and calls no build
-# tool. Each script runs in an empty folder, with stubs of mvn, mvnw, javac and jar first on PATH
-# that log any call.
+# Check that each script reading a jar that the reactor builds, the ModelValidator jar or
+# use-gui.jar, refuses when the jar is absent: it exits 2, prints a line that names the jar, writes
+# nothing and calls no build tool. Each script runs in an empty folder, with stubs of mvn, mvnw,
+# javac and jar first on PATH that log any call.
 # Usage: ci/test-check-inputs.sh
 # Exits 1 when a script does otherwise, or when no script was checked.
 set -uo pipefail
@@ -17,14 +17,21 @@ done
 # so it finds the jar under its own checkout: run a copy in a checkout with no jar.
 fake="$tmp/repo/.claude/skills/verify-tla-plugin-model"
 mkdir -p "$fake"; cp "$root/.claude/skills/verify-tla-plugin-model/ci.sh" "$fake/"
+# drive.sh and prove.sh find use-gui.jar under their own checkout, so they run as copies too. The USE
+# home is a stub, so that ci/journeys/use-home.sh downloads nothing.
+use="$tmp/repo/.claude/skills/verify-use"
+mkdir -p "$use/scripts" "$use/journeys/label" "$tmp/repo/ci/journeys" "$tmp/home/etc"
+cp "$root/.claude/skills/verify-use/scripts/drive.sh" "$root/.claude/skills/verify-use/scripts/prove.sh" "$use/scripts/"
+cp "$root/ci/journeys/use-home.sh" "$tmp/repo/ci/journeys/"
+touch "$tmp/home/etc/use.properties"
 d="$tmp/dir"; jar="$tmp/none/ModelValidatorPlugin.jar"
 fail=0; n=0
-check() { # name, expected path, command...
+check() { # name, expected line, command...
 	local name="$1" want="$2" status; shift 2
 	n=$((n + 1)); rm -rf "$tmp/run" "$tmp/calls"; mkdir -p "$tmp/run"
 	(cd "$tmp/run" && PATH="$tmp/bin:$PATH" "$@") >"$tmp/out" 2>&1; status=$?
-	if [ "$status" -ne 2 ] || ! grep -qxF "missing input: $want" "$tmp/out"; then
-		echo "FAIL $name: exit $status, expected 2 and \"missing input: $want\""; sed -n '1,5p' "$tmp/out"; fail=1
+	if [ "$status" -ne 2 ] || ! grep -qxF "$want" "$tmp/out"; then
+		echo "FAIL $name: exit $status, expected 2 and \"$want\""; sed -n '1,5p' "$tmp/out"; fail=1
 	elif [ -e "$tmp/calls" ]; then
 		echo "FAIL $name: called a build tool: $(cat "$tmp/calls")"; fail=1
 	elif [ -n "$(find "$tmp/run" -mindepth 1 | sed -n 1p)" ]; then
@@ -33,11 +40,22 @@ check() { # name, expected path, command...
 		echo "PASS $name"
 	fi
 }
-check translation-oracle "$jar" "$root/ci/translation-oracle/run.sh" "$d" "$jar" "$d" out
-check gate "$jar" "$root/ci/gate.sh" "$d" "$jar" "$d" "$d" out
-check setup "$jar" "$root/.claude/skills/verify-modelvalidator/scripts/setup.sh" "$d" "$jar" work
-check verify-tla-plugin-model "$tmp/repo/plugins/ModelValidator/target/ModelValidatorPlugin.jar" \
+check translation-oracle "missing input: $jar" "$root/ci/translation-oracle/run.sh" "$d" "$jar" "$d" out
+check gate "missing input: $jar" "$root/ci/gate.sh" "$d" "$jar" "$d" "$d" out
+check setup "missing input: $jar" "$root/.claude/skills/verify-modelvalidator/scripts/setup.sh" "$d" "$jar" work
+check verify-tla-plugin-model "missing input: $tmp/repo/plugins/ModelValidator/target/ModelValidatorPlugin.jar" \
 	"$fake/ci.sh" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
+gui="$tmp/repo/use-gui/target/use-gui.jar"
+check drive "no $gui; build first (see SKILL.md, Launch)" \
+	env USE_HOME="$tmp/home" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive"
+check prove "no $gui; build first (see SKILL.md, Launch)" \
+	env USE_HOME="$tmp/home" "$use/scripts/prove.sh" "$tmp/evidence/prove"
+for py in verify-label-transparency/label_transparency.py verify-assert-transparency/assert_transparency.py \
+	verify-powerset/powerset_check.py verify-map/map_check.py verify-constants/constants_check.py \
+	verify-goto/goto_check.py verify-await/await_check.py verify-process/process_check.py; do
+	check "${py%%/*}" "missing input: $tmp/none/use-gui.jar" python3 -I "$root/.claude/skills/$py" check \
+		--jar "$tmp/none/use-gui.jar" --use-home "$tmp/home"
+done
 [ "$n" -gt 0 ] || { echo "FAIL no script checked"; fail=1; }
-[ "$fail" -eq 0 ] && echo "all $n scripts refuse a missing ModelValidator jar"
+[ "$fail" -eq 0 ] && echo "all $n scripts refuse a missing jar"
 exit "$fail"
