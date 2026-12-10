@@ -8,9 +8,9 @@
          plugins/pom.xml loads this module. -->
     <parent>
         <groupId>org.tzi.use</groupId>
-        <artifactId>use</artifactId>
+        <artifactId>use-plugins</artifactId>
         <version>7.5.0</version>
-        <relativePath>../../../pom.xml</relativePath>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -42,7 +42,6 @@
                      rolling build, so use4llm-plugins hosts a byte-for-byte copy as a release asset. -->
                 <groupId>com.googlecode.maven-download-plugin</groupId>
                 <artifactId>download-maven-plugin</artifactId>
-                <version>1.9.0</version>
                 <executions>
                     <execution>
                         <id>tla2tools</id>
@@ -64,7 +63,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.8.1</version>
                 <executions>
                     <execution>
                         <id>unpack-distribution</id>
@@ -82,7 +80,6 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.5.0</version>
                 <configuration>
                     <workingDirectory>${repo}</workingDirectory>
                 </configuration>

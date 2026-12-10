@@ -8,9 +8,9 @@
          dependencies on trunk/lib. -->
     <parent>
         <groupId>org.tzi.use</groupId>
-        <artifactId>use</artifactId>
+        <artifactId>use-plugins</artifactId>
         <version>7.5.0</version>
-        <relativePath>../../pom.xml</relativePath>
+        <relativePath>../pom.xml</relativePath>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -132,7 +132,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.2</version>
                 <configuration>
                     <!-- The suite aggregates every test class, and the tests read their models
                          relative to trunk/. -->
@@ -149,7 +148,6 @@
                 <!-- The plugin jar bundles its libraries, as the ant jar target does. -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.8.1</version>
                 <executions>
                     <execution>
                         <id>bundle-trunk-lib</id>
@@ -168,7 +166,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.1</version>
                 <configuration>
                     <archive>
                         <manifestFile>trunk/META-INF/MANIFEST.MF</manifestFile>
