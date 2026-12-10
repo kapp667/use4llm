@@ -12,17 +12,37 @@
     <packaging>pom</packaging>
     <artifactId>use-assembly</artifactId>
 
-    <properties>
-        <!-- The ModelValidator plugin shipped in lib/plugins: the use4llm-plugins fork build.
-             A file: URL points at a local build instead. -->
-        <use4llm.mv.jar.url>https://github.com/kapp667/use4llm-plugins/releases/download/latest-develop/ModelValidatorPlugin.jar</use4llm.mv.jar.url>
-    </properties>
-
     <dependencies>
         <dependency>
             <groupId>org.tzi.use</groupId>
             <artifactId>use-gui</artifactId>
             <version>7.5.0</version>
+        </dependency>
+        <!-- The bundled plugins. These entries order the reactor so that both jars exist before
+             the copy below. Nothing they depend on goes into the distribution. -->
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-plugin-modelvalidator</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-plugin-tla</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 
@@ -57,25 +77,33 @@
                 </executions>
             </plugin>
             <plugin>
-                <!-- Fetches the use4llm-plugins fork of the ModelValidator plugin into target/plugins. -->
+                <!-- Copies the plugin jars that this reactor built into target/plugins. -->
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>3.1.0</version>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
                 <executions>
                     <execution>
-                        <id>fetch-model-validator</id>
+                        <id>copy-bundled-plugins</id>
                         <phase>prepare-package</phase>
                         <goals>
-                            <goal>run</goal>
+                            <goal>copy</goal>
                         </goals>
                         <configuration>
-                            <target>
-                                <mkdir dir="${project.build.directory}/plugins"/>
-                                <get src="${use4llm.mv.jar.url}"
-                                     dest="${project.build.directory}/plugins/ModelValidatorPlugin.jar"
-                                     usetimestamp="false"
-                                     retries="2"/>
-                            </target>
+                            <outputDirectory>${project.build.directory}/plugins</outputDirectory>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>org.tzi.use</groupId>
+                                    <artifactId>use-plugin-modelvalidator</artifactId>
+                                    <version>${project.version}</version>
+                                    <destFileName>ModelValidatorPlugin.jar</destFileName>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.tzi.use</groupId>
+                                    <artifactId>use-plugin-tla</artifactId>
+                                    <version>${project.version}</version>
+                                    <destFileName>TlaPlugin.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
                         </configuration>
                     </execution>
                 </executions>

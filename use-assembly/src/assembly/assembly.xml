@@ -83,11 +83,12 @@
             </includes>
         </fileSet>
         <fileSet>
-            <!-- The ModelValidator plugin, fetched by maven-antrun-plugin in prepare-package -->
+            <!-- The plugins this reactor builds, copied by maven-dependency-plugin in prepare-package -->
             <directory>${project.build.directory}/plugins</directory>
             <outputDirectory>lib/plugins</outputDirectory>
             <includes>
                 <include>ModelValidatorPlugin.jar</include>
+                <include>TlaPlugin.jar</include>
             </includes>
         </fileSet>
         <fileSet>

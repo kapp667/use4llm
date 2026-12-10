@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the plugins in a USE binary zip: lib/plugins must hold exactly one
-# ModelValidatorPlugin, and it must be the use4llm-plugins fork build, not the
-# upstream one. Needs only bash and unzip.
+# ModelValidatorPlugin, and it must be the fork build of plugins/ModelValidator, not
+# the upstream one. lib/plugins must also hold TlaPlugin.jar, the TLA+ plugin.
+# Needs only bash and unzip.
 # Usage: check-plugins.sh <use-*-use-bin.zip>
 set -euo pipefail
 
@@ -73,9 +74,16 @@ if [ -z "$fork_jar" ] && [ "${#mv_jars[@]}" -gt 0 ]; then
   done
 fi
 
+tla_jar="$plugins_dir/TlaPlugin.jar"
+if [ ! -f "$tla_jar" ]; then
+  err "lib/plugins/TlaPlugin.jar is missing"
+elif ! grep -q 'name="TLA+ plugin"' <<<"$(unzip -p "$tla_jar" useplugin.xml 2>/dev/null || true)"; then
+  err "lib/plugins/TlaPlugin.jar has no useplugin.xml with name=\"TLA+ plugin\""
+fi
+
 if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
 version=$(unzip -p "$fork_jar" useplugin.xml | grep -o '<plugin [^>]*' | sed -n 's/.*version="\([^"]*\)".*/\1/p' | head -n 1)
-echo "OK: lib/plugins has one ModelValidatorPlugin ($version, fork build)"
+echo "OK: lib/plugins has one ModelValidatorPlugin ($version, fork build) and the TLA+ plugin"

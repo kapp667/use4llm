@@ -1,25 +1,15 @@
 #!/usr/bin/env bash
 # End-to-end check for use4llm #9. Usage: run.sh <worktree>
-# Needs the fork jar of the ModelValidator plugin: $MV_FORK_JAR, else the latest-develop release
-# asset of kapp667/use4llm-plugins, fetched into $MV_CACHE. Builds the assembly zip from the worktree, unpacks it, and drives the shipped USE
-# with the shipped plugins through the command line.
+# Builds the assembly zip from the worktree, whose reactor builds the ModelValidator plugin from
+# plugins/ModelValidator, unpacks it, and drives the shipped USE with the shipped plugins through
+# the command line.
 WT=${1:?usage: run.sh <worktree>}
 WT=$(cd "$WT" && pwd)
-FORK_JAR=${MV_FORK_JAR:-}
-if [ -z "$FORK_JAR" ]; then
-  FORK_JAR="${MV_CACHE:-$HOME/.cache/use4llm-gate}/fork/ModelValidatorPlugin.jar"
-  if [ ! -f "$FORK_JAR" ]; then
-    mkdir -p "$(dirname "$FORK_JAR")"
-    curl -fsSL --retry 3 -o "$FORK_JAR" https://github.com/kapp667/use4llm-plugins/releases/download/latest-develop/ModelValidatorPlugin.jar \
-      || { rm -f "$FORK_JAR"; echo "cannot fetch the fork jar: set MV_FORK_JAR to a ModelValidatorPlugin.jar built by ci/build-and-test.sh in use4llm-plugins"; echo "SOME FAIL"; exit 1; }
-  fi
-fi
 
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 
-# A file: URL keeps the build offline once the fix reads the property; today the property is ignored.
-if ! (cd "$WT" && mvn -q -B -o package -DskipTests "-Duse4llm.mv.jar.url=file://$FORK_JAR") >"$W/build.log" 2>&1; then
+if ! (cd "$WT" && mvn -q -B -o package -DskipTests) >"$W/build.log" 2>&1; then
   echo "build failed, last lines:"; tail -n 15 "$W/build.log"
   echo "FAIL build"; echo "SOME FAIL"; exit 1
 fi
