@@ -57,18 +57,18 @@ def leak_pattern():
 
 
 def published(c, cwd):
-	"""Yield (source, text) for each piece of text the call publishes."""
+	"""Yield (label, text) for each piece of text the call publishes.
+
+	The label names what GitHub receives, never the local path of a file read, which is not published.
+	"""
 	for k, v, reads_file in c["fields"]:
 		if reads_file and v.startswith("@"):
 			if v == "@-":
 				raise OSError(f"-F {k}=@- reads stdin, which the hook cannot see; pass a file")
-			path = os.path.join(cwd, v[1:])
-			yield path, pathlib.Path(path).read_text()
-		else:
-			yield f"field {k}", v
+			v = pathlib.Path(os.path.join(cwd, v[1:])).read_text()
+		yield f"field {k}", v
 	if c["input"]:
-		path = os.path.join(cwd, c["input"])
-		yield path, pathlib.Path(path).read_text()
+		yield "--input", pathlib.Path(os.path.join(cwd, c["input"])).read_text()
 
 
 def main():
@@ -79,11 +79,11 @@ def main():
 	for c in calls((ev.get("tool_input") or {}).get("command") or ""):
 		if c["method"] == "GET" or not PUBLISHES.search(c["path"] or ""):
 			continue
-		for source, text in published(c, cwd):
-			texts.append(f"## {source}\n{text}")
+		for label, text in published(c, cwd):
+			texts.append(f"## {label}\n{text}")
 			for n, line in enumerate(text.splitlines(), 1):
 				if leak.search(line.replace("noreply@anthropic.com", "")):
-					hits.append(f"{source}:{n}: {line.strip()[:200]}")
+					hits.append(f"{label}:{n}: {line.strip()[:200]}")
 	if hits:
 		sys.exit("a local path, a session id or an address (ci/leak.pattern):\n" + "\n".join(hits))
 	print("\n".join(texts))
