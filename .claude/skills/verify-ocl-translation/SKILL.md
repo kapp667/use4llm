@@ -49,13 +49,14 @@ any links of `R`: 152 states.
 You need the distribution that this checkout builds, and JUnit 4.13.2 with Hamcrest 1.3:
 
 ```
-mvn -B -DskipTests package
+./mvnw -B -DskipTests package
 unzip -q use-assembly/target/use-7.5.0-use-bin.zip -d use
 # junit-4.13.2.jar and hamcrest-core-1.3.jar from Maven Central into junit/
-ci/translation-oracle/run.sh use junit oracle-out
+ci/translation-oracle/run.sh use plugins/ModelValidator/target/ModelValidatorPlugin.jar junit oracle-out
 ```
 
-It builds the plugin with `ci/build-and-test.sh --build-only`, compiles the test sources and the
+The package step builds the plugin jar, and the script builds none. It exits 2 with `missing
+input: <path>` when the jar is absent. It compiles the test sources and the
 driver, and runs one JVM per CPU. It takes about 2 minutes on 4 CPUs. It prints `OK: the
 disagreements and the not-compared expressions are the ones expected` and exits 0, or prints
 `FAILED` and a diff and exits 1. It fails on a disagreement that is new or gone, on an
@@ -63,7 +64,7 @@ expression that agreed and now is not compared (or the reverse), and on a change
 number of states (152) or expressions. `ORACLE_DEPTH=1` gives a 20-second smoke run. Do not commit `expected.tsv` from a depth
 other than 2.
 
-CI runs it in `mvn -B -P checks -pl <modules> -am -amd verify`, through the module
+CI runs it in `./mvnw -B -P checks -pl <modules> -am -amd verify`, through the module
 `plugins/ModelValidator/checks`, in the `maven` job of `.github/workflows/pr.yml`. A pull request
 runs it when its diff selects that module, and `.github/workflows/full.yml` runs it after each
 push to `TLA+`. On a failure the job uploads
@@ -84,7 +85,7 @@ an agreement, one row per state.
   `lib/plugins`. A bug is USE's `check` saying OK and the validator saying UNSATISFIABLE or
   TRIVIALLY_UNSATISFIABLE with no ERROR, or the reverse.
 - A `-` line is a disagreement that is gone. If the change meant to fix it, run
-  `ci/translation-oracle/run.sh use junit <out> --update` and commit the new `expected.tsv`.
+  `ci/translation-oracle/run.sh use plugins/ModelValidator/target/ModelValidatorPlugin.jar junit <out> --update` and commit the new `expected.tsv`.
 - A line in `expected-not-compared.diff` is an expression that is now not compared (`+`),
   which hides it from the check, or one that is compared again (`-`), or a new number of
   states or expressions. Find out why before you run `--update`: a `+` row is a translation

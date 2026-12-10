@@ -125,6 +125,10 @@ jobs:
             -Doutput="$RUNNER_TEMP/effective-pom.xml"
           bash ci/check-reactor.sh "$RUNNER_TEMP/effective-pom.xml"
 
+      # Each script that reads the reactor's ModelValidator jar refuses when it is absent and builds nothing.
+      - name: Check that the scripts refuse a missing ModelValidator jar
+        run: bash ci/test-check-inputs.sh
+
   # The selected modules, every module they need and every module that needs them. Any selected
   # module reaches use-assembly or a checks module, so this job always builds the distribution.
   maven:

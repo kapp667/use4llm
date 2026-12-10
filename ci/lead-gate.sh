@@ -3,7 +3,9 @@
 # the USE test corpus and the end-to-end journeys. A run counts only after it prints
 # `ALL GATES PASS`; any other last line, or a non-zero exit, is a failure.
 # Usage: ci/lead-gate.sh <worktree> <out dir> [<journeys dir>]
-#   worktree:     a checkout of this repository whose ci/gate.sh is run
+#   worktree:     a checkout of this repository whose ci/gate.sh is run, with
+#                 plugins/ModelValidator/target/ModelValidatorPlugin.jar built by
+#                 ./mvnw -pl plugins/ModelValidator -am package -DskipTests
 #   out dir:      one log per gate
 #   journeys dir: defaults to ci/journeys next to this script
 # Downloads, once, into $MV_CACHE (default $HOME/.cache/use4llm-gate), checked by SHA-256 where
@@ -69,4 +71,4 @@ fi
 # The release zip has a top folder: pass the folder that holds examples/ and lib/.
 use="$(find "$cache/use" -maxdepth 2 -type d -name examples | sort | sed -n 1p)"
 [ -n "$use" ] || { echo "examples folder not found under $cache/use" >&2; exit 1; }
-exec "$worktree/ci/gate.sh" "$(dirname "$use")" "$cache/junit" "$cache/use-tests" "$out" "$journeys"
+exec "$worktree/ci/gate.sh" "$(dirname "$use")" "$worktree/plugins/ModelValidator/target/ModelValidatorPlugin.jar" "$cache/junit" "$cache/use-tests" "$out" "$journeys"
