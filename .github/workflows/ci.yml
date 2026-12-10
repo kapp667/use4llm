@@ -1,8 +1,7 @@
 name: CI
 
+# full.yml runs these checks, through pr.yml, after each push.
 on:
-  push:
-    branches: [develop]
   workflow_dispatch:
 
 permissions:

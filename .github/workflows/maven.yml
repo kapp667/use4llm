@@ -1,6 +1,6 @@
 name: Java CI with Maven
+# full.yml runs these checks, through pr.yml, after each push.
 on:
-  push:
   workflow_dispatch:
 jobs:
   shared:
