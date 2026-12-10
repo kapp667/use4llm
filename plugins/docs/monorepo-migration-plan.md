@@ -629,14 +629,22 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 
 ### P12.10. Check the assembled zip in a new module
 
-- [ ] Depends on: P12.5.
-- [ ] Files: `plugins/assembly-checks/pom.xml` (new), `plugins/pom.xml`, `ci/check-jar-source.sh`, `use-assembly/check-plugins.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`.
-- [ ] Change: the module `assembly-checks` runs `check-plugins.sh` and `check-jar-source.sh` after `use-assembly`. The two `mvn` calls inside `check-jar-source.sh` and the two steps after `mvn` in the `maven` job are deleted.
-- [ ] Result: the `maven` job makes one `mvn` call.
-- [ ] Never executed: none.
-- [ ] Unit: `ci/test-check-inputs.sh` runs both scripts without the zip and expects exit 2.
-- [ ] Live: one byte appended to `TlaPlugin.jar` in the zip fails the build (exp check-jar-source). A zip with no plugin jar fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job.
-- [ ] Perf: none. Map baseline: 0.1 s for both checks.
+- [ ] Depends on: P12.5. Open: P12.5 is PR #101, not merged yet, and this PR branches from its head.
+- [x] Files: `plugins/assembly-checks/pom.xml` (new), `plugins/pom.xml`, `ci/check-jar-source.sh`, `use-assembly/check-plugins.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`.
+- [x] Change: the module `assembly-checks` runs `check-plugins.sh` and `check-jar-source.sh` after `use-assembly`. The two `mvn` calls inside `check-jar-source.sh` and the two steps after `mvn` in the `maven` job are deleted.
+  - `assembly-checks`, profile `checks`, depends on `use-assembly` with `<type>pom</type>` and scope `provided`, so it runs after the zip is built, and `-amd` adds it whenever `use-assembly` is selected. `AssemblyChecksIT` runs each script on `use-assembly/target/use-7.5.0-use-bin.zip`. Exit 1 is a `<failure>`, any other non-zero status an `<error>`.
+  - `check-jar-source.sh` now takes the zip as its argument and compares each plugin jar in the zip's `lib/plugins` with its module's `target/` jar. Before, it read `use-assembly/target/plugins`, so a jar changed inside the zip passed. The script had no `mvn` call left at the base, so none is deleted.
+  - Both scripts exit 2 with `missing input: <path>` when the zip is missing. `check-jar-source.sh` also exits 2 when a module's jar is missing.
+  - The rows `plugins/assembly-checks/*` and `ci/check-jar-source.sh` of `ci/check-map.tsv` select the module. `use-assembly/check-plugins.sh` falls under the `use-assembly/*` row.
+- [ ] Result: the `maven` job makes one `mvn` call. Open: waits on CI. The job's steps now hold one `./mvnw` call and no check step after it.
+- [x] Never executed: none.
+- [x] Unit: `ci/test-check-inputs.sh` runs both scripts without the zip and expects exit 2. Local: `bash ci/test-check-inputs.sh` prints `PASS check-plugins`, `PASS check-jar-source` and `all 16 scripts refuse a missing jar`, exit 0. `bash ci/test-select-checks.sh` prints `ALL SELECT CASES PASS`, exit 0.
+- [ ] Live: one byte appended to `TlaPlugin.jar` in the zip fails the build (exp check-jar-source). A zip with no plugin jar fails with zero cases. The two Failsafe planted faults of "Rules for every P12 PR" fail the build and the `verdict` job. Open: the `verdict` job waits on CI. Local, `./mvnw -o -B -P checks -pl plugins/assembly-checks -am verify` ran 2 integration tests, 0 failures, exit 0. Each fault below ran the module alone on a changed zip and was reverted after it failed:
+  - One byte appended to `lib/plugins/TlaPlugin.jar` in the zip: exit 1, one `<failure>` from `check-jar-source.sh`, `lib/plugins/TlaPlugin.jar in ... differs from plugins/TlaPlugin/target/TlaPlugin.jar`. `check-plugins.sh` still passes on that zip.
+  - Every jar removed from `lib/plugins` in the zip: exit 1, two `<failure>` entries, one per script.
+  - No zip: exit 1, two `<error>` entries `missing input: .../use-7.5.0-use-bin.zip` and no `<failure>`.
+  - Failsafe removed from the module POM: Maven exits 0, and `ci/check-failsafe-reports.sh` exits 1 with `plugins/assembly-checks has 1 *IT.java files and no target/failsafe-reports/TEST-*.xml report`. With Failsafe, it prints `plugins/assembly-checks ran 2 integration tests`, exit 0.
+- [x] Perf: none. Map baseline: 0.1 s for both checks. Local: `AssemblyChecksIT` took 0.18 s.
 
 ### P12.11. Make every check write only under its module's `target/`
 

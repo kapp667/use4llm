@@ -214,12 +214,6 @@ jobs:
             **/target/failsafe-reports/TEST-*.xml
           if-no-files-found: error
 
-      - name: Check that the zip ships the plugin jars this build compiled
-        run: bash ci/check-jar-source.sh
-
-      - name: Check the plugins in the zip
-        run: bash use-assembly/check-plugins.sh use-assembly/target/use-*-use-bin.zip
-
       # Fails when the OCL translation gives another value than USE on an expression and state
       # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
       - name: Upload the translation comparison
