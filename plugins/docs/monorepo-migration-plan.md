@@ -59,6 +59,7 @@ targets `TLA+` and nothing goes into `develop`.
 | P12.11 | use4llm | Make every check write only under its module's `target/` | P12.7, P12.9, P12.10 | no |
 | P12.12 | use4llm | Build the reactor in parallel | P12.11 | no |
 | P12.13 | use4llm | Check the build under Maven 4 in a non-blocking job | P12.0 | no |
+| P12.14 | use4llm | Make the TLA+ plugin build incremental and idempotent | P12.12 | no |
 | P13 | use4llm | Decision gate for the build tool | P12.12, P12.13 | yes |
 
 P3 is the one-way door. Once it merges into `TLA+`, only a revert undoes it, and the imported
@@ -80,9 +81,9 @@ P11 ── P12.2 ──────────────── P12.8
 P11 ── P12.3 ──────────────── P12.6
 P11 ── P12.0 ──┐
 P11 ── P12.4 ──┴── P12.5 ──┬─ P12.6 ── P12.7 ──┐
-                           ├─ P12.8 ── P12.9 ──┼── P12.11 ── P12.12 ── P13
+                           ├─ P12.8 ── P12.9 ──┼── P12.11 ── P12.12 ── P12.14 ── P13
                            └─ P12.10 ──────────┘
-P12.0 ── P12.13 ────────────────────────────────────────────────────── P13
+P12.0 ── P12.13 ──────────────────────────────────────────────────────────────── P13
 ```
 
 - P1 and P2 are independent and branch from their own `origin/TLA+`.
@@ -91,7 +92,7 @@ P12.0 ── P12.13 ────────────────────
 - From the start of P3 to the merge of P4, no other PR lands on either `TLA+`. This is the
   migration freeze. In that window the plugins' workflows and hooks sit under `plugins/`, where
   GitHub and Claude Code do not read them. The window is planned and ends with P4.
-- P12 and P13 start only when the owner says so. P13 waits for P12.12 and P12.13.
+- P12 and P13 start only when the owner says so. P13 waits for P12.13 and P12.14.
 - P12.0 to P12.4 are independent and branch from `origin/TLA+`. P12.8 also waits for P12.2.
 - P12.5 waits for P12.0. So P12.5 to P12.12 add their fork-wide Maven settings to `plugins/pom.xml`, never to the root `pom.xml`.
 - P12.6, P12.8 and P12.10 each branch from `origin/TLA+` once P12.5 lands, and run in parallel.
@@ -126,6 +127,7 @@ P12.0 ── P12.13 ────────────────────
 | P12.11 | `plugins/**/pom.xml`, `.claude/skills/verify-process/process_check.py`, `ci/journeys/use-home.sh`, `ci/audit-writes.sh` (new) |
 | P12.12 | `.github/workflows/pr.yml`, `plugins/ModelValidator/checks/pom.xml` |
 | P12.13 | `.github/workflows/maven4-compat.yml` (new) |
+| P12.14 | the POMs under `plugins/TlaPlugin/`, `plugins/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.github/workflows/pr.yml`, `ci/check-map.tsv`, `ci/test-select-checks.sh`, `ci/test-check-inputs.sh`, the `SKILL.md` of the four `verify-tla-plugin*` skills. The analysis narrows the list before any change |
 | P13 | the gate: a log row and the P13 boxes. A prototype lives on a branch that never merges. A migration: every `pom.xml` (deleted), `MODULE.bazel` and the `BUILD` files (new), `.github/workflows/*.yml`, and every script that calls `mvn` |
 
 ## Decisions this plan takes
@@ -182,7 +184,9 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
 10. **One build system at a time.** P13 keeps Maven 3.10, moves to Maven 4 once it is GA, or
     migrates the whole build to Bazel in one wave and deletes every `pom.xml`. Maven 4 is the same
     build system. Bazel is the only other build system that P13 considers. The repository never
-    keeps two build systems (owner decision, issue #58).
+    keeps two build systems (owner decision, issue #58). No P12 PR changes a POM or a plugin to
+    make the build pass under Maven 4. An incompatibility that the P12.13 job reports, such as the
+    two plugins of issue #94, goes to P13, which decides (owner decision of 2026-12-10).
 11. **Ruled out, so not reopened.** The owner closed these on 2026-12-10.
     - Publication to Maven Central, so no release profile, GPG signing, SBOM or `${revision}`
       version. The fork ships its zip from GitHub.
@@ -428,7 +432,7 @@ cost of the CI is repeated builds, not Maven start-up: the ModelValidator compil
 `gate.sh` compiles the TLA+ plugin a second time, and one Maven start-up takes 1.15 s. `findings.md`
 there holds the numbers and the experiments that this section cites.
 
-P12 is fourteen PRs to `TLA+`, P12.0 to P12.13. P12.0 pins Maven with the Maven Wrapper and
+P12 is fifteen PRs to `TLA+`, P12.0 to P12.14. P12.0 pins Maven with the Maven Wrapper and
 gives the fork modules a parent POM that the fork owns, so later PRs never add fork-wide settings
 to an upstream POM. Dead weight goes
 next, so P12.1 to P12.4 only delete code or add guards. P12.0 to P12.4 branch from `origin/TLA+`
@@ -436,6 +440,10 @@ independently. P12.13 adds a non-blocking Maven 4 job once P12.0 lands. P12.5 is
 first check that reports through Failsafe instead of an exit status. Hermetic outputs land in
 P12.11, before any `-T` in P12.12. Each PR that moves a script's caller into Maven deletes that
 script's own `mvn` call, and its wrapper, in the same PR.
+
+P12.14 comes last. The TLA+ plugin is the module under active development, so its build is
+the one whose inner loop matters most. P12.14 makes that build incremental and idempotent on the
+base that P12.6 to P12.12 leave.
 
 P12 keeps its place before P13. The order of the two is the owner's call.
 
@@ -667,6 +675,21 @@ P12 keeps its place before P13. The order of the two is the owner's call.
   - Maven 4.0.0-rc-7 offline: `mvn -o -B -pl plugins/ModelValidator -am -amd validate` exits 0, and its reactor leaves `use-plugin-tla` out. `mvn -o -B package -DskipTests` exits 1, because `plexus-component-annotations` 1.6 is not in the local repository, and Maven Central answers 429 in this container. Before that failure it reports two plugin validation warnings: `merge-maven-plugin` 1.2.0 declares Maven artifacts outside the `provided` scope, and `copy-rename-maven-plugin` 1.0 is a Maven 2.x plugin, which Maven 4 will not support.
   - The summary step on those two logs writes the three results. With `use-plugin-tla` added to the reactor log, it writes `includes use-plugin-tla`. With no log, it names each missing result and exits 1.
 - [x] Perf: none. The job blocks no PR.
+
+### P12.14. Make the TLA+ plugin build incremental and idempotent
+
+The owner set this section on 2026-12-10 as the last of P12. The TLA+ plugin is the module under
+active development, so the speed and the truth of its inner loop matter most.
+
+- [ ] Depends on: P12.12.
+- [ ] Files: see the table of files each PR may touch. The analysis narrows the list before any change.
+- [ ] Analysis: before any change, one agent runs pstack `architect` on the TLA+ plugin build as P12.6, P12.7, P12.11 and P12.12 leave it. It lists the inputs and outputs of each goal that the plugin's modules run. It measures three runs of `./mvnw -P checks -pl plugins/TlaPlugin -am verify`: a rerun with no change, a change to one source file of the plugin, and a change to one input of a check. For each run it names each goal that reruns with unchanged inputs, each output written outside `target/`, and each check input that no POM declares. Its output is a table of goals with their inputs, outputs and measured times, and the change list of this PR.
+- [ ] Change: from the analysis. Each goal of the plugin's build skips its work when its inputs did not change, and a rerun gives the same outputs. The PR uses standard Maven means only: the compiler's incremental build, the up-to-date checks of each plugin, and checks bound to lifecycle phases. It adds no hand-written cache and uses no Maven 4 feature. A check is never skipped because its inputs look unchanged unless a POM declares every input of that check.
+- [ ] Result: a change to one file of the plugin rebuilds and rechecks only what that file reaches. A rerun with no change gives the same result. No check is skipped in silence.
+- [ ] Never executed: from the analysis.
+- [ ] Unit: each new skip has a planted fault. A change to an input that the skip must see reruns the goal.
+- [ ] Live: a probe PR that changes one file of the plugin's core runs only the modules that file reaches. A planted failing check still fails `verdict`.
+- [ ] Perf: the three runs of the analysis, before and after. Fail when the no-change rerun or the one-file change is not faster than its baseline.
 
 ### P12, all PRs
 
