@@ -79,7 +79,7 @@ P2 ──┘              │              ├── P8 ──┼── P11 ─�
 | P3 | `plugins/**` (imported), `ci/imported-plugins-tip` (new), `ci/check-role-split.sh`, `ci/hygiene.sh`, `prototypes/use-to-tla/githooks/pre-push` |
 | P4 | moves from `plugins/.claude/`, `plugins/ci/`, `plugins/.github/workflows/`, `plugins/prototypes/`, `plugins/p2p/`, `plugins/CLAUDE.md` to the root, the collision files listed in P4, and the 36 live files that name a plugin source path |
 | P5 | `pom.xml` (one `<module>` line), `plugins/pom.xml`, `plugins/ModelValidator/pom.xml`, `plugins/TlaPlugin/pom.xml` (all new), `use-assembly/pom.xml`, `use-assembly/src/assembly/assembly.xml`, `use-assembly/check-plugins.sh`, `.github/workflows/maven.yml`, `.github/workflows/ci.yml`, `.github/workflows/pin-release.yml` (deleted), `ci/build-and-test.sh`, `ci/journeys/9-ship-fork-plugin/run.sh`, `ci/journeys/run-all.sh`, `README.md`, `ci/check-jar-source.sh` (new) |
-| P6 | `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml` (new), `plugins/pom.xml`, `.github/workflows/ci.yml`, `.github/workflows/tla.yml`, `.github/workflows/oracle.yml`, `ci/oracle/expected/*.tsv` and journey judges only where P6 records a reason, `prototypes/use-to-tla/ci/tla-ci.sh` |
+| P6 | `plugins/ModelValidator/checks/pom.xml`, `plugins/TlaPlugin/checks/pom.xml` (new), `plugins/pom.xml`, `plugins/TlaPlugin/pom.xml`, `.github/workflows/ci.yml`, `.github/workflows/tla.yml`, `.github/workflows/oracle.yml`, `ci/build-and-test.sh`, `ci/oracle/run.sh`, `ci/translation-oracle/run.sh`, the `SKILL.md` and scripts of `.claude/skills/verify-modelvalidator/`, `.claude/skills/verify-ocl-translation/SKILL.md`, `.claude/skills/verify-tla-plugin/scripts/doctor.sh`, `ci/oracle/expected/*.tsv` and journey judges only where P6 records a reason |
 | P7 | `.github/workflows/pr.yml` (new, replaces the `pull_request` triggers of the other workflows), `ci/check-map.tsv`, `ci/select-checks.sh`, `ci/test-select-checks.sh` (new) |
 | P8 | `.github/workflows/full.yml` (new), `.github/workflows/pr.yml` (`workflow_call`), `.github/workflows/upstream-intake.yml` (the call to `full.yml`), the `schedule` and `push` triggers of `.github/workflows/oracle.yml`, `ci.yml`, `tla.yml` and `maven.yml` |
 | P9 | `.github/workflows/upstream-intake.yml` (new), `ci/upstream-intake.sh` (new), `ci/test-upstream-intake.sh` (new), `ci/upstream-intake-mark` (new) |
@@ -261,7 +261,7 @@ does not change yet.
 
 ## P5. One Maven build, with the assembly fed by the reactor
 
-- [ ] Depends on: P4.
+- [x] Depends on: P4. P5 merged into `TLA+` as bb2cf2cf (PR #62).
 - [ ] Files: the P5 row of "Files each PR may touch".
 - [ ] Change:
   - `pom.xml` gains `<module>plugins</module>`.
@@ -272,27 +272,27 @@ does not change yet.
   - `use-assembly/check-plugins.sh` also requires `TlaPlugin.jar`.
   - `.github/workflows/maven.yml` drops `repository_dispatch: plugin-published`.
   - `.github/workflows/ci.yml` drops `publish-latest-develop` and its dispatch step. `pin-release.yml` is deleted, because one tag of the monorepo now versions USE and its plugins.
-  - `ci/build-and-test.sh` loses the Filmstrip build. The journeys that fetch the `latest-develop` jar take the reactor jar.
+  - The journeys that fetch the `latest-develop` jar take the reactor jar. The Filmstrip build stays in `ci/build-and-test.sh`, because the oracle, `ci/gate.sh` and the verify-modelvalidator skill still read its jar. P6 removes it with its readers.
   - `ci/check-jar-source.sh` (new) checks that each jar in `use-assembly/target/plugins` is byte-identical to its module's `target/` jar.
-- [ ] Result: `mvn -B verify` at the root builds the distribution with both bundled plugins compiled from this commit. No build step downloads a plugin.
-- [ ] Unit: the entry list of the reactor's `ModelValidatorPlugin.jar` equals the entry list of the jar that `ci/build-and-test.sh --build-only` builds from the same commit against the reactor's USE jars.
-- [ ] Unit: surefire runs the ModelValidator suite and prints 4078 tests, 0 failures.
-- [ ] Live: after one online build fills the local repository, `mvn -o -B verify` passes, and `ci/check-jar-source.sh` passes. A broken variant that restores the download URL in `use-assembly/pom.xml` fails `ci/check-jar-source.sh`. Record both runs.
-- [ ] Live: unzip `use-assembly/target/use-7.5.0-use-bin.zip`, start `bin/use -nogui`, and see both plugins load with no error. `use-assembly/check-plugins.sh` prints its `OK` line.
-- [ ] Live: a broken variant renames a public method of use-core that the ModelValidator calls. `mvn -B verify` must fail in the ModelValidator module.
-- [ ] Perf: the `build` job, baseline 102 s (run 48130348402). Local runs add 98 s for the ModelValidator suite. Fail above 300 s.
+- [x] Result: `mvn -B verify` at the root builds the distribution with both bundled plugins compiled from this commit. No build step downloads a plugin. PR #62: BUILD SUCCESS in the reactor order use-core, use-gui, use-plugin-modelvalidator, use-plugin-tla and use-assembly, with no `latest-develop` line in the log.
+- [ ] Unit: the entry list of the reactor's `ModelValidatorPlugin.jar` equals the entry list of the jar that `ci/build-and-test.sh --build-only` builds from the same commit against the reactor's USE jars. PR #62: both jars have the same 2,197 entries.
+- [x] Unit: surefire runs the ModelValidator suite and prints 4078 tests, 0 failures. PR #62: `Tests run: 4078, Failures: 0`, and its CI printed `OK (4078 tests)`.
+- [ ] Live: after one online build fills the local repository, `mvn -o -B verify` passes, and `ci/check-jar-source.sh` passes. A broken variant that restores the download URL in `use-assembly/pom.xml` fails `ci/check-jar-source.sh`. Record both runs. PR #62: the offline build passes, `ci/check-jar-source.sh` prints `JAR SOURCE OK` locally and in CI, and the variant with the download restored makes it exit 1.
+- [x] Live: unzip `use-assembly/target/use-7.5.0-use-bin.zip`, start `bin/use -nogui`, and see both plugins load with no error. `use-assembly/check-plugins.sh` prints its `OK` line. PR #62: the unzipped distribution loads both plugins with no error, and `use-assembly/check-plugins.sh` prints its `OK` line.
+- [x] Live: a broken variant renames a public method of use-core that the ModelValidator calls. `mvn -B verify` must fail in the ModelValidator module. PR #62: with `MModel.getAssociationClassesOnly()` renamed, the build fails in `use-plugin-modelvalidator` with `cannot find symbol`.
+- [x] Perf: the `build` job, baseline 102 s (run 48130348402). Local runs add 98 s for the ModelValidator suite. Fail above 300 s. PR #62: the `build` job took 239 s and 245 s.
 
 ## P6. Plugin integration checks on the assembled distribution
 
-- [ ] Depends on: P5.
+- [x] Depends on: P5. P6 merged into `TLA+` as 09749883 (PR #69).
 - [ ] Files: the P6 row of "Files each PR may touch".
-- [ ] Change: `plugins/ModelValidator/checks` and `plugins/TlaPlugin/checks` depend on the `use-assembly` zip, unpack it with `maven-dependency-plugin:unpack`, and run with `exec-maven-plugin` at `integration-test`: the translation oracle and the journeys for the ModelValidator, and `gate.sh` and `ci/plugin-skills.sh` for the TLA+ plugin. They load only under the profile `checks`. The TLA+ checks module also compares the gate's classes with the shipped `TlaPlugin.jar`, byte for byte. The workflows call `mvn -B -P checks verify` and stop downloading the USE 7.5.0 release for these checks. `tla2tools.jar` stays pinned by sha256 to the release in use4llm-plugins.
-- [ ] Result: every plugin check judges the distribution that the build ships.
-- [ ] Unit: the gate's claims line and every plugin skill `PASS` on the assembled home.
-- [ ] Unit: the ModelValidator journeys give their expected verdicts, and the translation oracle reports no finding. Each difference from the run on USE 7.5.0 gets a line in the PR. That line names either the fork change that explains it, with the updated expectation, or an issue. Per the owner's rule of 2026-12-09, a ModelValidator failure is an issue, never a change to its code.
-- [ ] Live: a broken variant that changes the output of a USE shell command a journey judges makes `mvn -P checks verify` fail in the ModelValidator checks module.
-- [ ] Live: a broken variant that ships a `TlaPlugin.jar` built from other sources fails the byte comparison.
-- [ ] Perf: a full `mvn -P checks verify` in CI against the sum of today's jobs it replaces (`build-and-test`, `tla-plugin` 326 s, `build` 102 s). Fail when it takes more than 1.2 times that sum.
+- [ ] Change: `plugins/ModelValidator/checks` and `plugins/TlaPlugin/checks` depend on the `use-assembly` zip, unpack it with `maven-dependency-plugin:unpack`, and run with `exec-maven-plugin` at `integration-test`: the translation oracle and the journeys for the ModelValidator, and `gate.sh` and `ci/plugin-skills.sh` for the TLA+ plugin. They load only under the profile `checks`. The TLA+ checks module also compares the gate's classes with the shipped `TlaPlugin.jar`, byte for byte. The workflows call `mvn -B -P checks verify` and stop downloading the USE 7.5.0 release for these checks. `tla2tools.jar` stays pinned by sha256 to the release in use4llm-plugins. The merged PR also removes the Filmstrip build and its readers, and compiles `plugins/TlaPlugin/pom.xml` with `lines,source` debug information, because 150 of 162 classes differ from the gate's `javac` build under Maven's default `-g`.
+- [x] Result: every plugin check judges the distribution that the build ships. PR #69: the `plugin-checks` job runs `mvn -B -P checks verify`, and the `oracle.yml` run 48460179926 on its branch built the distribution and succeeded on its `ModelValidatorPlugin.jar`.
+- [x] Unit: the gate's claims line and every plugin skill `PASS` on the assembled home. PR #69: `claims live=14 pending=62 failed=0 surviving-mutants=0`, and every plugin skill printed `PASS`.
+- [x] Unit: the ModelValidator journeys give their expected verdicts, and the translation oracle reports no finding. Each difference from the run on USE 7.5.0 gets a line in the PR. That line names either the fork change that explains it, with the updated expectation, or an issue. Per the owner's rule of 2026-12-09, a ModelValidator failure is an issue, never a change to its code. PR #69: all 61 journeys pass, and the translation oracle reports only the expected disagreements. No run differs from the run on USE 7.5.0, so no expectation or judge changed.
+- [x] Live: a broken variant that changes the output of a USE shell command a journey judges makes `mvn -P checks verify` fail in the ModelValidator checks module. PR #69: with a USE shell message changed, the ModelValidator checks module fails on 28 journeys.
+- [x] Live: a broken variant that ships a `TlaPlugin.jar` built from other sources fails the byte comparison. PR #69: the byte comparison fails on that variant.
+- [ ] Perf: a full `mvn -P checks verify` in CI against the sum of today's jobs it replaces (`build-and-test`, `tla-plugin` 326 s, `build` 102 s). Fail when it takes more than 1.2 times that sum. PR #69: the `plugin-checks` job took 619 s against the limit of 858 s. The first run failed only in the `verify-tla-plugin` doctor, on a SIGPIPE under `pipefail`, and 1577e571 in the same PR fixed it.
 
 ## P7. PR checks selected by the diff
 
