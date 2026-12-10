@@ -22,11 +22,13 @@ In several places, USE reported success when the model or the state was wrong. A
 - The distribution ships the ModelValidator and the TLA+ plugin. The same `mvn verify` that builds USE compiles both from `plugins/`, and the build checks the shipped jars. The prebuilt upstream ModelValidator jar is gone ([#9](https://github.com/kapp667/use4llm/issues/9)).
 - The `net` command listens on the loopback address only.
 
+The bundled plugins live under [`plugins/`](plugins/). They came from kapp667/use4llm-plugins, which is frozen and takes no new pull request. The TLA+ work lives on branch `TLA+`, and every pull request of that work targets `TLA+`.
+
 The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. For example, `!opexit` on a postcondition that fails to evaluate still exits the operation ([#18](https://github.com/kapp667/use4llm/issues/18)).
 
 ## Builds
 
-Each green build of the `develop` branch is published as a zip in the [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release. The release notes name the commit it was built from. The `develop` branch regularly merges the `main` branch of useocl/use.
+Each green build of the `develop` branch is published as a zip in the [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release. The release notes name the commit it was built from. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
 
 ## Credits
 
