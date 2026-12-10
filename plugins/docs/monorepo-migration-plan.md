@@ -535,12 +535,12 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 ### P12.3. Lint the CI scripts in the `light` job
 
 - [ ] Depends on: P11, and the owner's go.
-- [ ] Files: `.github/workflows/pr.yml`, `plugins/TlaPlugin/gate.sh`.
-- [ ] Change: `ruff check ci` and `shellcheck` of `ci/*.sh` move from step 6 of `gate.sh` to the `light` job, with the pinned `ruff==0.16.9` and `shellcheck-py==0.10.0.1`. Ruff runs with `--no-cache`, so nothing writes `.ruff_cache` at the checkout root. Closes issue #83.
-- [ ] Result: a PR that selects only `light` cannot pass with a lint error in `ci/`.
-- [ ] Never executed: none.
-- [ ] Unit: the step fails when `git ls-files` returns no shell script, so the lint never passes on zero files.
-- [ ] Live: a probe PR adds an unused import to `ci/pstack-extends.py` and selects only `light`. The `light` job fails on ruff. A second commit with a shellcheck error in `ci/hygiene.sh` fails it on shellcheck.
+- [x] Files: `.github/workflows/pr.yml`, `plugins/TlaPlugin/gate.sh`. By a deviation, the PR also changes six files that still named `ci/build-and-test.sh`, which P12.2 deleted, as a live command: the four briefs `brief-common.md`, `brief-impl.md`, `brief-spec.md` and `brief-tests.md` of `.claude/skills/use-mode/briefs/`, `prototypes/use-to-tla/README.md` and a comment of `prototypes/use-to-tla/translator/run.sh`. They now name `./mvnw -pl plugins/ModelValidator -am test` for the JUnit suite and `./mvnw -pl plugins/ModelValidator -am package -DskipTests` for the jar.
+- [x] Change: `ruff check ci` and `shellcheck` of `ci/*.sh` move from step 6 of `gate.sh` to the `light` job, with the pinned `ruff==0.16.9` and `shellcheck-py==0.10.0.1`. Ruff runs with `--no-cache`, so nothing writes `.ruff_cache` at the checkout root. Closes issue #83. The `light` step keeps the gate's list of shell scripts and its five exclusions. Step 6 of `gate.sh` is now the claims line.
+- [ ] Result: a PR that selects only `light` cannot pass with a lint error in `ci/`. Waits on the Live probe.
+- [x] Never executed: none.
+- [x] Unit: the step fails when `git ls-files` returns no shell script, so the lint never passes on zero files. Local, with the step's `run` block read from `pr.yml`: in a git repository with one `ci/a.py` and no `ci/*.sh`, it exits 1 with `lint: git lists 1 Python and 0 shell scripts under ci/, expected at least one of each`. The step refuses zero Python files the same way. On the branch, it exits 0: ruff prints `All checks passed!`, shellcheck 0.10.0 reports nothing, and no `.ruff_cache` is written.
+- [ ] Live: a probe PR adds an unused import to `ci/pstack-extends.py` and selects only `light`. The `light` job fails on ruff. A second commit with a shellcheck error in `ci/hygiene.sh` fails it on shellcheck. Local, the same step: `import os` added to `ci/pstack-extends.py` fails ruff on F401, exit 1. `echo $undefined_var_x` added to `ci/hygiene.sh` fails shellcheck on SC2154, exit 1. Open: the probe PR waits on CI.
 - [ ] Perf: the `light` job's wall time. Map baseline: 53 s. Fail above 90 s.
 
 ### P12.4. Guard the selector and the required status
