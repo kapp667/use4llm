@@ -93,7 +93,7 @@ jobs:
             for c in $COMMITS; do
               full="$(git rev-parse --verify "$c^{commit}")"
               grep -qx "$full" "$RUNNER_TEMP/range.txt" || { echo "::error::$c is not in $mark..$upto"; exit 1; }
-              git cherry-pick -x "$full"
+              ci/upstream-intake.sh pick "$full"
             done
           fi
           echo "$upto" > ci/upstream-intake-mark

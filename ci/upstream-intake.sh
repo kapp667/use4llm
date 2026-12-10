@@ -3,6 +3,7 @@
 # is never merged, and the commits kept from this list are taken with `git cherry-pick -x`.
 # Usage: ci/upstream-intake.sh [<repository> [<branch>]]
 #   (defaults: https://github.com/useocl/use and main)
+#    or: ci/upstream-intake.sh pick <commit>...
 # Fetches <branch> of <repository> into this repository (FETCH_HEAD only, no remote, no ref) and
 # prints, on standard output:
 #   range <mark>..<tip>                 the mark of ci/upstream-intake-mark and the fetched tip
@@ -10,11 +11,24 @@
 #   <TAB><status><TAB><path>            the files that commit touches, as git diff-tree --name-status
 # Merge commits are left out: their changes arrive through the commits they merge.
 # Exits 1, printing nothing on standard output, when the mark is not an ancestor of the tip.
+# The pick mode takes each commit, already fetched, with `git cherry-pick -x` onto HEAD, then strips
+# the Claude-Session trailers and the session links from its message, which ci/hygiene.sh refuses.
 set -euo pipefail
 
 repository="${1:-https://github.com/useocl/use}"
 branch="${2:-main}"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ "${1:-}" = pick ]; then
+	shift
+	for c in "$@"; do
+		git cherry-pick -x "$c"
+		message="$(git show -s --format=%B HEAD)"
+		stripped="$(sed -E '/^claude-session:/Id; s#(https?://)?claude\.ai/code/session_[A-Za-z0-9]+##Ig' <<< "$message")"
+		[ "$stripped" = "$message" ] || git commit -q --amend -F - <<< "$stripped"
+	done
+	exit 0
+fi
 
 mark="$(tr -d '[:space:]' < ci/upstream-intake-mark)"
 git fetch -q --no-tags "$repository" "$branch"

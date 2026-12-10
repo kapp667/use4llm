@@ -3,7 +3,9 @@
 #   A (the mark) - B - M (merge of side branch C) - D
 # and the fork holds A with the script and the mark. The script must list exactly B, C and D,
 # oldest first, each with the file it touches, leave the merge M out, list nothing when the mark
-# is the tip, and refuse a mark that is not an ancestor of the tip.
+# is the tip, and refuse a mark that is not an ancestor of the tip. Its pick mode must take an
+# upstream commit S by `git cherry-pick -x` and strip the session trailer and the session links
+# from its message, keeping the rest, so that ci/hygiene.sh passes on the pick.
 # Usage: ci/test-upstream-intake.sh [<script>]   (default: ci/upstream-intake.sh)
 # Prints one PASS or FAIL line per case, then UPSTREAM INTAKE TEST OK, or exits 1.
 set -euo pipefail
@@ -32,12 +34,28 @@ git -C "$up" checkout -q --orphan other
 commit "$up" X
 stranger="$(git -C "$up" rev-parse HEAD)"
 git -C "$up" checkout -q main
+git -C "$up" checkout -q -b picks
+link="https://claude.ai/code/""session_0123abcDEF"
+echo S > "$up/S.txt"
+git -C "$up" add S.txt
+git -C "$up" commit -q -F - <<MSG
+Add the S feature (#145)
+
+Body line explaining S.
+Notes are in $link today.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: $link
+MSG
+picked="$(git -C "$up" rev-parse HEAD)"
+git -C "$up" checkout -q main
 
 fork="$work/fork"
 git clone -q "$up" "$fork"
 git -C "$fork" reset -q --hard "$mark"
 mkdir "$fork/ci"
 cp "$script" "$fork/ci/upstream-intake.sh"
+cp "$(dirname "$script")/hygiene.sh" "$(dirname "$script")/leak.pattern" "$fork/ci/"
 
 # Runs the script in the fork with the given mark; sets out and status.
 run() {
@@ -62,6 +80,19 @@ check "mark at the tip: exit status and output" "$status $out" "0 range $tip..$t
 run "$stranger"
 check "mark not an ancestor: exit status and output" "$status ${out:-empty}" "1 empty"
 check "mark not an ancestor: message" "$(grep -c 'is not an ancestor' "$work/err")" 1
+
+status=0
+bash "$fork/ci/upstream-intake.sh" pick "$picked" > /dev/null 2>&1 || status=$?
+msg="$(git -C "$fork" show -s --format=%B HEAD)"
+check "pick: exit status" "$status" 0
+check "pick: no session trailer and no session link" \
+	"$(grep -ciE '^claude-session:|claude\.ai/code/session' <<< "$msg" || true)" 0
+check "pick: subject, body and cherry-picked line kept" \
+	"$(head -n1 <<< "$msg") $(grep -cx 'Body line explaining S.' <<< "$msg") $(grep -cx 'Notes are in  today.' <<< "$msg") $(grep -cx "(cherry picked from commit $picked)" <<< "$msg")" \
+	"Add the S feature (#145) 1 1 1"
+status=0
+out="$(bash "$fork/ci/hygiene.sh" "$mark..HEAD" 2>&1)" || status=$?
+check "pick: hygiene passes" "$status $(grep -c '^HYGIENE:' <<< "$out" || true)" "0 0"
 
 [ "$bad" -eq 0 ] || exit 1
 echo "UPSTREAM INTAKE TEST OK"
