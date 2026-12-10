@@ -15,7 +15,6 @@ Prints one line per error, `<file>:<line>: <message>`, and exits 1 on any error.
 """
 
 import argparse
-import textwrap
 import re
 import sys
 from pathlib import Path

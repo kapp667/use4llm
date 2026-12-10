@@ -84,3 +84,5 @@ done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prot
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"
+
+echo "probe: $probe_unassigned_var" >/dev/null
