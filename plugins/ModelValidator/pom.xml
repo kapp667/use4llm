@@ -2,7 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <!-- Builds ModelValidatorPlugin.jar from trunk/ as ci/build-and-test.sh does: the sources of
+    <!-- Builds ModelValidatorPlugin.jar from trunk/: the sources of
          trunk/src, the folders resources/ and log4j/, useplugin.xml, and the jars of trunk/lib
          unpacked into the plugin jar. It adds no file under trunk/, so the libraries stay system
          dependencies on trunk/lib. -->
@@ -124,8 +124,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
                     <proc>none</proc>
-                    <!-- javac writes no class for a package-info.java without annotations, and
-                         neither does ci/build-and-test.sh. -->
+                    <!-- javac writes no class for a package-info.java without annotations. -->
                     <createMissingPackageInfoClass>false</createMissingPackageInfoClass>
                 </configuration>
             </plugin>

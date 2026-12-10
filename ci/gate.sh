@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Run every gate a ModelValidator change must pass, and print one PASS or FAIL line per gate:
-# the JUnit suite, the corpus oracle on USE's examples and on a tests corpus, the OCL
-# translation oracle, and, if given, end-to-end journeys judged in the USE shell.
-# Usage: ci/gate.sh <USE install dir> <JUnit jar dir> <tests corpus dir> <out dir> [<journeys dir>]
+# the corpus oracle on USE's examples and on a tests corpus, the OCL translation oracle, and,
+# if given, end-to-end journeys judged in the USE shell. The reactor runs the JUnit suite.
+# Usage: ci/gate.sh <USE install dir> <ModelValidator jar> <JUnit jar dir> <tests corpus dir> <out dir> [<journeys dir>]
 #   USE install dir: the unpacked USE 7.5.0 binary release; its examples/ folder is one corpus
+#   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, which the reactor builds;
+#                    exits 2 with "missing input: <path>" when it is absent
 #   JUnit jar dir:   holds junit-4.13.2.jar and hamcrest-core-1.3.jar
 #   journeys dir:    one folder per journey with model.use, journey.cmd and judge.args (the
 #                    options of .claude/skills/verify-modelvalidator/scripts/judge.sh, quoted as
@@ -13,11 +15,13 @@
 # Before a commit, also run ci/hygiene.sh (session links, judge.args quoting, line endings).
 set -uo pipefail
 
-[ "$#" -ge 4 ] || { sed -n '2,13p' "$0" >&2; exit 2; }
+[ "$#" -ge 5 ] || { sed -n '2,15p' "$0" >&2; exit 2; }
+[ -f "$2" ] || { echo "missing input: $2" >&2; exit 2; }
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-use="$(cd "$1" && pwd)"; junit="$(cd "$2" && pwd)"; tests="$(cd "$3" && pwd)"
-mkdir -p "$4"; out="$(cd "$4" && pwd)"
-journeys="${5:-}"
+use="$(cd "$1" && pwd)"; mvjar="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+junit="$(cd "$3" && pwd)"; tests="$(cd "$4" && pwd)"
+mkdir -p "$5"; out="$(cd "$5" && pwd)"
+journeys="${6:-}"
 cd "$root" || exit 1
 fail=0
 
@@ -30,20 +34,19 @@ gate() { # name, command...
 	fi
 }
 
-gate junit ci/build-and-test.sh "$use" "$junit" "$out/build"
 gate bounds-tests ci/oracle/bounds-tests/run.sh
 for corpus in "examples:$use/examples" "tests:$tests"; do
 	name="${corpus%%:*}"; dir="${corpus#*:}"
 	# Reason: the script is passed to bash -c and reads its arguments as $1 to $5 there
 	# shellcheck disable=SC2016
 	gate "oracle-$name" bash -c 'ci/oracle/run.sh "$1" "$2" "$3" "$4" && ci/oracle/compare.sh "ci/oracle/expected/$5.tsv" "$4/oracle.tsv"' \
-		_ "$use" "$out/build" "$dir" "$out/oracle-$name" "$name"
+		_ "$use" "$(dirname "$mvjar")" "$dir" "$out/oracle-$name" "$name"
 done
-gate translation ci/translation-oracle/run.sh "$use" "$junit" "$out/translation"
+gate translation ci/translation-oracle/run.sh "$use" "$mvjar" "$junit" "$out/translation"
 
 if [ -n "$journeys" ]; then
 	scripts=.claude/skills/verify-modelvalidator/scripts
-	gate setup "$scripts/setup.sh" "$use" "$out/e2e-work"
+	gate setup "$scripts/setup.sh" "$use" "$mvjar" "$out/e2e-work"
 	for j in "$journeys"/*/; do
 		j="${j%/}"; name="$(basename "$j")"
 		[ -e "$j/run.sh" ] && continue   # a USE journey, which ci/journeys/run-all.sh runs

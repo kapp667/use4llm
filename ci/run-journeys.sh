@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the plugin jar of a worktree and judge each journey of a folder, and nothing else. This is
+# Load a worktree's plugins/ModelValidator/target/ModelValidatorPlugin.jar, which the reactor builds,
+# into a private USE and judge each journey of a folder, and nothing else. This is
 # the quick check for the end-to-end journeys that ci/lead-gate.sh runs among its gates.
 # Usage: ci/run-journeys.sh <worktree> <out dir> <journeys dir>
 # Needs the USE release in $MV_CACHE (default $HOME/.cache/use4llm-gate), which a run of
@@ -10,7 +11,7 @@ use="${MV_CACHE:-$HOME/.cache/use4llm-gate}/use"
 [ -d "$use" ] || { echo "$use not found: run ci/lead-gate.sh once" >&2; exit 2; }
 wt="$(cd "$1" && pwd)"; mkdir -p "$2"; out="$(cd "$2" && pwd)"; hidden="$3"; cd "$wt" || exit 1
 scripts=.claude/skills/verify-modelvalidator/scripts
-"$scripts/setup.sh" "$use" "$out/work" >"$out/setup.log" 2>&1 || { echo "FAIL setup"; tail -n 5 "$out/setup.log"; exit 1; }
+"$scripts/setup.sh" "$use" "$wt/plugins/ModelValidator/target/ModelValidatorPlugin.jar" "$out/work" >"$out/setup.log" 2>&1 || { echo "FAIL setup"; tail -n 5 "$out/setup.log"; exit 1; }
 fail=0
 for j in "$hidden"/*/; do
 	j="${j%/}"; n="$(basename "$j")"

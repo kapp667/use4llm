@@ -21,11 +21,12 @@ USE and a build are needed once per checkout state; there is no server to keep a
    access to github.com). It prints the install dir on its last line.
    `.claude/skills/verify-modelvalidator/scripts/fetch-use.sh <new dir>`
    A USE you already have works if it is 7.5.0: pass its folder instead (the one above `lib/use-gui.jar`).
-2. Build the jar and make a private USE copy that loads it (about a minute; needs Java 21 and a JDK on PATH).
-   `.claude/skills/verify-modelvalidator/scripts/setup.sh <USE install dir> <work>`
-   It runs `ci/build-and-test.sh --build-only`, then copies USE's `lib`, `etc` and `oclextensions` to
-   `<work>/use` and swaps the bundled ModelValidator jar for the built one, as
-   `ci/oracle/run.sh` does. Rerun it after every source change: the jars are not rebuilt by anything else.
+2. Build the jar with Maven, then make a private USE copy that loads it (needs Java 21).
+   `./mvnw -pl plugins/ModelValidator -am package -DskipTests`
+   `.claude/skills/verify-modelvalidator/scripts/setup.sh <USE install dir> plugins/ModelValidator/target/ModelValidatorPlugin.jar <work>`
+   `setup.sh` builds nothing. It exits 2 with `missing input: <path>` when the jar is absent. It copies
+   USE's `lib`, `etc` and `oclextensions` to `<work>/use` and swaps the bundled ModelValidator jar for
+   the built one, as `ci/oracle/run.sh` does. After every source change, rerun both commands.
 3. Ready means `doctor.sh` prints `doctor: worth driving`.
 
 ## Doctor
@@ -85,7 +86,7 @@ FAIL, each for a named reason: a wrong verdict, a `check` that never ran, an `mv
 ## Cleanup
 
 Nothing runs in the background, so no process needs killing. Remove only what you made:
-`rm -rf <work>` (the private USE and the jars, rebuilt by `setup.sh`) and the folder `fetch-use.sh` filled.
+`rm -rf <work>` (the private USE and the jar copy, made again by `setup.sh`) and the folder `fetch-use.sh` filled.
 Keep `<evidence>`; it is the proof. Never edit or delete the USE install dir you were given.
 Properties files the validator writes land in `<evidence>/<name>/run`, never beside the original model.
 

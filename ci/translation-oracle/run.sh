@@ -4,8 +4,9 @@
 # asked with "mv ?". Then compare the expressions whose translation gives another value than USE
 # with expected.tsv, and the expressions "mv ?" could not compare, with the numbers of states and
 # expressions, with expected-not-compared.tsv. Uses javac, java and python3 from PATH.
-# Usage: ci/translation-oracle/run.sh <USE install dir> <JUnit jar dir> <out dir> [--update]
+# Usage: ci/translation-oracle/run.sh <USE install dir> <ModelValidator jar> <JUnit jar dir> <out dir> [--update]
 #   USE install dir: the unpacked USE 7.5.0 binary release (searched for lib/use-core-*.jar)
+#   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, which the reactor builds
 #   JUnit jar dir:   holds junit-4.13.2.jar and hamcrest-core-1.3.jar (the test sources need it)
 #   --update:        write the disagreements found into expected.tsv and the not-compared
 #                    expressions into expected-not-compared.tsv instead of comparing
@@ -18,21 +19,23 @@
 # the states were cut off by ORACLE_MAX_STATES.
 # ORACLE_DEPTH sets the depth of the grammar (default 2), ORACLE_MAX_STATES the states (default 400),
 # ORACLE_SHARDS the number of JVMs that share the expressions (default: the number of CPUs).
+# Exits 2 with "missing input: <path>" when the ModelValidator jar is absent.
 set -euo pipefail
 
 update=0
-if [ "${4:-}" = --update ]; then update=1; set -- "$1" "$2" "$3"; fi
-[ "$#" -eq 3 ] || { sed -n '2,20p' "$0" >&2; exit 2; }
+if [ "${5:-}" = --update ]; then update=1; set -- "$1" "$2" "$3" "$4"; fi
+[ "$#" -eq 4 ] || { sed -n '2,22p' "$0" >&2; exit 2; }
+[ -f "$2" ] || { echo "missing input: $2" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-junit="$(cd "$2" && pwd)"
-mkdir -p "$3"
-out="$(cd "$3" && pwd)"
+mvjar="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+junit="$(cd "$3" && pwd)"
+mkdir -p "$4"
+out="$(cd "$4" && pwd)"
 
-"$root/ci/build-and-test.sh" --build-only "$1" "$out/build" >"$out/build.log"
 usecore="$(find "$1" -path '*/lib/use-core-*.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
 usegui="$(find "$1" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
-cp="$out/build/mv/classes:$usecore:$usegui:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
+cp="$mvjar:$usecore:$usegui:$junit/junit-4.13.2.jar:$junit/hamcrest-core-1.3.jar"
 tc="$out/classes"
 mkdir -p "$tc"
 find "$root/plugins/ModelValidator/trunk/test" -name '*.java' >"$out/sources.txt"

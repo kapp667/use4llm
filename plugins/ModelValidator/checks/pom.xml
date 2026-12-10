@@ -86,6 +86,7 @@
                             <executable>${repo}/ci/translation-oracle/run.sh</executable>
                             <arguments>
                                 <argument>${project.build.directory}/use</argument>
+                                <argument>${repo}/plugins/ModelValidator/target/ModelValidatorPlugin.jar</argument>
                                 <argument>${project.build.directory}/junit</argument>
                                 <argument>${project.build.directory}/translation-oracle</argument>
                             </arguments>
