@@ -1,3 +1,4 @@
+// Probe comment for the diff-selected PR checks.
 module use.core {
     requires antlr.runtime;
     requires static org.eclipse.jdt.annotation;
