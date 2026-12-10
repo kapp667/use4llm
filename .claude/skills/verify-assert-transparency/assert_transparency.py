@@ -307,9 +307,11 @@ def cmd_check(args):
 	jar = os.path.abspath(args.jar)
 	home = os.path.abspath(args.use_home or os.environ.get("USE_HOME", ""))
 	if not os.path.isfile(jar):
-		sys.exit("no jar at " + jar + "; build it first")
+		print("missing input: " + jar, file=sys.stderr)
+		sys.exit(2)
 	if not os.path.isdir(os.path.join(home, "etc")):
-		sys.exit("no USE home with etc/ at '" + home + "'; pass --use-home or set USE_HOME")
+		print("missing input: a USE home with etc/ at '" + home + "'; pass --use-home or set USE_HOME", file=sys.stderr)
+		sys.exit(2)
 	keep_dir = tempfile.mkdtemp(prefix="assert-transparency-")
 	seeds = range(args.first, args.first + args.seeds)
 	start = time.time()

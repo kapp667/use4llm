@@ -136,6 +136,7 @@
             <modules>
                 <module>ModelValidator/checks</module>
                 <module>TlaPlugin/checks</module>
+                <module>use-skill-checks</module>
             </modules>
         </profile>
     </profiles>
