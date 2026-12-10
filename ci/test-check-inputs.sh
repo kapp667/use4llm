@@ -61,6 +61,10 @@ mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-e
 mv="$root/.claude/skills/verify-modelvalidator/scripts"
 check mv-drive "missing input: $d/use/lib/use-gui.jar" "$mv/drive.sh" "$d" "$d/model.use" "$d/journey.cmd" evidence
 check mv-judge "unknown option --bogus" "$mv/judge.sh" "$tmp/mv-evidence" --bogus x
+# The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
+zip="$tmp/none/use-7.5.0-use-bin.zip"
+check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"
+check check-jar-source "missing input: $zip" "$root/ci/check-jar-source.sh" "$zip"
 [ "$n" -gt 0 ] || { echo "FAIL no script checked"; fail=1; }
 [ "$fail" -eq 0 ] && echo "all $n scripts refuse a missing jar"
 exit "$fail"
