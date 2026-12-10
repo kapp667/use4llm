@@ -8,8 +8,10 @@
 #
 # The reactor is the list under "Reactor Build Order:" in the Maven output. Each entry is a module's
 # artifactId, because no fork POM sets a <name>, and the tracked pom.xml with that artifactId gives
-# its folder. A module with a tracked *IT.java file under src/test/java or src/it/java must hold
-# at least one target/failsafe-reports/TEST-*.xml report, and its reports must count at least one test.
+# its folder. A module with a tracked *IT.java file under src/test/java or src/it/java, or whose
+# own pom.xml declares maven-failsafe-plugin under <build><plugins> or sets the property
+# failsafe.required to true, must hold at least one
+# target/failsafe-reports/TEST-*.xml report, and its reports must count at least one test.
 # Exit 0: every such module ran its integration tests. Exit 1: a module ran none, an entry names no
 # tracked POM, or the reactor list is empty. Exit 2: the Maven output is missing.
 set -euo pipefail
@@ -53,10 +55,17 @@ with open(maven_log, encoding="utf-8", errors="replace") as log:
 if not reactor:
     sys.exit(f"check-failsafe-reports: {maven_log} holds no 'Reactor Build Order:' list")
 
-folders = {}
+folders, declares = {}, set()
 for pom in tracked:
-    artifact = ET.parse(os.path.join(root, pom)).getroot().findtext("m:artifactId", namespaces=ns)
+    project = ET.parse(os.path.join(root, pom)).getroot()
+    artifact = project.findtext("m:artifactId", namespaces=ns)
     folders[artifact] = os.path.dirname(pom) or "."
+    # A plugin under <build><plugins>, not <pluginManagement>, runs in this module.
+    # The property failsafe.required still holds when the plugin's declaration is deleted.
+    if project.findtext("m:properties/m:failsafe.required", namespaces=ns) == "true" or any(
+            p.findtext("m:artifactId", namespaces=ns) == "maven-failsafe-plugin"
+            for p in project.findall("m:build/m:plugins/m:plugin", ns)):
+        declares.add(artifact)
 
 failed = 0
 for module in reactor:
@@ -67,16 +76,20 @@ for module in reactor:
     folder = folders[module]
     base = "" if folder == "." else f"{folder}/"
     its = [t for t in tests if t.startswith((f"{base}src/test/java/", f"{base}src/it/java/"))]
-    if not its:
+    if its:
+        reason = f"has {len(its)} *IT.java files"
+    elif module in declares:
+        reason = "declares maven-failsafe-plugin or failsafe.required in its pom.xml"
+    else:
         continue
     reports = sorted(glob.glob(os.path.join(root, folder, "target/failsafe-reports/TEST-*.xml")))
     count = sum(int(ET.parse(r).getroot().get("tests", "0")) for r in reports)
     if not reports:
-        print(f"check-failsafe-reports: {folder} has {len(its)} *IT.java files and no "
+        print(f"check-failsafe-reports: {folder} {reason} and no "
               f"target/failsafe-reports/TEST-*.xml report", file=sys.stderr)
         failed = 1
     elif count == 0:
-        print(f"check-failsafe-reports: {folder} has {len(its)} *IT.java files and its "
+        print(f"check-failsafe-reports: {folder} {reason} and its "
               f"{len(reports)} Failsafe reports count zero tests", file=sys.stderr)
         failed = 1
     else:

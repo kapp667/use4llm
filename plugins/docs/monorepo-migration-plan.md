@@ -580,19 +580,19 @@ P12 keeps its place before P13. The order of the two is the owner's call.
 
 ### P12.6. Compile the TLA+ plugin once
 
-- [ ] Depends on: P12.3, P12.5.
-- [ ] Files: `plugins/TlaPlugin/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.mvn/jvm.config` (new), `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-tla-plugin` and `verify-tla-plugin-model`.
-- [ ] Change: the build steps of `gate.sh` move into the plugin's POM.
+- [ ] Depends on: P12.3, P12.5. Open: P12.5 is PR #101, not merged yet, and this PR branches from its head.
+- [x] Files: `plugins/TlaPlugin/pom.xml`, `plugins/TlaPlugin/checks/pom.xml`, `plugins/TlaPlugin/gate.sh`, `.mvn/jvm.config` (new), `ci/test-check-inputs.sh`, the `SKILL.md` of `verify-tla-plugin` and `verify-tla-plugin-model`. Also, as deviations: `plugins/TlaPlugin/src/test/java/org/tzi/use/tla/model/DriftTest.java` (new), `ci/check-failsafe-reports.sh`, `verify-tla-plugin-model/ci.sh`, `planted-routes.sh` and `planted-routes.md` (deleted), and two `use-mode` files that still named `ci/skill-checks.sh`.
+- [x] Change: the build steps of `gate.sh` move into the plugin's POM. The module builds a USE home under `target/use-home` from the reactor's `use-core` and `use-gui` jars, because it builds before `use-assembly`. `gate.sh <USE home> <work dir>` keeps Checkstyle and the planted Error Prone and Checkstyle sources. `planted-routes.sh` ran the gate on plugin copies and needed the gate's compile, so it is deleted. Its three routes are the Live faults below. The 327 test classes end in `Test`, so the module sets `failsafe.required`, and `ci/check-failsafe-reports.sh` requires a Failsafe report from each module that sets it or declares Failsafe.
   - maven-compiler-plugin compiles with `-Xlint:all -Werror` and Error Prone 2.41.0, through `annotationProcessorPaths` and the exports in `.mvn/jvm.config`.
   - Surefire runs `DriftTest`, which calls `SelfModelGenerator.run` in-process.
   - Failsafe 3.6.1 runs the 327 JUnit and ArchUnit tests with `classesDirectory` set to `target/classes`. With the default, ArchUnit gets the jar and finds no class.
   - `gate.sh` reads `target/classes` and exits 2 when it is missing. The `clear-shipped-classes`, `unzip-shipped-classes` and `compare-shipped-classes` executions are deleted, because only one compile remains.
   - Line 18 of `plugins/TlaPlugin/pom.xml` sets `<maven.test.skip>true</maven.test.skip>` in `properties` (read). `jar:test-jar` reads that property, so it skips the test-jar that the checks modules depend on. P12.6 deletes the property, so the plugin's tests compile and run under Surefire and Failsafe.
-- [ ] Result: the TLA+ plugin compiles once, and "What stays unproven" item 4 no longer applies.
-- [ ] Never executed: removes `gate.sh:118`, the `||` after the self-model run.
-- [ ] Unit: `ci/test-check-inputs.sh` runs `gate.sh` without `target/classes` and expects exit 2. `./mvnw -pl plugins/TlaPlugin -am package` writes the plugin's `-tests.jar`.
-- [ ] Live: three planted faults each fail the build: a row appended to `components.tsv` fails `DriftTest`, a core-to-shell reference fails ArchUnit rule R2, and `DropsResult.java` fails Error Prone with [CheckReturnValue] (exp tla-module). A Failsafe run with `classesDirectory` removed fails, not passes on zero classes.
-- [ ] Perf: the `maven` job's wall time on a TlaPlugin probe. The deleted `javac` steps took 5 to 5.8 s and 2.8 to 3.1 s. Fail when the job is slower than the trunk baseline.
+- [ ] Result: the TLA+ plugin compiles once, and "What stays unproven" item 4 no longer applies. Open: waits on CI. Local: `./mvnw -o -B -pl plugins/TlaPlugin -am verify -Dtest=DriftTest -Dsurefire.failIfNoSpecifiedTests=false` ran `DriftTest` (1 test) and 327 Failsafe tests with 0 failures, exit 0, in 125 s.
+- [x] Never executed: removes `gate.sh:118`, the `||` after the self-model run. The drift step is gone from `gate.sh`.
+- [x] Unit: `ci/test-check-inputs.sh` runs `gate.sh` without `target/classes` and expects exit 2. `./mvnw -pl plugins/TlaPlugin -am package` writes the plugin's `-tests.jar`. Local: `bash ci/test-check-inputs.sh` prints `all 15 scripts refuse a missing jar`, exit 0. Its new Failsafe fixture fails on the old `check-failsafe-reports.sh`, exit 1. The verify run above wrote `target/TlaPlugin-tests.jar`.
+- [ ] Live: three planted faults each fail the build: a row appended to `components.tsv` fails `DriftTest`, a core-to-shell reference fails ArchUnit rule R2, and `DropsResult.java` fails Error Prone with [CheckReturnValue] (exp tla-module). A Failsafe run with `classesDirectory` removed fails, not passes on zero classes. Open: the probe PR waits on CI. Local results are in the PR body.
+- [ ] Perf: the `maven` job's wall time on a TlaPlugin probe. The deleted `javac` steps took 5 to 5.8 s and 2.8 to 3.1 s. Fail when the job is slower than the trunk baseline. Open: waits on CI.
 
 ### P12.7. Run the TLA+ plugin skills as Failsafe tests
 

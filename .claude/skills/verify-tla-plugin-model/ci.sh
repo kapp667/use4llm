@@ -13,5 +13,4 @@ mvjar="$repo/plugins/ModelValidator/target/ModelValidatorPlugin.jar"
 [ -f "$mvjar" ] || { echo "missing input: $mvjar" >&2; exit 2; }
 bad=0
 python3 -I "$here/check.py" "$1" "$mvjar" "$4/evidence" || bad=1
-"$here/planted-routes.sh" "$1" "$3" "$4/planted" || bad=1
 exit "$bad"

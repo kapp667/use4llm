@@ -2,10 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, a byte
-         comparison of the gate's classes with the shipped TlaPlugin.jar, and the script layer of
-         every verify-tla-plugin* skill on the shipped jar. Only the profile checks of
-         plugins/pom.xml loads this module. -->
+    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, and the
+         script layer of every verify-tla-plugin* skill on the shipped jar. Only the profile checks
+         of plugins/pom.xml loads this module. -->
     <parent>
         <groupId>org.tzi.use</groupId>
         <artifactId>use-plugins</artifactId>
@@ -83,8 +82,6 @@
                 <configuration>
                     <workingDirectory>${repo}</workingDirectory>
                 </configuration>
-                <!-- The executions run in this order. The byte comparison runs before the skills so
-                     that a foreign jar fails fast. -->
                 <executions>
                     <execution>
                         <id>gate</id>
@@ -96,57 +93,7 @@
                             <executable>${repo}/plugins/TlaPlugin/gate.sh</executable>
                             <arguments>
                                 <argument>${use.home}</argument>
-                                <argument>${tla2tools}</argument>
                                 <argument>${project.build.directory}/gate</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>clear-shipped-classes</id>
-                        <phase>integration-test</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>rm</executable>
-                            <arguments>
-                                <argument>-rf</argument>
-                                <argument>${project.build.directory}/shipped</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>unzip-shipped-classes</id>
-                        <phase>integration-test</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>unzip</executable>
-                            <arguments>
-                                <argument>-q</argument>
-                                <argument>${shipped.jar}</argument>
-                                <argument>-x</argument>
-                                <argument>META-INF/*</argument>
-                                <argument>-d</argument>
-                                <argument>${project.build.directory}/shipped</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                    <!-- gate.sh compiles its classes and copies useplugin.xml into gate/main, then
-                         jars that folder. The shipped jar holds the same files and its manifest. -->
-                    <execution>
-                        <id>compare-shipped-classes</id>
-                        <phase>integration-test</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>diff</executable>
-                            <arguments>
-                                <argument>-r</argument>
-                                <argument>${project.build.directory}/shipped</argument>
-                                <argument>${project.build.directory}/gate/main</argument>
                             </arguments>
                         </configuration>
                     </execution>
