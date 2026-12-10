@@ -113,6 +113,18 @@ jobs:
           .claude/skills/verify-prototype-to-production/scripts/selftest.sh
           python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
 
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # A module folder that no <modules> list names is never built. The checks profile adds modules.
+      - name: Check that the reactor builds every tracked POM
+        run: |
+          ./mvnw -B -q -P checks org.apache.maven.plugins:maven-help-plugin:3.6.0:effective-pom \
+            -Doutput="$RUNNER_TEMP/effective-pom.xml"
+          bash ci/check-reactor.sh "$RUNNER_TEMP/effective-pom.xml"
+
   # The selected modules, every module they need and every module that needs them. Any selected
   # module reaches use-assembly or a checks module, so this job always builds the distribution.
   maven:
@@ -155,7 +167,7 @@ jobs:
       - name: Build and check the selected modules
         env:
           MODULES: ${{ needs.changes.outputs.modules }}
-        run: mvn -B -P checks -pl "$MODULES" -am -amd verify
+        run: ./mvnw -B -P checks -pl "$MODULES" -am -amd verify
 
       - name: Check that the zip ships the plugin jars this build compiled
         run: bash ci/check-jar-source.sh
@@ -195,7 +207,7 @@ jobs:
           cache: maven
 
       - name: Build use-gui.jar
-        run: mvn -B -pl use-core,use-gui -am package -DskipTests
+        run: ./mvnw -B -pl use-core,use-gui -am package -DskipTests
 
       - name: Fetch USE 7.5.0
         env:

@@ -6,9 +6,9 @@
          useplugin.xml. gate.sh runs the plugin's tests and checks, so this module compiles none. -->
     <parent>
         <groupId>org.tzi.use</groupId>
-        <artifactId>use</artifactId>
+        <artifactId>use-plugins</artifactId>
         <version>7.5.0</version>
-        <relativePath>../../pom.xml</relativePath>
+        <relativePath>../pom.xml</relativePath>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -56,7 +56,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.1</version>
                 <configuration>
                     <archive>
                         <!-- USE's plugin runtime loads the class the manifest names. gate.sh reads

@@ -7,9 +7,9 @@
          plugins/pom.xml loads this module. -->
     <parent>
         <groupId>org.tzi.use</groupId>
-        <artifactId>use</artifactId>
+        <artifactId>use-plugins</artifactId>
         <version>7.5.0</version>
-        <relativePath>../../../pom.xml</relativePath>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -43,7 +43,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
-                <version>3.8.1</version>
                 <executions>
                     <!-- ci/run-journeys.sh drives the USE install in $MV_CACHE/use. -->
                     <execution>
@@ -73,7 +72,6 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.5.0</version>
                 <configuration>
                     <workingDirectory>${repo}</workingDirectory>
                 </configuration>
