@@ -8,8 +8,8 @@
 #
 # The reactor is the list under "Reactor Build Order:" in the Maven output. Each entry is a module's
 # artifactId, because no fork POM sets a <name>, and the tracked pom.xml with that artifactId gives
-# its folder. A module with a tracked src/test/java/**/*IT.java file must hold at least one
-# target/failsafe-reports/TEST-*.xml report, and its reports must count at least one test.
+# its folder. A module with a tracked *IT.java file under src/test/java or src/it/java must hold
+# at least one target/failsafe-reports/TEST-*.xml report, and its reports must count at least one test.
 # Exit 0: every such module ran its integration tests. Exit 1: a module ran none, an entry names no
 # tracked POM, or the reactor list is empty. Exit 2: the Maven output is missing.
 set -euo pipefail
@@ -22,7 +22,7 @@ fi
 
 root="$(git rev-parse --show-toplevel)"
 tracked="$(git -C "$root" ls-files -- 'pom.xml' '*/pom.xml' | grep -v -E '(^|/)src/' || true)"
-tests="$(git -C "$root" ls-files -- 'src/test/java/*IT.java' '*/src/test/java/*IT.java')"
+tests="$(git -C "$root" ls-files -- 'src/test/java/*IT.java' '*/src/test/java/*IT.java' 'src/it/java/*IT.java' '*/src/it/java/*IT.java')"
 
 python3 -I - "$root" "$maven_log" "$tracked" "$tests" <<'EOF'
 import glob
@@ -65,8 +65,8 @@ for module in reactor:
         failed = 1
         continue
     folder = folders[module]
-    prefix = "src/test/java/" if folder == "." else f"{folder}/src/test/java/"
-    its = [t for t in tests if t.startswith(prefix)]
+    base = "" if folder == "." else f"{folder}/"
+    its = [t for t in tests if t.startswith((f"{base}src/test/java/", f"{base}src/it/java/"))]
     if not its:
         continue
     reports = sorted(glob.glob(os.path.join(root, folder, "target/failsafe-reports/TEST-*.xml")))
