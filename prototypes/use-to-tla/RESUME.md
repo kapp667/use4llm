@@ -7,17 +7,26 @@ to run the work again.
 ## Monorepo migration (2026-12-10)
 
 The plan is `plugins/docs/monorepo-migration-plan.md`. Its boxes hold the evidence of each step.
+`plugins/docs/ci-map/p12-ci-runs.tsv` lists each merged P12 PR with the green CI run of its
+head, plus the probe runs. An agent that closes a P12 section ticks from it the boxes of earlier
+sections that waited only on CI.
 
-- P1 to P9 are merged into `TLA+` of kapp667/use4llm.
-- P10, PR #66, waits for the owner's review.
-- The owner still has to set `TLA+` as the default branch of use4llm. Until then, the nightly
-  run of `full.yml` and the dispatches of `full.yml` and `upstream-intake.yml` cannot run, and
-  the open boxes of P8 and P9 wait.
-- At P11, the owner archives kapp667/use4llm-plugins.
-- After the owner reviews P10, the setup script of the cloud environment and the owner's local
-  rules must point at use4llm only. The guard then runs the fixed code of PR #79.
-- The TLA+ work resumes after P11, from `TLA+` of use4llm, with the next steps that the section
-  below names.
+- P1 to P10 are merged into `TLA+` of kapp667/use4llm.
+- P11: the README PR of kapp667/use4llm-plugins (#294 there) and the archive of that repository
+  are the owner's steps. P12 runs without waiting for them (log row 2026-12-10T20:30:05Z).
+- P12 merged: P12.0 to P12.6, P12.8, P12.10 and P12.13. `verdict` counts the Failsafe reports of
+  6 modules, the TLA+ plugin's 327 tests included.
+- P12 next, in order: P12.7 after P12.6, P12.9 after P12.8, then P12.11, P12.12 and P12.14.
+  P12.14, set by the owner, makes the TLA+ plugin build incremental and idempotent, and starts
+  with a pstack `architect` analysis. No P12 PR changes the build to suit Maven 4; P13 decides.
+- Each P12 PR follows a common brief: one section of the plan, a worktree from a fresh
+  `origin/TLA+`, local checks with `./mvnw -o`, planted faults, ticked boxes with evidence, and
+  GitHub CI as the gate. The TLA+ plugin units cost the most: P12.5 about $7 and P12.6 about $10.
+- Open issues for the next `pr.yml` PR: #103 (`verdict` fails on a run that a newer run
+  cancelled) and #107 (`maven4-compat` has no Maven cache). For P12.11: #105 (build output
+  under `plugins/` is not git-ignored). Also #102 (`drive.sh` treats a missing USE home as a
+  failed journey) and #94 (two plugins that Maven 4 will not support, for P13).
+- The owner sets `verdict` as the required status of `TLA+` in its branch protection.
 
 ## Where the work stands (2026-12-09)
 
