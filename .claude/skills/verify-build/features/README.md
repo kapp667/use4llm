@@ -8,7 +8,7 @@ promise before you drive it.
 - A committed checkout of the commit under test. The journeys clone its `HEAD` and refuse a
   checkout with uncommitted changes.
 - `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
-  Linux sandbox (the CI container runs `--privileged`).
+  Linux sandbox. The CI container runs with `--privileged`.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
   2.3 GB. `scripts/run-journeys.sh` deletes the run's output root at the end.
 - No other journey runs on the same `VERIFY_BUILD_ROOT`. The lock in `scripts/lib.sh` refuses a

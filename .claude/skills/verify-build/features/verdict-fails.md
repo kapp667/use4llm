@@ -2,7 +2,7 @@
 
 Status: not checked at the U1 head. U6 restores it.
 
-The promise: any failing check of the `ci` job fails `verdict`, and the pull request cannot
+The promise is that any failing check of the `ci` job fails `verdict`, and the pull request cannot
 merge.
 
 At the U1 head, `.github/workflows/pr.yml` has the jobs `ci` and `verdict`, and `verdict` fails

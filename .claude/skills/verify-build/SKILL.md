@@ -23,9 +23,10 @@ that the build saves.
 
 ## Launch
 
-There is no server to start. Each journey clones the checkout named by `CHECKOUT` (default: the
-checkout that holds the script) into `$VERIFY_BUILD_ROOT/tree`. Every journey of a run uses that
-one path, so they share one Bazel output base under `$VERIFY_BUILD_ROOT/bazel`.
+There is no server to start. Each journey clones the checkout that `CHECKOUT` names into
+`$VERIFY_BUILD_ROOT/tree`. `CHECKOUT` defaults to the checkout that holds the script. Every journey
+of a run uses that one path, so all journeys of a run share one Bazel output base under
+`$VERIFY_BUILD_ROOT/bazel`.
 
 1. Commit the change under test. A journey refuses a checkout with uncommitted changes.
 2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free. The default is
@@ -54,22 +55,22 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, it runs all 13. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 13 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
 ## Evidence
 
-- Keep `<log dir>`. It holds one log per journey and `summary.txt`, one line per journey with its
-  result and time.
+- Keep `<log dir>`. It holds one log per journey and `summary.txt`. `summary.txt` has one line per
+  journey with its result and time.
 - Record the command, the exit code and the proving line in `## Shown to fail` below.
 - Move the sync commit to the commit you checked, in the same commit as the record.
 
 ## Cleanup
 
 - Each journey shuts down every Bazel server it started, on any exit. That includes the server
-  that `buildgen check` starts in its temporary copy of the tree, whose output base the journey
-  also deletes.
+  that `buildgen check` starts in its temporary copy of the tree. The journey also deletes the
+  output base of that server.
 - `scripts/run-journeys.sh` deletes `$VERIFY_BUILD_ROOT` after the last journey. Only the logs
   remain.
 - After a killed run, run any journey again. Its setup stops a server left in
@@ -77,7 +78,7 @@ changed since the sync commit.
 
 ## Helpers
 
-- `scripts/lib.sh` is sourced by every journey. It holds the clone, the lock, the private `HOME`
+- Every journey sources `scripts/lib.sh`. The file holds the clone, the lock, the private `HOME`
   whose `.bazelrc` puts every output base under `$VERIFY_BUILD_ROOT/bazel`, the server cleanup,
   and the assertions.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
@@ -104,10 +105,10 @@ changed since the sync commit.
 The scope check covers the audit over every combination of five faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
 hand-written `BUILD.bazel` in a new package, a script that no target owns, and an `[[uncovered]]`
-glob that matches nothing. That is 32 trees. For each tree, `check` prints exactly the findings of
-the planted faults and exits 1, or prints nothing and exits 0 on the clean tree.
+glob that matches nothing. That is 32 trees. For each tree with a fault, `check` prints exactly the
+findings of the planted faults and exits 1. On the clean tree, `check` prints nothing and exits 0.
 
-Assumptions of the scope check:
+The scope check rests on these assumptions.
 
 - It runs `buildgen.py` on the host `python3`, not on the hermetic interpreter. The journey
   `bootstrap-system-python` covers the interpreter.
@@ -134,7 +135,7 @@ Measured on 2026-12-11 on `4600faff`.
 | Scope check, no fault | none | exit 0 in 5 s | `SCOPE PASS: 32/32 trees give exactly their planted findings` |
 | Scope check, broken generator | `findings.append(("maven-file", rel, None))` replaced by `pass` in a scratch copy of `buildgen.py`, given with `--buildgen` | exit 1 | `SCOPE FAIL: 16/32 trees give exactly their planted findings`. The 16 failing trees are exactly those with `pom.xml`, each with `missing: buildgen check: maven-file: pom.xml` |
 
-Journeys, each run once with `scripts/run-journeys.sh` on `4600faff`, no fault in the checkout:
+Each journey ran once with `scripts/run-journeys.sh` on `4600faff`, with no fault in the checkout.
 
 | Journey | Result | Time |
 | --- | --- | --- |
@@ -150,7 +151,7 @@ Journeys, each run once with `scripts/run-journeys.sh` on `4600faff`, no fault i
 | `probe-processwrapper` | `PASS` | 15 s |
 | `probe-declared-file-dropped` | `PASS` | 12 s |
 | `probe-sandbox-off` | `PASS` | 13 s |
-| `spawn-strategy-removed` | Not run to the end. The disk filled when its output root reached 2.3 GB | |
+| `spawn-strategy-removed` | Did not finish. The disk filled when its output root reached 2.3 GB | |
 
 `spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. Give it more than
 2.3 GB of free disk.

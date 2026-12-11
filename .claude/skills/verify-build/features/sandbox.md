@@ -16,7 +16,7 @@ The CI job `ci` also reads the process summary of its logs. It fails when a runn
 | <a id="spawn-strategy-removed"></a>`spawn-strategy-removed` | `--spawn_strategy=linux-sandbox` removed from `.bazelrc` | The runner check of `pr.yml` fails and names `worker` | D7 | `scripts/spawn-strategy-removed.sh` |
 
 `spawn-strategy-removed` extracts the build step and the runner check from
-`.github/workflows/pr.yml` and runs them as written. A `bazel` script on `PATH` stands for the
+`.github/workflows/pr.yml` and runs them as written. A `bazel` script on `PATH` stands in for the
 workflow's Bazelisk and gives each phase a cold disk cache. It is the slowest journey, because it
 builds `//...` twice.
 

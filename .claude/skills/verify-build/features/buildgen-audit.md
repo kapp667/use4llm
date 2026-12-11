@@ -1,7 +1,7 @@
 # The generator audit refuses every hand change to the build
 
-`bazel run //tools/buildgen -- check` reads the committed tree (`git archive HEAD`) and prints one
-line `buildgen check: <rule>: <path>` per finding. It exits 1 when it finds any, and 0 with no
+`bazel run //tools/buildgen -- check` reads the committed tree through `git archive HEAD`. It
+prints one line `buildgen check: <rule>: <path>` per finding. It exits 1 when it finds any, and 0 with no
 output on a clean tree. The CI job `ci` runs it first, so a finding fails `verdict`.
 
 ## Sub-features
@@ -26,8 +26,8 @@ faults on the fixture `tools/buildgen/fixtures/base`. The faults are a generated
 `pom.xml` re-added, a hand-written `BUILD.bazel`, a script that no target owns, and an
 `[[uncovered]]` glob that matches nothing. That is 32 trees. For each tree, `check` must print
 exactly the findings of the planted faults and exit 1. On the clean tree it must print nothing and
-exit 0. The skill's coverage record holds the scope, its assumptions and the broken variant that
-fails it.
+exit 0. The coverage record in [the skill](../SKILL.md#coverage-record) holds the scope, its
+assumptions and the broken variant that fails it.
 
 ## How to get to it (user POV)
 
