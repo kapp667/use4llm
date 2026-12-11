@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.arch.ModelConformanceTest" time="2.062" tests="8" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="aRowForAMethodThatTheClassLacksIsReportedAsMissing" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.039"/>
+  <testcase name="aSignatureChangedInTheTableIsReportedAsOneMissingAndOneExtraRow" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.029"/>
+  <testcase name="aPublicMethodThatTheTableDoesNotListIsReportedAsExtraWithItsClassName" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.008"/>
+  <testcase name="everyPortOfTheComponentTableIsDeclaredInTheSignatureTable" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.007"/>
+  <testcase name="everyCompiledPortHasExactlyTheMethodsOfTheGeneratedSignatureTable" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.028"/>
+  <testcase name="P12_theRealPortsAndTheirTableHaveNoExtraRow" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.002"/>
+  <testcase name="P13_aFieldANestedClassAndAnInheritedMethodAreEachOneExtraRow" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="0.007"/>
+  <testcase name="theTableCoversThePortsAndMethodsOfTheSelfModel" classname="org.tzi.use.tla.arch.ModelConformanceTest" time="1.895"/>
+</testsuite>

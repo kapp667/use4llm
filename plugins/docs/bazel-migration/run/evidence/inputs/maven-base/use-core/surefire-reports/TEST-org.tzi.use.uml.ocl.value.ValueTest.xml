@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.value.ValueTest" time="0.036" tests="11" errors="0" skipped="0" failures="0">
+  <testcase name="testBag" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.0"/>
+  <testcase name="testInt" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.0"/>
+  <testcase name="testSet" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.0"/>
+  <testcase name="testEnum" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.013"/>
+  <testcase name="testReal" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.001"/>
+  <testcase name="testBoolean" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.0"/>
+  <testcase name="testBagEquals" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.014"/>
+  <testcase name="testSetEquals" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.001"/>
+  <testcase name="testSequenceEquals" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.001"/>
+  <testcase name="testString" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.0"/>
+  <testcase name="testSequence" classname="org.tzi.use.uml.ocl.value.ValueTest" time="0.001"/>
+</testsuite>

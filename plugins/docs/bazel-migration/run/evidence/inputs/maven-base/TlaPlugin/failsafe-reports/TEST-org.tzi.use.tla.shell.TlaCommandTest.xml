@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.shell.TlaCommandTest" time="57.962" tests="10" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="S8_generatedFilesOfTheModelAreDeletedOneLineEach" classname="org.tzi.use.tla.shell.TlaCommandTest" time="5.81"/>
+  <testcase name="S5_aModelWithNoElementReachesTheCoreAndEndsInAnInternalError" classname="org.tzi.use.tla.shell.TlaCommandTest" time="5.625"/>
+  <testcase name="P20_checkWithNoTlcJarIsRefusedWithTheTemplateOfTlcJarMismatch" classname="org.tzi.use.tla.shell.TlaCommandTest" time="7.993"/>
+  <testcase name="S7_aHandWrittenFileIsLeftAloneAndNeverReportedAsDeleted" classname="org.tzi.use.tla.shell.TlaCommandTest" time="5.103"/>
+  <testcase name="S2_noModelAfterAFailedOpenGivesParseErrorThenNoModelAndNoSpec" classname="org.tzi.use.tla.shell.TlaCommandTest" time="2.611"/>
+  <testcase name="S1_constantsUnsetIsOneErrorLineAndExit2AndNoSpec" classname="org.tzi.use.tla.shell.TlaCommandTest" time="6.183"/>
+  <testcase name="S4_withConstantsSetTheModelGeneratesAndTheConstantsReachTheSpec" classname="org.tzi.use.tla.shell.TlaCommandTest" time="8.964"/>
+  <testcase name="S3_wrongArgumentsGiveTheUsageLine(String)[1]" classname="org.tzi.use.tla.shell.TlaCommandTest" time="5.302"/>
+  <testcase name="S3_wrongArgumentsGiveTheUsageLine(String)[2]" classname="org.tzi.use.tla.shell.TlaCommandTest" time="5.159"/>
+  <testcase name="S3_wrongArgumentsGiveTheUsageLine(String)[3]" classname="org.tzi.use.tla.shell.TlaCommandTest" time="4.849"/>
+</testsuite>

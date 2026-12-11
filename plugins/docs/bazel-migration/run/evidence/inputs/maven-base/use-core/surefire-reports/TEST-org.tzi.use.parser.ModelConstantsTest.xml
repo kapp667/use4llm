@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.ModelConstantsTest" time="0.08" tests="27" errors="0" skipped="0" failures="0">
+  <testcase name="testModelWithConstantsInEveryKindOfExpressionLoads" classname="org.tzi.use.parser.ModelConstantsTest" time="0.009"/>
+  <testcase name="testConstantsReadAsTheirDeclaredTypes" classname="org.tzi.use.parser.ModelConstantsTest" time="0.006"/>
+  <testcase name="testVariablesShadowConstants" classname="org.tzi.use.parser.ModelConstantsTest" time="0.002"/>
+  <testcase name="testConstantsArePrintedAfterTheEnums" classname="org.tzi.use.parser.ModelConstantsTest" time="0.006"/>
+  <testcase name="testConstantCannotBeAssignedInTheShell" classname="org.tzi.use.parser.ModelConstantsTest" time="0.006"/>
+  <testcase name="testAllowedConstantTypesLoad" classname="org.tzi.use.parser.ModelConstantsTest" time="0.0"/>
+  <testcase name="testAssumptionWithUnknownNameIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testParameterShadowsConstantInBody" classname="org.tzi.use.parser.ModelConstantsTest" time="0.003"/>
+  <testcase name="testConstantCannotBeAssignedInAnOperationBody" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testConstantOfTypeRealIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testDuplicateConstantIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.002"/>
+  <testcase name="testConstantNamedLikeARoleIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testBlocksStandAnywhereAndRepeat" classname="org.tzi.use.parser.ModelConstantsTest" time="0.0"/>
+  <testcase name="testDuplicateAssumptionIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testAssumptionMustBeBoolean" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testUnknownNameIsStillUndefined" classname="org.tzi.use.parser.ModelConstantsTest" time="0.0"/>
+  <testcase name="testConstantIsTypeChecked" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testModelWithoutConstantsEvaluates" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testPrintedModelRoundTrips" classname="org.tzi.use.parser.ModelConstantsTest" time="0.005"/>
+  <testcase name="testInfoModelPrintsConstantsAndAssumptions" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testNamesStayFreeBesideAConstantsBlock" classname="org.tzi.use.parser.ModelConstantsTest" time="0.011"/>
+  <testcase name="testOtherConstantTypesAreRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.006"/>
+  <testcase name="testModelWithoutConstantsIsUnchanged" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+  <testcase name="testNamesStayFreeInThePrintedModel" classname="org.tzi.use.parser.ModelConstantsTest" time="0.006"/>
+  <testcase name="testConstantNamedLikeAnAttributeIsRefused" classname="org.tzi.use.parser.ModelConstantsTest" time="0.0"/>
+  <testcase name="testNamesConstantsAndAssumeStayFree" classname="org.tzi.use.parser.ModelConstantsTest" time="0.002"/>
+  <testcase name="testVariableCanStillBeAssigned" classname="org.tzi.use.parser.ModelConstantsTest" time="0.001"/>
+</testsuite>

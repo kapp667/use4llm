@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.arch.ComponentTableTest" time="4.309" tests="4" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="theTableGeneratedFromTheModelHasTheSameSixRowsAsTheCommittedOne" classname="org.tzi.use.tla.arch.ComponentTableTest" time="4.275"/>
+  <testcase name="aMalformedRowIsRefused" classname="org.tzi.use.tla.arch.ComponentTableTest" time="0.013"/>
+  <testcase name="theCommittedTableHasTheSixComponentsOfTheShape" classname="org.tzi.use.tla.arch.ComponentTableTest" time="0.005"/>
+  <testcase name="theCommittedRowsAreSortedByComponentName" classname="org.tzi.use.tla.arch.ComponentTableTest" time="0.006"/>
+</testsuite>

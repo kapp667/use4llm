@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="2.317" tests="26" errors="0" skipped="0" failures="0">
+  <testcase name="testObjects" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.009"/>
+  <testcase name="testSequenceIsRefused" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testOverTheLimitIsAnExplicitError" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.006"/>
+  <testcase name="testThreeElementsInAnyWrittenOrder" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testOrderedSetIsRefused" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.0"/>
+  <testcase name="testAttributeAndOperationNamedPowersetKeepWorking" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testEmptySetHasOnlyTheEmptySubset" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.007"/>
+  <testcase name="testSingleton" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testBagThroughAsSetWorks" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testCollect" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testEveryElementIsASubsetOfTheReceiver" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.012"/>
+  <testcase name="testExtraArgumentIsRefused" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.0"/>
+  <testcase name="testTwoElements" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testIncludes" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testOperationNamedPowersetInsideCollect" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.0"/>
+  <testcase name="testSetOfSets" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testExists" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.003"/>
+  <testcase name="testForAll" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.003"/>
+  <testcase name="testSizeIsTwoToTheN" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.048"/>
+  <testcase name="testLimitSizeIsStillAnswered" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="2.195"/>
+  <testcase name="testSelect" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testUndefinedElementIsAnOrdinaryElement" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+  <testcase name="testUndefinedReceiverGivesUndefined" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.0"/>
+  <testcase name="testOverTheLimitInAStatementFailsAndLeavesTheAttributeUndefined" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.002"/>
+  <testcase name="testStrings" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.0"/>
+  <testcase name="testBagIsRefused" classname="org.tzi.use.uml.ocl.expr.ExpPowersetTest" time="0.001"/>
+</testsuite>
