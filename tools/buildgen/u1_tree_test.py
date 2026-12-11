@@ -130,17 +130,28 @@ class Model(unittest.TestCase):
             self.assertEqual(sorted(got), want, path)
 
     def test_c4_resolution_sets(self):
+        # Maven resolves junit:junit 4.13.2 for use-core and 4.13.1 for use-gui, so one set cannot
+        # serve both modules. Each module's classpath versions are the versions its set pins.
         m = model()
         mods = {x["path"]: x for x in m["module"]}
-        sets = {r["name"]: r["artifacts"] for r in m["resolution"]}
-        core, gui, tla = (mods[p]["resolution"] for p in ("use-core", "use-gui", "plugins/TlaPlugin"))
-        self.assertEqual(core, gui)
-        self.assertNotEqual(core, tla)
-        self.assertTrue(any(a.startswith("org.junit.jupiter:junit-jupiter-api:5.7.0") for a in sets[core]))
-        self.assertTrue(any(a.startswith("org.junit.jupiter:junit-jupiter-api:5.11.4") for a in sets[tla]))
-        for name, arts in sets.items():
-            ga = [":".join(a.split(":")[:-1]) for a in arts]
-            self.assertEqual(len(ga), len(set(ga)), f"{name} pins one coordinate twice")
+        pins = {}
+        for r in m["resolution"]:
+            by_ga = {}
+            for a in r["artifacts"]:
+                ga, _, version = a.rpartition(":")
+                self.assertNotIn(ga, by_ga, f"{r['name']} pins {ga} at {by_ga.get(ga)} and {version}")
+                by_ga[ga] = version
+            pins[r["name"]] = by_ga
+        self.assertNotEqual(mods["use-core"]["resolution"], mods["use-gui"]["resolution"])
+        for path, mod in mods.items():
+            by_ga = pins[mod["resolution"]]
+            for kind, entries in mod["classpath"].items():
+                for entry in entries:
+                    ga, _, version = entry.rpartition(":")
+                    if ga in by_ga:
+                        self.assertEqual(by_ga[ga], version, f"{path} classpath.{kind} {ga}")
+        self.assertEqual(pins[mods["use-core"]["resolution"]]["junit:junit"], "4.13.2")
+        self.assertEqual(pins[mods["use-gui"]["resolution"]]["junit:junit"], "4.13.1")
 
 
 class Generated(unittest.TestCase):
