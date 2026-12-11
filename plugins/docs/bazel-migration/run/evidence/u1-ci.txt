@@ -19,3 +19,4 @@ ci/verification-sync.sh: IN SYNC verify-build (sync commit 4600faff).
 Copy check, jscpd 4.0.5: Python, probe generator vs tools/buildgen, 0 clones. Starlark compared once
   as .py copies (jscpd has no Starlark format), probe BUILD and .bzl files vs build/rules and every
   hand-written or generated BUILD.bazel: 0 clones; a planted copy of the probe defs.bzl: 1 clone.
+  The Starlark copies are stored as *.bzl.txt, so the build audit does not read them as build files.
