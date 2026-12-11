@@ -14,7 +14,8 @@ The plan's section P13 holds the question, the four experiments and the cost to 
 - The prototype is pushed and shown by draft PR #149, marked "do not merge". Each grammar declares its own `.gpart` parts. The plan's section "P13 result" gives the four verdicts, the cost, the recommendation and the proposed gate placement.
 - The owner chose to run the two prototype steps of the recommendation first. They run on `claude/p13-bazel-gap-1796998461` and `claude/p13-bazel-chunks-1796998461`, cut from the prototype branch. Their commits go onto the prototype branch, and their results into the plan's section "P13 result".
 - Both steps passed. Their commits are on the prototype branch, and the plan's section "P13 result" gives their results and the conditions a migration must meet.
-- Next: the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
+- Owner decision of 2026-12-11: migrate the whole build to Bazel in one wave, with the four conditions as checks. Generate from the Maven model whatever an algorithm can derive.
+- Next: an inventory of the Maven build model and a design of the migration workflow. The migration plan and its PRs follow when the owner decides. The owner also decides the gate placement. #149 is closed without merge when the migration starts, and its branch stays.
 
 ## P12 CI run (2026-12-11), closed
 
