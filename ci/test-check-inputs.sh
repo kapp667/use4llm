@@ -86,10 +86,10 @@ fi
 # drifts past the header prints a line of code. git grep finds a new script with no list to update.
 usage="sed -n '[0-9]+,[0-9]+p' \"\\\$0\""; u=0
 while IFS= read -r f; do
-	for r in $(grep -oE "$usage" "$root/$f" | grep -oE '[0-9]+,[0-9]+'); do
+	while IFS= read -r r; do
 		u=$((u + 1)); code="$(sed -n "${r}p" "$root/$f" | grep -vm1 '^#')"
 		[ -z "$code" ] || { echo "FAIL usage of $f: lines $r include $code"; fail=1; }
-	done
+	done < <(grep -oE "$usage" "$root/$f" | grep -oE '[0-9]+,[0-9]+')
 done < <(git -C "$root" grep -lE "$usage" -- '*.sh')
 [ "$u" -gt 0 ] || { echo "FAIL no usage text checked"; fail=1; }
 # The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
