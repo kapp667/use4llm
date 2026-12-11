@@ -16,7 +16,7 @@
 # Exits 0 only when every journey passed and every control failed.
 set -euo pipefail
 
-[ "$#" -eq 2 ] || { sed -n '2,17p' "$0" >&2; exit 2; }
+[ "$#" -eq 2 ] || { sed -n '2,16p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fix="$(cd "$here/../fixtures" && pwd)"
 work="$(cd "$1" && pwd)"

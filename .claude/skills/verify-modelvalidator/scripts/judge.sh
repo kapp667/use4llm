@@ -19,7 +19,7 @@
 # Writes the same report to <evidence dir>/judgement.txt.
 set -euo pipefail
 
-[ "$#" -ge 3 ] || { sed -n '2,20p' "$0" >&2; exit 2; }
+[ "$#" -ge 3 ] || { sed -n '2,19p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
 oracle="$root/ci/oracle"
