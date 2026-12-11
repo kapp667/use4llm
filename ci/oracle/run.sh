@@ -22,22 +22,27 @@
 #          raw USE outputs of the n-th model.
 #          Exits 1 if and only if a SAT solution fails USE's check or the bounds of its properties
 #          file, the witness bounds are UNSAT, or widen.sh, witness.sh or bounds.sh fails.
+# Exits 2 with "missing input: <path>" when the USE install dir, its lib/use-gui.jar, the
+# ModelValidatorPlugin.jar or the corpus dir is absent. It builds none of them.
 # ORACLE_TIMEOUT sets the seconds allowed per run of USE, up to four per model (default 120).
 set -euo pipefail
 
-[ "$#" -eq 4 ] || { sed -n '2,25p' "$0" >&2; exit 2; }
+[ "$#" -eq 4 ] || { sed -n '2,27p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for input in "$1" "$2/ModelValidatorPlugin.jar" "$3"; do
+  [ -e "$input" ] || { echo "missing input: $input" >&2; exit 2; }
+done
 usedir="$(cd "$1" && pwd)"
 jars="$(cd "$2" && pwd)"
 corpus="$(cd "$3" && pwd)"
-mkdir -p "$4"
-out="$(cd "$4" && pwd)"
-limit="${ORACLE_TIMEOUT:-120}"
 
 # The release zip may or may not have a top folder: look for the jar instead of assuming a path.
 usegui="$(find "$usedir" -path '*/lib/use-gui.jar' -not -path '*/lib/plugins/*' | sort | sed -n 1p)"
-[ -n "$usegui" ] || { echo "use-gui.jar not found under $usedir" >&2; exit 1; }
+[ -n "$usegui" ] || { echo "missing input: $1/lib/use-gui.jar" >&2; exit 2; }
 usehome="$(dirname "$(dirname "$usegui")")"
+mkdir -p "$4"
+out="$(cd "$4" && pwd)"
+limit="${ORACLE_TIMEOUT:-120}"
 
 # A private USE copy whose plugins are the jars under test. USE refuses a second plugin of the
 # same name, so the bundled builds go first.

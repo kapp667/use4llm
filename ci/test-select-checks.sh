@@ -44,18 +44,24 @@ check() {
 
 main=use-core/src/main/java/module-info.java
 tla=plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
-git cat-file -e "HEAD:$main" && git cat-file -e "HEAD:$tla"
+mv=plugins/ModelValidator/trunk/src/org/tzi/use/kodkod/UseKodkodModelValidator.java
+git cat-file -e "HEAD:$main" && git cat-file -e "HEAD:$tla" && git cat-file -e "HEAD:$mv"
 
 check "Markdown only: the light checks" "" false prototypes/use-to-tla/README.md
-check "a use-core source: every plugin, its checks, the USE skills and the prototype" \
-	plugins/use-skill-checks,use-core true "$main"
+check "a use-core source: every plugin, its checks, the oracle, the USE skills and the prototype" \
+	plugins/ModelValidator/oracle,plugins/use-skill-checks,use-core true "$main"
 check "a TLA+ plugin source: the plugin, and the assembly for -am" plugins/TlaPlugin,use-assembly false "$tla"
 check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin/checks false \
 	.claude/skills/verify-tla-plugin-steps/SKILL.md
-check "an unknown path: every check" . true no-such-folder/file.txt
+check "an unknown path: every check, the ModelValidator oracle included" . true no-such-folder/file.txt
+check "a ModelValidator source: the plugin, the oracle, and the assembly for -am" \
+	plugins/ModelValidator,plugins/ModelValidator/oracle,use-assembly false "$mv"
+check "an oracle script: the oracle, and the journeys whose judge reads it" \
+	plugins/ModelValidator/checks,plugins/ModelValidator/oracle false ci/oracle/run.sh
 check "a verify-goto file: the USE skill checks" plugins/use-skill-checks false .claude/skills/verify-goto/SKILL.md
 check "the jar source check: the assembly checks" plugins/assembly-checks false ci/check-jar-source.sh
-check "a use-core source renamed to Markdown: its old path counts" plugins/use-skill-checks,use-core true \
+check "a use-core source renamed to Markdown: its old path counts" \
+	plugins/ModelValidator/oracle,plugins/use-skill-checks,use-core true \
 	"$main=>notes.md"
 
 # Each tracked POM selects its own module, so a new module without a row of ci/check-map.tsv fails

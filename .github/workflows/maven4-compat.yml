@@ -33,6 +33,15 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # The cache of pr.yml under a key of this job, so a rate limit of Maven Central does not fail
+      # the run.
+      - name: Cache the Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-maven4-${{ runner.os }}-${{ env.MAVEN4_VERSION }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-maven4-${{ runner.os }}-${{ env.MAVEN4_VERSION }}-
+
       # sha512sum --check exits 1 on a wrong hash, so the archive is never unpacked.
       - name: Download Maven 4 and check its SHA-512
         run: |
