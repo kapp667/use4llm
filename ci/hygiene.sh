@@ -99,8 +99,10 @@ while IFS= read -r hit; do
 done < <(git grep -nE '^[[:space:]]*distribution:' "$to" -- '.github/workflows/*.yml' '.github/workflows/*.yaml' \
 	| grep -vE "distribution:[[:space:]]*['\"]?temurin['\"]?[[:space:]]*$")
 
-# (g) a Windows checkout has no exec bit, so the archive mode of the launchers must not come from the file
-if ! git show "$to:use-assembly/src/assembly/assembly.xml" | awk '
+# (g) a Windows checkout has no exec bit, so the archive mode of the launchers must not come from the file.
+# A tree with no assembly.xml builds no archive, so the rule skips it.
+if git cat-file -e "$to:use-assembly/src/assembly/assembly.xml" 2>/dev/null \
+	&& ! git show "$to:use-assembly/src/assembly/assembly.xml" | awk '
 	/<fileSet>/ { b = "" } { b = b $0 }
 	/<\/fileSet>/ && b ~ /<outputDirectory>bin<\/outputDirectory>/ && b ~ /<fileMode>0755<\/fileMode>/ { ok = 1 }
 	END { exit !ok }'; then
