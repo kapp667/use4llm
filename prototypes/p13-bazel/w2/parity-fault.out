@@ -1,0 +1,8 @@
+maven: 331 test cases; bazel: 331 test cases
+compile-classpath: only in Bazel: org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600  [kept: provided scope in use-gui: Maven does not pass a provided dependency on to dependents, Bazel puts every transitive compile jar on the javac classpath]
+compile-classpath: only in Bazel: org.projectlombok:lombok:1.18.42  [kept: provided scope in use-gui: same reason as org.eclipse.jdt.annotation]
+test-classpath: only in Bazel: org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600  [kept: provided scope in use-gui: same reason, on the test library javac classpath]
+test-classpath: only in Bazel: org.projectlombok:lombok:1.18.42  [kept: provided scope in use-gui: same reason, on the test library javac classpath]
+test-classpath: only in Maven: com.tngtech.archunit:archunit:1.3.0
+test-classpath: only in Maven: org.slf4j:slf4j-api:2.0.12
+PARITY FAILED: 2 differences
