@@ -1,0 +1,6 @@
+common --java_runtime_version=local_jdk
+common --tool_java_runtime_version=local_jdk
+common --java_language_version=21
+common --tool_java_language_version=21
+build --incompatible_strict_action_env
+test --test_output=errors

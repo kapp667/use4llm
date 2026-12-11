@@ -1,0 +1,70 @@
+
+=== 13:50:35Z 1a. steps check without use-home.sh in data (undeclared, read by a path relative to steps_check.py)
+exit 3
+INFO: Elapsed time: 2.268s, Critical Path: 1.50s
+INFO: 2 processes: 138 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:steps_undeclared_test                 FAILED in 1.4s
+Executed 1 out of 1 test: 1 fails locally.
+FileNotFoundError: [Errno 2] No such file or directory: '<out-root>/<output-base-hash>/sandbox/linux-sandbox/274/execroot/_main/bazel-out/k8-fastbuild/bin/prototypes/p13-bazel/experiments/steps_undeclared_test.runfiles/_main/.claude/skills/verify-tla-plugin-steps/../verify-tla-plugin/scripts/use-home.sh'
+
+=== 13:50:37Z 1a. the same check with use-home.sh declared (//.claude/skills/verify-tla-plugin-steps:steps_test)
+exit 0
+INFO: Elapsed time: 25.645s, Critical Path: 25.31s
+INFO: 2 processes: 6 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 25.3s
+Executed 1 out of 1 test: 1 test passes.
+scope: 20 bodies, 240 cases judged (USE ok 156, refused 60, assert 24, other error 0)
+PASS 240 cases
+
+=== 13:51:03Z 1b. which spawn strategy runs a test action
+exit 0
+INFO: Elapsed time: 0.402s, Critical Path: 0.07s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         PASSED in 0.0s
+Executed 1 out of 1 test: 1 test passes.
+<tmp>:ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+<tmp>:READ OK: the undeclared file is visible in the sandbox
+test.log: ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+test.log: READ OK: the undeclared file is visible in the sandbox
+
+=== 13:51:04Z 1c. the same absolute read with --sandbox_block_path=<repo> (the whole source tree)
+exit 3
+INFO: Elapsed time: 0.271s, Critical Path: 0.07s
+INFO: 2 processes: 1 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+external/bazel_tools/tools/test/test-setup.sh: line 330: : command not found
+
+=== 13:51:04Z 1c'. the same absolute read with --sandbox_block_path=<repo>/.claude/skills/verify-tla-plugin/scripts (the one folder)
+exit 3
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+INFO: Elapsed time: 0.240s, Critical Path: 0.07s
+INFO: 2 processes: 1 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+
+=== 13:51:05Z 1d. the same absolute read with --experimental_use_hermetic_linux_sandbox
+exit 1
+ERROR: <repo>/prototypes/p13-bazel/experiments/BUILD.bazel:27:8: Testing //prototypes/p13-bazel/experiments:abs_read_test failed: (Exit 1): generate-xml.sh failed: error executing TestRunner command (from target //prototypes/p13-bazel/experiments:abs_read_test) external/bazel_tools/tools/test/generate-xml.sh bazel-out/k8-fastbuild/testlogs/prototypes/p13-bazel/experiments/abs_read_test/test.log ... (remaining 3 arguments skipped)
+INFO: Elapsed time: 0.238s, Critical Path: 0.03s
+INFO: 2 processes: 1 action cache hit, 2 internal.
+ERROR: Build did NOT complete successfully
+//prototypes/p13-bazel/experiments:abs_read_test                FAILED TO BUILD
+Executed 1 out of 1 test: 1 fails to build.
+src/main/tools/linux-sandbox-pid1.cc:658: writable: /dev/shm
+src/main/tools/linux-sandbox-pid1.cc:658: writable: <repo>-out<out>/sandbox/linux-sandbox/286/execroot/_main
+src/main/tools/linux-sandbox-pid1.cc:658: writable: <repo>-out<out>/sandbox/linux-sandbox/286/execroot/_main/_tmp/838dda296c0324fa3bfd8fc14da2a3d9
+src/main/tools/linux-sandbox-pid1.cc:658: writable: <system tmp>
+src/main/tools/linux-sandbox-pid1.cc:563: child exited normally with code 1
+src/main/tools/linux-sandbox.cc:253: child exited normally with code 1

@@ -1,0 +1,14 @@
+One steps check of 20 bodies, run outside Bazel on the jars that Bazel built, with a `java` wrapper first on PATH
+that appends one line per JVM it starts: "tlc" for a command line holding tlc2.TLC, "use" for one holding use-gui.jar.
+
+$ PATH=<wrapper dir>:$PATH python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> \
+    <bazel-bin>/plugins/TlaPlugin/TlaPlugin_deploy.jar <external>/+_repo_rules+tla2tools/jar/downloaded.jar --jobs 4 --limit 20
+scope: 20 bodies, 240 cases judged (USE ok 156, refused 60, assert 24, other error 0)
+PASS 240 cases
+$ sort count | uniq -c
+     45 tlc
+      1 use
+
+JUnit counts of the two ported packages, from the Bazel test logs:
+core_test:  [        40 tests successful      ]  [         0 tests failed          ]
+store_test: [         9 tests successful      ]  [         0 tests failed          ]

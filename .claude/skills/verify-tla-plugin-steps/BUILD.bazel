@@ -1,0 +1,26 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+exports_files(["bazel_test.sh", "steps_check.py"])
+
+
+# The steps check as a Bazel test. Every input is declared: the check's scripts, the use-home.sh it calls,
+# the USE fat jar, the plugin jar, tla2tools.jar and the USE home files.
+sh_test(
+    name = "steps_test",
+    size = "large",
+    srcs = ["bazel_test.sh"],
+    args = [
+        "$(rootpath //use-gui:use_gui_deploy.jar)",
+        "$(rootpath //plugins/TlaPlugin:TlaPlugin_deploy.jar)",
+        "$(rootpath @tla2tools//jar:file)",
+        "$(rootpaths //use-core:home_files)",
+    ],
+    data = [
+        "steps_check.py",
+        "//.claude/skills/verify-tla-plugin:use_home_sh",
+        "//plugins/TlaPlugin:TlaPlugin_deploy.jar",
+        "//use-core:home_files",
+        "//use-gui:use_gui_deploy.jar",
+        "@tla2tools//jar:file",
+    ],
+    env = {"STEPS_LIMIT": "20"},
+)
