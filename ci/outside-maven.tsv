@@ -34,3 +34,9 @@ file	job	step	input	reason	cost
 plugins/TlaPlugin/gate.sh	-	fetch	plugins/TlaPlugin/libs.tsv	The planted steps run javac and Checkstyle on the jars as files	not measured
 plugins/TlaPlugin/gate.sh	-	planted-errorprone	plugins/TlaPlugin/src/test/planted/errorprone	A planted source must fail to compile, and a Maven goal that fails cannot pass without successCodes	not measured
 plugins/TlaPlugin/gate.sh	-	planted-checkstyle	plugins/TlaPlugin/src/test/planted/checkstyle	A planted source must fail Checkstyle, and a Maven goal that fails cannot pass without successCodes	not measured
+.github/workflows/pr.yml	changes	Select the incremental build check	the git range	Its output decides whether the maven job runs incremental.sh	none, it must run before Maven
+.github/workflows/pr.yml	light	Test the checks of the build's writes and test reports	scratch git repositories	It tests scripts that judge the Maven build from outside	measured under 1 s
+.github/workflows/pr.yml	maven	Mark the start of the build	nothing	check-build-writes.sh compares /tmp with this time, which must precede the Maven JVM	not applicable
+.github/workflows/pr.yml	maven	Check that the build wrote nothing outside target/	the working tree, ~/.java and /tmp after the build	It judges every module's writes once the whole build has ended	measured under 1 s
+.github/workflows/pr.yml	maven	Check that every test class wrote a report	the test sources and each module's reports	It judges the test runs of every module once the whole build has ended	measured under 1 s
+.github/workflows/pr.yml	maven	Check that the use-core build skips only unchanged work	a scratch copy of the checkout	It runs four Maven builds of its own on a copy, to judge Maven's incremental build	measured 222 s

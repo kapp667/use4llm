@@ -94,6 +94,8 @@ def use(run, home, quiet):
     """One USE run in the run folder. With a model, the model file and the command file are arguments."""
     cmd = [
         "java",
+        f"-Djava.util.prefs.userRoot={run}",
+        f"-Djava.io.tmpdir={run}",
         "-jar",
         str(home / "lib/use-gui.jar"),
         "-H=" + str(home),

@@ -77,6 +77,8 @@ def run_case(case, home, model_text, mutants, evidence):
     cmd = [
         "java",
         "-Djava.awt.headless=true",
+        f"-Djava.util.prefs.userRoot={home.parent}",
+        f"-Djava.io.tmpdir={home.parent}",
         "-jar",
         str(home / "lib" / "use-gui.jar"),
         f"-H={home}",

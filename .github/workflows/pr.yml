@@ -41,6 +41,7 @@ jobs:
     outputs:
       modules: ${{ steps.select.outputs.modules }}
       tla-prototype: ${{ steps.select.outputs.tla-prototype }}
+      incremental: ${{ steps.incremental.outputs.incremental }}
     steps:
       - uses: actions/checkout@v4.2.2
         with:
@@ -60,6 +61,20 @@ jobs:
             bash ci/select-checks.sh "origin/${BASE_REF}" HEAD
           else
             printf 'modules=.\ntla-prototype=true\n'
+          fi | tee -a "$GITHUB_OUTPUT"
+
+      # The incremental build check of use-core runs when a grammar part or use-core's POM changes,
+      # and on every run outside a pull request. grep reads all its input, so pipefail sees git diff.
+      - name: Select the incremental build check
+        id: incremental
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -z "$BASE_REF" ] || git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" |
+            grep -E '^use-core/pom\.xml$|\.gpart$' >/dev/null; then
+            echo incremental=true
+          else
+            echo incremental=false
           fi | tee -a "$GITHUB_OUTPUT"
 
   light:
@@ -96,6 +111,10 @@ jobs:
         run: |
           bash ci/test-upstream-intake.sh
           bash ci/test-check-role-split.sh
+
+      # Plants a leftover file, the USE preferences, a /tmp leftover and a missing test report.
+      - name: Test the checks of the build's writes and test reports
+        run: bash ci/test-check-build-writes.sh
 
       # Pinned ruff and shellcheck on ci/. The step fails when git lists no file to lint, so it never
       # passes on zero files.
@@ -226,6 +245,10 @@ jobs:
           key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: steps-passed-
 
+      # A file in /tmp newer than this mark is a leftover of the build.
+      - name: Mark the start of the build
+        run: touch "$RUNNER_TEMP/build-start"
+
       - name: Build and check the selected modules
         env:
           MODULES: ${{ needs.changes.outputs.modules }}
@@ -240,6 +263,21 @@ jobs:
             maven.log
             **/target/failsafe-reports/TEST-*.xml
           if-no-files-found: error
+
+      # A build writes only under target/: no changed or untracked file in the tree, no USE
+      # preferences under ~/.java and no leftover in /tmp. The job itself writes maven.log.
+      - name: Check that the build wrote nothing outside target/
+        run: bash ci/check-build-writes.sh "$RUNNER_TEMP/build-start" ':!maven.log'
+
+      # A test class that the JUnit Platform cannot run writes no report, and Maven says nothing.
+      - name: Check that every test class wrote a report
+        run: python3 ci/check-surefire-reports.py
+
+      # Runs after the writes check, because it builds a scratch copy under /tmp. The build above
+      # filled the Maven repository that its offline builds read.
+      - name: Check that the use-core build skips only unchanged work
+        if: needs.changes.outputs.incremental == 'true'
+        run: bash .claude/skills/verify-build/scripts/incremental.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/incremental-logs"
 
       # Fails when the OCL translation gives another value than USE on an expression and state
       # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
