@@ -15,6 +15,8 @@
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- Surefire and Failsafe read this property: USE's preferences go under target/, not ~/.java -->
+        <argLine>-Djava.util.prefs.userRoot=${project.build.directory}</argLine>
     </properties>
 
     <dependencies>
@@ -83,8 +85,10 @@
     <build>
         <plugins>
             <plugin>
-                <!-- Merges the grammar parts. concat rewrites a grammar only when one of its parts is newer,
-                     and each grammar sits at its package path, so antlr3 finds its own output and skips. -->
+                <!-- Merges the grammar parts into antlr3-grammars-merged, then copies to antlr3-grammars only
+                     the grammars whose content differs, so a part restored with an older time still
+                     rebuilds its grammar. Each grammar sits at its package path, so antlr3 finds its own
+                     output and skips a grammar that was not copied. -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-antrun-plugin</artifactId>
                 <version>3.1.0</version>
@@ -97,23 +101,23 @@
                         </goals>
                         <configuration>
                             <target>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/ocl/OCL.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/ocl/OCL.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/ocl/OCL.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/soil/Soil.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/soil/Soil.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/soil/Soil.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/use/USE.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/use/USE.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/use/USE.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/USEBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
@@ -121,8 +125,8 @@
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/shell/ShellCommand.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/shell/ShellCommand.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/shell/ShellCommand.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/ShellCommandBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
@@ -130,8 +134,8 @@
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/generator/Generator.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/generator/Generator.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/generator/Generator.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/USEBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
@@ -139,8 +143,8 @@
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
-                                <concat destfile="${project.build.directory}/antlr3-grammars/org/tzi/use/parser/testsuite/TestSuite.g"
-                                        overwrite="false" fixlastline="true">
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/testsuite/TestSuite.g"
+                                        overwrite="true" fixlastline="true">
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/testsuite/TestSuite.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/ShellCommandBase.gpart"/>
@@ -148,6 +152,12 @@
                                     <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
                                     <filterchain><fixcrlf eol="lf"/></filterchain>
                                 </concat>
+                                <copy todir="${project.build.directory}/antlr3-grammars" overwrite="true">
+                                    <fileset dir="${project.build.directory}/antlr3-grammars-merged">
+                                        <different targetdir="${project.build.directory}/antlr3-grammars"
+                                                   ignoreFileTimes="true"/>
+                                    </fileset>
+                                </copy>
                             </target>
                         </configuration>
                     </execution>
