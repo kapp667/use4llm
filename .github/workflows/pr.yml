@@ -112,6 +112,27 @@ jobs:
           "$RUNNER_TEMP/lint/bin/ruff" check --no-cache ci
           "$RUNNER_TEMP/lint/bin/shellcheck" "${sh[@]}"
 
+      # The pinned actionlint runs on every workflow, with the pinned shellcheck on PATH. It fails on an
+      # action too old for the runner, a wrong expression or a shell error in a run step.
+      - name: Lint the workflows
+        run: |
+          archive=actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          PATH="$RUNNER_TEMP/lint/bin:$PATH" "$RUNNER_TEMP/actionlint" -no-color
+
+      # lychee --offline reads no URL. It checks every relative link of the docs and the README.
+      - name: Check the links of the docs and the README
+        run: |
+          archive=lychee-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.18.1/$archive"
+          echo "0d48569e2dc11c1917fa98321dfd7aa675fba03b79f41e8e74afa3223e30d379  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" lychee
+          "$RUNNER_TEMP/lychee" --offline --no-progress docs/index.html docs/history.html README.md
+
       # Each action outside Maven has a row in ci/outside-maven.tsv with its reason to stay out. The
       # test plants an unlisted workflow step, an unlisted gate.sh step and a stale row.
       - name: Check that every CI action outside Maven is listed

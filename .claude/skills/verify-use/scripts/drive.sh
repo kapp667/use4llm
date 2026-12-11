@@ -20,6 +20,7 @@ ev="$(cd "$2" && pwd)"
 jar="$root/use-gui/target/use-gui.jar"
 . "$root/ci/journeys/use-home.sh"
 
+[ -f "$USE_HOME/etc/use.properties" ] || { echo "missing input: $USE_HOME/etc/use.properties" >&2; exit 2; }
 [ -f "$jar" ] || { echo "no $jar; build first (see SKILL.md, Launch)" >&2; exit 2; }
 for f in model.use commands.cmd expected.txt; do
 	[ -f "$journey/$f" ] || { echo "journey $journey has no $f" >&2; exit 2; }

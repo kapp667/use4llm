@@ -69,7 +69,7 @@ public final class Gen {
 			Path dir = Files.createTempDirectory("sany");
 			Path file = dir.resolve(spec.main().name().value() + ".tla");
 			Files.writeString(file, spec.main().tla());
-			Process p = new ProcessBuilder("java", "-cp", Env.tlcJar().toString(), "tla2sany.SANY", file.toString())
+			Process p = new ProcessBuilder(Env.java("-cp", Env.tlcJar().toString(), "tla2sany.SANY", file.toString()))
 					.directory(dir.toFile()).redirectErrorStream(true).start();
 			String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
 			if (!p.waitFor(120, TimeUnit.SECONDS)) {

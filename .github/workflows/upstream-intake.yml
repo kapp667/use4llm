@@ -82,8 +82,9 @@ jobs:
           ci/upstream-intake.sh > "$RUNNER_TEMP/list.txt"
           mark="$(tr -d '[:space:]' < ci/upstream-intake-mark)"
           upto="$(git rev-parse --verify "${UPTO:?set upto to the tip of the listed range}^{commit}")"
-          git merge-base --is-ancestor "$mark" "$upto" && [ "$upto" != "$mark" ] ||
-            { echo "::error::upto $upto is not newer than the mark $mark"; exit 1; }
+          if ! git merge-base --is-ancestor "$mark" "$upto" || [ "$upto" = "$mark" ]; then
+            echo "::error::upto $upto is not newer than the mark $mark"; exit 1
+          fi
           git rev-list "$mark..$upto" > "$RUNNER_TEMP/range.txt"
           branch="claude/upstream-intake-$(date -u +%Y%m%d%H%M)"
           git switch -c "$branch"

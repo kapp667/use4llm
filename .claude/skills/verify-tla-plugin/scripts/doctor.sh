@@ -9,6 +9,8 @@ if [ "$#" -lt 2 ]; then
 	exit 2
 fi
 home=$1 jar=$2 tlc=${3:-}
+# The tla command check runs java inside a probe folder, so a relative home must become absolute.
+home=$(cd "$home" 2>/dev/null && pwd) || home=$1
 TLC_SHA=df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
 bad=0
 check() {
