@@ -9,7 +9,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
@@ -21,7 +25,7 @@ import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Specs;
 
-/** Claims S11 to S17. Needs the pinned tla2tools.jar from the system property tla.tlc.jar. */
+/** Claims S11 to S20. Needs the pinned tla2tools.jar from the system property tla.tlc.jar. */
 class TlcRunnerTest {
 	private static final TlcRunOptions OPTIONS = new TlcRunOptions(false, 120);
 	private static final String PINNED = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469";
@@ -115,6 +119,82 @@ class TlcRunnerTest {
 			assertEquals(metadir.toString(), cmd.get(cmd.indexOf("-metadir") + 1));
 			assertFalse(cmd.contains("-deadlock"), cmd.toString());
 			assertEquals(options.dumpGraph(), cmd.contains("-dump"), cmd.toString());
+			assertTmpdirFlagInside(cmd, metadir);
 		}
+	}
+
+	/** TLC's own temporary folder goes into the work folder that check deletes, by a flag ahead of the main class. */
+	private static void assertTmpdirFlagInside(List<String> cmd, Path workFolder) {
+		List<String> flags = cmd.stream().filter(a -> a.startsWith("-Djava.io.tmpdir=")).toList();
+		assertEquals(1, flags.size(), cmd.toString());
+		Path folder = Path.of(flags.get(0).substring("-Djava.io.tmpdir=".length()));
+		assertTrue(folder.startsWith(workFolder), "the flag must point inside " + workFolder + ": " + cmd);
+		assertTrue(cmd.indexOf(flags.get(0)) < cmd.indexOf("tlc2.TLC"), "the flag must come before tlc2.TLC: " + cmd);
+	}
+
+	private static Set<String> names(Path folder, String prefix) throws IOException {
+		try (Stream<Path> s = Files.list(folder)) {
+			return s.map(p -> p.getFileName().toString()).filter(n -> n.startsWith(prefix)).collect(Collectors.toCollection(TreeSet::new));
+		}
+	}
+
+	/**
+	 * Fails when a name with the prefix is in the folder now that was not there before. Another test JVM of the same
+	 * build shares the folder and may hold a work folder for a moment, so a new name gets a few seconds to go. A leftover
+	 * stays.
+	 */
+	private static void assertNoNewNames(Path folder, String prefix, Set<String> before) throws IOException, InterruptedException {
+		Set<String> added = Set.of();
+		for (int i = 0; i < 40; i++) {
+			added = new TreeSet<>(names(folder, prefix));
+			added.removeAll(before);
+			if (added.isEmpty()) {
+				return;
+			}
+			Thread.sleep(500);
+		}
+		assertEquals(Set.of(), added, "a " + prefix + "* folder was left in " + folder);
+	}
+
+	/**
+	 * S18 and S19 compare snapshots of a shared folder. A concurrent run, on this machine, of a build that still leaks
+	 * into /tmp can add a name and fail them falsely. CI runs one build per runner.
+	 */
+	private static Path defaultTemporaryFolder() {
+		Assumptions.assumeTrue(System.getProperty("os.name").toLowerCase().startsWith("linux"), "needs the Linux /tmp");
+		Path tmp = Path.of("/tmp");
+		Assumptions.assumeTrue(Files.isDirectory(tmp), "needs /tmp");
+		return tmp;
+	}
+
+	@Test
+	void S18_aRunLeavesNoTlcFolderInTheDefaultTemporaryFolder() throws IOException, InterruptedException {
+		Path tmp = defaultTemporaryFolder();
+		SpecFiles files = Specs.fromResource(Env.tempDir("s18"), "OneState");
+		Set<String> before = names(tmp, "tlc-");
+		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
+		assertEquals(new NoError(1, 1, Optional.empty()), verdict);
+		assertNoNewNames(tmp, "tlc-", before);
+	}
+
+	@Test
+	void S19_aRunWithTheGraphDumpLeavesNoTlcFolderInTheDefaultTemporaryFolder() throws IOException, InterruptedException {
+		Path tmp = defaultTemporaryFolder();
+		SpecFiles files = Specs.fromResource(Env.tempDir("s19"), "Violated");
+		Set<String> before = names(tmp, "tlc-");
+		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), new TlcRunOptions(true, 60)));
+		assertEquals("Inv", ((InvariantViolated) verdict).name());
+		assertNoNewNames(tmp, "tlc-", before);
+	}
+
+	@Test
+	void S20_aRunLeavesNothingInThisJvmsTemporaryFolder() throws IOException, InterruptedException {
+		Path tmp = Path.of(System.getProperty("java.io.tmpdir"));
+		SpecFiles files = Specs.fromResource(Env.tempDir("s20"), "OneState");
+		Set<String> beforeWork = names(tmp, "tla-tlc");
+		Set<String> beforeTlc = names(tmp, "tlc-");
+		Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
+		assertNoNewNames(tmp, "tla-tlc", beforeWork);
+		assertNoNewNames(tmp, "tlc-", beforeTlc);
 	}
 }

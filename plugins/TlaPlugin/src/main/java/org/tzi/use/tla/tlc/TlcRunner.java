@@ -124,9 +124,12 @@ public final class TlcRunner {
 		}
 	}
 
-	/** The TLC command line. It holds the fixed flags and never -deadlock. */
+	/**
+	 * The TLC command line. It holds the fixed flags and never -deadlock. TLC unpacks its standard modules into
+	 * tlc-N under the child's temporary folder, so that folder is the metadir, which check deletes after the run.
+	 */
 	static List<String> commandLine(SpecFiles files, Path jar, Path metadir, TlcRunOptions options) {
-		List<String> command = new ArrayList<>(List.of("java", "-XX:+UseParallelGC", "-cp", jar.toString(),
+		List<String> command = new ArrayList<>(List.of("java", "-XX:+UseParallelGC", "-Djava.io.tmpdir=" + metadir, "-cp", jar.toString(),
 				"tlc2.TLC", "-workers", "1", "-tool", "-metadir", metadir.toString()));
 		if (options.dumpGraph()) {
 			command.addAll(List.of("-dump", "dot,actionlabels", metadir.resolve("states.dot").toString()));
