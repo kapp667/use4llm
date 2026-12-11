@@ -12,7 +12,8 @@ The plan's section P13 holds the question, the four experiments and the cost to 
 - The prototype runs on the branch `claude/p13-bazel-proto-1796995065`, cut from `TLA+`. It is never merged. Once pushed, it gets a draft PR to `TLA+` titled "do not merge", closed without merge once the P13 result PR merges. The branch stays.
 - The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build`, `mirror.bazel.build` and `repo.gradle.org` for Bazel. A legitimate, safe host that the work needs and the proxy refuses is proposed at once as an addition to the environment. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
 - The prototype is pushed and shown by draft PR #149, marked "do not merge". Each grammar declares its own `.gpart` parts. The plan's section "P13 result" gives the four verdicts, the cost, the recommendation and the proposed gate placement.
-- Next: the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
+- The owner chose to run the two prototype steps of the recommendation first. They run on `claude/p13-bazel-gap-1796998461` and `claude/p13-bazel-chunks-1796998461`, cut from the prototype branch. Their commits go onto the prototype branch, and their results into the plan's section "P13 result".
+- Next: read both results, then the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
 
 ## P12 CI run (2026-12-11), closed
 
