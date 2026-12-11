@@ -83,6 +83,7 @@ pstack paths are relative to the pstack root. A log row is a `ts` of `prototypes
 | Before you ask the owner anything, or decide spec text, USE's language or architecture in the owner's place | `decide.md` |
 | A model, an effort or a budget | `reference/roles.md` |
 | A rule a check enforces | `reference/rules.md` |
+| Any work on the Bazel build, its design or its plan | `.claude/skills/bazel-reference/SKILL.md` |
 
 ## Talking to the user
 
