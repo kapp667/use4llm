@@ -230,7 +230,7 @@ which needs the Go SDK host".
 
 | Candidate | Status | Evidence |
 | --- | --- | --- |
-| 7 system-scope deps of the frozen MV POM | Confirmed: 7, from `trunk/lib`. Technically trivial (`java_import` of the same checked-in jars, G). The block is the owner's freeze: the migration deletes that POM | read, `ModelValidator/pom.xml:36-84`; `RESUME.md:27` ("frozen, not changed") |
+| 7 system-scope deps of the frozen MV POM | Confirmed: 7, from `trunk/lib`. Technically trivial (`java_import` of the same checked-in jars, G). Not a block: the owner's freeze covers the code, not the POM (log row `2026-12-11T16:05:01Z`) | read, `ModelValidator/pom.xml:36-84`; `RESUME.md:27` ("frozen, not changed") |
 | JPMS `module-info.java` | Confirmed in use-core and use-gui (34 lines). Bazel drops the module check silently unless an R rule compiles with `--module-path` | measured `find`; read, prototype |
 | Error Prone 2.41.0 | Confirmed, TLA only, with `-Xlint:all -Werror`, `CheckReturnValue` and `UnusedVariable` as errors. It needs a custom toolchain, and `.mvn/jvm.config` goes away | read, `TlaPlugin/pom.xml:72-96`, `.mvn/jvm.config` |
 | Lombok with Turbine | Confirmed: the prototype runs Lombok in javac only. Header jars lack Lombok-made members, so a dependent target that calls them fails (inferred, not run) | read, prototype `use-gui/BUILD.bazel:6-11` |
@@ -296,14 +296,17 @@ whose output is kept:
    intake with a modify/delete conflict. The workflow must say what translates them: rerunning the generator
    on a POM that no longer exists is not possible. The generator is a one-time tool, or it keeps a frozen POM model as
    its input.
-4. **The frozen ModelValidator POM.** Deleting it needs the owner's word. The code is untouched and the 7 jars
-   stay as `java_import`.
-5. **Checks Bazel drops silently unless an R rule keeps them:** the JPMS module check, Error Prone 2.41.0
+4. **Checks Bazel drops silently unless an R rule keeps them:** the JPMS module check, Error Prone 2.41.0
    (a custom toolchain), and Lombok under Turbine. Each is a "never wrong in silence" risk and needs a planted-fault proof.
-6. **Version skew.** JUnit 5.7.0 against 5.11.4 and junit 4.13.1 against 4.13.2 need two maven repos or a
+5. **Version skew.** JUnit 5.7.0 against 5.11.4 and junit 4.13.1 against 4.13.2 need two maven repos or a
    unification that changes the test runtime. Parity (predicate 3) catches either choice.
-7. **The CI meta-checks are written against Maven:** `outside-maven.tsv` and its checker, `check-map.tsv` and
+6. **The CI meta-checks are written against Maven:** `outside-maven.tsv` and its checker, `check-map.tsv` and
    `select-checks.sh`, the report and write checks, and `verify-build`. This is rewrite volume, not risk, but
    it must land in the same wave, or the `light` job fails.
-8. **Hermeticity leftovers from the prototype.** An `experimental_` flag, host `java` and `python3` outside
+7. **Hermeticity leftovers from the prototype.** An `experimental_` flag, host `java` and `python3` outside
    the action keys, and a disk cache required in CI. These are known, bounded, and already measured.
+
+Settled without a block: the ModelValidator POM goes with every other POM. The owner's freeze covers
+the ModelValidator's code, which P12 left unchanged while it changed the POM in `7b28efe7`, `87de0cee` and
+`1378119a` (measured, `git log`). The code and the 7 jars stay unchanged, as `java_import`. Log row
+`2026-12-11T16:05:01Z`.

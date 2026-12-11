@@ -59,12 +59,15 @@ Ranked by how much each can change the workflow. `phase-a.md` has the evidence.
    zip follow the build host.
 2. Gazelle (`contrib_rules_jvm` 0.35.0) is tested on Bazel 7 only, and needs the Go SDK host.
 3. Upstream USE stays on Maven. Once the POMs are gone, the generator needs another input.
-4. Deleting the frozen ModelValidator POM needs the owner's word.
-5. Bazel drops three checks in silence unless a rule keeps them: the JPMS module check,
+4. Bazel drops three checks in silence unless a rule keeps them: the JPMS module check,
    Error Prone 2.41.0 and Lombok under Turbine.
-6. JUnit and junit run at two versions each.
-7. CI checks are written against Maven's output layout.
-8. The prototype left an `experimental_` sandbox flag and host `java` and `python3`.
+5. JUnit and junit run at two versions each.
+6. CI checks are written against Maven's output layout.
+7. The prototype left an `experimental_` sandbox flag and host `java` and `python3`.
+
+Settled without a block: the ModelValidator POM goes with every other POM. The owner's freeze
+covers the ModelValidator's code, and its code and its 7 `system` jars do not change. Log row
+`2026-12-11T16:05:01Z` has the reasons.
 
 Constraint for the plan: the ruleset requires a green `verdict` on every PR to `TLA+`, and the
 owner ruled out a dual build. W5 must say how the units reach `TLA+` under both rules.
@@ -112,7 +115,7 @@ with module targets taken from the POM alone, and adds a Gazelle variant only wh
 | W1c | Prototype playbook | Can a Linux build fetch the Windows JavaFX classifier and give the zip of the last release? | The zip's entry list equals the published release asset's list | W0 |
 | W2 | Prototype playbook, `principle-build-the-lever`, `principle-sequence-verifiable-units` | Can the smallest generator turn the build model into `MODULE.bazel` and `BUILD.bazel` with parity against Maven? | For TlaPlugin, then every module: the same compile and test classpath, the same test cases run, the same classes in the jar. The parity check fails when one dependency is removed from the POM. A diff against the hand-written BUILD files of PR #149 explains every gap | W0. The target part follows W1a |
 | W3 | `prototype-to-production` steps 1 to 3, `show-me-your-work`, `principle-encode-lessons-in-structure`, `principle-test-behavior-not-implementation` | Which prototype parts stay, which are thrown away, and which become knowledge. Which check proves each point of the finish predicate | Each predicate check and each condition check fails on the Maven base or on its planted fault. `check-run.py` passes on the run's decision log | W1a, W1b, W2 |
-| W4 | `prototype-to-production` steps 4 and 5, `architect`, `arena` only if two shapes stay open, `principle-redesign-from-first-principles`, `principle-foundational-thinking`, `principle-type-system-discipline`, `principle-boundary-discipline` | The input of the generator once the POMs are gone, the target layout, the contract of each rule written once, the map from gates to targets and tags, the toolchains, the CI cache, the release job, the upstream intake of a POM change, JPMS, Error Prone, Lombok and the version skew | A blind check of the shape. Each contract names the test that proves it | W3, owner decisions |
+| W4 | `prototype-to-production` steps 4 and 5, `architect`, `arena` only if two shapes stay open, `principle-redesign-from-first-principles`, `principle-foundational-thinking`, `principle-type-system-discipline`, `principle-boundary-discipline` | The input of the generator once the POMs are gone, the target layout, the contract of each rule written once, the map from gates to targets and tags, the toolchains, the CI cache, the release job, the upstream intake of a POM change, JPMS, Error Prone, Lombok and the version skew. Each existing gate keeps its current level (log row `2026-12-11T16:05:00Z`). A gate the migration adds and places off the PR level goes to the owner with its measured cost | A blind check of the shape. Each contract names the test that proves it | W3, owner decisions |
 | W5 | `prototype-to-production` step 6, Multi-phase plan playbook, `principle-outcome-oriented-execution`, `principle-subtract-before-you-add` | The units, their order and their PRs, under the `verdict` and no-dual-build rules | Each unit names the predicate points it covers | W4, the owner's go |
 | W6 | `prototype-to-production` step 7, Feature playbook, use-mode `playbooks/use-change.md`, `tdd`, `blast-radius`, `maintain-verification-skill`, `maintain-formal-verification-skill`, Opening a PR, Babysit, Shipping | Nothing new: it builds what W4 and W5 fixed | Each unit's predicate points pass in `verdict` | W5 |
 | W7 | `prototype-to-production` step 8, `principle-explain-the-number`, `benchmark-checklist` | Does the production build keep every guarantee the prototype showed? | Finish predicate points 2 to 6 and the four condition checks. The P13 judges run once: an undeclared read fails, the steps check gives `PASS 240`, and a reverted change hits the cache | W6 |
