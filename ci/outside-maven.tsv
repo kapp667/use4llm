@@ -10,6 +10,8 @@ file	job	step	input	reason	cost
 .github/workflows/pr.yml	light	Check the pstack files use-mode extends	.claude/skills and the pstack copy	No module owns .claude/	estimated under 1 s
 .github/workflows/pr.yml	light	Test the upstream intake and the role split	scratch git repositories	They test the git-range scripts	not applicable
 .github/workflows/pr.yml	light	Lint the CI scripts	ci/*.py and ci/*.sh	No module owns ci/, and ruff and shellcheck come from pip	estimated 2 s, plus the venv
+.github/workflows/pr.yml	light	Lint the workflows	.github/workflows	No module owns .github/, and a pull request that changes only a workflow must run it	measured under 0.5 s for actionlint
+.github/workflows/pr.yml	light	Check the links of the docs and the README	docs/index.html, docs/history.html and README.md	No module owns docs/ or the root README	measured under 0.1 s for lychee --offline
 .github/workflows/pr.yml	light	Check that every CI action outside Maven is listed	.github/workflows, plugins/TlaPlugin/gate.sh and ci/outside-maven.tsv	No module owns .github/, and a pull request that changes only a workflow must run it	estimated under 1 s
 .github/workflows/pr.yml	light	Test the hooks	.claude/hooks	No module owns .claude/	estimated under 5 s
 .github/workflows/pr.yml	light	Check the verification skills are in sync	the git history of covered files	Their input is commits	not applicable
