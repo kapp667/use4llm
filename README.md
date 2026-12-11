@@ -28,7 +28,7 @@ The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. 
 
 ## Builds
 
-Each green build of the `develop` branch is published as a zip in the [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release. The release notes name the commit it was built from. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
+No build is published. Build the distribution with `./mvnw -B verify` at the repository root. It writes the USE zip to `use-assembly/target/`, with the ModelValidator and the TLA+ plugin built from the same commit. The [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release is no longer updated. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
 
 ## Credits
 
