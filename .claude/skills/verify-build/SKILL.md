@@ -77,12 +77,11 @@ changed since the sync commit.
 | --- | --- |
 | `pom.xml` | All six promises: the module list and the `checks` profile |
 | `*/pom.xml` | Rerun does no work, writes stay under target/, a failing check fails verdict, zero cases fail |
-| `.github/workflows/` | Selection, a failing check fails verdict, zero cases fail, every action outside Maven is listed |
 
-Sync commit: `ce4e325a`. To see what changed since then, run this command.
+Sync commit: `024d62bd`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat ce4e325a -- pom.xml '*/pom.xml' .github/workflows/
+	git diff --stat 024d62bd -- pom.xml '*/pom.xml'
 ```
 
 When it shows a change, drive the promises of the changed rows, then move the sync commit.
@@ -99,8 +98,10 @@ logs are `inc-pass`, `inc-pom` and `inc-arch`.
 | A rerun does no work | `git checkout 685ff230^ -- use-core/pom.xml` | exit 1, `SOME FAIL`, 205 s | `FAIL C1 ... compiles=4 nothing-to-compile=0` and `FAIL C3 ... grammars=[Generator.g OCL.g ShellCommand.g Soil.g TestSuite.g USE.g ]` |
 | Writes stay under target/ | the four ArchUnit tests from `685ff230^` | exit 1, `SOME FAIL`, 159 s | `FAIL C4 ... reports under target/=no files outside target/: [./docs/archunit-results/cycles-current-failure-report.txt ...]` |
 | Both, no fault | none | exit 0, `ALL PASS`, 180 s | `PASS` for C1, C2, C3, C4 and C6 |
+| Both, no fault, after lot D2 (#118, #126) changed `use-core/pom.xml` and `use-gui/pom.xml` | none | exit 0, `ALL PASS`, 265 s, on `f959933e` | `PASS` for C1 to C4, C6 and C7 |
+| Both, no fault, after lot D1 (#88, #94) pinned the root `pom.xml` plugins | none | exit 0, `ALL PASS`, 247 s, on `024d62bd` | `PASS` for C1 to C4, C6 and C7 |
 
 Each fault failed only its own claims. The POM fault left C2, C4 and C6 at `PASS`. The ArchUnit
 fault left C1, C2, C3 and C6 at `PASS`.
 
-The four promises that a CI check proves are not driven here. The feature map cites each check.
+The four promises that a CI check proves are not driven here. The feature map cites each check. The coverage record leaves out `.github/workflows/`, because only those four promises depend on the workflows, and their CI checks rerun on every pull request.
