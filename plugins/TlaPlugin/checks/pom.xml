@@ -2,9 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, and the
-         script layer of every verify-tla-plugin* skill on the shipped jar. Only the profile checks
-         of plugins/pom.xml loads this module. -->
+    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, and,
+         as Failsafe tests, the ci.sh of every verify-tla-plugin* skill on the shipped jar. Only the
+         profile checks of plugins/pom.xml loads this module. -->
     <parent>
         <groupId>org.tzi.use</groupId>
         <artifactId>use-plugins</artifactId>
@@ -13,7 +13,6 @@
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
-    <packaging>pom</packaging>
     <artifactId>use-plugin-tla-checks</artifactId>
 
     <properties>
@@ -31,6 +30,12 @@
             <type>zip</type>
             <classifier>use-bin</classifier>
             <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
@@ -97,23 +102,24 @@
                             </arguments>
                         </configuration>
                     </execution>
-                    <execution>
-                        <id>plugin-skills</id>
-                        <phase>integration-test</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>${repo}/ci/plugin-skills.sh</executable>
-                            <arguments>
-                                <argument>${use.home}</argument>
-                                <argument>${shipped.jar}</argument>
-                                <argument>${tla2tools}</argument>
-                                <argument>${project.build.directory}/plugin-skills</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Name each report line after the skill, not its index. -->
+                    <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+                        <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+                    </statelessTestsetReporter>
+                    <systemPropertyVariables>
+                        <repo>${repo}</repo>
+                        <use.home>${use.home}</use.home>
+                        <shipped.jar>${shipped.jar}</shipped.jar>
+                        <tla2tools>${tla2tools}</tla2tools>
+                        <work>${project.build.directory}/plugin-skills</work>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>
