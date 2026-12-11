@@ -5,7 +5,6 @@ WT=$(cd "${1:?worktree}" && pwd)
 H=$USE_HOME
 D=$(mktemp -d)
 (cd "$WT" && mvn -q -B -o -pl use-core,use-gui -DskipTests package > "$D/build.log" 2>&1) || { echo "BUILD FAILED, see $D/build.log"; echo "SOME FAIL"; exit 1; }
-rm -f "$WT/docs/archunit-results/cycles-current-failure-report.txt"
 J=$WT/use-gui/target/use-gui.jar
 cd "$D"
 printf 'model M\nclass A\nattributes\n  x : Integer\nend\nconstraints\ncontext A inv pos: self.x > 0\n' > model.use
