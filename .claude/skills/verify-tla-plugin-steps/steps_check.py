@@ -10,6 +10,7 @@ With --store, a chunk past the first N bodies whose digest is in FILE is not sen
 digest of every chunk that passes is added to FILE. See SKILL.md, "How the CI selects chunks".
 """
 import argparse
+import ast
 import hashlib
 import itertools
 import os
@@ -329,12 +330,8 @@ def chunk_digest(identity, wdir, name, chunk, use):
     return h.hexdigest()
 
 
-def check_chunk(args, idx, chunk, wroot):
-    """Returns (stats, findings, digest, skipped): skipped is True when the chunk's digest passed before."""
-    name = f"K{idx}"
-    wdir = os.path.join(wroot, name)
-    shutil.rmtree(wdir, ignore_errors=True)
-    os.makedirs(wdir)
+def use_stage(args, name, chunk, wdir):
+    """Runs the chunk's model through USE. Returns (USE results, None), or (None, finding) when no module was written."""
     with open(os.path.join(wdir, f"{name}.use"), "w", encoding="utf-8") as fh:
         fh.write(model_text(name, chunk))
     pres = {i: pre for i, (_, pre) in chunk}
@@ -349,13 +346,12 @@ def check_chunk(args, idx, chunk, wroot):
                               check=False)
     transcript = proc.stdout
     if not os.path.exists(os.path.join(wdir, "out", f"{name}.tla")):
-        return Counter(), [(name, "no module was generated: " + transcript[-400:])], None, False
-    use = parse_use(transcript, chunk, pres_flag)
-    digest = chunk_digest(args.identity, wdir, name, chunk, use)
-    if chunk[0][0] >= args.always and digest in args.passed:
-        if not args.keep:
-            shutil.rmtree(wdir)
-        return Counter(skipped=sum(len(states(uses_d(body))) for _, (body, _) in chunk)), [], digest, True
+        return None, (name, "no module was generated: " + transcript[-400:])
+    return parse_use(transcript, chunk, pres_flag), None
+
+
+def tlc_stage(args, name, chunk, use, wdir):
+    """Judges every case of the chunk with TLC on the module in wdir/out. Returns (stats, findings)."""
     stats, findings = Counter(), []
     for i, (body, pre) in chunk:
         sts = states(uses_d(body))
@@ -380,9 +376,81 @@ def check_chunk(args, idx, chunk, wroot):
             problem = compare_one(use[(i, si)], res, sts[si])
             if problem:
                 findings.append((label, f"state {sts[si]}: {problem}"))
+    return stats, findings
+
+
+def check_chunk(args, idx, chunk, wroot):
+    """Returns (stats, findings, digest, skipped): skipped is True when the chunk's digest passed before."""
+    name = f"K{idx}"
+    wdir = os.path.join(wroot, name)
+    shutil.rmtree(wdir, ignore_errors=True)
+    os.makedirs(wdir)
+    use, failure = use_stage(args, name, chunk, wdir)
+    if failure:
+        return Counter(), [failure], None, False
+    digest = chunk_digest(args.identity, wdir, name, chunk, use)
+    if chunk[0][0] >= args.always and digest in args.passed:
+        if not args.keep:
+            shutil.rmtree(wdir)
+        return Counter(skipped=sum(len(states(uses_d(body))) for _, (body, _) in chunk)), [], digest, True
+    stats, findings = tlc_stage(args, name, chunk, use, wdir)
     if not args.keep:
         shutil.rmtree(wdir)
     return stats, findings, digest, False
+
+
+def chunk_of(idx):
+    return list(enumerate(bodies()))[idx * CHUNK:(idx + 1) * CHUNK]
+
+
+def stage_main(argv):
+    """The Bazel stages (prototype P13): one process per chunk and stage; Bazel's action cache selects the chunks.
+
+    use <k> <USE home> <plugin jar> <out file>: writes the files the plugin wrote to out/ and the USE results.
+    tlc <k> <tla2tools.jar> <USE stage file> <out file>: writes the chunk's stats and findings.
+    gather <verdict file>...: prints the summary of a whole run and returns its exit code."""
+    stage, rest = argv[0], argv[1:]
+    if stage == "gather":
+        total, findings = Counter(), []
+        for path in rest:
+            with open(path, encoding="utf-8") as fh:
+                stats, found = ast.literal_eval(fh.read())
+            total.update(stats)
+            findings += found
+        return report(len(rest) * CHUNK, total, findings)
+    idx, out_file = int(rest[0]), rest[-1]
+    name, chunk = f"K{idx}", chunk_of(idx)
+    wdir = tempfile.mkdtemp(prefix="steps-")
+    args = argparse.Namespace(keep=None)
+    if stage == "use":
+        here = os.path.dirname(os.path.abspath(__file__))
+        args.use_home_script = os.path.join(here, "..", "verify-tla-plugin", "scripts", "use-home.sh")
+        args.use_home, args.plugin_jar = (os.path.abspath(x) for x in rest[1:3])
+        use, failure = use_stage(args, name, chunk, wdir)
+        files = {}
+        if use is not None:
+            for f in sorted(os.listdir(os.path.join(wdir, "out"))):
+                with open(os.path.join(wdir, "out", f), encoding="utf-8") as fh:
+                    files[f] = fh.read()
+        data = repr((files, sorted(use.items()) if use else None, failure))
+    else:
+        args.tlc_jar = os.path.abspath(rest[1])
+        with open(rest[2], encoding="utf-8") as fh:
+            files, use, failure = ast.literal_eval(fh.read())
+        if failure:
+            data = repr(({}, [failure]))
+        else:
+            os.makedirs(os.path.join(wdir, "out"))
+            for f, text in files.items():
+                with open(os.path.join(wdir, "out", f), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            build_cds(args.tlc_jar, wdir)
+            stats, findings = tlc_stage(args, name, chunk, dict(use), wdir)
+            data = repr((dict(stats), findings))
+    shutil.rmtree(wdir, ignore_errors=True)
+    with open(out_file, "w", encoding="utf-8") as fh:
+        fh.write(data + "\n")
+    return 0
 
 
 def main():
@@ -443,7 +511,11 @@ def main():
         os.replace(args.store + ".tmp", args.store)
     print(f"steps: judged {judged} of {len(chunks)} chunks, skipped {total['skipped']} cases whose generated spec, "
           "USE results, judge, TLC jar and JVM equal those of a chunk that passed")
-    print(f"scope: {len(scope)} bodies, {total['cases']} cases judged "
+    return report(len(scope), total, findings)
+
+
+def report(scope_size, total, findings):
+    print(f"scope: {scope_size} bodies, {total['cases']} cases judged "
           f"(USE ok {total['use-ok']}, refused {total['use-refused']}, assert {total['use-assert']}, "
           f"other error {total['use-error']})")
     if total["cases"] == 0:
@@ -462,4 +534,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(stage_main(sys.argv[1:]) if sys.argv[1:2] and sys.argv[1] in ("use", "tlc", "gather") else main())

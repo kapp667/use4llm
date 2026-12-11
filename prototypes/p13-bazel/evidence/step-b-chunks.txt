@@ -1,0 +1,147 @@
+
+=== 0 version
+bazel 8.4.2
+
+=== 1 cold run of the chunked test: empty output root, empty disk cache
+exit 0, wall 231.3 s
+INFO: Elapsed time: 230.800s, Critical Path: 217.56s
+INFO: 146 processes: 40 internal, 92 linux-sandbox, 14 worker.
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test               PASSED in 0.1s
+Executed 1 out of 1 test: 1 test passes.
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+PASS 1824 cases
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 8
+  tlc_k0: linux-sandbox
+  tlc_k1: linux-sandbox
+  tlc_k2: linux-sandbox
+  tlc_k3: linux-sandbox
+  use_k0: linux-sandbox
+  use_k1: linux-sandbox
+  use_k2: linux-sandbox
+  use_k3: linux-sandbox
+  use actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+  tlc actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+
+=== 1r the reference: the whole-test script bazel_test.sh on the same 80 bodies, on the jars Bazel built
+(the steps_test rule sets env STEPS_LIMIT=20, and --test_env does not override a rule's env attribute, so the
+ script runs here outside Bazel's test runner, with the same arguments)
+exit 0, wall 170.3 s
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+PASS 1824 cases
+
+=== 1b warm no-op
+exit 0, wall 0.5 s
+INFO: Elapsed time: 0.392s, Critical Path: 0.02s
+INFO: 1 process: 147 action cache hit, 1 internal.
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (see <out-root><tmp>)
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test      (cached) PASSED in 0.1s
+Executed 0 out of 1 test: 1 test passes.
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (see <out-root><tmp>)
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+PASS 1824 cases
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 0
+  use actions: 0 ran, 0 from the disk cache, 4 action-cache hits
+  tlc actions: 0 ran, 0 from the disk cache, 4 action-cache hits
+
+=== 2 a plugin change that leaves every generated spec identical: a new constant in TlcRunner
+ plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java | 1 +
+ 1 file changed, 1 insertion(+)
+exit 0, wall 4.3 s
+INFO: Elapsed time: 4.221s, Critical Path: 3.88s
+INFO: 9 processes: 8 action cache hit, 1 internal, 6 linux-sandbox, 2 worker.
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (see <out-root><tmp>)
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test      (cached) PASSED in 0.1s
+Executed 0 out of 1 test: 1 test passes.
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (see <out-root><tmp>)
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+PASS 1824 cases
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 4
+  use_k0: linux-sandbox
+  use_k1: linux-sandbox
+  use_k2: linux-sandbox
+  use_k3: linux-sandbox
+  use actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+  tlc actions: 0 ran, 0 from the disk cache, 4 action-cache hits
+
+=== 3 a plugin change that alters the generated spec: the unchanged fault of make-broken-jar.sh, applied to the source
+ plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 3, wall 192.2 s
+INFO: Elapsed time: 192.095s, Critical Path: 191.91s
+INFO: 16 processes: 3 action cache hit, 3 disk cache hit, 12 linux-sandbox, 1 worker.
+INFO: Build completed, 1 test FAILED, 16 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test               FAILED in 0.1s
+Executed 1 out of 1 test: 1 fails locally.
+FAIL: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (Exit 1) (see <out-root><tmp>)
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+FAIL 1824 findings in 80 bodies
+  576 x TLC did not run: at line 17, column 130 and token "(" 
+  576 x TLC did not run:  line 19, column 253 and token "(" 
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 8
+  tlc_k0: linux-sandbox
+  tlc_k1: linux-sandbox
+  tlc_k2: linux-sandbox
+  tlc_k3: linux-sandbox
+  use_k0: linux-sandbox
+  use_k1: linux-sandbox
+  use_k2: linux-sandbox
+  use_k3: linux-sandbox
+  use actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+  tlc actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+
+=== 3b a fault that alters only the chunks with an if: the else fault of make-broken-jar.sh
+ plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 3, wall 207.4 s
+INFO: Elapsed time: 207.300s, Critical Path: 207.06s
+INFO: 13 processes: 3 action cache hit, 1 disk cache hit, 11 linux-sandbox, 1 worker.
+INFO: Build completed, 1 test FAILED, 13 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test               FAILED in 0.1s
+Executed 1 out of 1 test: 1 fails locally.
+FAIL: //.claude/skills/verify-tla-plugin-steps:steps_chunks_test (Exit 1) (see <out-root><tmp>)
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+FAIL 260 findings in 36 bodies
+  60 x USE fails (error: Error: The value of rValue `d' is undefined.), TLC g
+  12 x USE creates a second D, TLC gives []
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 8
+  tlc_k0: disk cache hit
+  tlc_k1: linux-sandbox
+  tlc_k2: linux-sandbox
+  tlc_k3: linux-sandbox
+  use_k0: linux-sandbox
+  use_k1: linux-sandbox
+  use_k2: linux-sandbox
+  use_k3: linux-sandbox
+  use actions: 4 ran, 0 from the disk cache, 0 action-cache hits
+  tlc actions: 3 ran, 1 from the disk cache, 0 action-cache hits
+
+=== 4 the fault removed: back to the committed sources
+exit 0, wall 0.3 s
+INFO: Elapsed time: 0.265s, Critical Path: 0.04s
+INFO: 12 processes: 4 action cache hit, 12 disk cache hit.
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test      (cached) PASSED in 0.1s
+Executed 0 out of 1 test: 1 test passes.
+scope: 80 bodies, 1824 cases judged (USE ok 891, refused 456, assert 153, other error 324)
+PASS 1824 cases
+chunk spawns in the execution log, with their runner (an action-cache hit spawns nothing): 7
+  tlc_k1: disk cache hit
+  tlc_k2: disk cache hit
+  tlc_k3: disk cache hit
+  use_k0: disk cache hit
+  use_k1: disk cache hit
+  use_k2: disk cache hit
+  use_k3: disk cache hit
+  use actions: 0 ran, 4 from the disk cache, 0 action-cache hits
+  tlc actions: 0 ran, 3 from the disk cache, 1 action-cache hits
+
+=== 5 the else fault and its removal again, without --disk_cache: the local action cache keeps one entry per output
+exit 3
+INFO: 15 processes: 132 action cache hit, 12 linux-sandbox, 3 worker.
+INFO: Build completed, 1 test FAILED, 15 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test               FAILED in 0.1s
+TLC actions executed, from --explain: 3
+exit 0
+INFO: 12 processes: 4 action cache hit, 11 linux-sandbox, 1 worker.
+//.claude/skills/verify-tla-plugin-steps:steps_chunks_test               PASSED in 0.1s
+TLC actions executed, from --explain: 3
+INFO: Invocation ID: 9991138d-fdbc-4059-85d8-9c4f0286ea91
