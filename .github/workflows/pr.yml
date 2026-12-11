@@ -159,6 +159,7 @@ jobs:
 
   # The selected modules, every module they need and every module that needs them. Any selected
   # module reaches use-assembly or a checks module, so this job always builds the distribution.
+  # The profile oracle runs the ModelValidator oracle on its corpora when the reactor holds its module.
   maven:
     needs: changes
     if: needs.changes.outputs.modules != ''
@@ -202,7 +203,7 @@ jobs:
       - name: Build and check the selected modules
         env:
           MODULES: ${{ needs.changes.outputs.modules }}
-        run: ./mvnw -B -P checks -pl "$MODULES" -am -amd verify | tee maven.log
+        run: ./mvnw -B -P checks,oracle -pl "$MODULES" -am -amd verify | tee maven.log
 
       # The verdict job reads the reactor list in maven.log and each module's Failsafe reports.
       - name: Upload the reactor list and the Failsafe reports
@@ -306,10 +307,12 @@ jobs:
           if-no-files-found: ignore
 
   # The one required status. A skipped job passes and a failed or cancelled job fails it, so a job
-  # that the changes job did not select is never mistaken for one that broke.
+  # that the changes job did not select is never mistaken for one that broke. It runs after a failed
+  # job, and is skipped when a newer run of the same group cancels this run, so a superseded commit
+  # ends cancelled, not failed.
   verdict:
     needs: [changes, light, maven, tla-prototype]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Fail when a job failed or was cancelled

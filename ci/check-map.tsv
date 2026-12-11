@@ -5,23 +5,25 @@
 # A target is a Maven module, the folder of its pom.xml, or a script check:
 #   tla-prototype  prototypes/use-to-tla/ci/tla-ci.sh
 #   light          the checks that run on every pull request, so it selects nothing more
-# The pull request runs mvn -P checks -pl <modules> -am -amd verify, so Maven adds every module
+# The pull request runs mvn -P checks,oracle -pl <modules> -am -amd verify, so Maven adds every module
 # that a selected module needs and every module that needs it.
 #
 # Maven modules. use-assembly bundles both plugin jars, so a plugin row also names it: -am then
 # builds the other plugin, which -amd alone leaves out of the reactor.
-use-core/*	use-core,plugins/use-skill-checks,tla-prototype
-use-gui/*	use-gui,plugins/use-skill-checks,tla-prototype
-use-assembly/*	use-assembly
+use-core/*	use-core,plugins/ModelValidator/oracle,plugins/use-skill-checks,tla-prototype
+use-gui/*	use-gui,plugins/ModelValidator/oracle,plugins/use-skill-checks,tla-prototype
+use-assembly/*	use-assembly,plugins/ModelValidator/oracle
 plugins/ModelValidator/checks/*	plugins/ModelValidator/checks
+plugins/ModelValidator/oracle/*	plugins/ModelValidator/oracle
 plugins/TlaPlugin/checks/*	plugins/TlaPlugin/checks
 plugins/use-skill-checks/*	plugins/use-skill-checks
 plugins/assembly-checks/*	plugins/assembly-checks
-plugins/ModelValidator/*	plugins/ModelValidator,use-assembly
+plugins/ModelValidator/*	plugins/ModelValidator,plugins/ModelValidator/oracle,use-assembly
 plugins/TlaPlugin/*	plugins/TlaPlugin,use-assembly
 # Inputs of the checks modules that live outside them.
 ci/check-jar-source.sh	plugins/assembly-checks
 ci/translation-oracle/*	plugins/ModelValidator/checks
+ci/oracle/*	plugins/ModelValidator/checks,plugins/ModelValidator/oracle
 ci/run-journeys.sh	plugins/ModelValidator/checks
 ci/journeys/*	plugins/ModelValidator/checks,plugins/use-skill-checks
 .claude/skills/verify-modelvalidator/*	plugins/ModelValidator/checks

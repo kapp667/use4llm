@@ -130,11 +130,13 @@
 
     <profiles>
         <!-- mvn -P checks verify adds each plugin's checks, run on the distribution that
-             use-assembly ships. A build without the profile runs none of them. -->
+             use-assembly ships. A build without the profile runs none of them. The ModelValidator
+             oracle runs its corpora only under -P checks,oracle. -->
         <profile>
             <id>checks</id>
             <modules>
                 <module>ModelValidator/checks</module>
+                <module>ModelValidator/oracle</module>
                 <module>TlaPlugin/checks</module>
                 <module>use-skill-checks</module>
                 <module>assembly-checks</module>

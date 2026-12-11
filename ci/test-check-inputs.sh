@@ -80,6 +80,11 @@ mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-e
 mv="$root/.claude/skills/verify-modelvalidator/scripts"
 check mv-drive "missing input: $d/use/lib/use-gui.jar" "$mv/drive.sh" "$d" "$d/model.use" "$d/journey.cmd" evidence
 check mv-judge "unknown option --bogus" "$mv/judge.sh" "$tmp/mv-evidence" --bogus x
+# The ModelValidator oracle: a bounds.sh mode it does not know, and run.sh with no distribution.
+check oracle-bounds "# Usage: ci/oracle/bounds.sh queries <properties file> <model output>" \
+	"$root/ci/oracle/bounds.sh" bogus "$d/props" "$d/out"
+mkdir -p "$tmp/mv-jars"; touch "$tmp/mv-jars/ModelValidatorPlugin.jar"
+check oracle-run "missing input: $d/lib/use-gui.jar" "$root/ci/oracle/run.sh" "$d" "$tmp/mv-jars" "$d" out
 # The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
 zip="$tmp/none/use-7.5.0-use-bin.zip"
 check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"

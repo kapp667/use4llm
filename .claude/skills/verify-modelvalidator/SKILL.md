@@ -104,6 +104,13 @@ All in `.claude/skills/verify-modelvalidator/scripts/`, executable, usage in eac
 `fetch-use.sh`, `setup.sh`, `doctor.sh`, `drive.sh`, `judge.sh`, `prove.sh`. `judge.sh` reuses
 `ci/oracle/parse.sh` and `ci/oracle/state.sh`, the oracle's own parsing of verdicts and of USE's check.
 For a whole corpus of models use `ci/oracle/run.sh` instead; this skill is for one journey at a time.
+`run.sh` builds nothing. It exits 2 with `missing input: <path>` when the USE install dir, its `lib/use-gui.jar`,
+the `ModelValidatorPlugin.jar` of its plugin jar dir or the corpus dir is absent. CI runs it on two corpora,
+the distribution's examples and USE's test models at v7.5.0, one Failsafe test each in `OracleIT` of
+`plugins/ModelValidator/oracle`. Each test then runs `ci/oracle/compare.sh` against
+`ci/oracle/expected/<corpus>.tsv`. To run the same tests, use
+`./mvnw -B -P checks,oracle -pl plugins/ModelValidator/oracle -am verify`. Without `oracle`, the module runs
+only the tests of the bounds check, `ci/oracle/bounds-tests/run.sh`, which need no build.
 
 ## Isolation
 
