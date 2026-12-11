@@ -1,0 +1,44 @@
+== zip entries: pub=518 mvnwin=518 only-pub=0 only-mvnwin=0 changed=2
+  changed by top dir/ext: [('use-7.5.0', 2)]
+    use-7.5.0/lib/use-core-7.5.0.jar (6711213, 2776448035) (6711208, 3686672388)
+    use-7.5.0/lib/use-gui.jar (97492248, 2836088064) (88085195, 3120726875)
+== use-gui.jar entries: pub=28544 mvnwin=28571 only-pub=361 only-mvnwin=388 changed=15
+  only pub by top dir/ext: [('com', 339), ('so', 22)]
+    com/sun/glass/ui/gtk/GtkApplication.class (13373, 17618660) None
+    com/sun/glass/ui/gtk/GtkClipboardDelegate.class (690, 974250866) None
+    com/sun/glass/ui/gtk/GtkCommonDialogs.class (1589, 1696882182) None
+    com/sun/glass/ui/gtk/GtkCursor.class (429, 4260309116) None
+    com/sun/glass/ui/gtk/GtkDnDClipboard.class (889, 4115172438) None
+    com/sun/glass/ui/gtk/GtkMenuBarDelegate.class (553, 2491806617) None
+    com/sun/glass/ui/gtk/GtkMenuDelegate.class (847, 3013192307) None
+    com/sun/glass/ui/gtk/GtkMenuItemDelegate.class (975, 1327446445) None
+    com/sun/glass/ui/gtk/GtkPixels.class (1295, 307762411) None
+    com/sun/glass/ui/gtk/GtkPlatformFactory.class (1142, 3830874215) None
+    com/sun/glass/ui/gtk/GtkRobot.class (2011, 3117111656) None
+    com/sun/glass/ui/gtk/GtkSystemClipboard.class (818, 2195721483) None
+  only mvnwin by top dir/ext: [('com', 329), ('dll', 59)]
+    api-ms-win-core-console-l1-1-0.dll None (21032, 3374025229)
+    api-ms-win-core-console-l1-2-0.dll None (21024, 4211282050)
+    api-ms-win-core-datetime-l1-1-0.dll None (20512, 330032791)
+    api-ms-win-core-debug-l1-1-0.dll None (20544, 3680652046)
+    api-ms-win-core-errorhandling-l1-1-0.dll None (20520, 826740099)
+    api-ms-win-core-file-l1-1-0.dll None (24104, 3664338870)
+    api-ms-win-core-file-l1-2-0.dll None (20520, 3044827577)
+    api-ms-win-core-file-l2-1-0.dll None (20520, 2210614611)
+    api-ms-win-core-handle-l1-1-0.dll None (20520, 1739972973)
+    api-ms-win-core-heap-l1-1-0.dll None (21032, 3105067956)
+    api-ms-win-core-interlocked-l1-1-0.dll None (20520, 774608494)
+    api-ms-win-core-libraryloader-l1-1-0.dll None (21568, 67820733)
+  changed by top dir/ext: [('META-INF', 7), ('com', 7), ('jar', 1)]
+    META-INF/substrate/config/jniconfig-x86_64-linux.json (2883, 185231367) (1217, 1198880481)
+    META-INF/substrate/config/reflectionconfig-aarch64-android.json (1043, 556295827) (320, 3058696296)
+    META-INF/substrate/config/reflectionconfig-arm64-ios.json (1255, 2530309661) (312, 2042236134)
+    META-INF/substrate/config/reflectionconfig-x86_64-ios.json (1255, 2530309661) (312, 2042236134)
+    META-INF/substrate/config/reflectionconfig-x86_64-linux.json (843, 98182697) (152, 3099902648)
+    META-INF/substrate/config/reflectionconfig.json (46249, 2719778436) (251, 2715966015)
+    META-INF/substrate/config/resourcebundles (47, 1179942928) (108, 822400897)
+    com/sun/javafx/runtime/VersionInfo.class (1549, 433973263) (1549, 704778474)
+    com/sun/javafx/scene/control/skin/caspian/caspian.bss (184160, 1972329325) (184151, 1071482765)
+    com/sun/javafx/scene/control/skin/caspian/fxvk.bss (5389, 1908187002) (5380, 36540814)
+    com/sun/javafx/scene/control/skin/modena/blackOnWhite.bss (16931, 2603241726) (16922, 3386472061)
+    com/sun/javafx/scene/control/skin/modena/modena.bss (153193, 4161688914) (153184, 1494418634)
