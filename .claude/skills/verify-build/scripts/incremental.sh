@@ -16,13 +16,16 @@
 #   C1 A rerun with no change compiles nothing (no "Compiling N source files"), logs "Nothing to
 #      compile" for use-core compile and testCompile and for use-gui compile and testCompile, and
 #      leaves the mtime of every merged grammar and every generated parser source unchanged.
-#   C2 One byte appended to OCLBase.gpart regenerates all six parsers and recompiles use-core.
-#   C3 One byte appended to USE.gpart regenerates only the USE grammar and its parser, and
+#   C2 One line appended to OCLBase.gpart regenerates all six parsers and recompiles use-core.
+#   C3 One line appended to USE.gpart regenerates only the USE grammar and its parser, and
 #      recompiles use-core.
 #   C4 The four ArchUnit tests pass and every file they write is under a target/ folder. The
 #      reports exist under use-core/target and use-gui/target.
 #   C6 Each merged grammar equals its parts in POM order, with CR bytes removed and a newline added
 #      after a part that does not end in one. This is the format the merge step wrote before.
+#   C7 A grammar part restored with an older time and its earlier content takes the merged grammars
+#      back to that content: none of the six keeps the edit, and all six parsers are regenerated.
+#      This is what `cp -p`, `tar x` and a git checkout of an older file do to a part.
 # Left to CI, which runs the whole suite on every PR: C0 (the build succeeds on top of a target/ of
 # the old layout) and C5 (the test counts stay as they were: use-core 449 + 1 IT, use-gui 18 + 269 IT).
 set -uo pipefail
@@ -57,9 +60,10 @@ ok() { if [ "$2" = 0 ]; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails
 refuse() { echo "REFUSE: $1"; exit 2; }
 mt() { stat -c '%n %Y.%y' "$@" 2>/dev/null; }
 snap() { mt "${grammars[@]}"; find "$G" -name '*.java' | sort | xargs -r stat -c '%n %Y.%y'; }
-# Appends one byte to a grammar part, two seconds after the last build, so that Ant's one-second
-# time granularity cannot hide the change.
-touch_part() { sleep 2; printf '\n' >> "$1"; }
+# Appends a comment line to a grammar part, two seconds after the last build, so that Ant's
+# one-second time granularity cannot hide the change. The line changes the merged grammar, which a
+# lone newline would not: a part without a final newline is merged with one added anyway.
+touch_part() { sleep 2; printf '\n// incremental.sh\n' >> "$1"; }
 
 # The merge table of the POM: "<merged grammar>\t<part>:<part>..." per grammar, in POM order. A part
 # is a path relative to use-core/.
@@ -72,7 +76,9 @@ base = "use-core/target"
 out = []
 for m in re.finditer(r'<concat\s+destfile="\$\{project\.build\.directory\}/([^"]+)"[^>]*>(.*?)</concat>', pom, re.S):
     parts = re.findall(r'<filelist[^>]*files="([^"]+)"', m.group(2))
-    out.append((base + "/" + m.group(1), parts))
+    # The merge writes to antlr3-grammars-merged/ and copies the grammars that changed to
+    # antlr3-grammars/, which is the folder antlr3 reads: judge that folder.
+    out.append((base + "/" + m.group(1).replace("antlr3-grammars-merged/", "antlr3-grammars/", 1), parts))
 for m in re.finditer(r'<target>\$\{project\.build\.directory\}/([^<]+\.g)</target>\s*<sources>(.*?)</sources>', pom, re.S):
     parts = [p.strip() for p in re.findall(r'<source>(.*?)</source>', m.group(2), re.S)]
     out.append((base + "/" + m.group(1), parts))
@@ -132,7 +138,7 @@ ok "C2 OCLBase.gpart changed: exit=$rc parsers regenerated=$newer/6 use-core rec
 F=use-core/src/main/resources/grammars/use/USE.gpart
 touch_part "$F"
 "${B[@]}" verify -DskipTests > "$logs/c3.log" 2>&1; rc=$?
-g="$(find use-core/target -name '*.g' -newer "$F" | sed 's#.*/##' | sort | tr '\n' ' ')"
+g="$(find use-core/target/antlr3-grammars -name '*.g' -newer "$F" | sed 's#.*/##' | sort | tr '\n' ' ')"
 p="$(find "$G" -name '*.java' -newer "$F" | sed 's#.*/##; s#\(Lexer\|Parser\)\.java$##' | sort -u | tr '\n' ' ')"
 grep -q 'Recompiling the module because of changed source code' "$logs/c3.log"; rec=$?
 if [ "$rc" = 0 ] && [ "$g" = "USE.g " ] && [ "$p" = "USE " ] && [ "$rec" = 0 ]; then st=0; else st=1; fi
@@ -153,6 +159,23 @@ done
 if [ -s use-core/target/archunit-results/cycles-current-failure-report.txt ] && [ -e use-gui/target/archunit-results/layers-current-failure-report.txt ]; then rep=0; else rep=1; fi
 if [ "$rc" = 0 ] && [ "$ran" = 4 ] && [ -z "$extra" ] && [ "$rep" = 0 ]; then st=0; else st=1; fi
 ok "C4 ArchUnit tests: exit=$rc passing classes=$ran/4 reports under target/=$([ "$rep" = 0 ] && echo yes || echo no) files outside target/: [${extra% }]" $st
+
+# C7. A part restored with an older time. cp -p keeps the time of the saved copy, as tar x does.
+F=use-core/src/main/resources/grammars/base/OCLBase.gpart
+cp -p "$F" "$logs/OCLBase.gpart.saved"
+sleep 2
+printf '// incremental.sh C7\n' >> "$F"
+"${B[@]}" verify -DskipTests > "$logs/c7-edit.log" 2>&1; rc1=$?
+held="$(grep -l 'incremental.sh C7' "${grammars[@]}" | wc -l)"
+sleep 2
+ref="$logs/c7-ref"; : > "$ref"
+sleep 2
+cp -p "$logs/OCLBase.gpart.saved" "$F"
+"${B[@]}" verify -DskipTests > "$logs/c7-restore.log" 2>&1; rc2=$?
+stale="$(grep -l 'incremental.sh C7' "${grammars[@]}" | sed 's#.*/##' | tr '\n' ' ')"
+regen="$(find "$G" -name '*Parser.java' -newer "$ref" | wc -l)"
+if [ "$rc1" = 0 ] && [ "$rc2" = 0 ] && [ "$held" = 6 ] && [ -z "$stale" ] && [ "$regen" = 6 ]; then st=0; else st=1; fi
+ok "C7 part restored with an older time: exit=$rc1/$rc2 grammars with the edit=$held/6 grammars still holding it after the restore=[${stale% }] parsers regenerated=$regen/6" $st
 
 echo "incremental: took $((SECONDS - start)) s, logs in $logs"
 if [ "$fails" = 0 ]; then echo "incremental: ALL PASS"; exit 0; fi

@@ -61,6 +61,8 @@ check drive "no $gui; build first (see SKILL.md, Launch)" \
 	env USE_HOME="$tmp/home" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive"
 check prove "no $gui; build first (see SKILL.md, Launch)" \
 	env USE_HOME="$tmp/home" "$use/scripts/prove.sh" "$tmp/evidence/prove"
+check drive-home "missing input: $tmp/nohome/etc/use.properties" \
+	env USE_HOME="$tmp/nohome" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive-home"
 for py in verify-label-transparency/label_transparency.py verify-assert-transparency/assert_transparency.py \
 	verify-powerset/powerset_check.py verify-map/map_check.py verify-constants/constants_check.py \
 	verify-goto/goto_check.py verify-await/await_check.py verify-process/process_check.py; do
@@ -81,6 +83,33 @@ fi
 mkdir -p "$fs/m/target/failsafe-reports"; printf '<testsuite tests="1"/>\n' >"$fs/m/target/failsafe-reports/TEST-a.xml"
 if ! (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1; then
 	echo "FAIL check-failsafe-reports: refused a Failsafe module with one test"; sed -n '1,5p' "$tmp/out"; fail=1
+fi
+# verify-tla-plugin/ci.sh creates its work folder: run a copy, with a doctor stub, on a folder that
+# does not exist yet.
+tp="$tmp/repo/.claude/skills/verify-tla-plugin"
+mkdir -p "$tp/scripts"; cp "$root/.claude/skills/verify-tla-plugin/ci.sh" "$tp/"
+printf '#!/bin/sh\necho doctor ran\nexit 1\n' >"$tp/scripts/doctor.sh"; chmod +x "$tp/scripts/doctor.sh"
+touch "$tmp/stub.jar"
+"$tp/ci.sh" "$tmp/home" "$tmp/stub.jar" "$tmp/stub.jar" "$tmp/new/work" >"$tmp/out" 2>&1
+if ! grep -qxF "doctor ran" "$tmp/out"; then
+	echo "FAIL verify-tla-plugin ci.sh: did not run the doctor in a new work folder"; sed -n '1,5p' "$tmp/out"; fail=1
+fi
+# The verify-tla-plugin doctor accepts a relative USE home although it runs java from a probe folder.
+# A java stub answers as USE 7.5.0 with the plugin only when the jar it is given exists there.
+jb="$tmp/javabin"; rel="$tmp/rel"
+mkdir -p "$jb" "$rel/use/lib" "$rel/use/etc"
+touch "$rel/use/lib/use-gui.jar" "$rel/use/lib/use-core-7.5.0.jar" "$rel/use/etc/use.properties"
+cat >"$jb/java" <<'EOF'
+#!/bin/sh
+# It reads its stdin as USE does, so that the doctor's printf into it gets no SIGPIPE.
+if [ "$1" = -jar ]; then cat >/dev/null; [ -f "$2" ] && printf 'USE version 7.5.0\ntla: TLA_USAGE\n'; else echo "java.specification.version = 21"; fi
+EOF
+chmod +x "$jb/java"
+python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); [z.writestr(n, "") for n in sys.argv[2:]]; z.close()' \
+	"$rel/TlaPlugin.jar" useplugin.xml org/tzi/use/tla/shell/TlaCommand.class
+(cd "$rel" && PATH="$jb:$PATH" "$root/.claude/skills/verify-tla-plugin/scripts/doctor.sh" use TlaPlugin.jar) >"$tmp/out" 2>&1
+if ! grep -qxF "doctor: USE 7.5.0 loads the plugin's tla command ok" "$tmp/out"; then
+	echo "FAIL verify-tla-plugin doctor: refused a relative USE home"; sed -n '1,9p' "$tmp/out"; fail=1
 fi
 # A usage text that a script prints with sed -n 'A,Bp' "$0" holds only comment lines. A range that
 # drifts past the header prints a line of code. git grep finds a new script with no list to update.

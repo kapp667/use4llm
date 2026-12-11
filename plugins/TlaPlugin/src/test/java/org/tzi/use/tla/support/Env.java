@@ -6,7 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 
 /** Locations that the plugin's POM passes to the tests as system properties. */
 public final class Env {
@@ -74,6 +76,20 @@ public final class Env {
 		} catch (java.security.NoSuchAlgorithmException e) {
 			throw new IllegalStateException(e);
 		}
+	}
+
+	/**
+	 * A java command line with the arguments. The JVM it starts keeps its temporary files and its preferences where this
+	 * JVM keeps them, which the POM puts under target/. A JVM reads neither setting from its parent.
+	 */
+	public static List<String> java(String... args) {
+		List<String> command = new ArrayList<>(List.of("java", "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir")));
+		String prefs = System.getProperty("java.util.prefs.userRoot");
+		if (prefs != null) {
+			command.add("-Djava.util.prefs.userRoot=" + prefs);
+		}
+		command.addAll(List.of(args));
+		return command;
 	}
 
 	public static Path tempDir(String prefix) {
