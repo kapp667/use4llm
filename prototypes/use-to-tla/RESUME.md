@@ -15,7 +15,7 @@ The plan's section P13 holds the question, the four experiments and the cost to 
 - The owner chose to run the two prototype steps of the recommendation first. They run on `claude/p13-bazel-gap-1796998461` and `claude/p13-bazel-chunks-1796998461`, cut from the prototype branch. Their commits go onto the prototype branch, and their results into the plan's section "P13 result".
 - Both steps passed. Their commits are on the prototype branch, and the plan's section "P13 result" gives their results and the conditions a migration must meet.
 - Owner decision of 2026-12-11: migrate the whole build to Bazel in one wave, with the four conditions as checks. Generate from the Maven model whatever an algorithm can derive.
-- Next: an inventory of the Maven build model and a design of the migration workflow. The migration plan and its PRs follow when the owner decides. The owner also decides the gate placement. #149 is closed without merge when the migration starts, and its branch stays.
+- Next: an inventory of the Maven build model and a design of the migration workflow. The migration plan and its PRs follow when the owner decides. Each existing gate keeps its current level. A gate the migration adds and places off the PR level goes to the owner with its measured cost. #149 is closed without merge when the migration starts, and its branch stays.
 
 ## P12 CI run (2026-12-11), closed
 
@@ -37,8 +37,8 @@ head, plus the probe runs. An agent that closes a P12 section ticks from it the 
 sections that waited only on CI.
 
 - P1 to P10 are merged into `TLA+` of kapp667/use4llm.
-- P11: the README PR of kapp667/use4llm-plugins (#294 there) and the archive of that repository
-  are the owner's steps. P12 runs without waiting for them (log row 2026-12-10T20:30:05Z).
+- P11 is done: the owner archived kapp667/use4llm-plugins, and everything lives in kapp667/use4llm
+  (log row 2026-12-11T17:00:00Z).
 - P12 merged: P12.0 to P12.6, P12.8, P12.10 and P12.13. `verdict` counts the Failsafe reports of
   6 modules, the TLA+ plugin's 327 tests included.
 - P12 next, in order: P12.7 after P12.6, P12.9 after P12.8, then P12.11, P12.12 and P12.14.
@@ -80,7 +80,7 @@ sections that waited only on CI.
 | Repository | Branch | Holds |
 | --- | --- | --- |
 | kapp667/use4llm (the fork) | `TLA+` | USE, the bundled plugins under `plugins/`, the prototype, this protocol and the `use-mode` skill |
-| kapp667/use4llm-plugins | none | nothing new. The repository is frozen and takes no new PR. Its older issues and its releases stay readable |
+| kapp667/use4llm-plugins | none | nothing new. The repository is archived and read-only. Its older issues and its releases stay readable |
 
 Each unit comes from a branch built on a fresh `origin/TLA+`, such as `feat-model-constants`.
 It is one PR to `TLA+`, even when it changes both USE and a plugin. The branch is merged into
@@ -91,7 +91,7 @@ It is one PR to `TLA+`, even when it changes both USE and a plugin. The branch i
 
 1. Clone kapp667/use4llm at `TLA+`. Set `USE_FORK` to that checkout.
 2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of the
-   frozen kapp667/use4llm-plugins, whose releases stay downloadable), and check their sha256, as the steps of
+   archived kapp667/use4llm-plugins, whose releases stay downloadable), and check their sha256, as the steps of
    the `tla-prototype` job of `.github/workflows/pr.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
    `TLA2TOOLS` to the jar.
 3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
@@ -135,7 +135,7 @@ verification skills and the translator.
 
 ## Open items
 
-List the open issues of both repositories. The frozen kapp667/use4llm-plugins still holds older ones:
+List the open issues of both repositories. The archived kapp667/use4llm-plugins still lists older ones, read-only:
 
 ```
 for r in use4llm-plugins use4llm; do

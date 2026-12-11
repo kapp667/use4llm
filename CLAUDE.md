@@ -14,6 +14,6 @@ The same rules hold for both copies:
 - Do not push to either branch unless the owner asks for it.
 - Branch cleanups and stale-branch sweeps skip both branches.
 
-## kapp667/use4llm-plugins is frozen
+## kapp667/use4llm-plugins is archived
 
-The plugins live under `plugins/` of this repository, with their history. kapp667/use4llm-plugins takes no new PR. Open every PR of the TLA+ work in this repository, to `TLA+`. `.claude/hooks/tla-pr-target.py` refuses a PR created, changed or merged in the frozen repository.
+Everything moved into this repository: the plugins live under `plugins/`, with their history. kapp667/use4llm-plugins is archived and read-only. Open every PR of the TLA+ work in this repository, to `TLA+`. `.claude/hooks/tla-pr-target.py` refuses a PR created, changed or merged in the archived repository.
