@@ -10,6 +10,8 @@ common --tool_java_language_version=21
 common --check_direct_dependencies=error
 # One attempt keeps a flaky failure visible (https://bazel.build/versions/8.4.2/reference/command-line-reference).
 common --flaky_test_attempts=1
+# The host C++ compiler stays out of the graph: no C++ toolchain is detected on the host (https://github.com/bazelbuild/rules_cc/blob/0.2.17/cc/private/toolchain/cc_configure.bzl#L33).
+common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
 # The hermetic interpreter starts no host python3 (https://github.com/bazel-contrib/rules_python/blob/2.2.0/docs/api/rules_python/python/config_settings/index.md).
 common --@rules_python//python/config_settings:bootstrap_impl=script
 # Loads the common:linux configuration (https://bazel.build/versions/8.4.2/reference/command-line-reference).

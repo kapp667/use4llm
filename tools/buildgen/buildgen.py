@@ -778,6 +778,11 @@ def render_module_bazel(M, omit=()):
     lines = [HEADER, 'module(name = "use4llm")', ""]
     for dep in ("rules_java", "rules_jvm_external", "rules_python", "rules_shell", "rules_pkg"):
         lines.append(f'bazel_dep(name = "{dep}", version = "{b[dep]}")')
+    # Bazel 8.4.2 registers @bazel_tools//tools/launcher:launcher_maker_toolchain_type, whose toolchain for a
+    # non-Windows target needs no C++ toolchain (tools/launcher/BUILD). rules_python 2.2.0 reads that toolchain only
+    # from Bazel 9 and otherwise builds the C++ launcher maker on the exec platform; the patch selects the toolchain.
+    lines += ["", call("single_version_override", [
+        ("module_name", "rules_python"), ("patch_strip", 1), ("patches", ["//build:rules_python.patch"])])]
     lines += ["", 'register_toolchains("//build/java:toolchain_definition")', ""]
     lines.append('python = use_extension("@rules_python//python/extensions:python.bzl", "python")')
     lines.append(f'python.toolchain(is_default = True, python_version = "{PYTHON_VERSION}")')
