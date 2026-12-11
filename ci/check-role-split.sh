@@ -7,7 +7,9 @@
 # which is honoured only while today (UTC) is before the expiry date.
 # A commit whose message has a line "(cherry picked from commit X)", as `git cherry-pick -x` writes,
 # skips this rule when every such X is an ancestor of upstream: branch $UPSTREAM_BRANCH (default
-# main) of $UPSTREAM_URL (default https://github.com/useocl/use), fetched once, only when needed.
+# main) of $UPSTREAM_URL (default https://github.com/useocl/use), fetched once, only when needed,
+# and the commit's `git patch-id --stable` equals that of one X. A pick whose conflicts were
+# resolved by hand has another diff, so it needs a Role-split-exception trailer.
 # Exits 2 when upstream cannot be fetched: a pick is never skipped unverified.
 # Also fail when a commit flips the line endings (CRLF <-> LF) of a file it modifies.
 # Commits reachable from the hash in ci/imported-plugins-tip are skipped: they are the imported
@@ -16,7 +18,7 @@
 # Prints one PASS or FAIL line per commit, then ROLE SPLIT OK, or exits 1.
 set -uo pipefail
 
-case "${1:-}" in -h|--help) sed -n '2,16p' "$0"; exit 0 ;; esac
+case "${1:-}" in -h|--help) sed -n '2,18p' "$0"; exit 0 ;; esac
 base="${1:-origin/develop}"; head="${2:-HEAD}"
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
@@ -33,7 +35,8 @@ upstream_branch="${UPSTREAM_BRANCH:-main}"
 upstream_tip=
 
 # Sets picked to the upstream commits that the "(cherry picked from commit X)" lines of commit $1
-# name, and verified to 1 when there is at least one and each is an ancestor of upstream.
+# name, and verified to 1 when there is at least one, each is an ancestor of upstream, and the
+# patch-id of $1 equals that of one of them.
 upstream_pick() {
 	picked="$(git show -s --format=%B "$1" | sed -nE 's/^\(cherry picked from commit ([0-9a-f]{40})\)$/\1/p')"
 	verified=0
@@ -44,12 +47,15 @@ upstream_pick() {
 			exit 2
 		fi
 	fi
-	local x
+	local x own same=0
+	own="$(patch_id "$1")"
 	for x in $picked; do
 		git merge-base --is-ancestor "$x" "$upstream_tip" 2>/dev/null || return 0
+		[ -n "$own" ] && [ "$own" = "$(patch_id "$x")" ] && same=1
 	done
-	verified=1
+	verified=$same
 }
+patch_id() { git show --no-color --format= "$1" | git patch-id --stable | cut -d' ' -f1; }
 
 cr_count() { git cat-file blob "$1" | tr -cd '\r' | wc -c; }
 is_binary() { [ "$(git cat-file blob "$1" | wc -c)" != "$(git cat-file blob "$1" | tr -d '\000' | wc -c)" ]; }
@@ -70,7 +76,7 @@ for c in $(git rev-list --reverse --no-merges "$base..$head" ${tip:+"^$tip"}); d
 			allowed=1
 			subject="$subject (upstream pick: production and test rule skipped)"
 		elif [ -n "$picked" ]; then
-			problems+=("its \"cherry picked from commit\" line names no ancestor of $upstream_url $upstream_branch")
+			problems+=("its \"cherry picked from commit\" line names no ancestor of $upstream_url $upstream_branch with the same patch-id")
 		fi
 		if [ "$allowed" = 0 ] && [ -n "$exception" ]; then
 			expiry="$(printf '%s' "$exception" | sed -nE 's/.*expires[[:space:]]+([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')"
