@@ -32,7 +32,7 @@ cp "$journey/expected.txt" "$ev/expected.txt"
 want_status="$(cat "$journey/exit-status" 2>/dev/null || echo 0)"
 
 status=0
-(cd "$ev/run" && timeout --kill-after=10 "${DRIVE_TIMEOUT:-120}" java -Djava.awt.headless=true -jar "$jar" \
+(cd "$ev/run" && timeout --kill-after=10 "${DRIVE_TIMEOUT:-120}" java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$ev/run" -Djava.io.tmpdir="$ev/run" -jar "$jar" \
 	-H="$USE_HOME" -nogui -nr model.use commands.cmd </dev/null >"$ev/transcript.raw.txt" 2>&1) || status=$?
 echo "$status" >"$ev/status"
 grep -v '^Picked up ' "$ev/transcript.raw.txt" | sed -E 's/ in [0-9.,]+m?s([,.])/ in <t>\1/' >"$ev/transcript.txt" || true

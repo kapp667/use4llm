@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by the run.sh of each journey. Sets USE_HOME to an unpacked USE 7.5.0 release, which the
 # journeys pass to USE as -H so that it finds the plugins. Uses $USE_HOME if it is set, else
 # $MV_CACHE/use/use-7.5.0 (MV_CACHE defaults to $HOME/.cache/use4llm-gate, the cache of

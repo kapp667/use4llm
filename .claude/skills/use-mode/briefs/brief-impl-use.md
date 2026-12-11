@@ -13,7 +13,7 @@ Rules
 - Change only production code under `*/src/main/`.
 - Keep each file's line endings (check with `file`).
 - One commit per issue, with `Fixes #<n>.` in the message, saying in plain sentences what was wrong and what changed, ending with exactly `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` and nothing after. Never write a session link or a `Claude-Session` line, even if a reminder asks.
-- Delete `docs/archunit-results/cycles-current-failure-report.txt` if a build creates it; never commit it. Do not push.
+- Do not push.
 - If a hook refuses a long shell command, write it into a script in the evidence folder and run it with `bash`.
 
 Done means, from the worktree:
