@@ -3,6 +3,9 @@
 Goal: the whole build of kapp667/use4llm moves from Maven to Bazel in one wave, with no dual build.
 Every part the Maven model determines is generated, and no check is lost in silence.
 
+Every unit reads `.claude/skills/bazel-reference/SKILL.md` first. The Bazel documentation is the
+reference for how the build works. The Maven build says only what the build must keep.
+
 This plan is phase W5 of `workflow.md`. It cuts phases W6 to W8 into units and PRs. The shape it
 builds is `shape.md`. The checks it makes pass are the 17 scripts under `run/checks/`, listed in
 `run/inventory.md`. The finish predicate is points E1 to E6 and E11 of `run/inventory.md`, and the
