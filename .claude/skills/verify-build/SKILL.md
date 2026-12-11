@@ -1,11 +1,11 @@
 ---
 name: verify-build
-description: Check the promises of the Maven build and the CI workflows of this repository. A change selects only the modules it reaches, a failing check fails verdict, a check with zero cases fails, a build writes only under target/, a rerun with no change does no work, and every CI action outside Maven is listed. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Maven build and the CI workflows of this repository. A failing check fails verdict, a check with zero cases fails, a build writes only under target/, a rerun with no change does no work, and every CI action outside Maven is listed. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
 
-The skill checks the Maven reactor, driven with `./mvnw -o`, and the six workflows under
+The skill checks the Maven reactor, driven with `./mvnw -o`, and the five workflows under
 `.github/workflows/`. CI never runs this skill. CI runs the checks that the feature map cites.
 
 ## Cost rules
@@ -75,7 +75,7 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `pom.xml` | All six promises: the module list and the `checks` profile |
+| `pom.xml` | All five promises: the module list and the `checks` profile |
 | `*/pom.xml` | Rerun does no work, writes stay under target/, a failing check fails verdict, zero cases fail |
 
 Sync commit: `024d62bd`. To see what changed since then, run this command.
@@ -104,4 +104,4 @@ logs are `inc-pass`, `inc-pom` and `inc-arch`.
 Each fault failed only its own claims. The POM fault left C2, C4 and C6 at `PASS`. The ArchUnit
 fault left C1, C2, C3 and C6 at `PASS`.
 
-The four promises that a CI check proves are not driven here. The feature map cites each check. The coverage record leaves out `.github/workflows/`, because only those four promises depend on the workflows, and their CI checks rerun on every pull request.
+The three promises that a CI check proves are not driven here. The feature map cites each check. The coverage record leaves out `.github/workflows/`, because only those three promises depend on the workflows, and their CI checks rerun on every pull request.
