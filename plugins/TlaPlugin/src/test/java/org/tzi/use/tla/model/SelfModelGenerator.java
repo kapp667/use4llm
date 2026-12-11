@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.tzi.use.tla.support.Env;
 
 /**
  * Generates the plugin's structure from its self-model, TlaPlugin/model/tla-plugin.use.
@@ -135,9 +136,9 @@ public final class SelfModelGenerator {
 	/** The USE output of generate.cmd on the model, or NUL and a reason when USE failed. */
 	private static String runUse(Path useHome, Path modelDir) throws IOException, InterruptedException {
 		Path home = useHome.toAbsolutePath();
-		ProcessBuilder pb = new ProcessBuilder("java", "-jar", home.resolve("lib/use-gui.jar").toString(), "-H=" + home,
+		ProcessBuilder pb = new ProcessBuilder(Env.java("-jar", home.resolve("lib/use-gui.jar").toString(), "-H=" + home,
 				"-nogui", "-nr", modelDir.resolve("tla-plugin.use").toAbsolutePath().toString(),
-				modelDir.resolve("generate.cmd").toAbsolutePath().toString());
+				modelDir.resolve("generate.cmd").toAbsolutePath().toString()));
 		pb.redirectErrorStream(true);
 		Path capture = Files.createTempFile("generate", ".out");
 		try {
