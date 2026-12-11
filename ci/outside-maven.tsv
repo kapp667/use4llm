@@ -13,6 +13,7 @@ plugins/TlaPlugin/gate.sh	-	planted-errorprone	plugins/TlaPlugin/src/test/plante
 plugins/TlaPlugin/gate.sh	-	planted-checkstyle	plugins/TlaPlugin/src/test/planted/checkstyle	A planted source must fail Checkstyle, and a Maven goal that fails cannot pass without successCodes	not measured
 .github/workflows/pr.yml	ci	Install the tools that checkout and the Bazelisk download need	the container image	The ubuntu:24.04 image has no git, curl or ca-certificates	not applicable
 .github/workflows/pr.yml	ci	Install the pinned Bazelisk as bazel	the Bazelisk version and its SHA-256	Bazel is the build of this repository, and Bazelisk reads its version from .bazelversion	not applicable
+.github/workflows/pr.yml	ci	Trust the checkout for git in the container	the checkout path	The container runs as root, and git refuses a checkout that another user owns. actions/checkout does not keep its safe.directory entry for later steps	not applicable
 .github/workflows/pr.yml	ci	Check that the container has no host Java or Python	the container image	The build must use the hermetic toolchains only	not applicable
 .github/workflows/pr.yml	ci	Check the generated build files and the build model	the checkout	The generator writes the Bazel build files from build/model.toml	not applicable
 .github/workflows/pr.yml	ci	Build every target	the checkout	Bazel builds every target; the Maven build is removed	not applicable

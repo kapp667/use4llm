@@ -56,6 +56,14 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      # actions/checkout v4.2.2 writes its safe.directory entry under a temporary HOME (the log of the
+      # checkout step says so), so a later step does not inherit it. The container runs as root, but the
+      # checkout belongs to the runner user, so git refuses the checkout as dubious ownership. The
+      # checkout README (set-safe-directory, v4.2.2) gives the command: git config --global --add
+      # safe.directory <path>. This step runs it with the container HOME, which the later steps read.
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       # The key names the container digest and every input of the module graph, so a change of any of
       # them starts a new cache. The restore keys drop the run id, so a run restores the last cache of
       # the same inputs.
