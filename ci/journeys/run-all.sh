@@ -8,7 +8,7 @@
 # by use-home.sh. Journey 9 ships the plugin jars that the worktree's reactor builds from
 # plugins/, so it needs no plugin download.
 # Needs a JDK 21, Maven, curl, unzip and sha256sum on PATH. Logs go to the temp folder, one per journey.
-[ "$#" -eq 1 ] || { sed -n '2,11p' "$0" >&2; exit 2; }
+[ "$#" -eq 1 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 wt="$(cd "$1" && pwd)" || exit 2
 logs="$(mktemp -d)"

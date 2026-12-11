@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make a private USE copy that loads the ModelValidator jar the reactor built.
 # Usage: setup.sh <USE install dir> <ModelValidator jar> <work dir>
-#   USE install dir: the unpacked USE 7.5.0 release (see fetch-use.sh); lib/use-gui.jar is searched under it
+#   USE install dir: the unpacked distribution of this checkout (see SKILL.md, Launch); lib/use-gui.jar is searched under it
 #   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, built by
 #                    ./mvnw -pl plugins/ModelValidator -am package -DskipTests; exits 2 with
 #                    "missing input: <path>" when it is absent

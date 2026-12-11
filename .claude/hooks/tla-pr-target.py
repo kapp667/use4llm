@@ -7,6 +7,8 @@ Every PR of the TLA+ work targets `TLA+`, and nothing is merged into `develop` u
 exists. On a `gh api` call it refuses a PR created or retargeted to `develop`, unless its title
 says "do not merge", and a merge of a PR whose base is not `TLA+`. It also refuses any PR created,
 changed or merged in kapp667/use4llm-plugins. That repository is frozen, and its code lives in `plugins/` here.
+A path with `{owner}` or `{repo}` is refused when `GH_REPO` or any git remote of the cwd names the
+frozen repository, or when a `cd` or an inline `GH_REPO=` makes the repository that `gh` fills in unknown.
 """
 import json, os, re, subprocess, sys
 
@@ -30,6 +32,16 @@ def pr_base(owner, repo, number, cwd):
 	return r.stdout.strip() if r.returncode == 0 else None
 
 
+def placeholder_repos(cwd):
+	"""Every owner/repo that `gh` may fill in for `{owner}` and `{repo}`: GH_REPO, else each remote of cwd."""
+	if os.environ.get("GH_REPO"):
+		urls = [os.environ["GH_REPO"]]
+	else:
+		urls = subprocess.run(["git", "-C", cwd or ".", "remote", "-v"],
+			capture_output=True, text=True, timeout=10).stdout.split()
+	return {m.group(1).lower() for u in urls if (m := re.search(r"([^/:\s]+/[^/\s]+?)(?:\.git)?/?$", u))}
+
+
 ev = json.load(sys.stdin)
 command = (ev.get("tool_input") or {}).get("command") or ""
 if not re.search(r"\bgh\s+api\b", command):
@@ -43,6 +55,11 @@ for c in found:
 	if c["method"] == "GET" or not m:
 		continue
 	owner, repo, number, merge = m.groups()
+	if "{" in owner + repo:
+		if re.search(r"(^|[\s;&|(])(cd|GH_REPO=)", command):
+			deny("`{owner}` or `{repo}` after a `cd` or an inline GH_REPO= names an unknown repository; write owner/repo in the path")
+		if placeholder_repos(ev.get("cwd")) & FROZEN:
+			deny("`{owner}` and `{repo}` resolve to the frozen kapp667/use4llm-plugins from this checkout; open the PR to `TLA+` of kapp667/use4llm")
 	if f"{owner}/{repo}".lower() in FROZEN:
 		deny(f"{owner}/{repo} is frozen and takes no new PR; open the PR to `TLA+` of kapp667/use4llm")
 	if merge:

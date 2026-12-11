@@ -17,13 +17,13 @@ any WARN it does not know, a stack trace, a timeout, and an `mv ?` that did not 
 
 USE and a build are needed once per checkout state; there is no server to keep alive.
 
-1. Get USE 7.5.0 into a new folder (verifies the SHA-256 that `.github/workflows/pr.yml` pins; needs
-   access to github.com). It prints the install dir on its last line.
-   `.claude/skills/verify-modelvalidator/scripts/fetch-use.sh <new dir>`
-   A USE you already have works if it is 7.5.0: pass its folder instead (the one above `lib/use-gui.jar`).
-2. Build the jar with Maven, then make a private USE copy that loads it (needs Java 21).
+1. Build the distribution of this checkout and unpack it into a new folder `<use>` (needs Java 21). CI
+   checks the plugins on the same distribution. Repeat this step after a change to `use-core` or `use-gui`.
+   `./mvnw -B -DskipTests package`
+   `unzip -q use-assembly/target/use-7.5.0-use-bin.zip -d <use>`
+2. Build the jar with Maven, then make a private USE copy that loads it.
    `./mvnw -pl plugins/ModelValidator -am package -DskipTests`
-   `.claude/skills/verify-modelvalidator/scripts/setup.sh <USE install dir> plugins/ModelValidator/target/ModelValidatorPlugin.jar <work>`
+   `.claude/skills/verify-modelvalidator/scripts/setup.sh <use> plugins/ModelValidator/target/ModelValidatorPlugin.jar <work>`
    `setup.sh` builds nothing. It exits 2 with `missing input: <path>` when the jar is absent. It copies
    USE's `lib`, `etc` and `oclextensions` to `<work>/use` and swaps the bundled ModelValidator jar for
    the built one, as `ci/oracle/run.sh` does. After every source change, rerun both commands.
@@ -94,14 +94,14 @@ FAIL, each for a named reason: a wrong verdict, a `check` that never ran, an `mv
 ## Cleanup
 
 Nothing runs in the background, so no process needs killing. Remove only what you made:
-`rm -rf <work>` (the private USE and the jar copy, made again by `setup.sh`) and the folder `fetch-use.sh` filled.
+`rm -rf <work>` (the private USE and the jar copy, made again by `setup.sh`) and `<use>`.
 Keep `<evidence>`; it is the proof. Never edit or delete the USE install dir you were given.
 Properties files the validator writes land in `<evidence>/<name>/run`, never beside the original model.
 
 ## Helpers
 
 All in `.claude/skills/verify-modelvalidator/scripts/`, executable, usage in each file's header:
-`fetch-use.sh`, `setup.sh`, `doctor.sh`, `drive.sh`, `judge.sh`, `prove.sh`. `judge.sh` reuses
+`setup.sh`, `doctor.sh`, `drive.sh`, `judge.sh`, `prove.sh`. `judge.sh` reuses
 `ci/oracle/parse.sh` and `ci/oracle/state.sh`, the oracle's own parsing of verdicts and of USE's check.
 For a whole corpus of models use `ci/oracle/run.sh` instead; this skill is for one journey at a time.
 `run.sh` builds nothing. It exits 2 with `missing input: <path>` when the USE install dir, its `lib/use-gui.jar`,
