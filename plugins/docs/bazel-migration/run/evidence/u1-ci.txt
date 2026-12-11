@@ -1,0 +1,21 @@
+U1 gate evidence (head 4600faff of claude/bazel-u1-1797016465, PR #161 to TLA+)
+
+CI run 48892566589, attempt 1: ci success, verdict success.
+  check the generated build files: 11 processes, 10 internal, 1 linux-sandbox
+  build every target: 1002 processes, 11 action cache hit, 601 internal, 401 linux-sandbox
+  gate-pr tests of //build/... //tools/...: 8 processes, 17 action cache hit, 14 linux-sandbox
+  cache folders before save: /var/cache/bazel/disk 314952 KiB, /var/cache/bazel/repo 375016 KiB
+CI run 48892566589, attempt 2 (same commit, D13): success.
+  build every target: 1002 processes, 11 action cache hit, 401 disk cache hit, 601 internal
+
+End-to-end journeys of .claude/skills/verify-build/scripts on the U1 head: 13 of 13 PASS
+  buildgen-hand-edited-build-file, buildgen-hand-written-java-library, buildgen-pom-re-added,
+  buildgen-script-without-target, lock-coordinate-removed, lock-file-url, lock-stale-module-lock,
+  lock-version-edited, probe-declared-file-dropped, probe-processwrapper, probe-sandbox-off,
+  bootstrap-system-python, spawn-strategy-removed
+Formal scope scripts/buildgen_audit_scope.py: SCOPE PASS 32/32; broken variant (maven-file finding
+  turned off): SCOPE FAIL 16/32, each failing tree holds pom.xml.
+ci/verification-sync.sh: IN SYNC verify-build (sync commit 4600faff).
+Copy check, jscpd 4.0.5: Python, probe generator vs tools/buildgen, 0 clones. Starlark compared once
+  as .py copies (jscpd has no Starlark format), probe BUILD and .bzl files vs build/rules and every
+  hand-written or generated BUILD.bazel: 0 clones; a planted copy of the probe defs.bzl: 1 clone.
