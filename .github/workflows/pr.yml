@@ -67,12 +67,14 @@ jobs:
       # The key names the container digest and every input of the module graph, so a change of any of
       # them starts a new cache. The restore keys drop the run id, so a run restores the last cache of
       # the same inputs.
+      # The paths are the two folders of .bazelrc, written out in full. A "~" here would expand to $HOME
+      # (/github/home in the container), and Bazel's "~/" expands to the passwd home, so they would differ.
       - name: Restore the Bazel disk and repository caches
         uses: actions/cache/restore@v4.2.3
         with:
           path: |
-            ~/.cache/bazel-disk
-            ~/.cache/bazel-repo
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
           key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
           restore-keys: |
             bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
@@ -134,12 +136,25 @@ jobs:
           exit $status
 
       # GitHub limits a repository's caches to 10 GB. The disk cache is kept under 3 GiB by its own
-      # garbage collection (.bazelrc), and this step fails the job if the caches are still larger.
+      # garbage collection (.bazelrc), and this step fails the job if the caches are still larger. It
+      # prints the size of each folder, and it fails with the folder's name when a folder is missing.
       - name: Check the size of the Bazel caches
         run: |
-          kb=$(du -sk ~/.cache/bazel-disk ~/.cache/bazel-repo 2>/dev/null | awk '{ total += $1 } END { print total + 0 }')
-          echo "Bazel caches: ${kb} KiB, limit 3145728 KiB (3 GiB)"
-          [ "$kb" -le 3145728 ] || { echo "the Bazel caches exceed 3 GiB" >&2; exit 1; }
+          total=0
+          status=0
+          for dir in /var/cache/bazel/disk /var/cache/bazel/repo; do
+            if [ ! -d "$dir" ]; then
+              echo "the Bazel cache folder $dir is missing" >&2
+              status=1
+              continue
+            fi
+            kb=$(du -sk "$dir" | cut -f1) || { echo "cannot measure $dir" >&2; exit 1; }
+            echo "$dir: ${kb} KiB"
+            total=$((total + kb))
+          done
+          [ "$status" -eq 0 ] || exit 1
+          echo "Bazel caches: ${total} KiB, limit 3145728 KiB (3 GiB)"
+          [ "$total" -le 3145728 ] || { echo "the Bazel caches exceed 3 GiB" >&2; exit 1; }
 
       # The test that reads the checkout runs on the host, not in the sandbox, so it is not in the
       # gate-pr run above. Its config is in .bazelrc, and the runner check above never sees its log.
@@ -150,8 +165,8 @@ jobs:
         uses: actions/cache/save@v4.2.3
         with:
           path: |
-            ~/.cache/bazel-disk
-            ~/.cache/bazel-repo
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
           key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
 
   # The one required status. A failed job fails it. It runs after a failed job, and is skipped when a
