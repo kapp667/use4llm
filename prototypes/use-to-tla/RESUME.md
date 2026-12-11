@@ -10,7 +10,7 @@ The plan's section P13 holds the question, the four experiments and the cost to 
 
 - Every change reaches `TLA+` through a PR whose `verdict` check is green. The ruleset `TLA+ verdict` targets the default branch and `refs/heads/TLA+`, requires `verdict`, blocks deletion and force-push, and has no bypass. A direct push is refused.
 - The prototype runs on the branch `claude/p13-bazel-proto-1796995065`, cut from `TLA+`. It is never merged. Once pushed, it gets a draft PR to `TLA+` titled "do not merge", closed without merge once the P13 result PR merges. The branch stays.
-- The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build` and `mirror.bazel.build` for Bazel. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
+- The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build`, `mirror.bazel.build` and `repo.gradle.org` for Bazel. A legitimate, safe host that the work needs and the proxy refuses is proposed at once as an addition to the environment. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
 - When the prototype is committed, check that each of the six grammars declares its own `.gpart` parts, not a glob over the grammar folder. A glob makes every grammar change rerun all six generations.
 - Next: push the prototype branch, read its evidence and `COST.md`, then open the P13 result PR. It fills the P13 boxes with the four verdicts and the cost, gives the recommendation, and proposes for each gate the level where it runs. The owner decides the migration and the gate placement.
 
