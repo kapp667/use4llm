@@ -255,7 +255,7 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 
 | Unit | State | PR |
 | --- | --- | --- |
-| U0 | planned | |
+| U0 | merged | #158 |
 | U1 | planned | |
 | U2 | planned | |
 | U3 | planned | |

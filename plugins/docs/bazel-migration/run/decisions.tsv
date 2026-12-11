@@ -33,3 +33,6 @@ ts	phase	decision	why	evidence	result
 2026-12-11T18:31:00Z	6	gate: every point of the finish predicate and every condition has a unit that proves it, and each unit names its checks and planted faults	Step 6. Last table of plan.md; units U0 to U10	../plan.md	pass
 2026-12-11T18:31:30Z	6	replan: W6 runs as an Autonomous run toward the finish predicate	The units form one chain. The owner approved the whole plan	../plan.md	kept
 2026-12-11T19:05:30Z	6	replan: the shape and the plan follow the Bazel 8.4.2 documentation	7 contradicted claims fixed with their page URL; Maven mechanisms replaced by documented practice are listed at the end of the shape	../shape.md	changed
+2026-12-11T19:15:00Z	7	gate: U0 retires maven4-compat and the changes job; the maven job builds all 12 modules and publishes maven-base	CI of PR #158 is green and is the unit gate; the unit only deletes	evidence/u0-ci.txt	pass
+2026-12-11T19:15:30Z	7	deviation: U0 has no verification or formal skill of its own	Step 7 asks for two skills for what a unit builds. U0 builds nothing: it deletes CI jobs, and verify-build already lost the selection promise in the same change. Merged as c1c8ce72	evidence/u0-ci.txt	logged
+2026-12-11T19:16:00Z	7	replan: U0 closed, U1 next	The frozen Maven base is the maven-base artifact of run 48849176616	evidence/u0-ci.txt	kept
