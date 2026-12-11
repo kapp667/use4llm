@@ -13,7 +13,8 @@ The plan's section P13 holds the question, the four experiments and the cost to 
 - The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build`, `mirror.bazel.build` and `repo.gradle.org` for Bazel. A legitimate, safe host that the work needs and the proxy refuses is proposed at once as an addition to the environment. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
 - The prototype is pushed and shown by draft PR #149, marked "do not merge". Each grammar declares its own `.gpart` parts. The plan's section "P13 result" gives the four verdicts, the cost, the recommendation and the proposed gate placement.
 - The owner chose to run the two prototype steps of the recommendation first. They run on `claude/p13-bazel-gap-1796998461` and `claude/p13-bazel-chunks-1796998461`, cut from the prototype branch. Their commits go onto the prototype branch, and their results into the plan's section "P13 result".
-- Next: read both results, then the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
+- Both steps passed. Their commits are on the prototype branch, and the plan's section "P13 result" gives their results and the conditions a migration must meet.
+- Next: the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
 
 ## P12 CI run (2026-12-11), closed
 

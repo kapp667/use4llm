@@ -844,6 +844,34 @@ Bazel gave what Maven cannot: granularity per package, a cutoff on identical cla
 incremental verdicts equal to full ones, and reproducible jars. If either step fails, abandon
 and keep Maven. The repository never keeps two build systems.
 
+Both prototype steps passed. The owner chose to run them before deciding. Their commits are on
+the prototype branch, and their outputs are in `prototypes/p13-bazel/evidence/step-a-*.txt` and
+`step-b-*.txt`.
+
+| Step | Result | Evidence |
+| --- | --- | --- |
+| 1. Close the absolute-path gap | Passed. Under `--experimental_use_hermetic_linux_sandbox`, with `/usr`, `/bin`, `/lib`, `/lib64`, `/etc` and `/proc` mounted and Javac and Turbine run in the sandbox, an undeclared source file and an undeclared output of another target both give `READ FAILED`. The steps test fails without `use-home.sh` declared and gives `PASS 240 cases` with it. The configuration is four lines of `.bazelrc` | `STEP-A.md`, `step-a-hermetic-sandbox.txt` |
+| 2. One action per chunk | Passed, on 4 chunks of 20 bodies. Each chunk has a USE action and a TLC action. A plugin change that leaves every generated spec identical reruns the USE actions and no TLC action. A fault that changes only the chunks with an `if` reruns TLC for 3 chunks of 4. Removing the fault serves every TLC action from the cache. The verdicts equal the whole-test run: `PASS 1824 cases`, and `FAIL 1824 findings in 80 bodies` with the fault | `STEP-B.md`, `step-b-chunks.txt` |
+
+Cost of the two steps, measured: the steps test runs in about the same time under the hermetic
+sandbox (31.9 s against 31.2 s over 4 runs, with a 7 s spread), and a cold build of these
+targets goes from about 52 to 66 s to about 96 to 98 s. Step B changes 91 lines of
+`steps_check.py` and adds 73 lines of BUILD and shell, with no store and no digest of its own.
+
+Conditions a migration must meet, from the two steps:
+
+- CI keeps a disk or remote cache between runs. Without one, a reverted change reruns TLC.
+- `java` and `python3` come from Bazel toolchains, so that a JDK or Python update changes the
+  action keys. Today the actions use the host's tools, and the mounted system folders stay
+  readable.
+- A check fails when the chunk targets do not cover every body of the scope. `CHUNKS` is a
+  constant written by hand.
+- `--experimental_use_hermetic_linux_sandbox` is still experimental in Bazel 8.4.2 and needs
+  `/proc` mounted by hand. It exists only on Linux, so CI on Linux is where the guarantee holds.
+
+The recommendation stands: migrate the whole build in one wave, with these conditions as
+checks of the migration.
+
 Proposed gate placement, for the owner to decide. The PR level keeps every gate on what the
 change affects. Only runs over a full scope or without any cache move.
 
