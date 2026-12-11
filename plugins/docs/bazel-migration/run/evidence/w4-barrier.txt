@@ -1,0 +1,7 @@
+# Step 4 barrier: production work starts from TLA+, and no prototype code is on TLA+.
+$ git ls-tree -r --name-only origin/TLA+ -- prototypes/p13-bazel | wc -l
+0
+$ git merge-base --is-ancestor origin/TLA+ HEAD && echo branch-from-TLA+
+branch-from-TLA+
+$ grep -cE "p13-bazel|probe\.diff|w1a|w1b|w1c|w2/" plugins/docs/bazel-migration/shape.md
+0
