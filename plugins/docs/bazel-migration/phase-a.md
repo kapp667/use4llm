@@ -193,8 +193,9 @@ Command: YAML parse of `.github/workflows/*.yml` and `git grep`.
 
 - Release (read, `release.yml:1-37`): on a `v*.*.*` tag, `windows-latest`, JDK 21 temurin, system
   `mvn --batch-mode --update-snapshots verify`, then `ncipollo/release-action` uploads
-  `use-assembly/target/*.zip`. Because the JavaFX classifier follows the host OS, the release zip
-  holds the Windows natives today. That is inferred from the javafx parent POM profiles and was not checked in a release zip.
+  `use-assembly/target/*.zip`. The job's only run failed: `ShellIT` writes to `/dev/null` (issue #152).
+  The published `latest-develop` zip comes from `maven.yml` on `ubuntu-latest` and holds the Linux JavaFX
+  natives (measured by probe W1c).
 - Upstream intake (read, `ci/upstream-intake.sh:1-42`): `git cherry-pick -x` per commit under
   `set -euo pipefail`. It strips session trailers and has no POM-specific handling. After the
   migration deletes every `pom.xml`, a cherry-pick that changes one stops with a modify/delete conflict, and the
@@ -234,7 +235,7 @@ which needs the Go SDK host".
 | JPMS `module-info.java` | Confirmed in use-core and use-gui (34 lines). Bazel drops the module check silently unless an R rule compiles with `--module-path` | measured `find`; read, prototype |
 | Error Prone 2.41.0 | Confirmed, TLA only, with `-Xlint:all -Werror`, `CheckReturnValue` and `UnusedVariable` as errors. It needs a custom toolchain, and `.mvn/jvm.config` goes away | read, `TlaPlugin/pom.xml:72-96`, `.mvn/jvm.config` |
 | Lombok with Turbine | Confirmed: the prototype runs Lombok in javac only. Header jars lack Lombok-made members, so a dependent target that calls them fails (inferred, not run) | read, prototype `use-gui/BUILD.bazel:6-11` |
-| JavaFX natives | Confirmed: 7 jars, classifier from the host OS. The release runs on Windows | measured `deptree.txt`; read, `release.yml:11` |
+| JavaFX natives | Confirmed: 7 jars, classifier from the host OS. The release builds on Linux, by owner decision | measured `deptree.txt`; read, `release.yml:11` |
 | maven4-compat job | D: it has no object once Maven is gone. Its 3 rows of `outside-maven.tsv` go too | read |
 | Issue #94 | Refuted as a blocker. It is closed, and neither `copy-rename-maven-plugin` nor `merge-maven-plugin` is in the effective POM | measured, `gh api .../issues/94` and the plugin list |
 | Oracle `git archive af444c4` | Settled: an upstream ancestor, so `http_archive` | measured |
@@ -285,28 +286,25 @@ whose output is kept:
 
 ## Blockers ranked by how much they can change the workflow
 
-1. **Release platform and JavaFX natives.** The release builds on Windows, and the hermetic sandbox and its
-   flags are Linux only. The zip's JavaFX natives follow the build host. The workflow needs a decision first:
-   which zip or zips per OS, and on which runner. It changes MODULE.bazel (a classifier per platform)
-   and the release job.
-2. **Gazelle needs `dl.google.com`, and contrib_rules_jvm is untested on Bazel 8 in the BCR.** This decides
+1. **Gazelle needs `dl.google.com`, and contrib_rules_jvm is untested on Bazel 8 in the BCR.** This decides
    the generator's design: module-granular targets from the POM alone, or POM plus Gazelle. The second needs
    the host allowed (the owner's network decision) and one Bazel 8 probe build.
-3. **Upstream stays on Maven.** About 2 % of upstream commits change a `pom.xml`, and each would stop the
+2. **Upstream stays on Maven.** About 2 % of upstream commits change a `pom.xml`, and each would stop the
    intake with a modify/delete conflict. The workflow must say what translates them: rerunning the generator
    on a POM that no longer exists is not possible. The generator is a one-time tool, or it keeps a frozen POM model as
    its input.
-4. **Checks Bazel drops silently unless an R rule keeps them:** the JPMS module check, Error Prone 2.41.0
+3. **Checks Bazel drops silently unless an R rule keeps them:** the JPMS module check, Error Prone 2.41.0
    (a custom toolchain), and Lombok under Turbine. Each is a "never wrong in silence" risk and needs a planted-fault proof.
-5. **Version skew.** JUnit 5.7.0 against 5.11.4 and junit 4.13.1 against 4.13.2 need two maven repos or a
+4. **Version skew.** JUnit 5.7.0 against 5.11.4 and junit 4.13.1 against 4.13.2 need two maven repos or a
    unification that changes the test runtime. Parity (predicate 3) catches either choice.
-6. **The CI meta-checks are written against Maven:** `outside-maven.tsv` and its checker, `check-map.tsv` and
+5. **The CI meta-checks are written against Maven:** `outside-maven.tsv` and its checker, `check-map.tsv` and
    `select-checks.sh`, the report and write checks, and `verify-build`. This is rewrite volume, not risk, but
    it must land in the same wave, or the `light` job fails.
-7. **Hermeticity leftovers from the prototype.** An `experimental_` flag, host `java` and `python3` outside
+6. **Hermeticity leftovers from the prototype.** An `experimental_` flag, host `java` and `python3` outside
    the action keys, and a disk cache required in CI. These are known, bounded, and already measured.
 
-Settled without a block: the ModelValidator POM goes with every other POM. The owner's freeze covers
+Settled without a block: the release builds on Linux with the Linux JavaFX natives, since the owner keeps no
+Windows task (log row `2026-12-11T16:40:00Z`). The ModelValidator POM goes with every other POM. The owner's freeze covers
 the ModelValidator's code, which P12 left unchanged while it changed the POM in `7b28efe7`, `87de0cee` and
 `1378119a` (measured, `git log`). The code and the 7 jars stay unchanged, as `java_import`. Log row
 `2026-12-11T16:05:01Z`.
