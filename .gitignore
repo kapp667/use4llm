@@ -152,3 +152,5 @@ use-gui/*_results.csv
 !.claude/skills/verify-build/
 .claude/skills/verify-tla-plugin-steps/__pycache__/
 !.claude/skills/verify-tla-plugin/journeys/*/in/out/
+
+__pycache__/

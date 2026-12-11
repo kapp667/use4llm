@@ -110,6 +110,10 @@ class Check(unittest.TestCase):
         t = fresh()
         t.write("alpha/src/test/java/org/example/BarTest.java", "class BarTest {}\n")
         t.commit()
+        # Owned, so never `uncovered-source`. The module's BUILD.bazel holds one `unit_<Class>`
+        # target per test class, so it is stale until the generator runs again.
+        self.only_finding(t, "stale", "alpha/BUILD.bazel")
+        t.generate()
         r = t.run("check")
         self.assertEqual((r.code, r.text), (0, ""))
 
