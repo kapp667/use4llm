@@ -36,7 +36,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 printf 'model Doctor\nclass C\nend\n' >"$tmp/Doctor.use"
 printf 'plugins\nexit\n' >"$tmp/doctor.cmd"
-if (cd "$tmp" && timeout --kill-after=10 120 java -Djava.awt.headless=true -jar "$work/use/lib/use-gui.jar" \
+if (cd "$tmp" && timeout --kill-after=10 120 java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$tmp" -Djava.io.tmpdir="$tmp" -jar "$work/use/lib/use-gui.jar" \
     -nogui -nr Doctor.use doctor.cmd </dev/null >"$tmp/out.txt" 2>&1); then
   for alias in '-validate' '?' '-vc' '-config' '-invIndep' '-scrolling'; do
     n="$(grep -cxF "  Alias: mv $alias" "$tmp/out.txt" || true)"

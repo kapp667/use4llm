@@ -201,11 +201,12 @@ def generate(seed):
 
 
 def run_use(jar, home, model_path, script_path):
+	scratch = os.path.dirname(os.path.abspath(model_path))
 	proc = subprocess.run(
-		["java", "-jar", jar, "-H=" + home, "-nogui", "-nr", model_path, script_path],
+		["java", "-Djava.util.prefs.userRoot=" + scratch, "-Djava.io.tmpdir=" + scratch, "-jar", jar, "-H=" + home, "-nogui", "-nr", model_path, script_path],
 		stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
 	out = proc.stdout
-	lines = [l for l in out.splitlines() if not l.startswith("Picked up JAVA_TOOL_OPTIONS")]
+	lines = [l for l in out.splitlines() if not l.startswith("Picked up")]
 	# An assert moves the columns and lines of later tokens, so positions in messages are not compared.
 	return [re.sub(r":\d+:\d+", ":LINE:COL", l) for l in lines]
 

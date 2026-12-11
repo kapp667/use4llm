@@ -27,11 +27,11 @@ if [ -f "$jar" ]; then
 	tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 	cp "$here/../journeys/label/model.use" "$tmp/"
 	printf 'info model\nexit\n' >"$tmp/c.cmd"
-	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
+	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$tmp" -Djava.io.tmpdir="$tmp" -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
 	if grep -q '^USE version 7\.5\.0' <<<"$out"; then ok "USE 7.5.0 starts"; else no "USE did not start: $(printf '%s\n' "$out" | grep -v '^Picked up' | sed -n 1p)"; fi
 	if grep -q '^ *label write:$' <<<"$out"; then ok "info model prints labels"; else no "the jar does not know the label statement"; fi
 	cp "$here/../journeys/assert/model.use" "$tmp/model.use"
-	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
+	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$tmp" -Djava.io.tmpdir="$tmp" -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
 	if grep -q "^ *assert (self.n < 0), 'n must be negative';$" <<<"$out"; then ok "info model prints asserts"; else no "the jar does not know the assert statement"; fi
 else
 	no "no use-gui/target/use-gui.jar; build first"

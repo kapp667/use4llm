@@ -1,14 +1,14 @@
 #!/bin/bash
 # usage: run.sh <worktree>   (needs the USE release of ../use-home.sh)
 W=$(cd "$1" && pwd) || exit 1
+# shellcheck source=/dev/null # ci/journeys/use-home.sh is linted on its own
 . "$(dirname "$0")/../use-home.sh"
 H=$USE_HOME
 T=$(mktemp -d)
 (cd "$W" && mvn -q -B -o -DskipTests package > "$T/build.log" 2>&1) || { echo "FAIL build (see $T/build.log)"; echo "SOME FAIL"; exit 1; }
-rm -f "$W/docs/archunit-results/cycles-current-failure-report.txt"
 J="$W/use-gui/target/use-gui.jar"
 
-cat > $T/Shop.use <<'EOF'
+cat > "$T/Shop.use" <<'EOF'
 model Shop
 class Item
 attributes
@@ -28,7 +28,7 @@ EOF
 
 # suite writer: name, setup lines, test body
 mksuite() {
-  cat > $T/$1.suite <<EOF
+  cat > "$T/$1.suite" <<EOF
 testsuite $1 for model Shop.use
 setup
 $2
@@ -36,7 +36,7 @@ end
 
 $3
 EOF
-  echo "open $1.suite" > $T/$1.cmd
+  echo "open $1.suite" > "$T/$1.cmd"
 }
 
 mksuite g1 "  !create i : Item
@@ -77,17 +77,18 @@ end
 testcase b
   assert valid inv Box::fits, 'holds with no box'
 end"
-printf '!create i : Item\n!set i.price := 1\n!set i.stock := 1\n' > $T/c1.cmd
-printf '!create i : Item\n!set i.price := -1\n!set i.stock := 1\n' > $T/c2.cmd
+printf '!create i : Item\n!set i.price := 1\n!set i.stock := 1\n' > "$T/c1.cmd"
+printf '!create i : Item\n!set i.price := -1\n!set i.stock := 1\n' > "$T/c2.cmd"
 
 ok=1
 # case NAME CMD FLAGS EXPECTED_EXIT [must-contain...] ; "!text" means must not contain
 case_() {
   name=$1; cmd=$2; flags=$3; want=$4; shift 4
-  out=$(cd $T && java -Djava.awt.headless=true -jar $J -H=$H -nogui -nr $flags Shop.use $cmd </dev/null 2>&1 | grep -v "Picked up"; echo "EXIT=${PIPESTATUS[0]}")
+  # $flags holds zero or more options, so it stays unquoted
+  # shellcheck disable=SC2086
+  out=$(cd "$T" && java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$T" -Djava.io.tmpdir="$T" -jar "$J" -H="$H" -nogui -nr $flags Shop.use "$cmd" </dev/null 2>&1 | grep -v "Picked up"; echo "EXIT=${PIPESTATUS[0]}")
   code=${out##*EXIT=}
   good=1
-  [ "$flags" = "-q" ] && code=$code || true
   if [ "$flags" = "-q" ]; then [ "$code" = "$want" ] || good=0; fi
   for pat in "$@"; do
     if [ "${pat:0:1}" = "!" ]; then

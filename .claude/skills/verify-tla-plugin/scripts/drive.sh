@@ -55,13 +55,13 @@ normalize() {
 prepare
 set +e
 if [ "$mode" = stdin ]; then
-	(cd "$scratch/run" && java -jar "$gui" -H="$scratch/home" -nogui -nr < cmds.cmd > "$ev/transcript.raw" 2>&1)
+	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr < cmds.cmd > "$ev/transcript.raw" 2>&1)
 	status=$?
 else
-	(cd "$scratch/run" && java -jar "$gui" -H="$scratch/home" -nogui -nr "$spec" cmds.cmd < /dev/null > "$ev/transcript.raw" 2>&1)
+	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr "$spec" cmds.cmd < /dev/null > "$ev/transcript.raw" 2>&1)
 	files > "$ev/files-transcript-run.txt"
 	prepare
-	(cd "$scratch/run" && java -jar "$gui" -H="$scratch/home" -nogui -nr -q "$spec" cmds.cmd < /dev/null > "$ev/quiet.raw" 2>&1)
+	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr -q "$spec" cmds.cmd < /dev/null > "$ev/quiet.raw" 2>&1)
 	status=$?
 fi
 set -e

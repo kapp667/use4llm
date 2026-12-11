@@ -102,7 +102,9 @@ touch "$rel/use/lib/use-gui.jar" "$rel/use/lib/use-core-7.5.0.jar" "$rel/use/etc
 cat >"$jb/java" <<'EOF'
 #!/bin/sh
 # It reads its stdin as USE does, so that the doctor's printf into it gets no SIGPIPE.
-if [ "$1" = -jar ]; then cat >/dev/null; [ -f "$2" ] && printf 'USE version 7.5.0\ntla: TLA_USAGE\n'; else echo "java.specification.version = 21"; fi
+# It skips the -D options that come before -jar.
+while [ "$#" -gt 0 ] && [ "$1" != -jar ]; do shift; done
+if [ "${1:-}" = -jar ]; then cat >/dev/null; [ -f "$2" ] && printf 'USE version 7.5.0\ntla: TLA_USAGE\n'; else echo "java.specification.version = 21"; fi
 EOF
 chmod +x "$jb/java"
 python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); [z.writestr(n, "") for n in sys.argv[2:]]; z.close()' \

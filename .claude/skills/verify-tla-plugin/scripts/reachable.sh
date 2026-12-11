@@ -13,7 +13,7 @@ out=$(cd "$2" && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cp "$out/$3.tla" "$out/$3.cfg" "$scratch/"
-(cd "$scratch" && java -cp "$jar" tlc2.TLC -nowarning -workers 1 -metadir meta -config "$3.cfg" -dump dot states.dot "$3" > tlc.log 2>&1) || {
+(cd "$scratch" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -cp "$jar" tlc2.TLC -nowarning -workers 1 -metadir meta -config "$3.cfg" -dump dot states.dot "$3" > tlc.log 2>&1) || {
 	cat "$scratch/tlc.log" >&2
 	exit 1
 }

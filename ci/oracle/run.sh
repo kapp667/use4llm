@@ -77,7 +77,7 @@ failures=0
 # status. Usage: use_run <command file> <output file name>
 use_run() {
   status=0
-  (cd "$dir" && timeout --kill-after=10 "$limit" java -Djava.awt.headless=true -jar "$out/use/lib/use-gui.jar" \
+  (cd "$dir" && timeout --kill-after=10 "$limit" java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$dir" -Djava.io.tmpdir="$dir" -jar "$out/use/lib/use-gui.jar" \
     -nogui -nr "$(basename "$model")" "$1" </dev/null >"$2" 2>&1) || status=$?
 }
 

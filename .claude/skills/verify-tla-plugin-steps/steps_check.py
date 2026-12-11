@@ -188,6 +188,13 @@ def read_dot(text):
 # The JVM flags of every TLC run. A run is tiny, so the cost is start-up and JIT: C1 only, and an AppCDS archive of
 # TLC's classes (build_cds). The flags change no verdict. SKILL.md, "JVM flags", has the measurement.
 TLC_JVM = ["-XX:+UseParallelGC", "-XX:TieredStopAtLevel=1"]
+
+
+def scratch_jvm(folder):
+    """Moves the preferences and temporary files of a child JVM into its own scratch folder."""
+    return ["-Djava.util.prefs.userRoot=" + folder, "-Djava.io.tmpdir=" + folder]
+
+
 WARM = """---- MODULE Warm ----
 EXTENDS Integers, Sequences, FiniteSets, TLC
 CONSTANTS Undef, C_1
@@ -210,7 +217,7 @@ def build_cds(tlc_jar, wroot):
         fh.write(WARM)
     with open(os.path.join(wdir, "Warm.cfg"), "w", encoding="utf-8") as fh:
         fh.write("CONSTANTS\n  Undef = Undef\n  C_1 = C_1\nSPECIFICATION Spec\nCHECK_DEADLOCK FALSE\n")
-    proc = subprocess.run(["java"] + TLC_JVM + ["-XX:ArchiveClassesAtExit=" + jsa, "-cp", tlc_jar, "tlc2.TLC", "-nowarning",
+    proc = subprocess.run(["java"] + TLC_JVM + scratch_jvm(wdir) + ["-XX:ArchiveClassesAtExit=" + jsa, "-cp", tlc_jar, "tlc2.TLC", "-nowarning",
                           "-workers", "1", "-metadir", os.path.join(wdir, "meta"), "-config", "Warm.cfg", "-dump",
                           "dot,actionlabels", os.path.join(wdir, "Warm.dot"), "Warm"], cwd=wdir, capture_output=True,
                           text=True, check=False)
@@ -236,7 +243,7 @@ def run_tlc(tlc_jar, wdir, chunkname, action, sts, tag):
     with open(os.path.join(jdir, "J.cfg"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(cfg) + "\n")
     dot = os.path.join(jdir, "J.dot")
-    proc = subprocess.run(["java"] + TLC_JVM + ["-cp", tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1",
+    proc = subprocess.run(["java"] + TLC_JVM + scratch_jvm(jdir) + ["-cp", tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1",
                            "-metadir", os.path.join(jdir, "meta"), "-config", "J.cfg", "-dump", "dot,actionlabels",
                            dot, "J"], cwd=jdir, capture_output=True, text=True, check=False)
     out = proc.stdout
@@ -337,7 +344,7 @@ def check_chunk(args, idx, chunk, wroot):
     home = os.path.join(wdir, "home")
     subprocess.run([args.use_home_script, args.use_home, args.plugin_jar, home], check=True)
     with open(os.path.join(wdir, "cmds"), encoding="utf-8") as fin:
-        proc = subprocess.run(["java", "-jar", os.path.join(args.use_home, "lib", "use-gui.jar"), f"-H={home}", "-nogui",
+        proc = subprocess.run(["java"] + scratch_jvm(wdir) + ["-jar", os.path.join(args.use_home, "lib", "use-gui.jar"), f"-H={home}", "-nogui",
                                "-nr", f"{name}.use"], cwd=wdir, stdin=fin, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                               check=False)
     transcript = proc.stdout

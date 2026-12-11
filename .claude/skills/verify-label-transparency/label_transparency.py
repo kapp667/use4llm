@@ -187,11 +187,12 @@ def generate(seed):
 
 
 def run_use(jar, home, model_path, script_path):
+	scratch = os.path.dirname(os.path.abspath(model_path))
 	proc = subprocess.run(
-		["java", "-jar", jar, "-H=" + home, "-nogui", "-nr", model_path, script_path],
+		["java", "-Djava.util.prefs.userRoot=" + scratch, "-Djava.io.tmpdir=" + scratch, "-jar", jar, "-H=" + home, "-nogui", "-nr", model_path, script_path],
 		stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
 	out = proc.stdout + proc.stderr
-	lines = [l for l in out.splitlines() if not l.startswith("Picked up JAVA_TOOL_OPTIONS")]
+	lines = [l for l in out.splitlines() if not l.startswith("Picked up")]
 	# Labels move the columns of later tokens, so positions in messages are not compared.
 	return [re.sub(r":\d+:\d+", ":LINE:COL", l) for l in lines]
 

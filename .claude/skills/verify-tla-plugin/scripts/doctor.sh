@@ -27,7 +27,7 @@ check "plugin jar holds TlaCommand" 'unzip -l "$jar" org/tzi/use/tla/shell/TlaCo
 probe=$(mktemp -d)
 here=$(cd "$(dirname "$0")" && pwd)
 check "private USE home with the plugin" '"$here/use-home.sh" "$home" "$jar" "$probe/home"'
-check "USE 7.5.0 loads the plugin's tla command" 'printf "tla\n" | (cd "$probe" && java -jar "$home/lib/use-gui.jar" -H="$probe/home" -nogui -nr 2>&1) | grep -q "USE version 7.5.0" && printf "tla\n" | (cd "$probe" && java -jar "$home/lib/use-gui.jar" -H="$probe/home" -nogui -nr 2>&1) | grep -q "tla: TLA_USAGE"'
+check "USE 7.5.0 loads the plugin's tla command" 'printf "tla\n" | (cd "$probe" && java -Djava.util.prefs.userRoot="$probe" -Djava.io.tmpdir="$probe" -jar "$home/lib/use-gui.jar" -H="$probe/home" -nogui -nr 2>&1) | grep -q "USE version 7.5.0" && printf "tla\n" | (cd "$probe" && java -Djava.util.prefs.userRoot="$probe" -Djava.io.tmpdir="$probe" -jar "$home/lib/use-gui.jar" -H="$probe/home" -nogui -nr 2>&1) | grep -q "tla: TLA_USAGE"'
 rm -rf "$probe"
 if [ -n "$tlc" ]; then
 	check "tla2tools.jar has the pinned sha256" '[ "$(sha256sum "$tlc" | cut -c1-64)" = "$TLC_SHA" ]'
