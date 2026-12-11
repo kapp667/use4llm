@@ -58,8 +58,8 @@ public final class Generated {
 		Path out = outParent.resolve("out");
 		try {
 			String classpath = Path.of(SelfModelGenerator.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
-			ProcessBuilder pb = new ProcessBuilder("java", "-cp", classpath, SelfModelGenerator.class.getName(),
-					Env.useHome().toString(), modelDir.toString(), out.toString());
+			ProcessBuilder pb = new ProcessBuilder(Env.java("-cp", classpath, SelfModelGenerator.class.getName(),
+					Env.useHome().toString(), modelDir.toString(), out.toString()));
 			Path err = Files.createTempFile(outParent, "stderr", ".txt");
 			pb.redirectError(err.toFile());
 			pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);

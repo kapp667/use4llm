@@ -13,7 +13,8 @@ if ! (cd "$WT" && mvn -q -B -o package -DskipTests) >"$W/build.log" 2>&1; then
   echo "build failed, last lines:"; tail -n 15 "$W/build.log"
   echo "FAIL build"; echo "SOME FAIL"; exit 1
 fi
-ZIP=$(ls "$WT"/use-assembly/target/use-*-use-bin.zip | head -n 1)
+zips=("$WT"/use-assembly/target/use-*-use-bin.zip)
+ZIP=${zips[0]}
 mkdir "$W/dist" && unzip -q "$ZIP" -d "$W/dist"
 H=$(ls -d "$W"/dist/use-*)
 
@@ -28,7 +29,7 @@ printf 'mv ?\nexit\n' > "$W/help.cmd"
 printf 'Integer_min = 0\nInteger_max = 3\nbogusKey = 1\n' > "$W/bad.properties"
 printf 'mv -validate %s\nexit\n' "$W/bad.properties" > "$W/val.cmd"
 
-run() { java -jar "$H/lib/use-gui.jar" -H="$H" -nogui -nr "$W/m.use" "$W/$1" 2>&1 | grep -v 'log4j\|^Picked up'; }
+run() { java -Djava.util.prefs.userRoot="$W" -Djava.io.tmpdir="$W" -jar "$H/lib/use-gui.jar" -H="$H" -nogui -nr "$W/m.use" "$W/$1" 2>&1 | grep -v 'log4j\|^Picked up'; }
 
 fails=0
 check() { # name, ok(0/1)
@@ -40,10 +41,10 @@ out=$(run info.cmd); echo "$out" | grep -q 'model M'; check control-use-loads-mo
 
 # the three other upstream plugins are still shipped (control)
 n=0; for j in use-filmstrip.jar ObjectToClassPlugin-2.0.jar OCLComplexityPlugin5.1.0.jar AssociationExtend.jar; do [ -f "$H/lib/plugins/$j" ] && n=$((n+1)); done
-[ "$n" -eq 4 ]; check control-other-plugins-kept $?
+r=0; [ "$n" -eq 4 ] || r=1; check control-other-plugins-kept "$r"
 
 # mv -vc: the plugin loads without a conflict and answers
-out=$(run vc.cmd); echo "$out" | grep -q 'Cannot load plugin'; r=$?; [ "$r" -ne 0 ]; check vc-no-cannot-load-plugin $?
+out=$(run vc.cmd); if echo "$out" | grep -q 'Cannot load plugin'; then r=1; else r=0; fi; check vc-no-cannot-load-plugin "$r"
 echo "$out" | grep -q 'ERROR: No configuration file is specified.'; check vc-reports-missing-configuration $?
 
 # the fork's check for unknown configuration keys is reachable in the shipped zip

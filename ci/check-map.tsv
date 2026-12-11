@@ -8,8 +8,8 @@
 # The pull request runs mvn -P checks,oracle -pl <modules> -am -amd verify, so Maven adds every module
 # that a selected module needs and every module that needs it.
 #
-# Maven modules. use-assembly bundles both plugin jars, so a plugin row also names it: -am then
-# builds the other plugin, which -amd alone leaves out of the reactor.
+# Maven modules. ci/select-checks.sh adds the modules that the ones -amd brings in need, so a plugin
+# row need not name use-assembly to get the other plugin into the reactor.
 use-core/*	use-core,plugins/ModelValidator/oracle,plugins/use-skill-checks,tla-prototype
 use-gui/*	use-gui,plugins/ModelValidator/oracle,plugins/use-skill-checks,tla-prototype
 use-assembly/*	use-assembly,plugins/ModelValidator/oracle
@@ -18,8 +18,8 @@ plugins/ModelValidator/oracle/*	plugins/ModelValidator/oracle
 plugins/TlaPlugin/checks/*	plugins/TlaPlugin/checks
 plugins/use-skill-checks/*	plugins/use-skill-checks
 plugins/assembly-checks/*	plugins/assembly-checks
-plugins/ModelValidator/*	plugins/ModelValidator,plugins/ModelValidator/oracle,use-assembly
-plugins/TlaPlugin/*	plugins/TlaPlugin,use-assembly
+plugins/ModelValidator/*	plugins/ModelValidator,plugins/ModelValidator/oracle
+plugins/TlaPlugin/*	plugins/TlaPlugin
 # Inputs of the checks modules that live outside them.
 ci/check-jar-source.sh	plugins/assembly-checks
 ci/translation-oracle/*	plugins/ModelValidator/checks

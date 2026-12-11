@@ -124,7 +124,8 @@ def run_use(jar, home, workdir, queries):
 			f.write(q + "\n")
 		f.write("exit\n")
 	t0 = time.time()
-	p = subprocess.run(["java", "-Djava.awt.headless=true", "-jar", jar, "-H=" + home, "-nogui", "-nr",
+	p = subprocess.run(["java", "-Djava.awt.headless=true", "-Djava.util.prefs.userRoot=" + workdir,
+		"-Djava.io.tmpdir=" + workdir, "-jar", jar, "-H=" + home, "-nogui", "-nr",
 		"model.use", CMD_NAME], cwd=workdir, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
 		stderr=subprocess.STDOUT, text=True, timeout=600)
 	with open(os.path.join(workdir, "transcript.txt"), "w", newline="\n") as f:

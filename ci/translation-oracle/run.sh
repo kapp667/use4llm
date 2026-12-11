@@ -59,7 +59,7 @@ split -n "r/$shards" -d "$out/expressions.txt" "$out/shard-"
 pids=()
 for s in "$out"/shard-[0-9]*; do
   # The plugin reads its configuration relative to the working directory.
-  (cd "$root/plugins/ModelValidator/trunk" && exec java -Djava.awt.headless=true -Xss8m -cp "$tc:$cp" \
+  (cd "$root/plugins/ModelValidator/trunk" && exec java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$s.jvm" -Djava.io.tmpdir="$s.jvm" -Xss8m -cp "$tc:$cp" \
     org.tzi.use.kodkod.transform.ocl.TranslationOracle "$here/model.use" "$here/model.properties" \
     "$s" "${ORACLE_MAX_STATES:-400}" "$describe" "$s.tsv" >"$s.log" 2>&1) &
   pids+=("$!")

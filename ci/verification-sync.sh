@@ -12,7 +12,7 @@
 set -uo pipefail
 
 [ "$#" -le 1 ] || { sed -n '2,3p' "$0" >&2; exit 2; }
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 head="${1:-HEAD}"
 git rev-parse --verify --quiet "$head^{commit}" >/dev/null || { echo "ERROR: no commit $head" >&2; exit 2; }
 
@@ -38,7 +38,9 @@ for md in .claude/skills/*/SKILL.md; do
 	fi
 	# The section runs from "## Coverage record" to the next "## " heading.
 	section="$(awk '/^## Coverage record/{on=1; next} /^## /{on=0} on' "$md")"
+	# shellcheck disable=SC2016 # the backticks in the sed pattern are literal
 	sha="$(printf '%s\n' "$section" | sed -n 's/^Sync commit: `\([0-9a-f]\{7,40\}\)`.*/\1/p' | head -1)"
+	# shellcheck disable=SC2016 # the backticks in the sed pattern are literal
 	covered="$(printf '%s\n' "$section" | sed -n 's/^| `\([^`]*\)` |.*/\1/p')"
 	if [ -z "$sha" ]; then echo "FAIL $skill: malformed coverage record, no \"Sync commit: \`<sha>\`\" line"; bad=1; continue; fi
 	if [ -z "$covered" ]; then echo "FAIL $skill: malformed coverage record, no covered file in the table"; bad=1; continue; fi

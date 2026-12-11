@@ -32,7 +32,7 @@ cp "$cmdfile" "$ev/run/$(basename "$cmdfile")"
 
 status=0
 # The same invocation as ci/oracle/run.sh: no GUI, no readline, the command file as the script.
-(cd "$ev/run" && timeout --kill-after=10 "$limit" java -Djava.awt.headless=true -jar "$work/use/lib/use-gui.jar" \
+(cd "$ev/run" && timeout --kill-after=10 "$limit" java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$ev/run" -Djava.io.tmpdir="$ev/run" -jar "$work/use/lib/use-gui.jar" \
   -nogui -nr "$(basename "$model")" "$(basename "$cmdfile")" </dev/null >"$ev/transcript.txt" 2>&1) || status=$?
 echo "$status" >"$ev/status"
 echo "transcript: $ev/transcript.txt (exit status $status)"

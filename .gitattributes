@@ -1,0 +1,3 @@
+# The launcher ships in the USE zip as a Unix script. Keep it LF in every checkout, the Windows
+# release runner included, so that bash can run it.
+use-gui/src/main/resources/bin/use text eol=lf

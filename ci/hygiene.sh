@@ -4,7 +4,13 @@
 #   (b) a journey's judge.args does not parse as shell quoting (xargs -a, as ci/gate.sh reads it);
 #   (c) a file changed in the range has mixed line endings, or switched CRLF <-> LF from the base;
 #   (d) a tracked file at the head of the range matches ci/leak.pattern (vendored pugixml and the
-#       three upstream USE files that name their authors' paths or addresses excluded).
+#       three upstream USE files that name their authors' paths or addresses excluded);
+#   (e) use-gui/src/main/resources/bin/use gets CR bytes at the head of the range when it is checked
+#       out with core.autocrlf=true, as the Windows release runner does;
+#   (f) a workflow asks actions/setup-java for a distribution other than temurin;
+#   (g) use-assembly/src/assembly/assembly.xml does not give the bin/ launchers fileMode 0755, so the
+#       release archives built on the Windows runner ship bin/use without its exec bit;
+#   (h) a script under docs/js names a CSV file that docs/ does not hold.
 # Commits reachable from the hash in ci/imported-plugins-tip are skipped in (a), and a file of that
 # commit is judged in (c) against its imported version, so only changes made after the import count.
 # Usage: ci/hygiene.sh [<range>] [--journeys <dir>]   (range defaults to origin/develop..HEAD)
@@ -15,7 +21,7 @@ range=origin/develop..HEAD; journeys=
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--journeys) journeys="${2:?--journeys needs a folder}"; shift 2 ;;
-		-h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,14p' "$0"; exit 0 ;;
 		*) range="$1"; shift ;;
 	esac
 done
@@ -81,6 +87,32 @@ while IFS= read -r hit; do
 done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
 	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' \
 	':!manual/main.md' ':!use-gui/src/it/resources/testfiles/shell/t051.use' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
+
+# (e) the launcher script is exported with LF under core.autocrlf=true, which .gitattributes must ensure
+if [ "$(git -c core.autocrlf=true archive "$to" -- use-gui/src/main/resources/bin/use | tar -xO | grep -c $'\r')" -gt 0 ]; then
+	say "use-gui/src/main/resources/bin/use gets CRLF under core.autocrlf=true; .gitattributes must give it eol=lf"
+fi
+
+# (f) AdoptOpenJDK publishes no JDK after 16; the fork's workflows use Temurin
+while IFS= read -r hit; do
+	say "${hit#"$to":} asks setup-java for a distribution other than temurin"
+done < <(git grep -nE '^[[:space:]]*distribution:' "$to" -- '.github/workflows/*.yml' '.github/workflows/*.yaml' \
+	| grep -vE "distribution:[[:space:]]*['\"]?temurin['\"]?[[:space:]]*$")
+
+# (g) a Windows checkout has no exec bit, so the archive mode of the launchers must not come from the file.
+# A tree with no assembly.xml builds no archive, so the rule skips it.
+if git cat-file -e "$to:use-assembly/src/assembly/assembly.xml" 2>/dev/null \
+	&& ! git show "$to:use-assembly/src/assembly/assembly.xml" | awk '
+	/<fileSet>/ { b = "" } { b = b $0 }
+	/<\/fileSet>/ && b ~ /<outputDirectory>bin<\/outputDirectory>/ && b ~ /<fileMode>0755<\/fileMode>/ { ok = 1 }
+	END { exit !ok }'; then
+	say "use-assembly/src/assembly/assembly.xml gives the bin fileSet no fileMode 0755"
+fi
+
+# (h) every CSV path that a docs script fetches is a file under docs/
+while IFS= read -r ref; do
+	git cat-file -e "$to:docs/$ref" 2>/dev/null || say "a script under docs/js fetches docs/$ref, which does not exist"
+done < <(git grep -hoE "['\"][^'\"]+\.csv['\"]" "$to" -- 'docs/js/*.js' | tr -d "'\"" | sort -u)
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"
