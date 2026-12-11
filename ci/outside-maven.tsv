@@ -16,7 +16,6 @@ file	job	step	input	reason	cost
 .github/workflows/pr.yml	light	Check the plugin run records	p2p/tla-plugin	No module owns p2p/	measured 5.8 to 7.1 s for check-run.py
 .github/workflows/pr.yml	light	Check that the reactor builds every tracked POM	every tracked pom.xml	check-reactor.sh checks the reactor, so it cannot be a module of it	not applicable
 .github/workflows/pr.yml	light	Check that the scripts refuse a missing ModelValidator jar	the scripts with no build	It proves that a script refuses a missing input	not applicable
-.github/workflows/pr.yml	maven	Fail on a plugin that is not thread-safe	maven.log	It judges the log of the Maven build that wrote it	not applicable
 .github/workflows/pr.yml	tla-prototype	Download USE binary release	the USE release	prototypes/ is out of P12	not measured
 .github/workflows/pr.yml	tla-prototype	Download tla2tools.jar	the tla2tools release	prototypes/ is out of P12	not measured
 .github/workflows/pr.yml	tla-prototype	Run the TLA checks	prototypes/use-to-tla	prototypes/ is out of P12	not measured
