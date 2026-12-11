@@ -1,11 +1,8 @@
 name: PR
 
-# Runs on each pull request the checks that its changed files reach. The changes job maps each
-# changed file through ci/check-map.tsv with ci/select-checks.sh, and a file that no row matches
-# selects every check. The light job always runs. Each other job runs only when the changes job
-# selects it, and shows as skipped otherwise. The verdict job is the one required status. Called
-# by another workflow, such as full.yml, it selects every check, so this file stays the one
-# definition of each check.
+# Runs every check on each pull request, on every module. The verdict job is the one required
+# status. Called by another workflow, such as full.yml, it runs the same checks, so this file stays
+# the one definition of each check.
 on:
   pull_request:
     branches: [develop, 'TLA\+']
@@ -23,8 +20,7 @@ on:
 permissions:
   contents: read
 
-# With shell: bash a step runs with -o pipefail, so a failing selector fails its tee step instead
-# of leaving the outputs empty, which would skip every selected job in silence.
+# With shell: bash a step runs with -o pipefail, so a failing command fails its tee step.
 defaults:
   run:
     shell: bash
@@ -36,47 +32,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    outputs:
-      modules: ${{ steps.select.outputs.modules }}
-      tla-prototype: ${{ steps.select.outputs.tla-prototype }}
-      incremental: ${{ steps.incremental.outputs.incremental }}
-    steps:
-      - uses: actions/checkout@v4.2.2
-        with:
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-
-      - name: Test the selector
-        run: bash ci/test-select-checks.sh
-
-      # Outside a pull request every check runs, as select-checks.sh prints for an unmapped path.
-      - name: Select the checks
-        id: select
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ -n "$BASE_REF" ]; then
-            bash ci/select-checks.sh "origin/${BASE_REF}" HEAD
-          else
-            printf 'modules=.\ntla-prototype=true\n'
-          fi | tee -a "$GITHUB_OUTPUT"
-
-      # The incremental build check of use-core runs when a grammar part or use-core's POM changes,
-      # and on every run outside a pull request. grep reads all its input, so pipefail sees git diff.
-      - name: Select the incremental build check
-        id: incremental
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ -z "$BASE_REF" ] || git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" |
-            grep -E '^use-core/pom\.xml$|\.gpart$' >/dev/null; then
-            echo incremental=true
-          else
-            echo incremental=false
-          fi | tee -a "$GITHUB_OUTPUT"
-
   light:
     runs-on: ubuntu-latest
     steps:
@@ -202,12 +157,9 @@ jobs:
       - name: Check that the scripts refuse a missing ModelValidator jar
         run: bash ci/test-check-inputs.sh
 
-  # The selected modules, every module they need and every module that needs them. Any selected
-  # module reaches use-assembly or a checks module, so this job always builds the distribution.
-  # The profile oracle runs the ModelValidator oracle on its corpora when the reactor holds its module.
+  # Every module, the distribution included. The profile oracle runs the ModelValidator oracle on
+  # its corpora.
   maven:
-    needs: changes
-    if: needs.changes.outputs.modules != ''
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -249,20 +201,23 @@ jobs:
       - name: Mark the start of the build
         run: touch "$RUNNER_TEMP/build-start"
 
-      - name: Build and check the selected modules
-        env:
-          MODULES: ${{ needs.changes.outputs.modules }}
-        run: ./mvnw -B -P checks,oracle -pl "$MODULES" -am -amd verify | tee maven.log
+      - name: Build and check every module
+        run: ./mvnw -B -P checks,oracle verify | tee maven.log
 
-      # The verdict job reads the reactor list in maven.log and each module's Failsafe reports.
-      - name: Upload the reactor list and the Failsafe reports
+      # The verdict job reads the reactor list in maven.log and each module's Failsafe reports. The
+      # Surefire and Failsafe reports and the module jars are also the Maven base that the Bazel
+      # build is compared with.
+      - name: Upload the reactor list, the test reports and the module jars
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: failsafe-reports
+          name: maven-base
           path: |
             maven.log
+            **/target/surefire-reports/TEST-*.xml
             **/target/failsafe-reports/TEST-*.xml
+            **/target/*.jar
           if-no-files-found: error
+          retention-days: 90
 
       # A build writes only under target/: no changed or untracked file in the tree, no USE
       # preferences under ~/.java and no leftover in /tmp. The job itself writes maven.log.
@@ -276,7 +231,6 @@ jobs:
       # Runs after the writes check, because it builds a scratch copy under /tmp. The build above
       # filled the Maven repository that its offline builds read.
       - name: Check that the use-core build skips only unchanged work
-        if: needs.changes.outputs.incremental == 'true'
         run: bash .claude/skills/verify-build/scripts/incremental.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/incremental-logs"
 
       # Fails when the OCL translation gives another value than USE on an expression and state
@@ -296,8 +250,6 @@ jobs:
   # The checks of the USE to TLA+ prototype: the translator is built from the USE of this checkout,
   # and its output is parsed by SANY and model-checked by TLC.
   tla-prototype:
-    needs: changes
-    if: needs.changes.outputs.tla-prototype == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -370,12 +322,11 @@ jobs:
           path: ${{ runner.temp }}/tla-out/*.log
           if-no-files-found: ignore
 
-  # The one required status. A skipped job passes and a failed or cancelled job fails it, so a job
-  # that the changes job did not select is never mistaken for one that broke. It runs after a failed
-  # job, and is skipped when a newer run of the same group cancels this run, so a superseded commit
-  # ends cancelled, not failed.
+  # The one required status. A failed or cancelled job fails it. It runs after a failed job, and is
+  # skipped when a newer run of the same group cancels this run, so a superseded commit ends
+  # cancelled, not failed.
   verdict:
-    needs: [changes, light, maven, tla-prototype]
+    needs: [light, maven, tla-prototype]
     # always(): a skipped required check counts as passed, so verdict runs even in a cancelled run.
     if: always()
     runs-on: ubuntu-latest
@@ -418,7 +369,7 @@ jobs:
       - uses: actions/download-artifact@v4.1.8
         if: needs.maven.result == 'success'
         with:
-          name: failsafe-reports
+          name: maven-base
 
       # A module with *IT classes that wrote no Failsafe report, or reports of zero tests, fails.
       - name: Check that each module with integration tests ran them

@@ -1,6 +1,6 @@
 # A failing check fails verdict
 
-A failing test or check in a selected module fails the `maven` job. The `verdict` job then fails,
+A failing test or check in any module fails the `maven` job. The `verdict` job then fails,
 and the pull request cannot merge.
 
 ## Sub-features
@@ -23,4 +23,4 @@ Preconditions: none. Do not drive this promise by hand.
 
 ## Gotchas
 
-- `verdict` has `if: always()`, so it runs and judges even when a job it needs was skipped.
+- `verdict` has `if: always()`, so it runs and judges even when a job it needs failed or was cancelled.
