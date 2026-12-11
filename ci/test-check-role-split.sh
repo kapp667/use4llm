@@ -2,8 +2,9 @@
 # Test ci/check-role-split.sh on small repositories built here. Upstream main holds
 #   base - X (changes src/main and src/test) - Y (the same, and flips crlf.txt from CRLF to LF)
 # and the fork holds base. A `git cherry-pick -x` of X passes: the role split skips a commit
-# whose "(cherry picked from commit X)" line names an ancestor of upstream main. A forged line,
-# naming no commit or a commit of the fork only, does not skip. A pick of Y still fails on its
+# whose "(cherry picked from commit X)" line names an ancestor of upstream main and whose patch-id
+# equals that of X. A forged line, naming no commit, a commit of the fork only, or an upstream
+# commit whose diff differs, does not skip. A pick of Y still fails on its
 # line endings. When upstream cannot be fetched, a pick fails with exit status 2, and a commit
 # with no such line never fetches upstream.
 # Usage: ci/test-check-role-split.sh [<script>]   (default: ci/check-role-split.sh)
@@ -80,6 +81,14 @@ both g "forged pick of a fork commit
 (cherry picked from commit $own)"
 run "$up"
 check "forged line naming a fork commit: fails" "$status $(has 'changes both production code and tests')" "1 1"
+
+branch forged-upstream
+both h "forged pick of an upstream commit
+
+(cherry picked from commit $x)"
+run "$up"
+check "forged line naming an upstream commit with another diff: fails" \
+	"$status $(has 'changes both production code and tests')" "1 1"
 
 branch pick-crlf
 git -C "$fork" cherry-pick -x "$y" > /dev/null
