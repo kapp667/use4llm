@@ -1,0 +1,36 @@
+# Hand-written, closed list 4.7. The generator's own targets (`buildgen`, `golden_test`'s
+# generator dependency) are declared here too once the generator exists; the tests below need
+# `:buildgen`, a py_binary that runs the generator with the standard library only.
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
+
+py_library(
+    name = "fake_bazel",
+    testonly = True,
+    srcs = ["fake_bazel.py"],
+)
+
+py_library(
+    name = "testlib",
+    testonly = True,
+    srcs = ["testlib.py"],
+    data = [":fake_bazel"],
+)
+
+[
+    py_test(
+        name = name,
+        size = "medium",
+        srcs = [name + ".py"],
+        data = [":buildgen"] + glob(["fixtures/**"]),
+        env = {"BUILDGEN": "$(rootpath :buildgen)"},
+        tags = ["gate-pr"],
+        deps = [":testlib"],
+    )
+    for name in [
+        "refusal_test",
+        "generate_test",
+        "check_test",
+        "import_pom_test",
+        "golden_test",
+    ]
+]
