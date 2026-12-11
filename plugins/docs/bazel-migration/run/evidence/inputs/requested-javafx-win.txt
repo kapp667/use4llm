@@ -1,0 +1,7 @@
+org.openjfx:javafx-base:jar:win:21.0.5
+org.openjfx:javafx-graphics:jar:win:21.0.5
+org.openjfx:javafx-controls:jar:win:21.0.5
+org.openjfx:javafx-fxml:jar:win:21.0.5
+org.openjfx:javafx-web:jar:win:21.0.5
+org.openjfx:javafx-media:jar:win:21.0.5
+org.openjfx:javafx-swing:jar:win:21.0.5

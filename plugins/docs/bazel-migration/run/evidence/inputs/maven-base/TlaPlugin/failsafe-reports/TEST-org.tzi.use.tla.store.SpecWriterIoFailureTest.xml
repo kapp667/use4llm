@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.store.SpecWriterIoFailureTest" time="0.064" tests="4" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="F1c_writeRefusesWhenTheModuleNameIsADirectory" classname="org.tzi.use.tla.store.SpecWriterIoFailureTest" time="0.007"/>
+  <testcase name="F1c_writeRefusesWhenTheModuleNameCannotBeRead" classname="org.tzi.use.tla.store.SpecWriterIoFailureTest" time="0.012"/>
+  <testcase name="F1c_clearRefusesWhenAGeneratedNameCannotBeRead" classname="org.tzi.use.tla.store.SpecWriterIoFailureTest" time="0.012"/>
+  <testcase name="F1c_writeRefusesWhenTheCfgNameIsADirectoryAndKeepsTheOldModule" classname="org.tzi.use.tla.store.SpecWriterIoFailureTest" time="0.008"/>
+</testsuite>

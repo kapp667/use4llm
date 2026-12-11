@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.AssertStatementTest" time="0.196" tests="16" errors="0" skipped="0" failures="0">
+  <testcase name="testAssertStaysUsableAsAName" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.017"/>
+  <testcase name="testAssertInTheShell" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.003"/>
+  <testcase name="testTrueConditionChangesNothing" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.005"/>
+  <testcase name="testFalseConditionWithMessageFailsAndUndoesTheCall" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.015"/>
+  <testcase name="testPrintedModelReloadsIsAFixedPointAndRunsLikeTheOriginal" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.047"/>
+  <testcase name="testFailedAssertUndoesTheWholeShellCommand" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.026"/>
+  <testcase name="testMessageMustBeAStringLiteral" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.002"/>
+  <testcase name="testUndefinedConditionFails" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.015"/>
+  <testcase name="testInfoModelPrintsEachAssertAtTheIndentOfItsStatement" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.002"/>
+  <testcase name="testAssertInABranchThatDoesNotRunIsNotChecked" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.013"/>
+  <testcase name="testOtherRunTimeFailureIsUnchanged" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.002"/>
+  <testcase name="testNonBooleanConditionInAModelFailsToLoad" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.007"/>
+  <testcase name="testNonBooleanConditionInTheShellIsRefused" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.001"/>
+  <testcase name="testAssertInARunningIfBranchFails" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.002"/>
+  <testcase name="testAssertInAWhileBodyFailsAndUndoesEveryIteration" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.017"/>
+  <testcase name="testTrueConditionInABodyLetsTheRunContinue" classname="org.tzi.use.parser.soil.AssertStatementTest" time="0.007"/>
+</testsuite>

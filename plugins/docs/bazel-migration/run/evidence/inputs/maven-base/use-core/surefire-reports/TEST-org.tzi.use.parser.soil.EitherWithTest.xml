@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.EitherWithTest" time="0.325" tests="6" errors="0" skipped="0" failures="0">
+  <testcase name="testWithOverASetCompiles" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.008"/>
+  <testcase name="testWithChoiceNumbersFollowThePrintedOrderOfTheSet" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.302">
+    
+  </testcase>
+  <testcase name="testWithOverAnIntegerIsACompileError" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.004"/>
+  <testcase name="testWithOverABagIsACompileError" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.003"/>
+  <testcase name="testEitherWithTwoBranchesCompiles" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.006"/>
+  <testcase name="testWithOverASequenceIsACompileError" classname="org.tzi.use.parser.soil.EitherWithTest" time="0.001"/>
+</testsuite>

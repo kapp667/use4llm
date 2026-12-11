@@ -1,0 +1,4 @@
+jobs:
+  verdict:
+    steps:
+      - run: bazel test //...

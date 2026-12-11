@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.harness.StepClaimsTest" time="145.881" tests="20" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="D8_aDuplicateInsertFailsTheCallInUseAndHasNoSuccessorInTla" classname="org.tzi.use.tla.harness.StepClaimsTest" time="6.088"/>
+  <testcase name="D8_aDuplicateInsertAfterAnotherStatementUndoesThatStatementToo" classname="org.tzi.use.tla.harness.StepClaimsTest" time="6.56"/>
+  <testcase name="H13_everyMutationOfTheTwelveRowsIsATypedMutationClass" classname="org.tzi.use.tla.harness.StepClaimsTest" time="0.005"/>
+  <testcase name="T5_theSameModelGivesTheSameDistinctStateCountTwice" classname="org.tzi.use.tla.harness.StepClaimsTest" time="7.229"/>
+  <testcase name="B13_theElseBranchIsReachedFromAStateWhereBIsFalse" classname="org.tzi.use.tla.harness.StepClaimsTest" time="3.467"/>
+  <testcase name="D8_anInsertWithAnUndefinedEndFailsTheCallAndHasNoSuccessor" classname="org.tzi.use.tla.harness.StepClaimsTest" time="8.643"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[1]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="4.841"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[2]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="6.156"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[3]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="7.342"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[4]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="14.107"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[5]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="13.273"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[6]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="11.675"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[7]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="2.046"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[8]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="1.988"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[9]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="10.337"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[10]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="9.655"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[11]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="6.301"/>
+  <testcase name="theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[12]" classname="org.tzi.use.tla.harness.StepClaimsTest" time="9.625"/>
+  <testcase name="T6_theMainModuleOfEveryLiveClaimParsesInSanyWithNoWarning" classname="org.tzi.use.tla.harness.StepClaimsTest" time="9.11"/>
+  <testcase name="D8_anAssignmentThroughAnUndefinedReceiverFailsTheCallAndHasNoSuccessor" classname="org.tzi.use.tla.harness.StepClaimsTest" time="7.187"/>
+</testsuite>
