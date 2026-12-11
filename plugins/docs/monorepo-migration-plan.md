@@ -752,12 +752,12 @@ Owner decisions of 2026-12-11, logged in `prototypes/use-to-tla/tla-protocol-log
   hermeticity, or a granularity finer than the module. The evidence is the CI-map findings below.
 - The experiments that judge the prototype run once and are kept as evidence. They never enter CI.
 
-- [ ] Depends on: P12 closed, and the owner's go (given on 2026-12-11).
+- [x] Depends on: P12 closed, and the owner's go (given on 2026-12-11).
 - [ ] Files: the prototype lives on its own branch, `claude/p13-bazel-proto-*`, which is never
   merged. Its draft PR to `TLA+` is titled "do not merge" and is closed, not merged, once the
   P13 result PR merges. The branch stays. The P13 result PR changes only this section, the
   protocol log and `RESUME.md`.
-- [ ] Maven evidence, from the CI map (`plugins/docs/ci-map/findings.md`):
+- [x] Maven evidence, from the CI map (`plugins/docs/ci-map/findings.md`):
   - The Maven build cache extension keys a module on the input globs of its configuration. A
     check input that no glob names is skipped in silence, so the cache cannot prove its inputs
     complete.
@@ -765,12 +765,12 @@ Owner decisions of 2026-12-11, logged in `prototypes/use-to-tla/tla-protocol-log
   - Maven start-up is not the cost: 1.15 s, and about 90 ms for one more exec execution.
   - The smallest unit Maven rebuilds is the module. `ci/select-checks.sh` and
     `ci/check-map.tsv` select checks by hand, and a file that no row names selects every check.
-- [ ] Prototype: the TLA+ plugin and its steps check, built with Bazel from source. `use-core`,
+- [x] Prototype: the TLA+ plugin and its steps check, built with Bazel from source. `use-core`,
   with its ANTLR generation, and `use-gui` are built only as far as the plugin needs them. The
   grammar sources of USE do not change: each of the six grammars declares the `.gpart` parts
   it concatenates. The local JDK 21 is the Java runtime. The environment allows
   `releases.bazel.build`, `bcr.bazel.build` and `mirror.bazel.build`.
-- [ ] Experiments, each run once, with the full output kept on the prototype branch:
+- [x] Experiments, each run once, with the full output kept on the prototype branch:
   1. Hermeticity. A target that reads an undeclared input fails, and passes once the input is
      declared. The run names the sandbox strategy and says whether a read through an absolute
      path into the source tree is caught.
@@ -779,7 +779,7 @@ Owner decisions of 2026-12-11, logged in `prototypes/use-to-tla/tla-protocol-log
      same verdict as a full build from an empty output base and cache. The same holds for the
      passing state.
   4. Reproducibility. Two builds from two empty output bases give byte-identical jars.
-- [ ] Cost of the migration, measured on the prototype: each Bazel file with its line count,
+- [x] Cost of the migration, measured on the prototype: each Bazel file with its line count,
   written by hand or generated; the ANTLR generation; the TLC runs of one steps check and how
   Bazel caches them; the wall time of a cold, a no-op and an incremental build; the time spent.
   Then an estimate, item by item, of what a migration of the whole repository needs.
@@ -793,12 +793,68 @@ Owner decisions of 2026-12-11, logged in `prototypes/use-to-tla/tla-protocol-log
   - Tool versions are inputs. The JDK, `tla2tools.jar` and the USE jars must be in each key.
   - Upstream stays on Maven. A cherry-picked commit that changes a `pom.xml` must be translated
     into `MODULE.bazel` or a `BUILD` file.
-- [ ] Result: a recommendation, migrate or abandon, from the four experiments and the cost.
+- [x] Result: a recommendation, migrate or abandon, from the four experiments and the cost.
   If the owner chooses to migrate, the whole build moves in one wave and every `pom.xml` is
   deleted. The repository never keeps two build systems.
-- [ ] Gate placement: a proposal, for each gate, of the level where it runs: PR, nightly or
+- [x] Gate placement: a proposal, for each gate, of the level where it runs: PR, nightly or
   weekly. The owner decides.
 - [ ] Unit: the owner's decisions on the migration and on gate placement, each with a log row.
+
+### P13 result (2026-12-11)
+
+The prototype is on the branch `claude/p13-bazel-proto-1796995065`, shown by draft PR #149,
+marked "do not merge". Bazel 8.4.2 builds `use-core` with its ANTLR parsers, `use-gui` and the
+TLA+ plugin from source, with one target per plugin package. Each result below comes from one run,
+kept in `prototypes/p13-bazel/evidence/` on that branch.
+
+| Experiment | Result | Evidence |
+| --- | --- | --- |
+| 1. An undeclared input fails | Partial. Under `linux-sandbox`, a read by a relative path fails: the steps test without `use-home.sh` in its data stops with `FileNotFoundError`, and passes once it is declared. A read through an absolute path into the source tree passes. Blocking the source tree breaks the test runner, and the hermetic sandbox does not start the test runner | `exp1-undeclared-input.txt` |
+| 2. A change outside the slice reruns nothing | Holds. A ModelValidator source and `README.md` change: `Executed 0 out of 3 tests`. A comment in `TlcRunner.java` gives identical class files, and no test reruns. A real change reruns only its dependents | `exp2-change-outside.txt` |
+| 3. Incremental and full builds agree | Holds. With a planted fault in `Emitter.java`, both give `FAIL 240 findings in 20 bodies`. Without it, both give `PASS 240 cases` | `exp3-incremental-vs-full.txt` |
+| 4. Two builds give identical jars | Holds. The plugin, `use-core` and `use-gui` jars are byte-identical from two empty output bases, on one machine | `exp4-reproducible-jars.txt` |
+
+Cost, from `prototypes/p13-bazel/COST.md`:
+
+- 348 hand-written lines of Bazel files, no `.bzl` file. Generated: `maven_install.json`
+  (1,507 lines, by `rules_jvm_external`) and `MODULE.bazel.lock` (387 lines).
+- ANTLR: six genrules that concatenate the declared `.gpart` parts of each grammar, and one
+  genrule that runs ANTLR 3.5.3. 50 lines, no third-party rule set.
+- TLC: one steps check of 20 bodies starts 45 TLC JVMs. Bazel caches the check as one test
+  action, so the 45 runs rerun together or not at all.
+- Wall time, one run each: a cold build of the three jars takes about 60 s, a no-op 0.2 s, a
+  plugin change with the steps test 22.9 s.
+- Left for a whole-repository migration, inferred at 10 to 15 days of work: the other tests and
+  checks, an Error Prone 2.41.0 toolchain, the JPMS checks that `module-info.java` gives today,
+  ModelValidator and the other plugins, the assembly, one action per steps chunk, a hermetic
+  Python and JDK for test runs, CI with a disk cache, and a parity run against Maven.
+- Gaps the prototype left open: compilation ran on a remote JDK 25 from `mirror.bazel.build`
+  with `--java_language_version=21`; Lombok runs without Turbine; eight unused GUI dependencies
+  are left out of `use-gui`; the steps check ran on 20 of its 279 bodies.
+
+Recommendation: migrate, in one wave, after two prototype steps that each end in a check.
+
+1. Close the absolute-path gap, so that a forgotten input fails in every case. Without it,
+   Bazel keeps the silent failure that P13 exists to remove. The check: experiment 1b fails.
+2. Split the steps check into one action per chunk, so that Bazel caches its TLC runs. Without
+   it, the costliest check gains nothing over today's chunk store. The check: a change to one
+   body reruns only its chunk.
+
+Bazel gave what Maven cannot: granularity per package, a cutoff on identical class files,
+incremental verdicts equal to full ones, and reproducible jars. If either step fails, abandon
+and keep Maven. The repository never keeps two build systems.
+
+Proposed gate placement, for the owner to decide. The PR level keeps every gate on what the
+change affects. Only runs over a full scope or without any cache move.
+
+| Gate | Proposed level |
+| --- | --- |
+| Hygiene, role split, lints, hooks, links, skill sync (`light`) | PR |
+| Build, unit tests, ArchUnit, `javac -Werror`, Checkstyle of the affected targets | PR |
+| Verify skills and the steps check on the affected targets, cached on their declared inputs | PR |
+| The steps check over its 279 bodies, the ModelValidator oracle on both corpora, and every verify skill, without cache | Nightly |
+| Two cold builds from empty caches with a jar comparison, the upstream intake, and `maven4-compat` while Maven stays | Weekly |
+
 
 ## Archive branches and PRs
 

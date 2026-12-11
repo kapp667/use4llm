@@ -4,15 +4,15 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
-## P13 Bazel prototype (2026-12-11), running
+## P13 Bazel prototype (2026-12-11), result ready
 
 The plan's section P13 holds the question, the four experiments and the cost to measure. The log rows of 2026-12-11 hold the owner's decisions.
 
 - Every change reaches `TLA+` through a PR whose `verdict` check is green. The ruleset `TLA+ verdict` targets the default branch and `refs/heads/TLA+`, requires `verdict`, blocks deletion and force-push, and has no bypass. A direct push is refused.
 - The prototype runs on the branch `claude/p13-bazel-proto-1796995065`, cut from `TLA+`. It is never merged. Once pushed, it gets a draft PR to `TLA+` titled "do not merge", closed without merge once the P13 result PR merges. The branch stays.
 - The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build`, `mirror.bazel.build` and `repo.gradle.org` for Bazel. A legitimate, safe host that the work needs and the proxy refuses is proposed at once as an addition to the environment. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
-- When the prototype is committed, check that each of the six grammars declares its own `.gpart` parts, not a glob over the grammar folder. A glob makes every grammar change rerun all six generations.
-- Next: push the prototype branch, read its evidence and `COST.md`, then open the P13 result PR. It fills the P13 boxes with the four verdicts and the cost, gives the recommendation, and proposes for each gate the level where it runs. The owner decides the migration and the gate placement.
+- The prototype is pushed and shown by draft PR #149, marked "do not merge". Each grammar declares its own `.gpart` parts. The plan's section "P13 result" gives the four verdicts, the cost, the recommendation and the proposed gate placement.
+- Next: the owner decides the migration and the gate placement. Then close #149 without merge and keep its branch.
 
 ## P12 CI run (2026-12-11), closed
 
