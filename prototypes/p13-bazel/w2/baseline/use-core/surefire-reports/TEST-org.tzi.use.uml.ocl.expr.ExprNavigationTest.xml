@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.065" tests="12" errors="0" skipped="0" failures="0">
+  <testcase name="testModelWithObjects" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.012"/>
+  <testcase name="testNavigationWithAssocClass" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigationFromLinkObjectToObject" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.011"/>
+  <testcase name="testNavigationWithNormalAssoc" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigationFromObjectToLinkObjectWithExplicitRolename" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.013"/>
+  <testcase name="testNavigationWithAssocs" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigationWithAssocs1_MANY" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigableElementsFromLinkObject" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigableElementsWithAssocClass" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.013"/>
+  <testcase name="testNavigationFromObjectToLinkObject" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.007"/>
+  <testcase name="testNavigableElementsToLinkObject" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+  <testcase name="testNavigableElementsWithNormalAssoc" classname="org.tzi.use.uml.ocl.expr.ExprNavigationTest" time="0.001"/>
+</testsuite>

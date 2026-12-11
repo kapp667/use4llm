@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="33.858" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="count_cycles_in_main_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="3.691">
+    
+  </testcase>
+  <testcase name="count_cycles_in_analysis_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="4.358">
+    
+  </testcase>
+  <testcase name="count_cycles_in_core" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="4.569">
+    
+  </testcase>
+  <testcase name="count_cycles_in_util_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="4.248">
+    
+  </testcase>
+  <testcase name="count_cycles_in_gen_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="3.149">
+    
+  </testcase>
+  <testcase name="count_cycles_in_parser_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="3.682">
+    
+  </testcase>
+  <testcase name="count_cycles_in_api_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="2.984">
+    
+  </testcase>
+  <testcase name="count_cycles_in_graph_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="2.675">
+    
+  </testcase>
+  <testcase name="count_cycles_in_config_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="2.429">
+    
+  </testcase>
+  <testcase name="count_cycles_in_uml_package" classname="org.tzi.use.architecture.AntCyclicDependenciesCoreTest" time="2.05">
+    
+  </testcase>
+</testsuite>

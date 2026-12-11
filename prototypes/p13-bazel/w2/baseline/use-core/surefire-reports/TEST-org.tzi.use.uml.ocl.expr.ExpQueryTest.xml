@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.027" tests="13" errors="0" skipped="0" failures="0">
+  <testcase name="testNavigationWithMultiplicityFailure" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testExists1" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+  <testcase name="testExists2" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testForAll1" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+  <testcase name="testForAll2" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testCollect" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testSelect1" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+  <testcase name="testSelect2" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+  <testcase name="testSetOfSetSequenceAndBag" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testReject" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+  <testcase name="testIterate1" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.001"/>
+  <testcase name="testIterate2" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.004"/>
+  <testcase name="testBagOfSetSequenceAndBag" classname="org.tzi.use.uml.ocl.expr.ExpQueryTest" time="0.0"/>
+</testsuite>

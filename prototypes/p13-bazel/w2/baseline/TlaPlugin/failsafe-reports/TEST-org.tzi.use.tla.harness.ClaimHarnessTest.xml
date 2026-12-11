@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.harness.ClaimHarnessTest" time="116.553" tests="5" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="H9_b7HoldsOnThePluginAndTheGuessedValuesMutantIsKilled" classname="org.tzi.use.tla.harness.ClaimHarnessTest" time="3.288"/>
+  <testcase name="H10_aClaimThatFailsOnThePluginIsCountedAsFailed" classname="org.tzi.use.tla.harness.ClaimHarnessTest" time="0.001"/>
+  <testcase name="H10_aMutationThatLeavesThePredicateTrueIsCountedAndFailsTheRun" classname="org.tzi.use.tla.harness.ClaimHarnessTest" time="0.009"/>
+  <testcase name="H8_a17HoldsOnThePluginAndItsMutantIsKilled" classname="org.tzi.use.tla.harness.ClaimHarnessTest" time="3.062"/>
+  <testcase name="H12_theRunWritesTheGateLineToTheWorkFolder" classname="org.tzi.use.tla.harness.ClaimHarnessTest" time="110.169"/>
+</testsuite>
