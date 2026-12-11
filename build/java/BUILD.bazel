@@ -1,0 +1,26 @@
+# Hand-written: the Java toolchain of the build (shape section 5). The vanilla javac builder runs
+# the JDK's compiler on remotejdk_21, so Error Prone is the only one the build loads. Header
+# compilation is off because Lombok refuses Turbine. The jvm_opts are the --add-exports of the
+# Maven toolchain (.mvn/jvm.config).
+load("@rules_java//toolchains:default_java_toolchain.bzl", "VANILLA_TOOLCHAIN_CONFIGURATION", "default_java_toolchain")
+
+default_java_toolchain(
+    name = "toolchain",
+    configuration = VANILLA_TOOLCHAIN_CONFIGURATION,
+    forcibly_disable_header_compilation = True,
+    java_runtime = "@rules_java//toolchains:remotejdk_21",
+    jvm_opts = [
+        "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED",
+    ],
+    source_version = "21",
+    target_version = "21",
+)

@@ -6,6 +6,8 @@
       "errorprone": true,
       "errorprone_version": "2.41.0",
       "javacopts": [
+        "-XDcompilePolicy=simple",
+        "--should-stop=ifError=FLOW",
         "-Xplugin:ErrorProne",
         "-Xep:UnusedVariable:ERROR",
         "-Xlint:all",

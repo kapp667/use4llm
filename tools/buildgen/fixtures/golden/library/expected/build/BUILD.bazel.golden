@@ -1,1 +1,22 @@
-exports_files(["m2_lib_install.json"])
+load("@rules_python//python:defs.bzl", "py_test")
+
+exports_files(["m2_lib_install.json", "generated/expected.json"])
+
+py_test(
+    name = "lock_complete_test",
+    srcs = [
+        "lock_complete.py",
+    ],
+    main = "lock_complete.py",
+    args = [
+        "$(rootpath generated/expected.json)",
+    ],
+    data = [
+        "m2_lib_install.json",
+        "generated/expected.json",
+    ],
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
