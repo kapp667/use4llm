@@ -103,7 +103,7 @@ jobs:
       - name: Lint the CI scripts
         run: |
           python3 -m venv "$RUNNER_TEMP/lint"
-          "$RUNNER_TEMP/lint/bin/pip" install -q ruff==0.16.9 shellcheck-py==0.10.0.1
+          "$RUNNER_TEMP/lint/bin/pip" install -q ruff==0.16.9 shellcheck-py==0.10.0.1 pyyaml==6.0.3
           mapfile -t py < <(git ls-files 'ci/*.py')
           mapfile -t sh < <(git ls-files 'ci/*.sh' ':!ci/check-role-split.sh' \
             ':!ci/verification-sync.sh' ':!ci/journeys/use-home.sh' ':!ci/journeys/*/run.sh')
@@ -113,6 +113,13 @@ jobs:
           fi
           "$RUNNER_TEMP/lint/bin/ruff" check --no-cache ci
           "$RUNNER_TEMP/lint/bin/shellcheck" "${sh[@]}"
+
+      # Each action outside Maven has a row in ci/outside-maven.tsv with its reason to stay out. The
+      # test plants an unlisted workflow step, an unlisted gate.sh step and a stale row.
+      - name: Check that every CI action outside Maven is listed
+        run: |
+          "$RUNNER_TEMP/lint/bin/python" ci/check-outside-maven.py
+          PYTHON="$RUNNER_TEMP/lint/bin/python" bash ci/test-check-outside-maven.sh
 
       - name: Test the hooks
         run: |

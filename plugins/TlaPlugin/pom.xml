@@ -4,8 +4,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <!-- Builds the TlaPlugin.jar that the assembly ships, and checks it. The main compile runs javac's
          strict warnings and Error Prone, Surefire runs DriftTest, and Failsafe runs the JUnit and
-         ArchUnit tests. gate.sh reads target/classes for Checkstyle and the planted Error Prone
-         sources. -->
+         ArchUnit tests, and Checkstyle checks the main sources at verify. gate.sh reads
+         target/classes for the planted Error Prone sources. -->
     <parent>
         <groupId>org.tzi.use</groupId>
         <artifactId>use-plugins</artifactId>
@@ -20,6 +20,10 @@
         <!-- A USE home of the reactor's jars, which the tests and SelfModelGenerator run. -->
         <use.home>${project.build.directory}/use-home</use.home>
         <tla2tools>${project.build.directory}/tla/tla2tools.jar</tla2tools>
+        <!-- Check inputs outside this module. Env refuses a test run without them. -->
+        <tla.plan>${project.basedir}/../../p2p/tla-plugin/plan.md</tla.plan>
+        <tla.handover>${project.basedir}/../../p2p/tla-plugin/handover</tla.handover>
+        <tla.model>${project.basedir}/model</tla.model>
         <!-- The test classes end in Test, not IT. ci/check-failsafe-reports.sh reads this flag and
              fails the build when this module wrote no Failsafe report. -->
         <failsafe.required>true</failsafe.required>
@@ -217,6 +221,9 @@
                     <failIfNoTests>true</failIfNoTests>
                     <systemPropertyVariables>
                         <tla.use.home>${use.home}</tla.use.home>
+                        <tla.plan>${tla.plan}</tla.plan>
+                        <tla.handover>${tla.handover}</tla.handover>
+                        <tla.model>${tla.model}</tla.model>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -234,13 +241,52 @@
                         <exclude>**/DriftTest.java</exclude>
                     </excludes>
                     <failIfNoTests>true</failIfNoTests>
+                    <!-- Two test JVMs, each with its own work folder. -->
+                    <forkCount>2</forkCount>
                     <systemPropertyVariables>
                         <tla.use.home>${use.home}</tla.use.home>
                         <tla.plugin.jar>${project.build.directory}/TlaPlugin.jar</tla.plugin.jar>
                         <tla.tlc.jar>${tla2tools}</tla.tlc.jar>
-                        <tla.work>${project.build.directory}/work</tla.work>
+                        <tla.work>${project.build.directory}/work-${surefire.forkNumber}</tla.work>
+                        <tla.plan>${tla.plan}</tla.plan>
+                        <tla.handover>${tla.handover}</tla.handover>
+                        <tla.model>${tla.model}</tla.model>
                     </systemPropertyVariables>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- R16 and R15b on the main sources. gate.sh keeps the planted Checkstyle sources. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>10.21.1</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <id>checkstyle</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <configLocation>${project.basedir}/checkstyle.xml</configLocation>
+                            <sourceDirectories>
+                                <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+                            </sourceDirectories>
+                            <includeTestSourceDirectory>false</includeTestSourceDirectory>
+                            <includeResources>false</includeResources>
+                            <includeTestResources>false</includeTestResources>
+                            <consoleOutput>true</consoleOutput>
+                            <failOnViolation>true</failOnViolation>
+                            <violationSeverity>error</violationSeverity>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 
-/** Locations that the gate passes to the tests as system properties. */
+/** Locations that the plugin's POM passes to the tests as system properties. */
 public final class Env {
 	private Env() {
 	}
@@ -16,7 +16,7 @@ public final class Env {
 	public static String require(String key) {
 		String value = System.getProperty(key);
 		if (value == null || value.isBlank()) {
-			throw new AssertionError("system property " + key + " is not set; gate.sh passes it");
+			throw new AssertionError("system property " + key + " is not set; the plugin's POM passes it to Surefire and Failsafe");
 		}
 		return value;
 	}
@@ -41,11 +41,16 @@ public final class Env {
 
 	/** The handover folder with claims-a.tsv, claims-b.tsv and models/. */
 	public static Path handover() {
-		return Path.of(System.getProperty("tla.handover", "../../p2p/tla-plugin/handover")).toAbsolutePath().normalize();
+		return Path.of(require("tla.handover"));
 	}
 
 	public static Path planFile() {
-		return Path.of(System.getProperty("tla.plan", "../../p2p/tla-plugin/plan.md")).toAbsolutePath().normalize();
+		return Path.of(require("tla.plan"));
+	}
+
+	/** The folder TlaPlugin/model of the plugin under test. */
+	public static Path modelDir() {
+		return Path.of(require("tla.model"));
 	}
 
 	public static Path model(String relative) {

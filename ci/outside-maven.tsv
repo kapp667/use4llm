@@ -1,0 +1,35 @@
+file	job	step	input	reason	cost
+.github/workflows/full.yml	report	Open an issue, or comment on the open one	the run result	It calls the GitHub API	not applicable
+.github/workflows/maven4-compat.yml	maven4-compat	Download Maven 4 and check its SHA-512	the Maven 4 archive	It sets up the Maven 4 build	not applicable
+.github/workflows/maven4-compat.yml	maven4-compat	Write the results to the job summary	the logs of the Maven 4 build	It reports the Maven 4 build	not applicable
+.github/workflows/pr.yml	changes	Test the selector	scratch git repositories	It tests the script whose output is the -pl list that Maven receives	none, it must run before Maven
+.github/workflows/pr.yml	changes	Select the checks	the git range	Its output is the -pl list that Maven receives	none, it must run before Maven
+.github/workflows/pr.yml	light	Check commit and file hygiene	the git range	A git range is not a module input	not applicable
+.github/workflows/pr.yml	light	Check the role split of each commit	the git range	A git range is not a module input	not applicable
+.github/workflows/pr.yml	light	Check that TLA+ has develop and that units start from TLA+	the git range	A git range is not a module input	not applicable
+.github/workflows/pr.yml	light	Check the pstack files use-mode extends	.claude/skills and the pstack copy	No module owns .claude/	estimated under 1 s
+.github/workflows/pr.yml	light	Test the upstream intake and the role split	scratch git repositories	They test the git-range scripts	not applicable
+.github/workflows/pr.yml	light	Lint the CI scripts	ci/*.py and ci/*.sh	No module owns ci/, and ruff and shellcheck come from pip	estimated 2 s, plus the venv
+.github/workflows/pr.yml	light	Check that every CI action outside Maven is listed	.github/workflows, plugins/TlaPlugin/gate.sh and ci/outside-maven.tsv	No module owns .github/, and a pull request that changes only a workflow must run it	estimated under 1 s
+.github/workflows/pr.yml	light	Test the hooks	.claude/hooks	No module owns .claude/	estimated under 5 s
+.github/workflows/pr.yml	light	Check the verification skills are in sync	the git history of covered files	Their input is commits	not applicable
+.github/workflows/pr.yml	light	Check the plugin run records	p2p/tla-plugin	No module owns p2p/	measured 5.8 to 7.1 s for check-run.py
+.github/workflows/pr.yml	light	Check that the reactor builds every tracked POM	every tracked pom.xml	check-reactor.sh checks the reactor, so it cannot be a module of it	not applicable
+.github/workflows/pr.yml	light	Check that the scripts refuse a missing ModelValidator jar	the scripts with no build	It proves that a script refuses a missing input	not applicable
+.github/workflows/pr.yml	maven	Fail on a plugin that is not thread-safe	maven.log	It judges the log of the Maven build that wrote it	not applicable
+.github/workflows/pr.yml	tla-prototype	Download USE binary release	the USE release	prototypes/ is out of P12	not measured
+.github/workflows/pr.yml	tla-prototype	Download tla2tools.jar	the tla2tools release	prototypes/ is out of P12	not measured
+.github/workflows/pr.yml	tla-prototype	Run the TLA checks	prototypes/use-to-tla	prototypes/ is out of P12	not measured
+.github/workflows/pr.yml	verdict	Fail when a job failed, or was cancelled with no newer commit	the results of the needed jobs	It judges the Maven job from outside	not applicable
+.github/workflows/pr.yml	verdict	Check that each module with integration tests ran them	maven.log and the reports artifact	It judges the Maven job from outside	not applicable
+.github/workflows/release.yml	generate-release-archive	Create release	the built archives	It is GitHub release work of the upstream release workflow	not applicable
+.github/workflows/release.yml	generate-release-archive	Create "Bump Version" Issue	the release version	It is GitHub issue work of the upstream release workflow	not applicable
+.github/workflows/upstream-intake.yml	list	List the upstream commits newer than the mark and open the issue	upstream commits	It is git and GitHub work	not applicable
+.github/workflows/upstream-intake.yml	pick	Cherry-pick the commits and move the mark	upstream commits	It is git work	not applicable
+.github/workflows/upstream-intake.yml	pick	Run the light checks	the picked commits	A git range is not a module input	not applicable
+.github/workflows/upstream-intake.yml	pick	Push the branch	the picked commits	It is git work	not applicable
+.github/workflows/upstream-intake.yml	open-pr	Open the pull request to TLA+	the pushed branch	It calls the GitHub API	not applicable
+.github/workflows/upstream-watch.yml	watch	Report and open the issue	the upstream repositories	It calls the GitHub API	not applicable
+plugins/TlaPlugin/gate.sh	-	fetch	plugins/TlaPlugin/libs.tsv	The planted steps run javac and Checkstyle on the jars as files	not measured
+plugins/TlaPlugin/gate.sh	-	planted-errorprone	plugins/TlaPlugin/src/test/planted/errorprone	A planted source must fail to compile, and a Maven goal that fails cannot pass without successCodes	not measured
+plugins/TlaPlugin/gate.sh	-	planted-checkstyle	plugins/TlaPlugin/src/test/planted/checkstyle	A planted source must fail Checkstyle, and a Maven goal that fails cannot pass without successCodes	not measured
