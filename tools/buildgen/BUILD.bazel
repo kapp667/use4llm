@@ -1,7 +1,16 @@
 # Hand-written, closed list 4.7. The generator's own targets (`buildgen`, `golden_test`'s
 # generator dependency) are declared here too once the generator exists; the tests below need
 # `:buildgen`, a py_binary that runs the generator with the standard library only.
-load("@rules_python//python:defs.bzl", "py_library", "py_test")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+# The generator: `bazel run //tools/buildgen`. Standard library only, so it runs on the
+# hermetic interpreter of rules_python and never on a host python3.
+py_binary(
+    name = "buildgen",
+    srcs = ["buildgen.py"],
+    main = "buildgen.py",
+    visibility = ["//visibility:public"],
+)
 
 py_library(
     name = "fake_bazel",

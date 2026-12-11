@@ -1,0 +1,29 @@
+{
+  "errorprone": "2.41.0",
+  "modules": {
+    "lib": {
+      "coords": "org.example:lib",
+      "errorprone": true,
+      "errorprone_version": "2.41.0",
+      "javacopts": [
+        "-Xplugin:ErrorProne",
+        "-Xep:UnusedVariable:ERROR",
+        "-Xlint:all",
+        "-Werror"
+      ],
+      "processors": [
+        "org.projectlombok:lombok"
+      ]
+    }
+  },
+  "resolutions": {
+    "m2_lib": {
+      "requested": [
+        "org.apiguardian:apiguardian-api:1.1.2",
+        "org.projectlombok:lombok:1.18.42",
+        "junit:junit:4.13.2",
+        "org.hamcrest:hamcrest-core:1.3"
+      ]
+    }
+  }
+}

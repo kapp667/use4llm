@@ -1,0 +1,20 @@
+{
+  "errorprone": "2.41.0",
+  "modules": {
+    "plugins/ModelValidator": {
+      "coords": "org.example:mv",
+      "errorprone": false,
+      "errorprone_version": null,
+      "javacopts": [],
+      "processors": []
+    }
+  },
+  "resolutions": {
+    "m2_mv": {
+      "requested": [
+        "junit:junit:4.13.2",
+        "org.hamcrest:hamcrest-core:1.3"
+      ]
+    }
+  }
+}
