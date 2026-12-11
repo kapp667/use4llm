@@ -38,3 +38,5 @@ common:ci --disk_cache=~/.cache/bazel-disk
 common:ci --repository_cache=~/.cache/bazel-repo
 # GitHub's cache limit is 10 GB; the CI step fails above 3 GB (https://bazel.build/versions/8.4.2/remote/caching).
 common:ci --experimental_disk_cache_gc_max_size=3G
+# Runs the actions on the host, not in a sandbox, for the one test that reads the checkout through git (tools/buildgen:u1_tree_test). The sandbox hides the checkout, and the ci job's runner check rejects a host action, so this config belongs to that one step (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:host --spawn_strategy=local
