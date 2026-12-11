@@ -84,5 +84,21 @@ while IFS= read -r pom; do
 done < <(git ls-tree -r --name-only HEAD | grep -E '(^|/)pom\.xml$' | grep -v -E '(^|/)src/')
 [ "$poms" -gt 0 ] || { echo "FAIL git lists no tracked pom.xml"; bad=1; }
 
+# Each row of ci/check-map.tsv matches a tracked file, so a row left behind by a deleted file fails
+# here instead of selecting nothing.
+mapfile -t files < <(git ls-tree -r --name-only HEAD)
+rows=0 dead=0
+while IFS=$'\t' read -r glob _; do
+	case "$glob" in '' | '#'*) continue ;; esac
+	rows=$((rows + 1)) hit=
+	for f in "${files[@]}"; do
+		# shellcheck disable=SC2053 # the right side is the row's glob
+		if [[ $f == $glob ]]; then hit=y; break; fi
+	done
+	[ -n "$hit" ] || { echo "FAIL ci/check-map.tsv row $glob matches no tracked file"; dead=1; bad=1; }
+done <ci/check-map.tsv
+[ "$rows" -gt 0 ] || { echo "FAIL ci/check-map.tsv has no row"; bad=1; }
+[ "$dead" -eq 1 ] || [ "$rows" -eq 0 ] || echo "PASS each of the $rows rows of ci/check-map.tsv matches a tracked file"
+
 [ "$bad" -eq 0 ] || exit 1
 echo "ALL SELECT CASES PASS"

@@ -112,9 +112,8 @@ fabric.properties
 # End of https://www.toptal.com/developers/gitignore/api/intellij
 
 
-/use-core/target
-/use-gui/target
-/use-assembly/target
+# The build output of every reactor module.
+target/
 
 **/.DS_Store
 

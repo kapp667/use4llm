@@ -312,17 +312,39 @@ jobs:
   # ends cancelled, not failed.
   verdict:
     needs: [changes, light, maven, tla-prototype]
-    if: ${{ !cancelled() }}
+    # always(): a skipped required check counts as passed, so verdict runs even in a cancelled run.
+    if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Fail when a job failed or was cancelled
+      # A newer commit cancels this run through the concurrency group, and the newer run decides.
+      # Any other cancel fails. The git refs API needs only contents: read.
+      - name: Fail when a job failed, or was cancelled with no newer commit
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           echo "job results: $RESULTS"
+          cancelled=
           for r in $RESULTS; do
-            case "$r" in success | skipped) ;; *) exit 1 ;; esac
+            case "$r" in success | skipped) ;; cancelled) cancelled=y ;; *) exit 1 ;; esac
           done
+          [ -n "$cancelled" ] || exit 0
+          case "$EVENT" in
+            pull_request) ref="pull/$PR/head" ;;
+            push) ref="heads/$BRANCH" ;;
+            *) echo "a job was cancelled, and a $EVENT run has no newer commit"; exit 1 ;;
+          esac
+          head="$(gh api "repos/$REPO/git/ref/$ref" --jq .object.sha)"
+          if [ "$head" = "$RUN_SHA" ]; then
+            echo "a job was cancelled, and $RUN_SHA is still the head of $ref"
+            exit 1
+          fi
+          echo "a job was cancelled by the newer commit $head on $ref"
 
       - uses: actions/checkout@v4.2.2
         if: needs.maven.result == 'success'
