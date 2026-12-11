@@ -4,3 +4,12 @@ common --java_language_version=21
 common --tool_java_language_version=21
 build --incompatible_strict_action_env
 test --test_output=errors
+# Step A: every sandboxed action sees only its declared inputs and these system folders. The source tree,
+# the output base and the home folder are not mounted, so a read of an undeclared file fails, also through
+# an absolute path. /proc is listed because the hermetic sandbox of Bazel 8.4.2 does not show its own.
+build --experimental_use_hermetic_linux_sandbox
+build --sandbox_add_mount_pair=/usr --sandbox_add_mount_pair=/bin --sandbox_add_mount_pair=/lib
+build --sandbox_add_mount_pair=/lib64 --sandbox_add_mount_pair=/etc --sandbox_add_mount_pair=/proc
+# Javac and Turbine run in persistent workers by default, outside the sandbox. These lines run them as
+# sandboxed actions too, so that no action of the build reads the source tree.
+build --strategy=Javac=linux-sandbox --strategy=Turbine=linux-sandbox

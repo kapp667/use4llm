@@ -28,3 +28,9 @@ sh_test(
     name = "abs_read_test",
     srcs = ["abs_read.sh"],
 )
+
+# Step A: what the root of the sandbox holds, and whether `java` starts there.
+sh_test(
+    name = "java_probe_test",
+    srcs = ["java_probe.sh"],
+)

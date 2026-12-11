@@ -1,0 +1,185 @@
+
+=== 14:34:07Z 0. the workspace .bazelrc (the chosen variant, V5)
+common --java_runtime_version=local_jdk
+common --tool_java_runtime_version=local_jdk
+common --java_language_version=21
+common --tool_java_language_version=21
+build --incompatible_strict_action_env
+test --test_output=errors
+# Step A: every sandboxed action sees only its declared inputs and these system folders. The source tree,
+# the output base and the home folder are not mounted, so a read of an undeclared file fails, also through
+# an absolute path. /proc is listed because the hermetic sandbox of Bazel 8.4.2 does not show its own.
+build --experimental_use_hermetic_linux_sandbox
+build --sandbox_add_mount_pair=/usr --sandbox_add_mount_pair=/bin --sandbox_add_mount_pair=/lib
+build --sandbox_add_mount_pair=/lib64 --sandbox_add_mount_pair=/etc --sandbox_add_mount_pair=/proc
+# Javac and Turbine run in persistent workers by default, outside the sandbox. These lines run them as
+# sandboxed actions too, so that no action of the build reads the source tree.
+build --strategy=Javac=linux-sandbox --strategy=Turbine=linux-sandbox
+
+=== 14:34:07Z V0. linux-sandbox as before step A: abs_read_test
+exit 0
+INFO: Elapsed time: 0.656s, Critical Path: 0.08s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         PASSED in 0.1s
+Executed 1 out of 1 test: 1 test passes.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+READ OK: the undeclared file is visible in the sandbox
+6fdea0eeec87d65b7ebf8f492de59e270fa8170bfc184b1775807e82cfe64d9b  <repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+
+=== 14:34:07Z V1. tmpfs over the whole source tree (--sandbox_tmpfs_path=<repo>): abs_read_test
+exit 1
+ERROR: <repo>/prototypes/p13-bazel/experiments/BUILD.bazel:27:8: Testing //prototypes/p13-bazel/experiments:abs_read_test failed: (Exit 1): generate-xml.sh failed: error executing TestRunner command (from target //prototypes/p13-bazel/experiments:abs_read_test
+INFO: Elapsed time: 0.418s, Critical Path: 0.02s
+INFO: 2 processes: 1 action cache hit, 2 internal.
+ERROR: Build did NOT complete successfully
+//prototypes/p13-bazel/experiments:abs_read_test                FAILED TO BUILD
+Executed 1 out of 1 test: 1 fails to build.
+ERROR: <repo>/prototypes/p13-bazel/experiments/BUILD.bazel:27:8: Testing //prototypes/p13-bazel/experiments:abs_read_test failed: (Exit 1): generate-xml.sh failed: error executing TestRunner command (from target //prototypes/p13-bazel/experiments:abs_read_test
+test.log:
+src/main/tools/linux-sandbox-pid1.cc:263: "The sandbox working directory cannot be below a path where we mount tmpfs (you requested mounting <out-root>/<output-base-hash>/sandbox/linux-sandbox/657/execroot/_main in <repo>). Is your --output_base= below one of 
+
+=== 14:34:08Z V1'. tmpfs over <repo>/.claude only: abs_read_test, then the steps check with every input declared
+exit 3
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+INFO: Elapsed time: 0.289s, Critical Path: 0.09s
+INFO: 2 processes: 1 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+exit 3
+INFO: Elapsed time: 1.040s, Critical Path: 0.09s
+INFO: 2 processes: 138 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //.claude/skills/verify-tla-plugin-steps:steps_test
+external/bazel_tools/tools/test/test-setup.sh: line 330: : command not found
+
+=== 14:34:09Z V2. the source tree blocked (--sandbox_block_path=<repo>): abs_read_test
+exit 3
+INFO: Elapsed time: 0.487s, Critical Path: 0.06s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+external/bazel_tools/tools/test/test-setup.sh: line 330: : command not found
+
+=== 14:34:10Z V3. hermetic sandbox, no mount pair: java_probe_test
+exit 1
+ERROR: <repo>/prototypes/p13-bazel/experiments/BUILD.bazel:33:8: Testing //prototypes/p13-bazel/experiments:java_probe_test failed: (Exit 1): generate-xml.sh failed: error executing TestRunner command (from target //prototypes/p13-bazel/experiments:java_probe_
+INFO: Elapsed time: 0.506s, Critical Path: 0.03s
+INFO: 2 processes: 5 action cache hit, 2 internal.
+ERROR: Build did NOT complete successfully
+//prototypes/p13-bazel/experiments:java_probe_test              FAILED TO BUILD
+Executed 1 out of 1 test: 1 fails to build.
+ERROR: <repo>/prototypes/p13-bazel/experiments/BUILD.bazel:33:8: Testing //prototypes/p13-bazel/experiments:java_probe_test failed: (Exit 1): generate-xml.sh failed: error executing TestRunner command (from target //prototypes/p13-bazel/experiments:java_probe_
+test.log:
+src/main/tools/linux-sandbox-pid1.cc:525: "execvp(external/bazel_tools/tools/test/test-setup.sh, 0x38eb58a0)": No such file or directory
+
+=== 14:34:10Z V4. hermetic sandbox, system folders mounted but not /proc: java_probe_test, then abs_read_test
+exit 0
+INFO: Elapsed time: 0.330s, Critical Path: 0.07s
+INFO: 2 processes: 4 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//prototypes/p13-bazel/experiments:java_probe_test                       PASSED in 0.0s
+Executed 1 out of 1 test: 1 test passes.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:java_probe_test
+root: bin dev etc execroot lib lib64 tmp usr 
+java: error while loading shared libraries: libjli.so: cannot open shared object file: No such file or directory
+java exit 127
+exit 3
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+INFO: Elapsed time: 0.619s, Critical Path: 0.10s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.1s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+
+=== 14:34:12Z V5. hermetic sandbox, system folders and /proc mounted, Javac and Turbine out of workers (the workspace .bazelrc): java_probe_test
+exit 0
+INFO: Elapsed time: 0.786s, Critical Path: 0.19s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//prototypes/p13-bazel/experiments:java_probe_test                       PASSED in 0.1s
+Executed 1 out of 1 test: 1 test passes.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:java_probe_test
+root: bin dev etc execroot lib lib64 proc tmp usr 
+openjdk version "21.0.13.1" 2026-11-17
+java exit 0
+
+=== 14:34:12Z Check 0. a clean build of every target this prototype tests, under V5: which strategy runs each action
+exit 0
+INFO: Elapsed time: 95.688s, Critical Path: 87.02s
+INFO: 180 processes: 67 internal, 113 linux-sandbox.
+INFO: Build completed successfully, 180 total actions
+
+=== 14:35:50Z Check 1. abs_read_test under V5: an undeclared source file read by its absolute path
+exit 3
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+INFO: Elapsed time: 1.026s, Critical Path: 0.10s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.1s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh
+READ FAILED: head: cannot open '<repo>/.claude/skills/verify-tla-plugin/scripts/use-home.sh' for reading: No such file or directory
+
+=== 14:35:51Z Check 1'. abs_read_test under V5: an undeclared output of another target, read by its absolute path
+exit 3
+READ FAILED: head: cannot open '<out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/bin/plugins/TlaPlugin/TlaPlugin_deploy.jar' for reading: No such file or directory
+INFO: Elapsed time: 0.463s, Critical Path: 0.07s
+INFO: 2 processes: 5 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:abs_read_test                         FAILED in 0.0s
+Executed 1 out of 1 test: 1 fails locally.
+test.log:
+Executing tests from //prototypes/p13-bazel/experiments:abs_read_test
+ABS_FILE=<out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/bin/plugins/TlaPlugin/TlaPlugin_deploy.jar
+READ FAILED: head: cannot open '<out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/bin/plugins/TlaPlugin/TlaPlugin_deploy.jar' for reading: No such file or directory
+
+=== 14:35:51Z Check 2a. the steps check without use-home.sh declared, under V5
+exit 3
+INFO: Elapsed time: 3.176s, Critical Path: 1.80s
+INFO: 2 processes: 138 action cache hit, 2 linux-sandbox.
+INFO: Build completed, 1 test FAILED, 2 total actions
+//prototypes/p13-bazel/experiments:steps_undeclared_test                 FAILED in 1.4s
+Executed 1 out of 1 test: 1 fails locally.
+FileNotFoundError: [Errno 2] No such file or directory: '/execroot/_main/bazel-out/k8-fastbuild/bin/prototypes/p13-bazel/experiments/steps_undeclared_test.runfiles/_main/.claude/skills/verify-tla-plugin-steps/../verify-tla-plugin/scripts/use-home.sh'
+
+=== 14:35:55Z Check 2b and 3. the steps check with use-home.sh declared, under V5 (20 bodies)
+exit 0
+INFO: Elapsed time: 35.435s, Critical Path: 34.83s
+INFO: 2 processes: 9 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 34.7s
+Executed 1 out of 1 test: 1 test passes.
+scope: 20 bodies, 240 cases judged (USE ok 156, refused 60, assert 24, other error 0)
+PASS 240 cases
+
+=== 14:36:30Z Cost. the same steps check under V0, the configuration before step A
+exit 0
+INFO: Elapsed time: 30.811s, Critical Path: 30.43s
+INFO: 2 processes: 8 action cache hit, 2 linux-sandbox.
+INFO: Build completed successfully, 2 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 30.3s
+Executed 1 out of 1 test: 1 test passes.
+scope: 20 bodies, 240 cases judged (USE ok 156, refused 60, assert 24, other error 0)
+PASS 240 cases
