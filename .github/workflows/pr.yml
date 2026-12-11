@@ -203,30 +203,7 @@ jobs:
       - name: Build and check the selected modules
         env:
           MODULES: ${{ needs.changes.outputs.modules }}
-        run: ./mvnw -B -T 1C -P checks,oracle -pl "$MODULES" -am -amd verify | tee maven.log
-
-      # Under -T, Maven warns for each module whose plugins are not marked thread-safe:
-      #   [WARNING] The following plugins are not marked as thread-safe in use-core:
-      #   [WARNING]   com.bekioui.maven.plugin:merge-maven-plugin:1.2.0
-      # The step fails on any such module or plugin other than the two below. Each comes from an
-      # upstream POM and runs in one module only, and no other module builds while use-core or
-      # use-gui builds, because every other module with a goal depends on use-gui.
-      - name: Fail on a plugin that is not thread-safe
-        run: |
-          if [ ! -s maven.log ]; then
-            echo 'missing input: maven.log, the output of the Maven build' >&2
-            exit 2
-          fi
-          modules="$(grep -F 'The following plugins are not marked as thread-safe in ' maven.log \
-            | grep -v -x -F -e '[WARNING] The following plugins are not marked as thread-safe in use-core:' \
-              -e '[WARNING] The following plugins are not marked as thread-safe in use-gui:' || true)"
-          plugins="$(grep -E '^\[WARNING\]   [^ :]+:[^ :]+:[^ :]+$' maven.log \
-            | grep -v -x -F -e '[WARNING]   com.bekioui.maven.plugin:merge-maven-plugin:1.2.0' \
-              -e '[WARNING]   org.codehaus.mojo:build-helper-maven-plugin:1.5' || true)"
-          if [ -n "$modules$plugins" ]; then
-            printf 'maven.log names a plugin that is not marked as thread-safe:\n%s\n%s\n' "$modules" "$plugins" >&2
-            exit 1
-          fi
+        run: ./mvnw -B -P checks,oracle -pl "$MODULES" -am -amd verify | tee maven.log
 
       # The verdict job reads the reactor list in maven.log and each module's Failsafe reports.
       - name: Upload the reactor list and the Failsafe reports
