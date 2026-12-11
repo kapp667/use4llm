@@ -34,3 +34,15 @@ py_library(
         "golden_test",
     ]
 ]
+
+# Reads the committed tree of the checkout (C1, C2, C4, C9, C14, C16, D9 to D12, D14).
+# CI sets U1_SOURCE_ROOT=$GITHUB_WORKSPACE, as it sets PROBE_SOURCE_ROOT for the probe.
+py_test(
+    name = "u1_tree_test",
+    srcs = ["u1_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+    ],
+)
