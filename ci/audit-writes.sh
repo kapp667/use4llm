@@ -5,8 +5,8 @@
 #        ci/audit-writes.sh --trace FILE         reads a trace recorded with the strace options below
 # A write is an open for writing, a creat, a mkdir, or the target of a rename, link or symlink.
 # Allowed outside a target/ folder: the local Maven repository ~/.m2, the steps store
-# ~/.cache/tla-plugin-steps, /dev, /proc, and the per-process files that each JVM keeps in
-# /tmp/hsperfdata_<user>.
+# ~/.cache/tla-plugin-steps, /dev, /proc, the per-process files that each JVM keeps in
+# /tmp/hsperfdata_<user>, and the uniquely named temporary files of the Maven JVM in /tmp.
 # Prints each other path once and exits 1. Exits 0 when there is none. Exits 2 when strace is
 # missing, the build fails, or the trace is missing or holds no write.
 # Run on demand only: strace slows the build. Do not pass clean, which deletes the trace.
@@ -32,7 +32,14 @@ import re
 import sys
 
 trace, home = sys.argv[1], sys.argv[2]
-ALLOWED = (home + "/.m2/", home + "/.cache/tla-plugin-steps/", "/dev/", "/proc/", "/tmp/hsperfdata_")
+ALLOWED = (home + "/.m2/", home + "/.cache/tla-plugin-steps/", "/dev/", "/proc/", "/tmp/hsperfdata_",
+	# The Maven JVM's own temporary files. Each name is unique within one process, so two
+	# modules never write the same file. .mvn/jvm.config cannot move them under a target/
+	# folder, because no target/ folder exists when that JVM starts.
+	"/tmp/plexus-java_jpms-",  # maven-compiler-plugin's module-name extractor
+	"/tmp/surefire-",  # Surefire's and Failsafe's deferred fork output
+	"/tmp/scatterzipfragment")  # the jar archiver's zip fragments
+MAVEN_TMP = re.compile(r"/tmp/\d+$")  # the Maven JVM's numbered temporary files
 LINE = re.compile(r"^(\d+)\s+(\w+)\((.*)\)\s+=\s+(\d+)(?:<(.*)>)?$")
 # A path argument, with the folder of its dirfd when strace -y decoded one.
 ARG = re.compile(r'(?:(?:AT_FDCWD|\d+)<([^>]*)>, )?"((?:[^"\\]|\\.)*)"')
@@ -75,7 +82,7 @@ with open(trace, encoding="utf-8", errors="replace") as fh:
 			continue
 		writes += 1
 		path = os.path.normpath(path) if path.startswith("/") else path
-		if "/target/" in "/" + path + "/" or path.startswith(ALLOWED):
+		if "/target/" in "/" + path + "/" or path.startswith(ALLOWED) or MAVEN_TMP.match(path):
 			continue
 		outside.add(path)
 

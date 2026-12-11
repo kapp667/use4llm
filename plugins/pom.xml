@@ -44,9 +44,10 @@
                     <configuration>
                         <!-- Every test and every script it starts writes its temporary files and
                              caches under this module's target/, so that two modules never write
-                             the same file. Java reads java.io.tmpdir once at start-up, so it goes
-                             on the command line. Failsafe takes the same values. -->
-                        <argLine>-Djava.io.tmpdir=${project.build.directory}</argLine>
+                             the same file. Java reads java.io.tmpdir and the root of USE's
+                             preferences once at start-up, so they go on the command line. Failsafe
+                             takes the same values. -->
+                        <argLine>-Djava.io.tmpdir=${project.build.directory} -Djava.util.prefs.userRoot=${project.build.directory}</argLine>
                         <environmentVariables>
                             <TMPDIR>${project.build.directory}</TMPDIR>
                             <MV_CACHE>${project.build.directory}/mv-cache</MV_CACHE>
@@ -59,7 +60,7 @@
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>3.6.1</version>
                     <configuration>
-                        <argLine>-Djava.io.tmpdir=${project.build.directory}</argLine>
+                        <argLine>-Djava.io.tmpdir=${project.build.directory} -Djava.util.prefs.userRoot=${project.build.directory}</argLine>
                         <environmentVariables>
                             <TMPDIR>${project.build.directory}</TMPDIR>
                             <MV_CACHE>${project.build.directory}/mv-cache</MV_CACHE>
