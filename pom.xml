@@ -31,5 +31,32 @@
                 </plugin>
             </plugins>
         </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-plugins</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requirePluginVersions/>
+                                <bannedPlugins>
+                                    <excludes>
+                                        <exclude>com.coderplus.maven.plugins:copy-rename-maven-plugin</exclude>
+                                        <exclude>com.bekioui.maven.plugin:merge-maven-plugin</exclude>
+                                    </excludes>
+                                </bannedPlugins>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
     </build>
 </project>
