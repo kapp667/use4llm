@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Builds with Bazel; mvn is gone.
+bazel build //...
