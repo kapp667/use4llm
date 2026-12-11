@@ -3,6 +3,9 @@
 Goal: the whole build of kapp667/use4llm moves from Maven to Bazel in one wave, with no dual
 build. Every part the Maven model determines is generated, and no check is lost in silence.
 
+Every unit of the migration, and every change to this shape, reads
+`.claude/skills/bazel-reference/SKILL.md` first.
+
 Invariant: every file Bazel or CI reads is generated from `build/model.toml` or is on the closed
 list of section 4, and every tracked `*.java`, `*.py` and `*.sh` is a source of a Bazel target.
 `bazel run //tools/buildgen -- check` enforces it on every PR.

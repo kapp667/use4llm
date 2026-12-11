@@ -1,9 +1,5 @@
 file	job	step	input	reason	cost
 .github/workflows/full.yml	report	Open an issue, or comment on the open one	the run result	It calls the GitHub API	not applicable
-.github/workflows/maven4-compat.yml	maven4-compat	Download Maven 4 and check its SHA-512	the Maven 4 archive	It sets up the Maven 4 build	not applicable
-.github/workflows/maven4-compat.yml	maven4-compat	Write the results to the job summary	the logs of the Maven 4 build	It reports the Maven 4 build	not applicable
-.github/workflows/pr.yml	changes	Test the selector	scratch git repositories	It tests the script whose output is the -pl list that Maven receives	none, it must run before Maven
-.github/workflows/pr.yml	changes	Select the checks	the git range	Its output is the -pl list that Maven receives	none, it must run before Maven
 .github/workflows/pr.yml	light	Check commit and file hygiene	the git range	A git range is not a module input	not applicable
 .github/workflows/pr.yml	light	Check the role split of each commit	the git range	A git range is not a module input	not applicable
 .github/workflows/pr.yml	light	Check that TLA+ has develop and that units start from TLA+	the git range	A git range is not a module input	not applicable
@@ -34,7 +30,6 @@ file	job	step	input	reason	cost
 plugins/TlaPlugin/gate.sh	-	fetch	plugins/TlaPlugin/libs.tsv	The planted steps run javac and Checkstyle on the jars as files	not measured
 plugins/TlaPlugin/gate.sh	-	planted-errorprone	plugins/TlaPlugin/src/test/planted/errorprone	A planted source must fail to compile, and a Maven goal that fails cannot pass without successCodes	not measured
 plugins/TlaPlugin/gate.sh	-	planted-checkstyle	plugins/TlaPlugin/src/test/planted/checkstyle	A planted source must fail Checkstyle, and a Maven goal that fails cannot pass without successCodes	not measured
-.github/workflows/pr.yml	changes	Select the incremental build check	the git range	Its output decides whether the maven job runs incremental.sh	none, it must run before Maven
 .github/workflows/pr.yml	light	Test the checks of the build's writes and test reports	scratch git repositories	It tests scripts that judge the Maven build from outside	measured under 1 s
 .github/workflows/pr.yml	maven	Mark the start of the build	nothing	check-build-writes.sh compares /tmp with this time, which must precede the Maven JVM	not applicable
 .github/workflows/pr.yml	maven	Check that the build wrote nothing outside target/	the working tree, ~/.java and /tmp after the build	It judges every module's writes once the whole build has ended	measured under 1 s

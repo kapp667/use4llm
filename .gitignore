@@ -140,6 +140,7 @@ use-gui/*_results.csv
 !.claude/skills/verify-ocl-translation/
 !.claude/skills/verify-modelvalidator/
 !.claude/skills/tla-reference/
+!.claude/skills/bazel-reference/
 !.claude/skills/use-mode/
 !.claude/skills/debrief/
 !.claude/skills/prototype-to-production/

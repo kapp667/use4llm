@@ -18,7 +18,6 @@ promise before you drive it.
 
 ## Features
 
-- [Selection](selection.md). A change selects only the modules it reaches. CI proves it.
 - [A failing check fails verdict](verdict-fails.md). CI proves it.
 - [Zero cases fail](zero-cases.md). CI proves it.
 - [Writes stay under target/](writes-under-target.md). You drive it.
