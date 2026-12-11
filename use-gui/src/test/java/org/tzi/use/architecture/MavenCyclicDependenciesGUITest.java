@@ -29,15 +29,16 @@ public class MavenCyclicDependenciesGUITest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("org.tzi.use");
 
-    private static final String ENTIRE_PROJECT_RESULTS = "maven_cyclic_dependencies_entire_project_results.csv";
-    private static final String GUI_PACKAGE_RESULTS = "maven_cyclic_dependencies_gui_results.csv";
-    private static final String RUNTIME_PACKAGE_RESULTS = "maven_cyclic_dependencies_runtime_results.csv";
-    private static final String SHELL_PACKAGE_RESULTS = "maven_cyclic_dependencies_shell_results.csv";
+    private static final String ENTIRE_PROJECT_RESULTS = "target/archunit-results/maven_cyclic_dependencies_entire_project_results.csv";
+    private static final String GUI_PACKAGE_RESULTS = "target/archunit-results/maven_cyclic_dependencies_gui_results.csv";
+    private static final String RUNTIME_PACKAGE_RESULTS = "target/archunit-results/maven_cyclic_dependencies_runtime_results.csv";
+    private static final String SHELL_PACKAGE_RESULTS = "target/archunit-results/maven_cyclic_dependencies_shell_results.csv";
 
     @Before
     public void setup() {
         // Delete the results file if it exists
         File file = new File(GUI_PACKAGE_RESULTS);
+        file.getParentFile().mkdirs();
         if (file.exists()) {
             file.delete();
         }

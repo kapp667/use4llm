@@ -19,8 +19,7 @@ public class MavenLayeredArchitectureTest {
     @BeforeEach
     void setUp() {
         // Create reports directory if it doesn't exist
-        File projectRoot = new File(System.getProperty("user.dir")).getParentFile();
-        File reportsDir = new File(projectRoot,"docs/archunit-results");
+        File reportsDir = new File("target/archunit-results");
         if (!reportsDir.exists()) {
             reportsDir.mkdirs();
         }
@@ -54,8 +53,7 @@ public class MavenLayeredArchitectureTest {
     }
 
     private void writeResultsToFile(int violationCount, EvaluationResult result) {
-        File projectRoot = new File(System.getProperty("user.dir")).getParentFile();
-        File reportFile = new File(projectRoot, "docs/archunit-results/layers-current-failure-report.txt");
+        File reportFile = new File("target/archunit-results/layers-current-failure-report.txt");
 
         try (FileWriter writer = new FileWriter(reportFile)) {
             if (violationCount > 0) {
