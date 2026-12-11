@@ -1,0 +1,4 @@
+PASS goal: unchanged or changed only after an owner row
+PASS exit: unchanged or changed only after an owner row
+PASS step 1: gate passed, then replan kept
+PASS step 2: gate passed, then replan kept
