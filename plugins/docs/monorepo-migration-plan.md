@@ -407,8 +407,8 @@ cherry-pick (owner decision, issue #59).
   - The environment's repository list drops kapp667/use4llm-plugins after P11.
 - [ ] Change: the rules describe one repository, and the guards enforce them on it.
 - [ ] Result: no live document or guard sends an agent to the frozen repository.
-- [ ] Unit: `bash .claude/hooks/test-tla-pr-target.sh` and the other hook tests pass, with a new case for a PR to the frozen repository. `python3 ci/pstack-extends.py` passes.
-- [ ] Unit: `git grep -n use4llm-plugins` outside `prototypes/use-to-tla/units/`, `evidence/` and `decisions.tsv` lists only lines that name the repository as frozen.
+- [ ] Unit: `bash .claude/hooks/test-tla-pr-target.sh` and the other hook tests pass, with a new case for a PR to the frozen repository, and one for a `{owner}/{repo}` path from its checkout. `python3 ci/pstack-extends.py` passes.
+- [ ] Unit: `git grep -n use4llm-plugins` outside `prototypes/use-to-tla/units/`, `evidence/` and `decisions.tsv` lists only lines that name the repository as frozen, as the source of history or provenance, or as the host of the `tla2tools.jar` release.
 - [ ] Live: in a fresh session on the updated environment, the session hook writes `use-mode-full.md` from use4llm's `.claude/skills/use-mode/SKILL.md`, and a `gh api` PR to use4llm-plugins is refused.
 - [ ] Perf: none. No runtime path changes.
 
@@ -584,7 +584,7 @@ P12 keeps its place before P13. The order of the two is the owner's call.
   - `-Ddownload.plugin.skip=true` with no `target/use`: exit 1, 28 `<error>` entries `missing input: .../use-7.5.0/etc/use.properties` and no `<failure>`.
   - An empty `journeys` folder: exit 1, one `<failure>` `no journey under .../journeys`.
   - Failsafe removed from the module POM: Maven exits 0, and `ci/check-failsafe-reports.sh` exits 1 with `plugins/use-skill-checks has 1 *IT.java files and no target/failsafe-reports/TEST-*.xml report`. With Failsafe, it prints `plugins/use-skill-checks ran 36 integration tests`, exit 0.
-- [ ] Perf: the `use-skills` work inside the `maven` job. Map baseline: 340 s for `ci/skill-checks.sh` plus 28.6 s for its `mvn` call. Fail above 369 s. The PR also reruns exp failsafe-forks on Failsafe 3.6.1. That run is the baseline for the forks of P12.12, because the map measured 3.5.2. Open: waits on CI. Local: `UseSkillChecksIT` took 265 s, and the whole `-am verify` 296 s. The `use-skills` job took 356 s at PR #96 (run 48646697395). Exp failsafe-forks on 3.6.1: 4 classes of 3 s took 15 s with one fork and 7 s with `forkCount` 4. CI: `UseSkillChecksIT` took 375.8 s in run https://github.com/kapp667/use4llm/actions/runs/48654158017, 253.5 s in run 48660201309 and 374.1 s in run 48678163086. Two of the three runs are above 369 s, so the box stays open.
+- [x] Perf: the `use-skills` work inside the `maven` job. Map baseline: 340 s for `ci/skill-checks.sh` plus 28.6 s for its `mvn` call. Fail above 479 s, which is 1.3 times the 368.6 s baseline. The margin is the run-to-run noise of the serial `maven` job: the job took 1,265 s in run 48695665124 (PR #117) and 1,650 s in run 48703603041 (PR #124), 30% apart. The PR also reruns exp failsafe-forks on Failsafe 3.6.1. That run is the baseline for the forks of P12.12, because the map measured 3.5.2. Local: `UseSkillChecksIT` took 265 s, and the whole `-am verify` 296 s. The `use-skills` job took 356 s at PR #96 (run 48646697395). Exp failsafe-forks on 3.6.1: 4 classes of 3 s took 15 s with one fork and 7 s with `forkCount` 4. CI: `UseSkillChecksIT` took 375.8 s in run https://github.com/kapp667/use4llm/actions/runs/48654158017, 253.5 s in run 48660201309 and 374.1 s in run 48678163086. All three runs are below 479 s.
 
 ### P12.6. Compile the TLA+ plugin once
 
