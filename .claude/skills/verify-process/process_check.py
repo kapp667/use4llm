@@ -268,7 +268,7 @@ def check(jar, home, keep):
 		print("cannot read the TLC states: %s" % e)
 		return 2
 	cmds, cases = build_commands()
-	workdir = keep or tempfile.mkdtemp(prefix="process-check-")
+	workdir = keep
 	os.makedirs(workdir, exist_ok=True)
 	out, secs = run_use(jar, home, workdir, cmds)
 	if out is None or "Process p1" not in out:
@@ -543,7 +543,7 @@ def refine_check(jar, home, keep):
 	right = tlc_states("Locked", False)
 	right = {(s[0], s[5], s[3], s[4]) for s in right}
 	cmds, cases = build_refine_commands()
-	workdir = os.path.join(keep, "refines") if keep else tempfile.mkdtemp(prefix="process-refines-")
+	workdir = os.path.join(keep, "refines")
 	os.makedirs(workdir, exist_ok=True)
 	out, _ = run_use(jar, home, workdir, cmds, REFINE_MODEL)
 	if out is None or "Process p1" not in out:
@@ -664,7 +664,7 @@ def choice_check(jar, home, keep):
 	"""Findings, number of schedules and of commands, and a summary of the choice scopes."""
 	expected = {s: choice_tlc_states(CHOICE_SCOPES[s][0]) for s in CHOICE_SCOPES}
 	cmds, cases = build_choice_commands()
-	workdir = os.path.join(keep, "choice") if keep else tempfile.mkdtemp(prefix="process-choice-")
+	workdir = os.path.join(keep, "choice")
 	os.makedirs(workdir, exist_ok=True)
 	out, _ = run_use(jar, home, workdir, cmds, CHOICE_MODEL)
 	if out is None or "Process w1" not in out:
@@ -790,7 +790,7 @@ def enabled_check(jar, home, keep):
 def enabled_scope(jar, home, keep, scope, model, states, bound):
 	expected = enabled_tlc_states(states)
 	cmds, cases = build_enabled_commands(bound)
-	workdir = os.path.join(keep, scope) if keep else tempfile.mkdtemp(prefix="process-%s-" % scope)
+	workdir = os.path.join(keep, scope)
 	os.makedirs(workdir, exist_ok=True)
 	out, _ = run_use(jar, home, workdir, cmds, model)
 	if out is None or "Process p1" not in out:
@@ -841,7 +841,11 @@ def main():
 	if not os.path.isfile(a.jar):
 		print("missing input: %s" % a.jar, file=sys.stderr)
 		return 2
-	return check(os.path.abspath(a.jar), os.path.abspath(a.use_home), a.keep and os.path.abspath(a.keep))
+	if a.keep:
+		return check(os.path.abspath(a.jar), os.path.abspath(a.use_home), os.path.abspath(a.keep))
+	# Without --keep, the work folder goes when the check ends, so that no run leaves files behind.
+	with tempfile.TemporaryDirectory(prefix="process-check-") as work:
+		return check(os.path.abspath(a.jar), os.path.abspath(a.use_home), work)
 
 
 if __name__ == "__main__":
