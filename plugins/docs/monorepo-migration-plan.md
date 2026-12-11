@@ -60,7 +60,7 @@ targets `TLA+` and nothing goes into `develop`.
 | P12.12 | use4llm | Build the reactor in parallel | P12.11 | no |
 | P12.13 | use4llm | Check the build under Maven 4 in a non-blocking job | P12.0 | no |
 | P12.14 | use4llm | Make the TLA+ plugin build incremental and idempotent | P12.12 | no |
-| P13 | use4llm | Decision gate for the build tool | P12.12, P12.13 | yes |
+| P13 | use4llm | Decide whether the build moves to Bazel | P12 | yes |
 
 P3 is the one-way door. Once it merges into `TLA+`, only a revert undoes it, and the imported
 history stays. P9 lets a bot open PRs to the trunk. P10 changes the rules that agents follow.
@@ -181,9 +181,9 @@ Each decision names its evidence. "Measured" means a run made for this plan. "Re
    are an owner guard, so the owner's go on this plan is the owner's word on this target.
 9. **`latest-develop` and the `v7.5.0-pin.1` releases are not deleted.** They stop being
    updated. Deletion is the owner's decision.
-10. **One build system at a time.** P13 keeps Maven 3.10, moves to Maven 4 once it is GA, or
-    migrates the whole build to Bazel in one wave and deletes every `pom.xml`. Maven 4 is the same
-    build system. Bazel is the only other build system that P13 considers. The repository never
+10. **One build system at a time.** P13 keeps Maven, or migrates the whole build to Bazel in one
+    wave and deletes every `pom.xml`. Bazel is the only other build system that P13 considers.
+    Maven 3.10 and Maven 4 are not measured again (owner decision of 2026-12-11). The repository never
     keeps two build systems (owner decision, issue #58). No P12 PR changes a POM or a plugin to
     make the build pass under Maven 4. An incompatibility that the P12.13 job reports, such as the
     two plugins of issue #94, goes to P13, which decides (owner decision of 2026-12-10).
@@ -737,51 +737,68 @@ active development, so the speed and the truth of its inner loop matter most.
 - [ ] Not in P12: the 40 never-executed decisions of the hooks, `ci/hygiene.sh`, `ci/check-role-split.sh` and `selftest.sh`. Their input is a git range, so they stay in the `light` job. The `libs.tsv` sha256 pins and `check-run.py` at `validate` also stay out: the experiments worked, but `check-run.py` took 25 s under Maven against 5.4 s in `light`. P12.14 measures that cost again inside a full build, because the 25 s may be the start of a standalone `mvn` call.
 - [ ] Hand-off to P13: the `maven` job's wall time per probe class, the in-house caching left, which is the chunk digests of `steps_check.py`, and the `maven4-compat` results of P12.13.
 
-## P13. Decide which build tool the fork keeps
+## P13. Decide whether the fork moves its build to Bazel
 
-P13 is a decision gate, not a planned migration. It picks the cheapest build tool that keeps
-the inner loop of a PR under a threshold without ever giving a false green. It weighs three
-options, cheapest first: stay on Maven 3.10, move to Maven 4 once it is GA, or migrate to Bazel.
-Maven stays unless a measured result says otherwise (owner decision, issue #58).
+P13 decides whether Bazel gives the fork three guarantees that Maven cannot give: declared
+inputs, hermeticity, and a granularity finer than the module. The owner decides the migration
+and where each gate runs. P13 gives the evidence and a recommendation.
 
-- [ ] Depends on: P12.12, P12.13, and the owner's go.
-- [ ] Files: the P13 row of "Files each PR may touch".
-- [ ] Change:
-  1. Measure the time of the inner loop of a PR after P12. The owner sets the threshold in the gate's log row before the measurement.
-  2. List the in-house caching logic left after P12, such as the chunk digests of `steps_check.py`.
-  3. Read the `maven4-compat` results of P12.13: the build time, the plugin validation warnings, and the `-pl -am -amd` reactor.
-  4. If the inner-loop time is under the threshold and the caching list is small, stay on Maven 3.10 and stop here.
-  5. Otherwise, once Maven 4 is GA, measure the same inner loop under it. If it meets the threshold, move to Maven 4 and stop here.
-  6. Only if both Maven options miss the threshold, build a throwaway prototype of one slice under Bazel: the TLA+ plugin and its steps check. Use the hermetic sandbox and the disk cache, saved with `actions/cache` on GitHub Actions. Use no outside cache server.
-  7. If the prototype wins on every criterion below, migrate the whole build to Bazel in one wave and delete every `pom.xml`. Otherwise, delete the prototype and keep Maven. The repository never keeps two build systems, and Bazel is the only migration target.
-- [ ] Inputs that the CI map settled (`plugins/docs/ci-map/findings.md`):
-  - Maven start-up is not the cost. It takes 1.15 s, and one more exec execution in a running
-    reactor takes about 90 ms. mvnd cuts start-up to 0.08 s with the same 92 ms per execution.
-  - The Maven build cache extension is rejected for gates. It keys a module on the input globs
-    of its configuration, and a check input that no glob names is skipped in silence. The steps
-    store stays until a guard proves the inputs complete. The earlier reason, a check skipped in a
-    `pom` module, held only for version 1.2.0 with its default configuration.
-  - gitflow-incremental-builder 4.5.4 is rejected for gates. It skips the root aggregator when no
-    root file changed.
-  - So step 6 compares Bazel with the Maven of P12.12, not with a cached Maven.
-- [ ] Conversion path: no maintained tool converts a `pom.xml` into `BUILD` files, as far as the plan knows. Google's `migration-tooling` and Wix's `exodus` are no longer maintained. Check this before the prototype starts. The usual path has three parts:
-  - `rules_jvm_external` imports the Maven dependencies, listed in `MODULE.bazel`.
-  - The Gazelle Java extension generates the `BUILD` files from the imports in the Java sources, and regenerates them after each change.
-  - Custom rules run the ANTLR generation of USE, the TLC runs and the USE shell runs.
-- [ ] Criteria for the Bazel prototype:
-  - Correctness. An incremental build gives the same verdict as a full build.
-  - Minimality and early cutoff. A change outside the slice reruns nothing in it.
-  - Hermeticity. A check that reads an undeclared input fails.
-  - Parity. The jars are byte-identical to the jars that Maven builds.
-  - Cost. The time to restore and save the cache, and the cost of upstream cherry-picks. Upstream stays on Maven, so a cherry-picked commit that changes a `pom.xml` must be translated by hand into `MODULE.bazel` or a `BUILD` file.
-- [ ] Risks to check in the prototype:
-  - A non-deterministic output, such as a timestamp, prevents cache hits. A cached flaky pass hides the next failure.
-  - Tool versions are inputs. The JDK, `tla2tools.jar` and the USE jars must be part of each cache key.
-  - The GitHub cache holds about 10 GB per repository and evicts entries unused for 7 days. A PR reads only the cache of its base branch and of the default branch.
-- [ ] Result: a gate decision, Maven 3.10, Maven 4, or the whole build on Bazel, with no second build system.
-- [ ] Perf: the inner-loop time, the list of in-house caching logic after P12, and the `maven4-compat` results.
-- [ ] Unit: the gate decision, with a log row.
-- [ ] Live: if the prototype runs, the result of each criterion, from CI logs.
+Owner decisions of 2026-12-11, logged in `prototypes/use-to-tla/tla-protocol-log.tsv`:
+
+- The time of a PR is not a criterion and has no threshold. Time follows from how well the build
+  is orchestrated. A gate too heavy for the PR level moves to a nightly or weekly run by an
+  explicit owner decision. A gate is never cut, skipped or cached to meet a number.
+- Maven is not measured again. Maven 3.10 and Maven 4 cannot guarantee declared inputs,
+  hermeticity, or a granularity finer than the module. The evidence is the CI-map findings below.
+- The experiments that judge the prototype run once and are kept as evidence. They never enter CI.
+
+- [ ] Depends on: P12 closed, and the owner's go (given on 2026-12-11).
+- [ ] Files: the prototype lives on its own branch, `claude/p13-bazel-proto-*`, which is never
+  merged. Its draft PR to `TLA+` is titled "do not merge" and is closed, not merged, once the
+  P13 result PR merges. The branch stays. The P13 result PR changes only this section, the
+  protocol log and `RESUME.md`.
+- [ ] Maven evidence, from the CI map (`plugins/docs/ci-map/findings.md`):
+  - The Maven build cache extension keys a module on the input globs of its configuration. A
+    check input that no glob names is skipped in silence, so the cache cannot prove its inputs
+    complete.
+  - gitflow-incremental-builder 4.5.4 skips the root aggregator when no root file changed.
+  - Maven start-up is not the cost: 1.15 s, and about 90 ms for one more exec execution.
+  - The smallest unit Maven rebuilds is the module. `ci/select-checks.sh` and
+    `ci/check-map.tsv` select checks by hand, and a file that no row names selects every check.
+- [ ] Prototype: the TLA+ plugin and its steps check, built with Bazel from source. `use-core`,
+  with its ANTLR generation, and `use-gui` are built only as far as the plugin needs them. The
+  grammar sources of USE do not change: each of the six grammars declares the `.gpart` parts
+  it concatenates. The local JDK 21 is the Java runtime. The environment allows
+  `releases.bazel.build`, `bcr.bazel.build` and `mirror.bazel.build`.
+- [ ] Experiments, each run once, with the full output kept on the prototype branch:
+  1. Hermeticity. A target that reads an undeclared input fails, and passes once the input is
+     declared. The run names the sandbox strategy and says whether a read through an absolute
+     path into the source tree is caught.
+  2. Minimality. A change outside the slice reruns no action and no test in it.
+  3. Correctness. After a planted fault in a covered source, an incremental build gives the
+     same verdict as a full build from an empty output base and cache. The same holds for the
+     passing state.
+  4. Reproducibility. Two builds from two empty output bases give byte-identical jars.
+- [ ] Cost of the migration, measured on the prototype: each Bazel file with its line count,
+  written by hand or generated; the ANTLR generation; the TLC runs of one steps check and how
+  Bazel caches them; the wall time of a cold, a no-op and an incremental build; the time spent.
+  Then an estimate, item by item, of what a migration of the whole repository needs.
+- [ ] Conversion path: no maintained tool converts a `pom.xml` into `BUILD` files, as far as
+  the plan knows. The usual path is `rules_jvm_external` for the Maven dependencies, the Gazelle
+  Java extension for the `BUILD` files, and custom rules for the ANTLR generation, the TLC runs
+  and the USE shell runs.
+- [ ] Risks the prototype must show or rule out:
+  - A non-deterministic output, such as a timestamp, prevents cache hits. A cached flaky pass
+    hides the next failure.
+  - Tool versions are inputs. The JDK, `tla2tools.jar` and the USE jars must be in each key.
+  - Upstream stays on Maven. A cherry-picked commit that changes a `pom.xml` must be translated
+    into `MODULE.bazel` or a `BUILD` file.
+- [ ] Result: a recommendation, migrate or abandon, from the four experiments and the cost.
+  If the owner chooses to migrate, the whole build moves in one wave and every `pom.xml` is
+  deleted. The repository never keeps two build systems.
+- [ ] Gate placement: a proposal, for each gate, of the level where it runs: PR, nightly or
+  weekly. The owner decides.
+- [ ] Unit: the owner's decisions on the migration and on gate placement, each with a log row.
 
 ## Archive branches and PRs
 

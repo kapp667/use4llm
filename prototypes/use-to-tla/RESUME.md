@@ -4,6 +4,16 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
+## P13 Bazel prototype (2026-12-11), running
+
+The plan's section P13 holds the question, the four experiments and the cost to measure. The log rows of 2026-12-11 hold the owner's decisions.
+
+- Every change reaches `TLA+` through a PR whose `verdict` check is green. The ruleset `TLA+ verdict` targets the default branch and `refs/heads/TLA+`, requires `verdict`, blocks deletion and force-push, and has no bypass. A direct push is refused.
+- The prototype runs on the branch `claude/p13-bazel-proto-1796995065`, cut from `TLA+`. It is never merged. Once pushed, it gets a draft PR to `TLA+` titled "do not merge", closed without merge once the P13 result PR merges. The branch stays.
+- The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build` and `mirror.bazel.build` for Bazel. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
+- When the prototype is committed, check that each of the six grammars declares its own `.gpart` parts, not a glob over the grammar folder. A glob makes every grammar change rerun all six generations.
+- Next: push the prototype branch, read its evidence and `COST.md`, then open the P13 result PR. It fills the P13 boxes with the four verdicts and the cost, gives the recommendation, and proposes for each gate the level where it runs. The owner decides the migration and the gate placement.
+
 ## P12 CI run (2026-12-11), closed
 
 P12 is closed. No PR to `TLA+` is open, and no CI issue of the fork is open. Each fixed CI bug has a CI check that fails when it comes back.
@@ -13,8 +23,8 @@ P12 is closed. No PR to `TLA+` is open, and no CI issue of the fork is open. Eac
 - Issue #144, which `full.yml` opens when a push run fails, is closed: every push run since deca955a passed.
 - Owner decision of 2026-12-11: P12 takes no more work that belongs to P13. Reusing test results across runs, and new rows in `ci/check-map.tsv` for CI files, are P13 questions.
 - Inputs for P13, measured on the #141 runs: a full PR build takes 24 to 38 minutes. The ModelValidator oracle takes about 9 minutes. The TLA+ plugin checks took 18 minutes on one run and about 2 minutes on others, probably because the store of passed chunks of the steps check was not restored. A CI file that no row of `ci/check-map.tsv` names selects every check, so a CI-only PR runs the whole build.
-- Left for the owner: make `verdict` a required status (Settings, Rules, New branch ruleset, target `TLA+`, Require status checks, `verdict`); the seven `system`-scope dependencies of the ModelValidator POM (frozen, not changed); the P12.14 Perf box, to be measured on an idle runner; the old `/tmp/tlc-*` folders of the container.
-- Next: P13, the decision gate for the build tool, when the owner says go. The owner sets the inner-loop threshold in the gate's log row before the measurement.
+- Left for the owner: the seven `system`-scope dependencies of the ModelValidator POM (frozen, not changed); the P12.14 Perf box, to be measured on an idle runner; the old `/tmp/tlc-*` folders of the container.
+- Next: P13, started on 2026-12-11. See the section above.
 
 ## Monorepo migration (2026-12-10)
 
