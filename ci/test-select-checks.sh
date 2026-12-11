@@ -50,12 +50,15 @@ git cat-file -e "HEAD:$main" && git cat-file -e "HEAD:$tla" && git cat-file -e "
 check "Markdown only: the light checks" "" false prototypes/use-to-tla/README.md
 check "a use-core source: every plugin, its checks, the oracle, the USE skills and the prototype" \
 	plugins/ModelValidator/oracle,plugins/use-skill-checks,use-core true "$main"
-check "a TLA+ plugin source: the plugin, and the assembly for -am" plugins/TlaPlugin,use-assembly false "$tla"
+# -am -amd on the plugin alone brings in use-assembly, which needs the ModelValidator, but -am does not
+# reach it from the plugin. The selection names it, so a cache without its jar still builds.
+check "a TLA+ plugin source: the plugin, and the ModelValidator that use-assembly needs" \
+	plugins/ModelValidator,plugins/TlaPlugin false "$tla"
 check "a verify-tla-plugin-steps file: the TLA+ plugin checks" plugins/TlaPlugin/checks false \
 	.claude/skills/verify-tla-plugin-steps/SKILL.md
 check "an unknown path: every check, the ModelValidator oracle included" . true no-such-folder/file.txt
-check "a ModelValidator source: the plugin, the oracle, and the assembly for -am" \
-	plugins/ModelValidator,plugins/ModelValidator/oracle,use-assembly false "$mv"
+check "a ModelValidator source: the plugin, the oracle, and the TLA+ plugin that use-assembly needs" \
+	plugins/ModelValidator,plugins/ModelValidator/oracle,plugins/TlaPlugin false "$mv"
 check "an oracle script: the oracle, and the journeys whose judge reads it" \
 	plugins/ModelValidator/checks,plugins/ModelValidator/oracle false ci/oracle/run.sh
 check "a verify-goto file: the USE skill checks" plugins/use-skill-checks false .claude/skills/verify-goto/SKILL.md
