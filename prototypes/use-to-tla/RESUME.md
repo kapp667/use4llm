@@ -4,6 +4,16 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
+## P12 CI run (2026-12-11)
+
+The fork's CI issues are fixed by these PRs to `TLA+`. Each one adds a CI check that fails when its bug comes back.
+
+- Merged: #129 (F3), #131 (F2), #132 (F1), #133 (D3), #134 (D1), #135 (F5), #137 (verify-build skill), #138 (D2).
+- Open when this was written, each with `TLA+` merged in: #139 (F6c, issue #136), #142 (F6b, launcher folders and lint exemptions), #143 (D4, issue #140), #145 (T119, issue #119).
+- Merge #141 (F6a) last. Its new checks fail on a dirty tree, on writes to `~/.java` or `/tmp`, and on a test class with no report. They pass only once #142 and #145 are merged. Merge `TLA+` into #141 first.
+- A PR whose `light` job says `STALE verify-build` needs the skill's sync commit moved: run `.claude/skills/verify-build/scripts/incremental.sh`, then record the run in the skill's `## Shown to fail` and move its sync commit.
+- Left for the owner: make `verdict` a required status (Settings, Rules, New branch ruleset, target `TLA+`, Require status checks, `verdict`); the seven `system`-scope dependencies of the ModelValidator POM (frozen, not changed); the P12.14 Perf box, to be measured on an idle runner.
+
 ## Monorepo migration (2026-12-10)
 
 The plan is `plugins/docs/monorepo-migration-plan.md`. Its boxes hold the evidence of each step.
