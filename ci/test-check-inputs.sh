@@ -111,6 +111,16 @@ python3 -I -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); [z.wr
 if ! grep -qxF "doctor: USE 7.5.0 loads the plugin's tla command ok" "$tmp/out"; then
 	echo "FAIL verify-tla-plugin doctor: refused a relative USE home"; sed -n '1,9p' "$tmp/out"; fail=1
 fi
+# A usage text that a script prints with sed -n 'A,Bp' "$0" holds only comment lines. A range that
+# drifts past the header prints a line of code. git grep finds a new script with no list to update.
+usage="sed -n '[0-9]+,[0-9]+p' \"\\\$0\""; u=0
+while IFS= read -r f; do
+	while IFS= read -r r; do
+		u=$((u + 1)); code="$(sed -n "${r}p" "$root/$f" | grep -vm1 '^#')"
+		[ -z "$code" ] || { echo "FAIL usage of $f: lines $r include $code"; fail=1; }
+	done < <(grep -oE "$usage" "$root/$f" | grep -oE '[0-9]+,[0-9]+')
+done < <(git -C "$root" grep -lE "$usage" -- '*.sh')
+[ "$u" -gt 0 ] || { echo "FAIL no usage text checked"; fail=1; }
 # The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
 mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-evidence/transcript.txt"
 mv="$root/.claude/skills/verify-modelvalidator/scripts"
