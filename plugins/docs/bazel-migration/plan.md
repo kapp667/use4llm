@@ -15,7 +15,7 @@ conditions C1 to C4.
 | 12 POMs, `mvnw`, `.mvn/`; `pr.yml` jobs `changes`, `light`, `maven`, `tla-prototype`, `verdict` | `build/model.toml`, `//tools/buildgen`, five Starlark rules; `pr.yml` jobs `ci`, `verdict` |
 | `full.yml` calls `pr.yml` with every steps chunk | `full.yml` runs `gate-pr,gate-full`, `//build/faults:all`, `reproducible.sh`; the cron run adds `--nocache_test_results` |
 | `maven4-compat.yml` on push to `TLA+` | Retired, a `retired` row in `[[gate]]` |
-| `release.yml` on `windows-latest` | Linux container, `--config=release`, Linux JavaFX natives, a `dry_run` input |
+| `release.yml` on `windows-latest` | Linux container, `--config=ci`, Linux JavaFX natives, the version from `[release].version` with no stamping, a `dry_run` input |
 | `upstream-intake.yml` cherry-picks POM changes | `import-pom` maps them onto `build/model.toml`; `//ci:upstream_pom_sync` refuses a dropped change |
 
 ## How the units reach `TLA+`
@@ -86,14 +86,14 @@ use-mode's `playbooks/use-change.md`.
 | --- | --- | --- | --- |
 | R1. The linux-sandbox runs in a privileged container job | U1 | `//build/probe:undeclared_read_test` in the U1 CI run | Host runner plus `toolchains-only.sh` as a PR step, with the absolute-path hole logged |
 | R2. `bootstrap_impl=script` starts no host `python3` | U1 | `//tools/buildgen` runs in the container, which has no `python3` | A `py_binary` launcher from the hermetic toolchain, then a logged deviation |
-| R3. `--experimental_disk_cache_gc_max_size` works on 8.4.2 | U1 | The U1 CI job rerun on one commit, read by `ci-runs.sh` in cache-hit mode | Drop the flag, and prune the cache path to 3 GB in the cache step |
+| R3. The disk cache stays under 3 GB at the save step. `--experimental_disk_cache_gc_max_size` collects only after the server idles 5 minutes (https://bazel.build/versions/8.4.2/remote/caching) | U1 | The cache step measures the folder before the save on the U1 CI rerun, and fails above 3 GB | Drop the flag, and prune the cache path to 3 GB in the cache step |
 | R4. `bazel query 'kind("source file", deps(//...))'` lists every source | U1 | The audit's planted `*Test.java` outside `sources.test` | An explicit `filegroup` per module in the generated BUILD files |
-| R5. Error Prone reaches VanillaJavaBuilder through `package_configuration` | U2 | `gate_test` (planted Error Prone source) and `ep_aquery` (a module moved to `ep_off`) | A per-module `javacopts` written by the generator |
-| R6. `module-info.class` from `module_policy` (a) lands at the jar root | U2 | `release_entries_test` on use-core.jar | A `pkg_zip` merge step in place of the resource |
-| R7. `neverlink` on a wrapper with `exports` keeps provided jars off dependents | U2 | `module_policy` (b) with Lombok planted on TlaPlugin's runtime classpath | Direct `neverlink` `java_import`s per provided coordinate |
-| R8. `version_conflict_policy = "pinned"` keeps every listed transitive version | U2 | `module_policy` (b) with use-core tests on the 5.11.4 set | One resolution per module |
-| R9. Each action gets an empty writable `/tmp` | U3 | `TlcRunnerTest` runs and is not skipped, with `allowed_skips` empty for it | `--sandbox_tmpfs_path=/tmp` |
-| R10. `--fail-if-no-tests` refuses an empty suite | U3 | An empty `test_lib` fault | A test count assertion in `junit5_suite` |
+| R5. Error Prone reaches VanillaJavaBuilder through `package_configuration` | U2 | Settled by source (`shape.md` section 5, Error Prone row). `gate_test` and `ep_aquery` stay as PR checks | none |
+| R6. `module-info.class` from `module_policy` (a), with `resource_strip_prefix`, lands at the jar root | U2 | Probe at W6: `release_entries_test` on use-core.jar | A `pkg_zip` merge step in place of the resource |
+| R7. `neverlink` on a wrapper with `exports` keeps provided jars off dependents | U2 | Settled by source: rules_java 9.9.0 `java/private/java_info.bzl`, lines 485-489. `module_policy` (b) stays as the PR check | none |
+| R8. `version_conflict_policy = "pinned"` keeps every listed transitive version | U2 | Settled by the RJE 6.10 docs (https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/6.10/docs/api.md). `module_policy` (b) stays as the PR check | none |
+| R9. Each action gets an empty writable `/tmp` | U3 | Settled by the docs: `--incompatible_sandbox_hermetic_tmp` defaults to true in 8.4.2 (https://bazel.build/versions/8.4.2/reference/command-line-reference) | none |
+| R10. `--fail-if-no-tests` refuses an empty suite | U3 | Settled by the JUnit docs: exit status 2 (https://docs.junit.org/5.11.4/user-guide/, section 4.3). The empty class fault stays | none |
 | R11. The plugin jar leaves provided deps out | U4 | `release_entries_test` with Lombok planted in the zip | `deploy_env` on `plugin_jar` |
 
 ## Open items of `shape.md`
@@ -129,21 +129,21 @@ later unit, and the U10 gate requires both rows to pass.
 ## U1. Import the build model and remove Maven
 
 - [ ] Depends on: U0 merged.
-- [ ] Adds: `//tools/buildgen` (generate, `check` with the section 2 audit, `import-pom`, `golden_test`, O4 refusals); `build/model.toml` from `import-pom` on every effective POM of the U0 head; generated `MODULE.bazel`, `.bazelversion`, every `BUILD.bazel`, the 7 `java_import`s; `build/rules/antlr.bzl`; `build/java/BUILD.bazel` with the vanilla toolchain on `remotejdk_21` and header compilation off; `.bazelrc` with `common`, `linux` and `ci` configs; `//build/probe:undeclared_read_test`; `//build:lock_complete_test`; `build/baseline/entries/` and the frozen Maven reports, taken from the U0 run; `pr.yml` with one `ci` job in `ubuntu:24.04@sha256:<pin>` with `--privileged` and the disk and repository cache, plus `verdict`.
+- [ ] Adds: `//tools/buildgen` (generate, `check` with the section 2 audit, `import-pom`, `golden_test`, O4 refusals); `build/model.toml` from `import-pom` on every effective POM of the U0 head; generated `MODULE.bazel`, `.bazelversion`, every `BUILD.bazel`, the 7 `java_import`s; `build/rules/antlr.bzl`; `build/java/BUILD.bazel` with the vanilla toolchain on `remotejdk_21` and header compilation off; `.bazelrc` with `common`, `linux` and `ci` configs, including `--java_language_version=21`, `--check_direct_dependencies=error`, `--flaky_test_attempts=1`, `--spawn_strategy=linux-sandbox` and `--lockfile_mode=error`; `MODULE.bazel.lock` and the RJE lock files (closed list 4.15); `//build/probe:undeclared_read_test`; `//build:lock_complete_test`; `build/baseline/entries/` and the frozen Maven reports, taken from the U0 run; `pr.yml` with one `ci` job in `ubuntu:24.04@sha256:<pin>` with `--privileged` and the disk and repository cache, plus `verdict`.
 - [ ] Deletes: every `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`; the `light` and `maven` jobs; `ci/check-reactor.sh`.
 - [ ] Result: `bazel build //... --config=ci` compiles every main and test library in the container, with no host `java` or `python3`.
-- [ ] Verification: `verdict` green at the U1 head; the U1 CI rerun on the same commit reports disk cache hits (R3); risks R1, R2 and R4 decided.
+- [ ] Verification: `verdict` green at the U1 head; the U1 CI rerun on the same commit reports disk cache hits, and its cache folder is under 3 GB at the save step (R3); risks R1, R2 and R4 decided.
 - Inventory checks: `generated-fresh.sh`, `lock-complete.py`, `undeclared-read.sh`, `toolchains-only.sh` (by the container).
 - Predicate points: E1 (POM, wrapper, `.mvn/`), E2, E5 (undeclared read), C1, C2, C4.
-- Planted faults: one generated `BUILD.bazel` edited by hand; `pom.xml` re-added; a hand-written `java_library` in a new package; `ci/foo.sh` with no target; a coordinate removed from a lock; a `file://` URL; the sandbox flags removed; the declared file dropped from the probe's `data`; `bootstrap_impl=system_python`.
+- Planted faults: one generated `BUILD.bazel` edited by hand; `pom.xml` re-added; a hand-written `java_library` in a new package; `ci/foo.sh` with no target; a coordinate removed from a lock; a `file://` URL; the sandbox flags removed; `--spawn_strategy=linux-sandbox` removed; `MODULE.bazel` changed with `MODULE.bazel.lock` left stale; the declared file dropped from the probe's `data`; `bootstrap_impl=system_python`.
 - Level: PR.
 
 ## U2. Keep Error Prone, lint, JPMS and Checkstyle
 
 - [ ] Depends on: U1.
-- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations with the 10 `--add-exports` in `jvm_opts`; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
+- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations with the 10 `--add-exports` in `jvm_opts`; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step, on an aquery dump taken with `--include_param_files`; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
 - [ ] Result: every compile runs Error Prone 2.41.0 where the model says so, with `-Xlint:all -Werror`, the JPMS check and Checkstyle.
-- [ ] Verification: `verdict` green at the U2 head; risks R5 to R8 and open item O2 decided.
+- [ ] Verification: `verdict` green at the U2 head; risk R6 and open item O2 decided. R5, R7 and R8 are settled by source or docs, and their checks run on the PR.
 - Inventory checks: `ep-version.sh` (as `ep_aquery`), `provided-leak.py` and `version-skew.py` (as `module_policy` b), `entry-lists.py` on the four jars.
 - Predicate points: E3 (gates fail on their faults: JPMS, Error Prone, lint, Checkstyle, provided scope, version skew), E4 (jars).
 - Planted faults: an `exports` line removed from use-core while use-gui uses the package; a planted Error Prone source compiles; a module moved to `ep_off`; the default JavaBuilder restored; a raw-type warning in TlaPlugin; one Checkstyle violation; Lombok on TlaPlugin's runtime classpath; junit-jupiter 5.11.4 on use-core's test classpath; `module-info.class` left out of use-core.jar.
@@ -152,14 +152,15 @@ later unit, and the U10 gate requires both rows to pass.
 ## U3. Run every Maven test suite under Bazel
 
 - [ ] Depends on: U2.
-- [ ] Adds: `build/rules/junit.bzl` (`junit5_suite`); `build/rules/use_home.bzl` and `//use-assembly:use_home`; `//<m>:unit` and `//<m>:it` per module with one `gate-*` tag each; `allowed_skips` from the frozen Maven reports; `inputs` keys.
+- [ ] Adds: `build/rules/junit.bzl` (`junit5_test`); `build/rules/use_home.bzl` and `//use-assembly:use_home`; one `junit5_test` per test class with one `gate-*` tag each, and the `//<m>:unit` and `//<m>:it` test suites over them; `allowed_skips` from the frozen Maven reports; `inputs` keys.
 - [ ] Deletes: `ci/check-failsafe-reports.sh`, `ci/check-surefire-reports.py`.
 - [ ] Result: `bazel test //... --config=ci --test_tag_filters=gate-pr` runs every unit and integration suite in the hermetic sandbox.
-- [ ] Verification: `verdict` green at the U3 head; `test-parity.py` on use-core and TlaPlugin against the frozen Maven reports; risks R9, R10 and open item O1 decided.
+- [ ] Verification: `verdict` green at the U3 head; `test-parity.py` on use-core and TlaPlugin against the frozen Maven reports; open item O1 decided.
 - Inventory checks: `test-parity.py` (two modules).
 - Predicate points: E3 (test cases, the test-left-out gate, ArchUnit).
-- Planted faults: an empty `test_lib`; a TlaPlugin `it` class run by `unit`; an `assumeTrue(false)` test not in `allowed_skips`; an empty class tree fails the ArchUnit test; the TLA+ plugin jar left out of `use_home`.
+- Planted faults: a test class with every test method removed; a TlaPlugin `it` class given a `unit` target; an `assumeTrue(false)` test not in `allowed_skips`; an empty class tree fails the ArchUnit test; the TLA+ plugin jar left out of `use_home`.
 - Level: PR (`unit`), and the level of each `[[gate]]` row for `it`.
+- Open: some tests write to hard-coded `new File("target/...")` paths, such as ArchUnit results and preferences. Runfiles are read-only, so these tests fail loudly under Bazel. U3 moves each write to `$TEST_TMPDIR`. A change to a USE test file follows `playbooks/use-change.md`; a ModelValidator test file stays unchanged and gets a writable working directory instead.
 
 ## U4. Build the release zip on Linux
 
@@ -170,7 +171,7 @@ later unit, and the U10 gate requires both rows to pass.
 - [ ] Verification: `verdict` green at the U4 head; each rewired verify skill passes its journeys; risk R11 decided.
 - Inventory checks: `entry-lists.py` (zip), `reproducible.sh`.
 - Predicate points: E4 (zip), E5 (identical cold builds).
-- Planted faults: Lombok in the zip; a zip entry outside the allow list; a stamp left in one of the two builds of `reproducible.sh`.
+- Planted faults: Lombok in the zip; a zip entry outside the allow list; a build timestamp written into one zip entry, which `reproducible.sh` must catch.
 - Level: PR (`release_entries_test`), release (`release_zip`, `reproducible.sh`).
 
 ## U5. Run the steps chunks and the prototype CI
