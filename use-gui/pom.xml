@@ -193,6 +193,8 @@
         <lombok.version>1.18.42</lombok.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- Surefire and Failsafe read this property: USE's preferences go under target/, not ~/.java -->
+        <argLine>-Djava.util.prefs.userRoot=${project.build.directory}</argLine>
     </properties>
 
     <build>
