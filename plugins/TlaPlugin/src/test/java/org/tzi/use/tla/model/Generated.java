@@ -40,9 +40,9 @@ public final class Generated {
 	private Generated() {
 	}
 
-	/** The folder TlaPlugin/model of the plugin under test; the gate runs the tests from TlaPlugin. */
+	/** The folder TlaPlugin/model of the plugin under test. */
 	public static Path modelDir() {
-		return Path.of("model").toAbsolutePath();
+		return Env.modelDir();
 	}
 
 	/** One run on the committed model, cached for the JVM. */

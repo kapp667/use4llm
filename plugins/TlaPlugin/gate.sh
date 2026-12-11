@@ -76,13 +76,7 @@ EXPORTS=(
 	-J--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED
 )
 
-# Step 2: Checkstyle, one module: no @SuppressWarnings in the main sources.
-if ! java -jar "$LIB/checkstyle-10.21.1-all.jar" -c "$HERE/checkstyle.xml" "$HERE/src/main/java"; then
-	step_failed checkstyle
-fi
-step_ok checkstyle
-
-# Step 3: the planted sources of the Error Prone rules. Each must fail to compile with the main compile's Error Prone
+# Step 2: the planted sources of the Error Prone rules. Each must fail to compile with the main compile's Error Prone
 # argument, and the output names its rule and its file.
 planted_errorprone() {
 	local file=$1 tag=$2 out
@@ -102,7 +96,8 @@ planted_errorprone "$HERE/src/test/planted/errorprone/org/tzi/use/tla/core/Drops
 planted_errorprone "$HERE/src/test/planted/errorprone/org/tzi/use/tla/core/UnusedLocal.java" UnusedVariable
 step_ok planted-errorprone
 
-# Step 4: the planted sources of the Checkstyle rules. Checkstyle must refuse each, naming its rule, its file and its line.
+# Step 3: the planted sources of the Checkstyle rules. Checkstyle must refuse each, naming its rule, its file and its line.
+# The plugin's POM runs Checkstyle on the main sources at verify.
 CHECKSTYLE="$LIB/checkstyle-10.21.1-all.jar"
 planted_checkstyle() {
 	local file=$1 tag=$2 needle=$3 line out

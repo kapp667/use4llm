@@ -20,7 +20,7 @@ class DriftTest {
 
 	@Test
 	void committedFilesMatchTheSelfModel(@TempDir Path out) throws IOException {
-		SelfModelGenerator.Result result = SelfModelGenerator.run(Env.useHome(), Path.of("model"), out);
+		SelfModelGenerator.Result result = SelfModelGenerator.run(Env.useHome(), Env.modelDir(), out);
 		assertEquals(0, result.exit(), () -> "SelfModelGenerator failed: " + result.messages());
 		for (String file : GENERATED) {
 			assertArrayEquals(Files.readAllBytes(out.resolve(file)), Files.readAllBytes(Path.of(file)), file

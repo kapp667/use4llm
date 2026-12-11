@@ -15,7 +15,7 @@ USE is a short-lived process here. Launch means build the plugin jar once per so
 
 1. Build and test the jar with Maven. It needs Java 21.
 	`./mvnw -pl plugins/TlaPlugin -am verify`
-	It compiles with Error Prone, runs `DriftTest` and the JUnit and ArchUnit tests, and writes `plugins/TlaPlugin/target/TlaPlugin.jar`. Then run the checks that Maven does not run, Checkstyle and the planted sources:
+	It compiles with Error Prone, runs `DriftTest`, the JUnit and ArchUnit tests and Checkstyle, and writes `plugins/TlaPlugin/target/TlaPlugin.jar`. Then run the checks that Maven does not run, the planted Error Prone and Checkstyle sources:
 	`plugins/TlaPlugin/gate.sh <USE home> <work dir>`
 	The gate exits 2 with `missing input: .../plugins/TlaPlugin/target/classes` when the Maven build has not run.
 2. Ready means that the doctor prints `doctor: worth driving`.
