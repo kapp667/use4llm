@@ -4,7 +4,9 @@
 #   (b) a journey's judge.args does not parse as shell quoting (xargs -a, as ci/gate.sh reads it);
 #   (c) a file changed in the range has mixed line endings, or switched CRLF <-> LF from the base;
 #   (d) a tracked file at the head of the range matches ci/leak.pattern (vendored pugixml and the
-#       three upstream USE files that name their authors' paths or addresses excluded).
+#       three upstream USE files that name their authors' paths or addresses excluded);
+#   (e) use-gui/src/main/resources/bin/use gets CR bytes at the head of the range when it is checked
+#       out with core.autocrlf=true, as the Windows release runner does.
 # Commits reachable from the hash in ci/imported-plugins-tip are skipped in (a), and a file of that
 # commit is judged in (c) against its imported version, so only changes made after the import count.
 # Usage: ci/hygiene.sh [<range>] [--journeys <dir>]   (range defaults to origin/develop..HEAD)
@@ -81,6 +83,11 @@ while IFS= read -r hit; do
 done < <(git grep -nIE -f ci/leak.pattern "$to" -- . ':!ci/leak.pattern' ':!prototypes/use-to-tla/ci/save-unit.py' \
 	':!plugins/Monitor/Adapter/CLR/trunk/dotnet/Src/Tools/pugixml' \
 	':!manual/main.md' ':!use-gui/src/it/resources/testfiles/shell/t051.use' | sed 's/noreply@anthropic\.com//g' | grep -E -f ci/leak.pattern | cut -c1-240)
+
+# (e) the launcher script is exported with LF under core.autocrlf=true, which .gitattributes must ensure
+if [ "$(git -c core.autocrlf=true archive "$to" -- use-gui/src/main/resources/bin/use | tar -xO | grep -c $'\r')" -gt 0 ]; then
+	say "use-gui/src/main/resources/bin/use gets CRLF under core.autocrlf=true; .gitattributes must give it eol=lf"
+fi
 
 [ "$bad" -eq 0 ] && echo "HYGIENE OK"
 exit "$bad"
