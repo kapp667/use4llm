@@ -321,6 +321,12 @@ public class ShellIT {
 
         List<String> cmd = new java.util.ArrayList<>();
         cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        // A child JVM inherits neither property, so its USE preferences would go to ~/.java.
+        cmd.add("-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir"));
+        String prefs = System.getProperty("java.util.prefs.userRoot");
+        if (prefs != null) {
+            cmd.add("-Djava.util.prefs.userRoot=" + prefs);
+        }
         cmd.add("-cp");
         cmd.add(System.getProperty("java.class.path"));
         cmd.add("org.tzi.use.main.gui.Main");
