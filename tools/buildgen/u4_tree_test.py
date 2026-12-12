@@ -111,8 +111,9 @@ class Generated(unittest.TestCase):
         self.assertEqual([(p, n) for p, n, _ in found], [("use-assembly", "release_zip")])
         self.assertIn("release", found[0][2].get("tags", []))
 
-    def test_a15_no_file_names_the_plugin_jar_of_the_old_bazel_name(self):
-        hits = [x for x in git("grep", "-l", r"TlaPlugin_plugin\.jar", "--", ".",
+    def test_a15_no_file_names_the_use_home_plugin_jar_of_the_old_bazel_name(self):
+        # use_home ships lib/plugins/TlaPlugin.jar; the target output plugins/TlaPlugin/TlaPlugin_plugin.jar is allowed.
+        hits = [x for x in git("grep", "-lE", r"(use_home|lib/plugins)[^\"' ]*TlaPlugin_plugin\.jar", "--", ".",
                                ":(exclude)plugins/docs/*", ":(exclude)tools/buildgen/*_test.py")]
         self.assertEqual(hits, [])
 
