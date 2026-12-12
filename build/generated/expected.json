@@ -25,17 +25,7 @@
       "errorprone": false,
       "errorprone_version": null,
       "javacopts": [],
-      "processors": [],
-      "values": [
-        "$TEST_SRCDIR/_main",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar",
-        "$TEST_TMPDIR",
-        "$TEST_TMPDIR/junit",
-        "$TEST_TMPDIR/mv-cache",
-        "1",
-        "400"
-      ]
+      "processors": []
     },
     "plugins/ModelValidator/oracle": {
       "coords": "org.tzi.use:use-plugin-modelvalidator-oracle",
@@ -48,10 +38,8 @@
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
-        "$TEST_TMPDIR/use-tests",
         "1"
       ]
     },

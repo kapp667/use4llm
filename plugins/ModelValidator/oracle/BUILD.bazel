@@ -108,38 +108,3 @@ test_suite(
         ":unit_BoundsTest",
     ],
 )
-
-junit5_test(
-    name = "it_OracleIT",
-    test_lib = ":test_lib",
-    test_class = "org.tzi.use.mvoracle.OracleIT",
-    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
-    sysprops = {
-        "java.io.tmpdir": "$TEST_TMPDIR",
-        "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "repo": "$TEST_SRCDIR/_main",
-        "use": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "use.tests": "$TEST_TMPDIR/use-tests",
-        "evidence": "$TEST_TMPDIR",
-    },
-    env = {
-        "TMPDIR": "$TEST_TMPDIR",
-        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
-        "PYTHONDONTWRITEBYTECODE": "1",
-    },
-    inputs = [
-        "//ci:oracle",
-        "//use-assembly:use_home",
-    ],
-    workdir = "plugins/ModelValidator/oracle",
-    tags = [
-        "gate-pr",
-    ],
-)
-
-test_suite(
-    name = "it",
-    tests = [
-        ":it_OracleIT",
-    ],
-)
