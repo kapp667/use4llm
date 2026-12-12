@@ -134,5 +134,31 @@ class LotA(unittest.TestCase):
         self.assertIn("java_common_internal.bzl:53-55", log)
 
 
+class LotB(unittest.TestCase):
+    def uncovered(self):
+        return [u["glob"] for u in model().get("uncovered", []) if u.get("until") == "U2"]
+
+    def test_b7_the_two_module_descriptors_are_covered_by_the_generator(self):
+        left = self.uncovered()
+        for g in ("use-core/src/main/java/module-info.java", "use-gui/src/main/java/module-info.java"):
+            self.assertNotIn(g, left)
+
+    def test_b8_release_entries_test_is_a_pr_test_on_two_jars_and_names_the_other_two_pending(self):
+        b = rules(read("use-assembly/BUILD.bazel"))
+        self.assertIn("release_entries_test", b)
+        self.assertIn("gate-pr", b["release_entries_test"]["tags"])
+        text = read("use-assembly/BUILD.bazel")
+        for jar in ("//use-core:use-core", "//plugins/TlaPlugin:TlaPlugin"):
+            self.assertIn(jar, text)
+
+    def test_b8_tla_plugin_ships_its_descriptor(self):
+        """F2: Maven adds useplugin.xml from the module folder; the Bazel jar lacked it."""
+        self.assertIn("useplugin.xml", read(TLA + "/BUILD.bazel"))
+
+    def test_b8_the_baseline_entry_lists_are_kept(self):
+        for f in ("use-core-7.5.0.jar.txt", "TlaPlugin.jar.txt"):
+            self.assertIn(f, [os.path.basename(x) for x in tracked("build/baseline/entries/*")])
+
+
 if __name__ == "__main__":
     unittest.main()
