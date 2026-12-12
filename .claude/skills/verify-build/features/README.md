@@ -9,8 +9,8 @@ promise before you drive it.
   checkout with uncommitted changes.
 - `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
   Linux sandbox. The CI container runs with `--privileged`.
-- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope and version skew build
-  with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
+- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew and tests
+  build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
   `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
   one.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
@@ -22,22 +22,27 @@ promise before you drive it.
 
 - Proof is the journey's `PASS: <name>` line and exit 0, kept in the log that
   `scripts/run-journeys.sh` writes.
-- A promise or a case marked "not checked at the U1 head" or "not checked at the U2 head" has no
+- A promise or a case marked "not checked at the U1 head" has no
   journey. Its file names the unit that restores it. Report it as not checked. Do not report it as
   passing.
 - When you cannot drive a journey, report the command you tried and the unmet precondition.
 
 ## Features
 
-These features are checked at the U2 head:
+These features are checked at the U3 head:
+
+- [Every Maven test runs under Bazel](tests.md). Nine journeys.
+- [Zero cases fail](zero-cases.md). Covered by the journey `empty-test-class` of `tests.md`.
+
+Checked at the U2 head:
 
 - [The build keeps Error Prone and lint](error-prone.md). Ten journeys.
 - [The build keeps JPMS descriptors](jpms.md). Four journeys.
 - [Jar entries match the Maven base](jar-entries.md). Three journeys.
 - [The build keeps Checkstyle](checkstyle.md). Two journeys.
 - [Provided jars stay off the runtime classpath](provided-scope.md). One journey.
-- [Pinned versions hold](version-skew.md). One journey. The case `exclusion-removed` is not
-  checked at the U2 head. U3 restores it.
+- [Pinned versions hold](version-skew.md). Two journeys. U3 restores the case
+  `exclusion-removed`.
 
 Checked at the U1 head:
 
@@ -49,7 +54,6 @@ Checked at the U1 head:
 
 Not checked at the U1 head:
 
-- [Zero cases fail](zero-cases.md). U3 restores it.
 - [Writes stay inside the build's output](writes-under-target.md). U6 restores it.
 - [A rerun does no work](rerun-does-no-work.md). U6 restores it.
 - [A failing check fails verdict](verdict-fails.md). U6 restores it.

@@ -1,6 +1,6 @@
 ---
 name: verify-build
-description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Every Maven test suite runs under Bazel at its gate level with the same cases. Suite selection follows Surefire and Failsafe. A skipped or empty test is refused. Test paths map to the test temp folder or to runfiles. The USE home holds the plugin jars. Tests run with the build's own JDK and Python. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
@@ -33,7 +33,7 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
    `${TMPDIR:-/tmp}/verify-build`.
 3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools a build action needs, with no
    `java`, `python3` or compiler, as the CI container does. The Error Prone, JPMS, jar-entries,
-   Checkstyle, provided-scope and version-skew journeys build with that folder as their whole `PATH`.
+   Checkstyle, provided-scope, version-skew and tests journeys build with that folder as their whole `PATH`.
    When it is unset, `scripts/lib-u2.sh` links the tools named in its `CI_TOOLS` list into a folder
    under the run's work folder.
 
@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 34 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 44 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -90,6 +90,10 @@ changed since the sync commit.
   `scripts/lib-u2.sh`. That file sources `lib.sh`. It adds the CI `PATH` and two commands. `bz`
   builds, and `bzt` tests. It also adds the helpers for the build, the Error Prone aquery and the
   failure assertions.
+- The tests journeys and `skew-exclusion-removed` source `scripts/lib-u3.sh`. That file sources
+  `lib-u2.sh`. It adds `test_ok` and `test_fails`, which run `bazel test` with the standard tools on
+  `PATH`, `regen`, which runs the generator, and `plant_test_class`, which adds a JUnit 5 class to
+  use-core. It sets `COURSIER_CACHE` to `$HOME/.cache/coursier` when the variable is unset.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -101,7 +105,7 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys |
+| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew` |
 | `tools/buildgen/fake_bazel.py` | The `bazel query` stand-in of the scope check |
 | `tools/buildgen/fixtures/base` | The fixture of the scope check |
 | `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows |
@@ -116,13 +120,18 @@ changed since the sync commit.
 | `build/generated/expected.json` | `ep-gate-test-moved-off` |
 | `build/baseline/entries` | `entries-*`: the Maven jar entry lists |
 | `use-assembly/release_entries_test.py` | `entries-*` |
-| `use-assembly/BUILD.bazel` | `entries-*` |
-| `plugins/TlaPlugin/BUILD.bazel` | `ep-*`, `checkstyle-*`, `provided-lombok-runtime`: the Error Prone options, `policy` and `gate_test` |
+| `use-assembly/BUILD.bazel` | `entries-*`, `tests-plugin-jar-left-out`: `use_home` |
+| `plugins/TlaPlugin/BUILD.bazel` | `ep-*`, `checkstyle-*`, `provided-lombok-runtime`: the Error Prone options, `policy` and `gate_test`. `tests-it-class-as-unit`, `tests-tmpdir-unmapped`, `tests-plugin-jar-left-out`: the test targets |
 | `plugins/TlaPlugin/checkstyle.xml` | `checkstyle-*` |
 | `plugins/TlaPlugin/src/test/planted` | `ep-dropped-result`, `ep-unused-local`, `ep-unquoted-plugin`, `checkstyle-planted-violation`: the planted sources |
-| `use-core/BUILD.bazel` | `entries-module-info-left-out`, `skew-junit-jupiter`, `jpms-*` |
+| `use-core/BUILD.bazel` | `entries-module-info-left-out`, `skew-junit-jupiter`, `jpms-*`, `tests-foreign-launcher`: the test targets |
 | `use-core/src/main/java/module-info.java` | `jpms-exports-removed`, `jpms-requires-unknown`, `jpms-exports-empty-package` |
 | `use-gui/BUILD.bazel` | `jpms-exports-removed`, `jpms-descriptor-in-jar` |
+| `build/rules/junit.bzl` | `tests-empty-test-class`, `tests-skip-not-allowed`, `tests-foreign-launcher`: the `junit5_test` rule |
+| `build/junit` | `tests-empty-test-class`, `tests-skip-not-allowed`: the runner and the working-folder script |
+| `build/rules/use_home.bzl` | `tests-plugin-jar-left-out`: the USE home |
+| `plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java` | `tests-archunit-empty-tree` |
+| `plugins/use-skill-checks/BUILD.bazel` | `skew-exclusion-removed`, `tests-test-only-skew`: the `policy` target of a test-only module |
 
 The scope check covers the audit over every combination of five faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
@@ -140,24 +149,24 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `65304961`. To see what changed since then, run this command.
+Sync commit: `5cec63a9`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 65304961 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
+	git diff --stat 5cec63a9 -- build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
 
 ## Shown to fail
 
-Measured on 2026-12-11 on `4600faff`. The scope check ran again on 2026-12-12 on `65304961` with the same result. Its code is unchanged since then.
+Measured on 2026-12-11 on `4600faff`. The scope check ran again on 2026-12-12 on `65304961` and on `5cec63a9`, with the same result. `tools/buildgen/buildgen.py` changed in between, and the scope check still passes.
 
 | Check | Planted fault | Result | Proving line |
 | --- | --- | --- | --- |
 | Scope check, no fault | none | exit 0 in 5 s | `SCOPE PASS: 32/32 trees give exactly their planted findings` |
 | Scope check, broken generator | `findings.append(("maven-file", rel, None))` replaced by `pass` in a scratch copy of `buildgen.py`, given with `--buildgen` | exit 1 | `SCOPE FAIL: 16/32 trees give exactly their planted findings`. The 16 failing trees are exactly those with `pom.xml`, each with `missing: buildgen check: maven-file: pom.xml` |
 
-Each journey ran once with `scripts/run-journeys.sh` on `65304961`, with no fault in the checkout.
+Each journey of the U1 and U2 table ran once with `scripts/run-journeys.sh` on `65304961`, with no fault in the checkout. The U3 journeys at the end of this table ran on `5cec63a9`. They are not rerun for U1 and U2 files, which no U3 journey covers.
 
 | Journey | Result | Time |
 | --- | --- | --- |
@@ -195,9 +204,21 @@ Each journey ran once with `scripts/run-journeys.sh` on `65304961`, with no faul
 | `jpms-requires-unknown` | `PASS` | 34 s |
 | `provided-lombok-runtime` | `PASS` | 56 s |
 | `skew-junit-jupiter` | `PASS` | 34 s |
+| `skew-exclusion-removed` | `PASS` | 68 s |
+| `tests-archunit-empty-tree` | `PASS` | 14 s |
+| `tests-empty-test-class` | `PASS` | 20 s |
+| `tests-foreign-launcher` | `PASS` | 14 s |
+| `tests-it-class-as-unit` | `PASS` | 17 s |
+| `tests-it-class-left-out` | `PASS` | 11 s |
+| `tests-plugin-jar-left-out` | `PASS` | 14 s |
+| `tests-skip-not-allowed` | `PASS` | 33 s |
+| `tests-test-only-skew` | `PASS` | 41 s |
+| `tests-tmpdir-unmapped` | `PASS` | 13 s |
 
 `spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. It needs more than
 2.3 GB of free disk. It ran alone, after a first batch lost its host. The other 33 journeys ran in
-two batches of 21 and 12 journeys.
+two batches of 21 and 12 journeys. The ten U3 journeys ran in one batch on one output root.
+Each U3 journey first runs its control: the clean tree passes.
 
-The case `exclusion-removed` of [version-skew](features/version-skew.md) is not checked at the U2 head.
+The test promises that no journey drives are listed in [tests](features/tests.md), under "Not driven
+by a journey".
