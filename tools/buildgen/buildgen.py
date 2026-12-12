@@ -500,8 +500,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     for which in ("unit", "it"):
         sk = f"{key}.tests.{which}"
         s = req(tests, f"{key}.tests", which, dict)
-        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "sysprops", "jvm_args", "env"))
+        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sysprops", "jvm_args", "env"))
         opt(s, sk, "writable_workdir", bool, False)
+        # O2: the Bazel size of the test, which sets its timeout (https://bazel.build/versions/8.4.2/reference/be/common-definitions).
+        if opt(s, sk, "size", str, None) not in (None, "small", "medium", "large", "enormous"):
+            refuse(f"{sk}.size", "expected small, medium, large or enormous")
         for k, v in opt(s, sk, "env", dict, {}).items():
             check_type(v, f"{sk}.env.{k}", str)
         str_list(req(s, sk, "includes", list), f"{sk}.includes")
@@ -1119,6 +1122,7 @@ def render_module(root, m, console, local_jars, M):
                 ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
                 ("inputs", data), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
                 ("writable_workdir", True if suite.get("writable_workdir") else None),
+                ("size", suite.get("size")),
                 ("tags", tags)]))
             members.append(":" + tname)
             names.append(tname)

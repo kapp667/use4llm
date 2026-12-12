@@ -28,6 +28,7 @@ junit5_test(
         "work": "$TEST_TMPDIR/plugin-skills",
     },
     env = {
+        "STEPS_STORE": "$TEST_TMPDIR/steps-store/passed.txt",
         "TMPDIR": "$TEST_TMPDIR",
         "MV_CACHE": "$TEST_TMPDIR/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
@@ -40,6 +41,7 @@ junit5_test(
         "//use-assembly:use_home",
     ],
     workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
     tags = [
         "gate-pr",
     ],

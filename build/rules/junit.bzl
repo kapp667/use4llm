@@ -24,7 +24,8 @@ def junit5_test(
         allowed_skips = [],
         workdir = None,
         writable_workdir = False,
-        downloads = {}):
+        downloads = {},
+        size = None):
     """One test class. `sysprops` become -D flags, `env` the test environment, `inputs` its data.
 
     `allowed_skips` lists the `<class>#<method>` names of skipped tests that may pass. `workdir` is a folder
@@ -50,6 +51,8 @@ def junit5_test(
         runtime_deps = [test_lib, console, runner] + runtime_deps,
         testonly = True,
     )
+    # O2: a suite names its Bazel size, which sets the timeout of the test (the size of a test is `medium` by default).
+    size_kwargs = {"size": size} if size else {}
     sh_test(
         name = name,
         srcs = ["//build/junit:in_workdir.sh"],
@@ -62,4 +65,5 @@ def junit5_test(
         data = data + [":" + name + "_bin"],
         env = run_env,
         tags = tags,
+        **size_kwargs
     )
