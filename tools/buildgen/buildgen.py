@@ -74,7 +74,8 @@ MAPPED_KEYS = {
                               "argLine", "environmentVariables"),
     "maven-failsafe-plugin": ("includes", "excludes", "workingDirectory", "systemPropertyVariables",
                               "argLine", "environmentVariables"),
-    "maven-compiler-plugin": ("compilerArgs", "annotationProcessorPaths"),
+    # `proc` none and `createMissingPackageInfoClass` false are carried by javac's own behavior.
+    "maven-compiler-plugin": ("compilerArgs", "annotationProcessorPaths", "proc", "createMissingPackageInfoClass"),
     "maven-checkstyle-plugin": ("configLocation",),
     "antlr3-maven-plugin": ("includes",),
 }
@@ -88,6 +89,10 @@ PROCESSOR_CLASSES = {
     "org.projectlombok:lombok": "lombok.launch.AnnotationProcessorHider$AnnotationProcessor",
 }
 PUBLIC = ["//visibility:public"]
+# Error Prone's artifact: the one processor path that `errorprone = true` must carry at `[java].errorprone`.
+ERROR_PRONE_CORE = "com.google.errorprone:error_prone_core"
+# The java_plugin of the Error Prone processor path, hand-written in build/java/BUILD.bazel.
+ERROR_PRONE_PLUGIN = "//build/java:errorprone"
 BUILD_NAMES = ("BUILD", "BUILD.bazel", "MODULE.bazel", "MODULE.bazel.lock", ".bazelrc", ".bazelversion")
 CLOSED_FIXED = (
     "build/rules/antlr.bzl", "build/rules/policy.bzl", "build/rules/junit.bzl",
@@ -280,7 +285,7 @@ def parse(root, raw):
             module_paths.append(p)
             if isinstance(m.get("coords"), str):
                 ga_of_module[m["coords"]] = p
-    modules = [parse_module(root, i, m, resolutions, module_paths, ga_of_module)
+    modules = [parse_module(root, i, m, resolutions, module_paths, ga_of_module, java["errorprone"])
                for i, m in enumerate(module_list)]
     rel = req(raw, "", "release", dict)
     closed(rel, "release", ("version", "layout", "natives"))
@@ -360,7 +365,7 @@ def parse_downloads(rows):
     return out
 
 
-def parse_module(root, i, m, resolutions, paths, ga_of_module):
+def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
     key = natural(i, m, "path", "module")
     closed(m, key, MODULE_KEYS)
     path = req(m, key, "path", str)
@@ -430,13 +435,37 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module):
                 refuse(f"{key}.classpath.{k}[{j}]", f"{e} is not pinned in {res_name}")
 
     jv = req(m, key, "javac", dict)
-    closed(jv, f"{key}.javac", ("errorprone", "ep_flags", "lint_werror", "processors"))
-    req(jv, f"{key}.javac", "errorprone", bool)
-    str_list(req(jv, f"{key}.javac", "ep_flags", list), f"{key}.javac.ep_flags")
-    req(jv, f"{key}.javac", "lint_werror", bool)
-    for p in str_list(req(jv, f"{key}.javac", "processors", list), f"{key}.javac.processors"):
+    jk = f"{key}.javac"
+    closed(jv, jk, ("errorprone", "ep_flags", "ep_path", "lint_werror", "processors", "proc_none"))
+    on = req(jv, jk, "errorprone", bool)
+    flags = str_list(req(jv, jk, "ep_flags", list), f"{jk}.ep_flags")
+    # `ep_path` and `proc_none` are optional: an absent key means no Error Prone path and no `-proc:none`.
+    ep_path = str_list(opt(jv, jk, "ep_path", list, []), f"{jk}.ep_path")
+    req(jv, jk, "lint_werror", bool)
+    proc_none = opt(jv, jk, "proc_none", bool, False)
+    processors = str_list(req(jv, jk, "processors", list), f"{jk}.processors")
+    for p in processors:
         if p not in pinned:
-            refuse(f"{key}.javac.processors", f"{p} is not in resolution {res_name}")
+            refuse(f"{jk}.processors", f"{p} is not in resolution {res_name}")
+    if on:
+        if not ep_path:
+            refuse(f"{jk}.ep_path", "errorprone = true needs the processor path of error_prone_core")
+        if ERROR_PRONE_CORE not in ep_path:
+            refuse(f"{jk}.ep_path", f"{ERROR_PRONE_CORE} is missing")
+        for c in ep_path:
+            if c not in pinned:
+                refuse(f"{jk}.ep_path", f"{c} is not in resolution {res_name}")
+        if pinned[ERROR_PRONE_CORE] != ep_version:
+            refuse(f"{jk}.ep_path", f"{ERROR_PRONE_CORE} is resolved at {pinned[ERROR_PRONE_CORE]}, "
+                                    f"and [java].errorprone is {ep_version}")
+    else:
+        if flags:
+            refuse(f"{jk}.ep_flags", "flags while errorprone = false")
+        if ep_path:
+            refuse(f"{jk}.ep_path", "a processor path while errorprone = false")
+    if proc_none and processors:
+        refuse(f"{jk}.proc_none", "true with processors: javac runs no processor under -proc:none")
+    javac_norm = dict(jv, ep_path=ep_path, proc_none=proc_none)
 
     tests = req(m, key, "tests", dict)
     closed(tests, f"{key}.tests", ("unit", "it"))
@@ -457,7 +486,8 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module):
         str_list(req(s, sk, "jvm_args", list), f"{sk}.jvm_args")
 
     mod = dict(m)
-    mod["allowed_skips"] = str_list(opt(m, key, "allowed_skips", list, []), f"{key}.allowed_skips")
+    mod["javac"] = javac_norm
+    mod["allowed_skips"] =str_list(opt(m, key, "allowed_skips", list, []), f"{key}.allowed_skips")
     for j, x in enumerate(mod["allowed_skips"]):
         if x.count("#") != 1 or not all(x.split("#")):
             refuse(f"{key}.allowed_skips[{j}]", "expected <class>#<method>")
@@ -593,11 +623,23 @@ def dep_label(m, d, res_name):
 
 
 def javac_opts(jv):
-    opts = ["-XDcompilePolicy=simple", "--should-stop=ifError=FLOW", "-Xplugin:ErrorProne"] if jv["errorprone"] else []
-    opts += jv["ep_flags"]
+    """The javac options of a library, in the order the Maven compile sets them. The plugin argument is
+    one string: Bazel tokenizes javacopts, so render_module quotes it (see quote_opt)."""
+    opts = []
     if jv["lint_werror"]:
         opts += ["-Xlint:all", "-Werror"]
+    if jv["errorprone"]:
+        opts += ["-XDcompilePolicy=simple", "--should-stop=ifError=FLOW",
+                 " ".join(["-Xplugin:ErrorProne"] + jv["ep_flags"])]
+    if jv["proc_none"]:
+        opts += ["-proc:none"]
     return opts
+
+
+def quote_opt(opt):
+    """One javac option as a Starlark string. An option with a space stays one token: Bazel
+    Bourne-tokenizes javacopts, and unquoted, VanillaJavaBuilder drops the -Xep options (spec A6)."""
+    return "'" + opt + "'" if " " in opt else opt
 
 
 def sysprops_of(suite):
@@ -656,6 +698,8 @@ def render_module(root, m, console):
             ("deps", [maven_label(res_name, proc)])]))
         names.append(pname)
         plugin_labels.append(":" + pname)
+    if jv["errorprone"]:
+        plugin_labels.append(ERROR_PRONE_PLUGIN)
 
     if prov:
         java_used.add("java_library")
@@ -689,7 +733,7 @@ def render_module(root, m, console):
             main_glob + " + " + fmt(antlr_labels, 4))
         targets.append(call("java_library", [
             ("name", name), ("srcs", srcs), ("resources", Glob(src["resources"])),
-            ("javacopts", javac_opts(jv)), ("plugins", plugin_labels),
+            ("javacopts", [quote_opt(o) for o in javac_opts(jv)]), ("plugins", plugin_labels),
             ("deps", ([":provided"] if prov else []) + uniq(buckets["compile"])),
             ("runtime_deps", uniq(buckets["runtime"])), ("visibility", PUBLIC)]))
         names.append(name)
@@ -812,6 +856,7 @@ def render_expected(M):
     modules = {}
     for m in M["modules"]:
         jv = m["javac"]
+        pinned = M["resolutions"][m["resolution"]]["versions"]
         modules[m["path"]] = {
             "coords": m["coords"],
             "errorprone": jv["errorprone"],
@@ -819,6 +864,8 @@ def render_expected(M):
             "javacopts": javac_opts(jv),
             "processors": jv["processors"],
         }
+        if jv["errorprone"]:  # absent for a module without Error Prone, so the existing goldens do not change
+            modules[m["path"]]["ep_path"] = [f"{ga}:{pinned[ga]}" for ga in jv["ep_path"]]
     resolutions = {n: {"requested": r["artifacts"]} for n, r in M["resolutions"].items()}
     doc = {"errorprone": M["java"]["errorprone"], "modules": modules, "resolutions": resolutions}
     return json.dumps(doc, indent=2, sort_keys=True) + "\n"
@@ -841,9 +888,10 @@ def render_build_root(M):
     """The lock files and the expected coordinates, and the test that checks the locks (C12)."""
     locks = sorted(f"{n}_install.json" for n in M["resolutions"])
     expected = "generated/expected.json"
-    return "\n".join([
+    loads = ["py_binary", "py_test"] if any(m["javac"]["errorprone"] for m in M["modules"]) else ["py_test"]
+    parts = [
         HEADER,
-        'load("@rules_python//python:defs.bzl", "py_test")',
+        'load("@rules_python//python:defs.bzl", ' + ", ".join(json.dumps(x) for x in loads) + ")",
         "",
         "exports_files(" + json.dumps(locks + [expected]) + ")",
         "",
@@ -852,7 +900,16 @@ def render_build_root(M):
             ("args", ["$(rootpath " + expected + ")"]),
             ("data", locks + [expected]), ("size", "small"), ("tags", ["gate-pr"])]),
         "",
-    ])
+    ]
+    # U2 (A12, A13): the Error Prone check on an aquery dump, present in a build that has an Error Prone module.
+    if "py_binary" in loads:  # the check exists in a build with Error Prone, and the build root names it only then
+        parts += [
+            call("py_binary", [
+                ("name", "ep_aquery"), ("srcs", ["ep_aquery.py"]), ("main", "ep_aquery.py"),
+                ("data", [expected]), ("visibility", PUBLIC)]),
+            "",
+        ]
+    return "\n".join(parts)
 
 
 def render_gitattributes(root, paths):
@@ -1131,6 +1188,12 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
                     continue  # add-test-source folders are read below, as test globs
                 if not eid.startswith("default-") and eid not in MAPPED_EXECUTIONS:
                     deferred.append((f"{aid}:{eid}", "U3", "execution not carried yet"))
+                if aid in ("maven-compiler-plugin", "maven-checkstyle-plugin"):
+                    for key in kids(kid(e, "configuration"), None):
+                        k = local(key.tag)
+                        if k not in MAPPED_KEYS[aid]:
+                            deferred.append((f"{aid}:{eid}/{k}", UNMAPPED_KEY_UNIT.get(aid, "U3"),
+                                             "configuration key not carried yet"))
             for key in kids(kid(p, "configuration"), None):
                 k = local(key.tag)
                 if k not in MAPPED_KEYS.get(aid, ()):
@@ -1140,25 +1203,58 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
     def conf(aid):
         return kid(plugins.get(aid), "configuration")
 
-    # Compiler: the flags the generator writes itself are accepted, the others become javac options.
-    errorprone, lint, ep_flags, processors = False, False, [], []
-    cc = conf("maven-compiler-plugin")
-    cxp = "/project/build/plugins/plugin[artifactId='maven-compiler-plugin']/configuration/compilerArgs"
-    for arg in kids(kid(cc, "compilerArgs"), "arg"):
+    # Compiler: `default-compile` compiles the main library. Its own element wins over the plugin
+    # level, key by key. A key set at both levels is refused, since Maven merges them and the import does not.
+    cx = "/project/build/plugins/plugin[artifactId='maven-compiler-plugin']"
+    plugin_cc = conf("maven-compiler-plugin")
+    default_compile = next((e for e in kids(kid(plugins.get("maven-compiler-plugin"), "executions"), "execution")
+                            if text(e, "id") == "default-compile"), None)
+    exec_cc = kid(default_compile, "configuration")
+
+    def compile_key(name):
+        """(element, path) of one key of the main compile; the element is None when neither level sets it."""
+        at_exec, at_plugin = kid(exec_cc, name), kid(plugin_cc, name)
+        if at_exec is not None and at_plugin is not None:
+            problems.append((f"{cx}/configuration/{name}", "set at the plugin level and in default-compile: Maven merges the two"))
+        if at_exec is not None:
+            return at_exec, f"{cx}/executions/execution[id='default-compile']/configuration/{name}"
+        return at_plugin, f"{cx}/configuration/{name}"
+
+    # The flags the generator writes itself are accepted; any other flag is refused, never dropped.
+    args, args_path = compile_key("compilerArgs")
+    toks = []
+    for arg in kids(args, "arg"):
         for tok in (arg.text or "").split():
-            if tok == "-Werror":
-                lint = True
-            elif tok == "-Xplugin:ErrorProne":
-                errorprone = True
-            elif tok.startswith("-Xep"):
-                ep_flags.append(tok)
-            elif tok not in COMPILER_TOKENS_OK:
-                problems.append((cxp, f"argument {tok} is not in the import mapping list"))
+            toks.append(tok)
+            if tok not in COMPILER_TOKENS_OK and tok not in ("-Werror", "-Xplugin:ErrorProne") and not tok.startswith("-Xep"):
+                problems.append((args_path, f"argument {tok} is not in the import mapping list"))
+    errorprone = "-Xplugin:ErrorProne" in toks
+    ep_flags = [t for t in toks if t.startswith("-Xep")]
+    has_lint, has_werror = "-Xlint:all" in toks, "-Werror" in toks
+    if has_lint != has_werror:
+        problems.append((args_path, "-Xlint:all and -Werror come together, found "
+                         + ("-Werror only" if has_werror else "-Xlint:all only")))
+    lint = has_lint and has_werror
     pinned_at = {}
-    for pth in kids(kid(cc, "annotationProcessorPaths"), "path"):
+    pp_gas = []
+    pp_el, _ = compile_key("annotationProcessorPaths")
+    for pth in kids(pp_el, "path"):
         ga = f"{text(pth, 'groupId')}:{text(pth, 'artifactId')}"
-        processors.append(ga)
+        pp_gas.append(ga)
         pinned_at[ga] = text(pth, "version")
+    # The processor path of the Error Prone compile is `ep_path`; any other processor path is `processors`.
+    ep_path = pp_gas if errorprone else []
+    processors = [] if errorprone else pp_gas
+    proc_el, proc_path = compile_key("proc")
+    proc_none = False
+    if proc_el is not None:
+        if (proc_el.text or "").strip() == "none":
+            proc_none = True
+        else:
+            problems.append((proc_path, f"{(proc_el.text or '').strip()} is not in the import mapping list"))
+    pkg_el, pkg_path = compile_key("createMissingPackageInfoClass")
+    if pkg_el is not None and (pkg_el.text or "").strip() != "false":
+        problems.append((pkg_path, "only false is carried: javac writes no package-info.class in Bazel"))
 
     # Dependencies: a coordinate of another module becomes `//<path>`.
     deps = []
@@ -1275,7 +1371,7 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
                 "sysprops": props, "jvm_args": jvm, **extra}
 
     javac = {"errorprone": errorprone, "ep_flags": ep_flags, "lint_werror": lint,
-             "processors": processors}
+             "processors": processors, "proc_none": proc_none, "ep_path": ep_path}
     mod = {
         "path": path, "coords": f"{group}:{artifact}", "resolution": chosen, "deps": deps,
         "classpath": cp, "javac": javac, "sources": sources,
@@ -1284,12 +1380,20 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
         "jpms": jpms, "use_home": False, "bundle_lib": False, "upstream_pom": "",
         "deferred": [{"module": path, "item": i, "unit": u, "reason": r} for i, u, r in deferred],
     }
-    cfg = text(conf("maven-checkstyle-plugin"), "configLocation")
-    if cfg:
-        mod["checkstyle"] = rel(cfg)
+    # Checkstyle: the configLocation of the plugin level or of one execution.
+    cs_xp = "/project/build/plugins/plugin[artifactId='maven-checkstyle-plugin']"
+    cs = [(f"{cs_xp}/configuration/configLocation", kid(conf("maven-checkstyle-plugin"), "configLocation"))]
+    for e in kids(kid(plugins.get("maven-checkstyle-plugin"), "executions"), "execution"):
+        eid = text(e, "id")
+        cs.append((f"{cs_xp}/executions/execution[id='{eid}']/configuration/configLocation",
+                   kid(kid(e, "configuration"), "configLocation")))
+    cs = [(where, k) for where, k in cs if k is not None]
+    if len(cs) > 1:
+        problems.append((cs_xp, "configLocation is set in more than one configuration"))
+    elif cs and (cs[0][1].text or "").strip():
+        mod["checkstyle"] = rel((cs[0][1].text or "").strip())
         if not os.path.isfile(os.path.join(base, mod["checkstyle"])):
-            problems.append(("/project/build/plugins/plugin[artifactId='maven-checkstyle-plugin']"
-                             "/configuration/configLocation", "names no file"))
+            problems.append((cs[0][0], "names no file"))
     return mod, problems
 
 

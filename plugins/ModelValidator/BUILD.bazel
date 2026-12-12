@@ -19,6 +19,9 @@ java_library(
     srcs = glob([
     "trunk/src/**/*.java",
 ]),
+    javacopts = [
+        "-proc:none",
+    ],
     deps = [
         ":provided",
         "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",

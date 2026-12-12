@@ -2,6 +2,7 @@
 # the JDK's compiler on remotejdk_21, so Error Prone is the only one the build loads. Header
 # compilation is off because Lombok refuses Turbine. The jvm_opts are the --add-exports of the
 # Maven toolchain (.mvn/jvm.config).
+load("@rules_java//java:defs.bzl", "java_plugin")
 load("@rules_java//toolchains:default_java_toolchain.bzl", "VANILLA_TOOLCHAIN_CONFIGURATION", "default_java_toolchain")
 
 default_java_toolchain(
@@ -23,4 +24,15 @@ default_java_toolchain(
     ],
     source_version = "21",
     target_version = "21",
+)
+
+# Error Prone 2.41.0 and the dataflow jar its with-dependencies jar lacks, from the m2_tla lock. A
+# library that sets `errorprone = true` in build/model.toml names this target in `plugins`.
+java_plugin(
+    name = "errorprone",
+    deps = [
+        "@m2_tla//:com_google_errorprone_error_prone_core",
+        "@m2_tla//:io_github_eisop_dataflow_errorprone",
+    ],
+    visibility = ["//visibility:public"],
 )

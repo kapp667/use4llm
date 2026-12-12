@@ -5,7 +5,9 @@
       "coords": "org.tzi.use:use-plugin-modelvalidator",
       "errorprone": false,
       "errorprone_version": null,
-      "javacopts": [],
+      "javacopts": [
+        "-proc:none"
+      ],
       "processors": []
     },
     "plugins/ModelValidator/checks": {
@@ -24,9 +26,19 @@
     },
     "plugins/TlaPlugin": {
       "coords": "org.tzi.use:use-plugin-tla",
-      "errorprone": false,
-      "errorprone_version": null,
-      "javacopts": [],
+      "ep_path": [
+        "com.google.errorprone:error_prone_core:2.41.0",
+        "io.github.eisop:dataflow-errorprone:3.41.0-eisop1"
+      ],
+      "errorprone": true,
+      "errorprone_version": "2.41.0",
+      "javacopts": [
+        "-Xlint:all",
+        "-Werror",
+        "-XDcompilePolicy=simple",
+        "--should-stop=ifError=FLOW",
+        "-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR"
+      ],
       "processors": []
     },
     "plugins/TlaPlugin/checks": {
