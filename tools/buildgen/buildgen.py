@@ -40,9 +40,9 @@ BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "ru
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
     "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
-    "runtime_extra", "exports", "resource_root",
+    "runtime_extra", "exports", "resource_root", "plugin_class",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
+KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -528,6 +528,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         refuse(f"{key}.jpms", f"{descriptors[0]} is a module descriptor: set jpms = true")
     req(m, key, "use_home", bool)
     req(m, key, "bundle_lib", bool)
+    mod["plugin_class"] = opt(m, key, "plugin_class", str, "")
+    if m["bundle_lib"] and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", mod["plugin_class"]):
+        refuse(f"{key}.plugin_class", "a bundle_lib module names its plugin class, the Main-Class of its jar")
+    if not m["bundle_lib"] and mod["plugin_class"]:
+        refuse(f"{key}.plugin_class", "set bundle_lib = true to name a plugin class")
     upstream = req(m, key, "upstream_pom", str)
     if upstream and not re.fullmatch(r"[0-9a-f]{40}", upstream):
         refuse(f"{key}.upstream_pom", "expected a git blob sha or the empty string")
@@ -978,7 +983,7 @@ def render_module(root, m, console, local_jars, M):
     has_test = bool(src["test"] or src["it"])
     grammars = src.get("antlr3", [])
     targets, names, java_used = [], [], set()
-    junit_used = policy_used = antlr_used = gate_used = copy_used = False
+    junit_used = policy_used = antlr_used = gate_used = copy_used = single_jar_used = False
 
     # One java_plugin per annotation processor, on the processor path of each library that names it.
     plugin_labels = []
@@ -1127,16 +1132,20 @@ def render_module(root, m, console, local_jars, M):
         targets.append(call("filegroup", [("name", "exports"), ("srcs", Glob(m["exports"])), ("visibility", PUBLIC)]))
         names.append("exports")
     if m["bundle_lib"]:
-        java_used.add("java_binary")
-        targets.append(call("java_binary", [
-            ("name", "plugin_jar"), ("create_executable", False),
-            ("runtime_deps", [":" + name] + uniq(system)), ("visibility", PUBLIC)]))
-        names.append("plugin_jar")
+        # The USE plugin runtime reads the Main-Class of the jar (use-gui PluginClassLoader.getMainClassName).
+        # java_binary refuses main_class without an executable, so the jar is a java_single_jar named <name>_plugin.jar.
+        single_jar_used = True
+        targets.append(call("java_single_jar", [
+            ("name", name + "_plugin"), ("deps", [":" + name]), ("visibility", PUBLIC),
+            ("deploy_manifest_lines", ["Main-Class: " + m["plugin_class"]])]))
+        names.append(name + "_plugin")
 
     head = [HEADER]
     if java_used:
         head.append('load("@rules_java//java:defs.bzl", '
                     + ", ".join(json.dumps(x) for x in sorted(java_used)) + ")")
+    if single_jar_used:
+        head.append('load("@rules_java//java:java_single_jar.bzl", "java_single_jar")')
     if antlr_used:
         head.append('load("//build:rules/antlr.bzl", "antlr3_srcjar")')
     if junit_used:

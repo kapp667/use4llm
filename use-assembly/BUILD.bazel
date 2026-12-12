@@ -30,7 +30,7 @@ java_binary(
 use_home(
     name = "use_home",
     gui = ":use_gui_bin_deploy.jar",
-    plugins = ["//plugins/TlaPlugin:TlaPlugin"],
+    plugins = ["//plugins/TlaPlugin:TlaPlugin_plugin"],
     resources = [
         "//use-core:exports",
         "src/main/resources/plugins/place_plugin_jars_here",

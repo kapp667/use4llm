@@ -23,7 +23,7 @@ junit5_test(
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
         "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/libTlaPlugin.jar",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin_plugin.jar",
         "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "work": "$TEST_TMPDIR/plugin-skills",
     },
