@@ -102,7 +102,7 @@ javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "process
 sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
 tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "size" = "enormous", "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../../..", "use.home" = "@runfiles/use-assembly/use_home", "shipped.jar" = "@runfiles/use-assembly/use_home/lib/plugins/TlaPlugin_plugin.jar", "tla2tools" = "target/tla/tla2tools.jar", "work" = "target/plugin-skills" }, "jvm_args" = [], "env" = { "STEPS_STORE" = "target/steps-store/passed.txt", "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
 jpms = false
-inputs = [".claude/skills/**", "plugins/TlaPlugin/model/**", "plugins/TlaPlugin/src/**", "plugins/TlaPlugin/useplugin.xml", "p2p/tla-plugin/**"]
+inputs = [".claude/skills/**", "plugins/TlaPlugin/model/**", "plugins/TlaPlugin/src/**", "plugins/TlaPlugin/useplugin.xml", "p2p/tla-plugin/handover/**"]
 use_home = true
 bundle_lib = false
 upstream_pom = ""

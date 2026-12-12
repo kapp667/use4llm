@@ -86,7 +86,7 @@
         "plugins/TlaPlugin/model/**",
         "plugins/TlaPlugin/src/**",
         "plugins/TlaPlugin/useplugin.xml",
-        "p2p/tla-plugin/**"
+        "p2p/tla-plugin/handover/**"
       ],
       "javacopts": [],
       "processors": [],
