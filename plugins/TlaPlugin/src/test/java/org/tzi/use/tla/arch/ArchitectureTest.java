@@ -7,16 +7,23 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.Outcome;
 
-/** The rules R1 to R6 over the plugin's main classes, found through the location of an api class. */
+/** The rules R1 to R6 over the plugin's main classes, found through the location of an api class, a class folder or a jar. */
 class ArchitectureTest {
 	private static JavaClasses mainClasses() throws IOException, URISyntaxException {
 		Path root = Path.of(Outcome.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-		return new ClassFileImporter().importPath(root);
+		if (Files.isDirectory(root)) {
+			return new ClassFileImporter().importPath(root);
+		}
+		try (JarFile jar = new JarFile(root.toFile())) {
+			return new ClassFileImporter().importJar(jar);
+		}
 	}
 
 	@Test

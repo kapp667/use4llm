@@ -1,0 +1,65 @@
+[bazel]
+version = "8.4.2"
+rules_java = "9.9.0"
+rules_jvm_external = "6.10"
+rules_python = "2.2.0"
+rules_shell = "0.6.1"
+rules_pkg = "1.1.0"
+
+[java]
+release = 21
+jdk = "remotejdk_21"
+errorprone = "2.41.0"
+lombok = "1.18.42"
+
+[[resolution]]
+name = "m2_main"
+repositories = ["https://repo1.maven.org/maven2"]
+artifacts = ["org.apiguardian:apiguardian-api:1.1.2", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"]
+licenses = {}
+
+[[download]]
+name = "tla2tools"
+url = "https://example.org/tla2tools.jar"
+sha256 = "abababababababababababababababababababababababababababababababab"
+kind = "file"
+
+[[module]]
+path = "alpha"
+coords = "org.example:alpha"
+resolution = "m2_main"
+deps = [{ "dep" = "org.apiguardian:apiguardian-api", "scope" = "compile" }, { "dep" = "junit:junit", "scope" = "test" }]
+classpath = { "runtime" = ["org.apiguardian:apiguardian-api:1.1.2"], "test" = ["org.apiguardian:apiguardian-api:1.1.2", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/org/**/*.java"], "it" = ["src/it/java/**/*IT.java"], "resources" = ["src/main/resources/**"] }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+inputs = ["data/*.txt"]
+
+[[module]]
+path = "beta"
+coords = "org.example:beta"
+resolution = "m2_main"
+deps = [{ "dep" = "//alpha", "scope" = "compile" }, { "dep" = "junit:junit", "scope" = "test" }]
+classpath = { "runtime" = ["org.apiguardian:apiguardian-api:1.1.2"], "test" = ["org.apiguardian:apiguardian-api:1.1.2", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/org/**/*.java"], "it" = [], "resources" = [] }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[gate]]
+name = "unit-tests"
+carrier = "gate-pr"
+level = "pr"
+decision = ""
+
+[release]
+version = "1.0.0"
+layout = []
+natives = "linux"

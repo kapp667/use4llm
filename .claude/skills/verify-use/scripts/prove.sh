@@ -3,7 +3,7 @@
 # Usage: prove.sh <evidence root>
 # The control is the label journey with one expected value changed ("-> 7" to "-> 8"). If the control
 # passes, no PASS from drive.sh counts. Prints ALL PASS or SOME FAIL and exits 0 only on ALL PASS.
-# When drive.sh cannot run USE (its exit 2), for example without use-gui/target/use-gui.jar, prints
+# When drive.sh cannot run USE (its exit 2), for example without bazel-bin/use-assembly/use_home/lib/use-gui.jar, prints
 # the message of drive.sh and exits 2.
 set -uo pipefail
 

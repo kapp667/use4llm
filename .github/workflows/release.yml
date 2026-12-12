@@ -1,46 +1,78 @@
 name: Publish new version
 
+# Builds and checks the release zip on Linux, in the pinned container of the PR check (spec B1 to B3).
+# A version tag publishes the zip and opens the "Bump Version" issue. A manual run with dry_run true
+# runs every check and publishes nothing.
 on:
   push:
     tags:
       - 'v*.*.*'
-    
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and check the release zip, and publish nothing'
+        type: boolean
+        default: true
+
 jobs:
   generate-release-archive:
-     name: Generate release archive
-     runs-on: windows-latest
-     
-     permissions:
-       contents: write
-       issues: write
+    name: Generate release archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # The container of the PR check: the same toolchain, with no host Java or Python on PATH.
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The sandbox needs the privileges of a container that may create namespaces.
+      options: --privileged
 
-     steps:
-       - name: Checkout
-         uses: actions/checkout@v4.2.2
-         with:
-           fetch-depth: 0
+    permissions:
+      contents: write
+      issues: write
 
-       - name: Set up JDK
-         uses: actions/setup-java@v4.7.1
-         with:
-           java-version: '21'
-           distribution: temurin
-           cache: maven
+    steps:
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
 
-       - name: Build with Maven
-         run: mvn --batch-mode --update-snapshots verify
-  
-       - name: Create release
-         uses: ncipollo/release-action@v1
-         with:
-           artifacts: "use-assembly/target/*.zip"
-           generateReleaseNotes: true
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
 
-       - name: Create "Bump Version" Issue
-         uses: JasonEtco/create-an-issue@v2
-         env:
-           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-           OLD_USE_VERSION: ${{github.ref_name}}
-         with:
-           filename: .github/ISSUE_TEMPLATE/version_update.md
-           
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The pinned Bazelisk reads .bazelversion, so it runs Bazel 8.4.2 (the checksum is the one of pr.yml).
+      - name: Install the pinned Bazelisk as bazel
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
+
+      - name: Test the whole tree
+        run: bazel test --config=ci //...
+
+      - name: Build the release zip
+        run: bazel build --config=ci //use-assembly:release_zip
+
+      # Two cold builds of the zip, each with its own output base and caches, give the same bytes (spec B4).
+      - name: Check that the release zip is reproducible
+        run: plugins/docs/bazel-migration/run/checks/reproducible.sh bazel-bin/use-assembly/use-7.5.0-use-bin.zip -- bash -c 'bazel --output_user_root="$(mktemp -d)" build --config=ci --disk_cache="$(mktemp -d)" --repository_cache="$(mktemp -d)" //use-assembly:release_zip'
+
+      - name: Create release
+        if: ${{ !inputs.dry_run }}
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "bazel-bin/use-assembly/use-7.5.0-use-bin.zip"
+          generateReleaseNotes: true
+
+      - name: Create "Bump Version" Issue
+        if: ${{ !inputs.dry_run }}
+        uses: JasonEtco/create-an-issue@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OLD_USE_VERSION: ${{github.ref_name}}
+        with:
+          filename: .github/ISSUE_TEMPLATE/version_update.md

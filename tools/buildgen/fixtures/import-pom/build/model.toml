@@ -1,0 +1,58 @@
+[bazel]
+version = "8.4.2"
+rules_java = "9.9.0"
+rules_jvm_external = "6.10"
+rules_python = "2.2.0"
+rules_shell = "0.6.1"
+rules_pkg = "1.1.0"
+
+[java]
+release = 21
+jdk = "remotejdk_21"
+errorprone = "2.41.0"
+lombok = "1.18.42"
+
+[[download]]
+name = "tla2tools"
+url = "https://example.org/tla2tools.jar"
+sha256 = "abababababababababababababababababababababababababababababababab"
+kind = "file"
+
+[[resolution]]
+name = "m2_tla"
+repositories = ["https://repo1.maven.org/maven2"]
+artifacts = ["org.junit.jupiter:junit-jupiter:5.11.4", "com.tngtech.archunit:archunit:1.3.0", "com.google.errorprone:error_prone_core:2.41.0", "io.github.eisop:dataflow-errorprone:3.41.0-eisop1"]
+licenses = {}
+
+[[module]]
+path = "use-core"
+coords = "org.tzi.use:use-core"
+resolution = "m2_tla"
+deps = []
+classpath = { "runtime" = [], "test" = [] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = [], "it" = [], "resources" = [] }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "use-gui"
+coords = "org.tzi.use:use-gui"
+resolution = "m2_tla"
+deps = []
+classpath = { "runtime" = [], "test" = [] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = [], "it" = [], "resources" = [] }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[release]
+version = "1.0.0"
+layout = []
+natives = "linux"

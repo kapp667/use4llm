@@ -11,7 +11,7 @@ A user starts USE with a `.use` model. USE compiles it or prints each error and 
 
 ## How to get to it (user POV)
 
-- Run `java -jar use-gui/target/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd`.
+- Run `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd`.
 - Type `check` at the shell.
 - Type `info model` to read back the loaded model.
 

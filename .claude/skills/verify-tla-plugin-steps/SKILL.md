@@ -5,6 +5,8 @@ description: Check that the TLA+ the plugin generates for a settings step means 
 
 # Verify that a generated settings step means what the USE call does
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `plugins/TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
 
 ## The promise

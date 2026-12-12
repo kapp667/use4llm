@@ -1,0 +1,9 @@
+# Hand-written. The plan and the handover of the TLA+ plugin, which its tests read by path (spec B2). The model
+# names a file as //p2p:tla-plugin/<file>, and the handover folder as //p2p:tla-plugin_handover.
+exports_files(glob(["tla-plugin/**"]), visibility = ["//visibility:public"])
+
+filegroup(
+    name = "tla-plugin_handover",
+    srcs = glob(["tla-plugin/handover/**"]),
+    visibility = ["//visibility:public"],
+)

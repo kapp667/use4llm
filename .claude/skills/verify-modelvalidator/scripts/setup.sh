@@ -2,8 +2,8 @@
 # Make a private USE copy that loads the ModelValidator jar the reactor built.
 # Usage: setup.sh <USE install dir> <ModelValidator jar> <work dir>
 #   USE install dir: the unpacked distribution of this checkout (see SKILL.md, Launch); lib/use-gui.jar is searched under it
-#   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, built by
-#                    ./mvnw -pl plugins/ModelValidator -am package -DskipTests; exits 2 with
+#   ModelValidator jar: bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar, built by
+#                    bazel build //plugins/ModelValidator:ModelValidator_plugin; exits 2 with
 #                    "missing input: <path>" when it is absent
 #   work dir:        created if missing; gets jars/ and use/. Reuse it across drives;
 #                    rerunning copies the jar again and refreshes use/.

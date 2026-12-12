@@ -55,6 +55,61 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class ShellIT {
 
     /**
+     * The USE home folder. The system property {@code use.home} names it when it is set (Bazel).
+     * Without the property, it is the {@code use-core} class folder next to the module (Maven).
+     *
+     * @param testFolder A folder below {@code testfiles}, the base of the Maven path.
+     */
+    private static String useHome(Path testFolder) throws IOException {
+        String home = System.getProperty("use.home");
+        if (home != null) {
+            return home;
+        }
+        return testFolder.resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+    }
+
+    private static String inProcessHomeWithoutPlugins;
+
+    /**
+     * The USE home for the runs inside this JVM. Maven's home, the {@code use-core} class folder, has an empty
+     * plugins folder, and USE registers a plugin once per JVM: the second run in this JVM would refuse a plugin
+     * that the home holds. When {@code use.home} is set, its {@code etc} and {@code oclextensions} are linked
+     * into a home with an empty plugins folder. The child JVMs of the exit code cases take {@link #useHome}.
+     */
+    private static synchronized String useHomeWithoutPlugins(Path testFolder) throws IOException {
+        String home = System.getProperty("use.home");
+        if (home == null) {
+            return useHome(testFolder);
+        }
+        if (inProcessHomeWithoutPlugins == null) {
+            Path dir = Files.createTempDirectory("use-home-");
+            for (String name : List.of("etc", "oclextensions")) {
+                Files.createSymbolicLink(dir.resolve(name), Path.of(home, name).toRealPath());
+            }
+            Files.createDirectories(dir.resolve("lib").resolve("plugins"));
+            inProcessHomeWithoutPlugins = dir.toString();
+        }
+        return inProcessHomeWithoutPlugins;
+    }
+
+    /**
+     * The folder {@code testfiles/<name>}. The system property {@code use.test.resources} names the
+     * {@code testfiles} folder when the resources are not on a file-system class path (Bazel).
+     * Without the property, the class path holds the folder (Maven).
+     */
+    private Path testFolder(String name) throws URISyntaxException {
+        String root = System.getProperty("use.test.resources");
+        if (root != null) {
+            return Path.of(root, name);
+        }
+        URL url = getClass().getClassLoader().getResource("testfiles/" + name);
+        if (url == null) {
+            throw new NullPointerException("testfiles/" + name);
+        }
+        return Path.of(url.toURI());
+    }
+
+    /**
      * This TestFactory enumerates the {@code .in</code>-files in th folder <code>testfiles/shell}.
      * For each file a {@code DynamicTest} is created with the name of the file.
      *
@@ -62,16 +117,11 @@ public class ShellIT {
      */
     @TestFactory
     public Stream<DynamicTest> evaluateExpressionFiles() {
-        URL testDirURL = getClass().getClassLoader().getResource("testfiles/shell");
         Path testDirPath = null;
 
-        if (testDirURL == null) {
-            fail("Directory for shell integration tests not found!");
-        }
-
         try {
-            testDirPath = Path.of(testDirURL.toURI());
-        } catch (URISyntaxException e) {
+            testDirPath = testFolder("shell");
+        } catch (URISyntaxException | NullPointerException e) {
             fail("Directory for shell integration tests not found!");
         }
 
@@ -267,7 +317,7 @@ public class ShellIT {
 
         String homeDir;
         try {
-            homeDir = useFile.getParent().resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+            homeDir = useHomeWithoutPlugins(useFile.getParent());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -312,12 +362,8 @@ public class ShellIT {
      * @param files The model and script file names, relative to {@code testfiles/exitcode}.
      */
     private int exitCodeOfUSE(List<String> args, String... files) throws Exception {
-        URL dirURL = getClass().getClassLoader().getResource("testfiles/exitcode");
-        if (dirURL == null) {
-            fail("Directory for exit code tests not found!");
-        }
-        Path dir = Path.of(dirURL.toURI());
-        String homeDir = dir.resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+        Path dir = testFolder("exitcode");
+        String homeDir = useHome(dir);
 
         List<String> cmd = new java.util.ArrayList<>();
         cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());

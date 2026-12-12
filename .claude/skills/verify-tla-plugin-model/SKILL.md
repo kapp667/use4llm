@@ -5,6 +5,8 @@ description: Check the promise of the TLA+ plugin's self-model, plugins/TlaPlugi
 
 # Verify the self-model of the TLA+ plugin
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 The plugin's design is a USE model. `components.tsv`, `arch-rules.tsv`, `port-signatures.tsv`, `effects.tsv`, `entries.tsv`, `useplugin.xml` and `RefusalCode.java` are generated from it, so a wrong rule in the model becomes a wrong rule in the build. This skill checks the model itself, over every case of a stated scope.
 
 Paths are relative to the repository root. `<evidence>` is a new folder outside the checkout.
@@ -24,12 +26,12 @@ Paths are relative to the repository root. `<evidence>` is a new folder outside 
 
 You need a USE home of the fork's `TLA+` build (it holds `lib/use-gui.jar`), Java 21 and a JDK.
 
-1. Build the ModelValidator jar once per ModelValidator change: `./mvnw -pl plugins/ModelValidator -am package -DskipTests`. It writes `plugins/ModelValidator/target/ModelValidatorPlugin.jar`.
+1. Build the ModelValidator jar once per ModelValidator change: `bazel build //plugins/ModelValidator:ModelValidator_plugin`. It writes `bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar`.
 2. Ready means that step 1 exited 0. `check.py` builds its own private USE home from the two arguments and leaves the USE home you pass unchanged.
 
 ## Run
 
-`.claude/skills/verify-tla-plugin-model/check.py <USE home> plugins/ModelValidator/target/ModelValidatorPlugin.jar <evidence>`
+`.claude/skills/verify-tla-plugin-model/check.py <USE home> bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar <evidence>`
 
 The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` line per row of `cases.tsv`, then `model-check: N of N cases passed`. A run counts only when it prints that last line with N equal to the row count and exits 0. Pass `--model <file>` to check another model file, such as a scratch copy with a change under test.
 
@@ -85,7 +87,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 ## Planted routes
 
-The plugin's Maven build, `./mvnw -pl plugins/TlaPlugin -am verify`, refuses the routes around the self-model. A row appended to `components.tsv` fails `DriftTest`. A reference from `core` to `shell` fails ArchUnit rule R2. A dropped result in the main sources fails Error Prone with `[CheckReturnValue]`. `ci.sh` runs only `check.py`.
+The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the routes around the self-model. A row appended to `components.tsv` fails `DriftTest`. A reference from `core` to `shell` fails ArchUnit rule R2. A dropped result in the main sources fails Error Prone with `[CheckReturnValue]`. `ci.sh` runs only `check.py`.
 
 ## Coverage record
 

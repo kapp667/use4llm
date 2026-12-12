@@ -1,0 +1,44 @@
+[bazel]
+version = "8.4.2"
+rules_java = "9.9.0"
+rules_jvm_external = "6.10"
+rules_python = "2.2.0"
+rules_shell = "0.6.1"
+rules_pkg = "1.1.0"
+
+[java]
+release = 21
+jdk = "remotejdk_21"
+errorprone = "2.41.0"
+lombok = "1.18.42"
+
+[[resolution]]
+name = "m2_checks"
+repositories = ["https://repo1.maven.org/maven2"]
+artifacts = ["org.tzi.use:use-assembly:zip:use-bin:7.5.0", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"]
+licenses = {}
+
+[[download]]
+name = "tla2tools"
+url = "https://example.org/tla2tools.jar"
+sha256 = "abababababababababababababababababababababababababababababababab"
+kind = "file"
+
+[[module]]
+path = "checks"
+coords = "org.example:checks"
+resolution = "m2_checks"
+deps = [{ "dep" = "org.tzi.use:use-assembly", "scope" = "test" }, { "dep" = "junit:junit", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["org.tzi.use:use-assembly:7.5.0", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [] }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "@runfiles" }, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+jpms = false
+use_home = true
+bundle_lib = false
+upstream_pom = ""
+
+[release]
+version = "1.0.0"
+layout = []
+natives = "linux"

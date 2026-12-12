@@ -69,21 +69,6 @@ for py in verify-label-transparency/label_transparency.py verify-assert-transpar
 	check "${py%%/*}" "missing input: $tmp/none/use-gui.jar" python3 -I "$root/.claude/skills/$py" check \
 		--jar "$tmp/none/use-gui.jar" --use-home "$tmp/home"
 done
-# check-failsafe-reports.sh: a module that declares Failsafe and has no *IT.java class must still
-# write a report with a test.
-fs="$tmp/failsafe"; mkdir -p "$fs/m"
-git -C "$fs" init -q
-printf '<project xmlns="http://maven.apache.org/POM/4.0.0"><artifactId>m</artifactId><build><plugins><plugin><artifactId>maven-failsafe-plugin</artifactId></plugin></plugins></build></project>\n' >"$fs/m/pom.xml"
-git -C "$fs" add m/pom.xml
-printf '[INFO] Reactor Build Order:\n[INFO] \n[INFO] m                                                  [jar]\n' >"$tmp/maven.log"
-if (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1 \
-	|| ! grep -qF "m declares maven-failsafe-plugin or failsafe.required in its pom.xml and no" "$tmp/out"; then
-	echo "FAIL check-failsafe-reports: accepted a Failsafe module with no report"; sed -n '1,5p' "$tmp/out"; fail=1
-fi
-mkdir -p "$fs/m/target/failsafe-reports"; printf '<testsuite tests="1"/>\n' >"$fs/m/target/failsafe-reports/TEST-a.xml"
-if ! (cd "$fs" && bash "$root/ci/check-failsafe-reports.sh" "$tmp/maven.log") >"$tmp/out" 2>&1; then
-	echo "FAIL check-failsafe-reports: refused a Failsafe module with one test"; sed -n '1,5p' "$tmp/out"; fail=1
-fi
 # verify-tla-plugin/ci.sh creates its work folder: run a copy, with a doctor stub, on a folder that
 # does not exist yet.
 tp="$tmp/repo/.claude/skills/verify-tla-plugin"
@@ -136,7 +121,6 @@ check oracle-run "missing input: $d/lib/use-gui.jar" "$root/ci/oracle/run.sh" "$
 # The checks of the binary zip, which holds both plugin jars, refuse a missing zip.
 zip="$tmp/none/use-7.5.0-use-bin.zip"
 check check-plugins "missing input: $zip" "$root/use-assembly/check-plugins.sh" "$zip"
-check check-jar-source "missing input: $zip" "$root/ci/check-jar-source.sh" "$zip"
 [ "$n" -gt 0 ] || { echo "FAIL no script checked"; fail=1; }
 [ "$fail" -eq 0 ] && echo "all $n scripts refuse a missing jar"
 exit "$fail"

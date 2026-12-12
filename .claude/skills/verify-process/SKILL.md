@@ -5,6 +5,8 @@ description: Check that the shell command `step p` runs PlusCal steps of `proces
 
 # Verify process
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 ## The property
 
 For two processes that step in every order, the set of states USE reaches by `step p` equals the set of states TLC reaches on the matching PlusCal algorithm, projected onto the same variables. This holds as well when the processes call operations with labels, which run as PlusCal procedures. A step that USE refuses (a done process, a process still blocked) changes nothing.
@@ -17,7 +19,7 @@ No verifier runs on the USE Java code, so the check tests the real jar with ever
 
 ## Run it
 
-1. Build the jar from the repository root: `./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests` (run it again without `-o` if the offline build fails).
+1. Build the USE home from the repository root: `bazel build //use-assembly:use_home` (Bazel rebuilds what changed).
 2. Set `USE_HOME` to a USE 7.5.0 release (the folder with `etc/use.properties`). `ci/journeys/use-home.sh` downloads one when `USE_HOME` is unset. Source it, or pass `--use-home`.
 3. Run the check.
 
