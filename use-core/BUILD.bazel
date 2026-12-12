@@ -131,6 +131,9 @@ java_library(
         "src/test/java/**/*.java",
         "src/it/java/**/*.java",
     ]),
+    resources = glob([
+        "src/test/resources/**",
+    ]),
     deps = [
         ":use-core",
         "@m2_core//:com_google_guava_guava",

@@ -70,6 +70,9 @@ java_library(
         "src/test/java/**/*.java",
         "src/it/java/**/*.java",
     ]),
+    resources = glob([
+        "src/test/resources/**",
+    ]),
     deps = [
         ":use-gui",
         ":provided",

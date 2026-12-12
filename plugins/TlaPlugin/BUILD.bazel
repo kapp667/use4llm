@@ -53,6 +53,9 @@ java_library(
         "src/test/java/**/*.java",
         "src/test/fixtures/java/**/*.java",
     ]),
+    resources = glob([
+        "src/test/resources/**",
+    ]),
     deps = [
         ":TlaPlugin",
         ":provided",

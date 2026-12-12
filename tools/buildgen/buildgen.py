@@ -97,7 +97,7 @@ ERROR_PRONE_PLUGIN = "//build/java:errorprone"
 BUILD_NAMES = ("BUILD", "BUILD.bazel", "MODULE.bazel", "MODULE.bazel.lock", ".bazelrc", ".bazelversion")
 CLOSED_FIXED = (
     "build/rules/antlr.bzl", "build/rules/policy.bzl", "build/rules/junit.bzl",
-    "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel",
+    "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel", "p2p/BUILD.bazel", "ci/BUILD.bazel",
     "build/rules/use_home.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
     "build/junit/BUILD.bazel",
@@ -512,7 +512,6 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
             check_type(v, f"{sk}.sysprops.{k}", str)
             if is_under(v, root):
                 refuse(f"{sk}.sysprops.{k}", "names the checkout by absolute path; use @runfiles")
-        test_values(root, m, s, sk)  # B2: refuses a path that names no tracked file, or a build output
         str_list(req(s, sk, "jvm_args", list), f"{sk}.jvm_args")
 
     mod = dict(m)
@@ -721,43 +720,28 @@ def is_path(root, m, value):
     return os.path.exists(os.path.join(root, m["path"], value))
 
 
-# The files and folders that tests of the build name in packages no module owns, by package (B2). plan() renders
-# the BUILD file of each package from it, so that a file of the tree is a label and a folder is one filegroup.
-OUTSIDE = {}
-
-
 def owner_of(root, rel):
-    """The package of a repository-relative path that no module owns: its nearest folder with a BUILD file, or
-    else its first folder, which becomes a package of the build (`p2p` for `p2p/tla-plugin/plan.md`)."""
+    """The package that exports a repository-relative path no module owns: the nearest folder of it with a BUILD
+    file, hand-written, that exports the file or a filegroup of the folder. None when no folder has one."""
     parent = posixpath.dirname(rel)
     while parent:
         if os.path.isfile(os.path.join(root, parent, "BUILD.bazel")):
             return parent
         parent = posixpath.dirname(parent)
-    return rel.split("/")[0] if "/" in rel else ""
+    return None
 
 
 def outside_labels(root, rel, isdir):
-    """The label of a file, or of the filegroup of a folder, that no module of the test owns (B2)."""
+    """The label that names a file, or the filegroup of a folder, that no module owns (B2). The owner package
+    exports it: `//p2p:tla-plugin/plan.md`, and `//p2p:tla-plugin_handover` for the folder `tla-plugin/handover`.
+    A path with no owner package is written as given, and Bazel refuses it at analysis until one exports it."""
     owner = owner_of(root, rel)
-    local = rel[len(owner) + 1:] if owner else rel
-    entry = OUTSIDE.setdefault(owner, {"files": set(), "folders": set()})
+    if owner is None:
+        return [rel + "/**"] if isdir else [rel]
+    local = rel[len(owner) + 1:]
     if isdir:
-        entry["folders"].add(local)
         return [f"//{owner}:{local.replace('/', '_')}"]
-    entry["files"].add(local)
     return [f"//{owner}:{local}"]
-
-
-def render_outside(owner, entry):
-    """The BUILD file of a package no module owns: its files exported, its folders as filegroups."""
-    parts = [HEADER]
-    if entry["files"]:
-        parts.append("exports_files(" + fmt(sorted(entry["files"])) + ", visibility = " + fmt(PUBLIC) + ")")
-    for folder in sorted(entry["folders"]):
-        parts.append(call("filegroup", [("name", folder.replace("/", "_")), ("srcs", Glob([folder + "/**"])),
-                                        ("visibility", PUBLIC)]))
-    return "\n\n".join(parts) + "\n"
 
 
 def test_value(root, m, value, key):
@@ -1061,6 +1045,7 @@ def render_module(root, m, console, local_jars, M):
                 + uniq(buckets["compile"]) + uniq(buckets["test"]))
         targets.append(call("java_library", [
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
+            ("resources", Glob(["src/test/resources/**"]) if files_of(os.path.join(root, path), ["src/test/resources/**"]) else None),
             ("deps", uniq(deps))]))
         names.append("test_lib")
     # A test-only module has no library: its policy compares the test classpath alone (B7). Its Maven test classpath
@@ -1100,7 +1085,8 @@ def render_module(root, m, console, local_jars, M):
         tags = ["gate-pr"] if which == "unit" else [f"gate-{it_level(M, path)}"]
         # D4: the working folder is the module folder, or the suite's workdir under it, as Maven's basedir.
         wd = posixpath.join(path, suite["workdir"]) if suite["workdir"] else path
-        sysprops, env, downloads, extra = test_values(root, m, suite, f"{path}.tests.{which}")
+        # B2: a path that names no tracked file, or a build output of another folder, is refused here.
+        sysprops, env, downloads, extra = test_values(root, m, suite, f"module[{path}].tests.{which}")
         data = module_data(root, m, extra)
         mapped |= set(sysprops.values()) | set(env.values())
         members = []
@@ -1305,7 +1291,6 @@ def plan(M, root, omit=()):
 
     The committed bytes do not depend on which lock files exist: `omit` is set only by the
     bootstrap pass of `generate`, which runs before any lock is written."""
-    OUTSIDE.clear()
     out = {".bazelversion": M["bazel"]["version"] + "\n"}
     out["MODULE.bazel"] = render_module_bazel(M, omit)
     names_of, values_of = {}, {}
@@ -1329,10 +1314,6 @@ def plan(M, root, omit=()):
             if target in names_of.get(pkg, []):
                 continue
         refuse(f"gate[{g['name']}].carrier", f"{carrier} names no generated target and no gate- tag")
-    for owner, entry in OUTSIDE.items():
-        if f"{owner}/BUILD.bazel" in out or (owner == "" and "BUILD.bazel" in out):
-            refuse(f"module[{owner}]", "a test names a file of a package that a module owns: name it through the module's exports")
-        out[(owner + "/" if owner else "") + "BUILD.bazel"] = render_outside(owner, entry)
     for folder, jars in system_folders(M).items():
         out[f"{folder}/BUILD.bazel"] = render_system_folder(jars)
     out["build/BUILD.bazel"] = render_build_root(M)
