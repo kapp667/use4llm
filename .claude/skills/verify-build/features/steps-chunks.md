@@ -1,6 +1,6 @@
 # The steps check runs in cached chunks
 
-The steps check of the TLA+ plugin, `.claude/skills/verify-tla-plugin-steps/steps_check.py`, judges 279 bodies. `build/chunks.tsv` cuts them into 14 ranges of 20 bodies, `K0` to `K13`. The generator writes one `tlc_chunk` per row into `prototypes/use-to-tla/ci/BUILD.bazel`. Each `chunk_<k>` is a `gate-pr` test with two actions. `UseChunk` runs the USE shell with the plugin and writes the specs. `TlcChunk` runs TLC on those specs. The key of `TlcChunk` holds the specs, the USE results, the judge, the TLC jar and the JDK. It holds no plugin jar. A plugin change that leaves the generated spec alone reruns `UseChunk` and takes `TlcChunk` from the cache. `chunk_coverage_test` fails unless the ranges cover each body once.
+The steps check of the TLA+ plugin, `.claude/skills/verify-tla-plugin-steps/steps_check.py`, judges 279 bodies. `build/chunks.tsv` cuts them into 14 ranges of at most 20 bodies, `K0` to `K13`. The generator writes one `tlc_chunk` per row into `prototypes/use-to-tla/ci/BUILD.bazel`. Each `chunk_<k>` is a `gate-pr` test with two actions. `UseChunk` runs the USE shell with the plugin and writes the specs. `TlcChunk` runs TLC on those specs. The key of `TlcChunk` holds the specs, the USE results, the judge, the TLC jar and the JDK. It holds no plugin jar. A plugin change that leaves the generated spec alone reruns `UseChunk` and takes `TlcChunk` from the cache. `chunk_coverage_test` fails unless the ranges cover each body once.
 
 ## Sub-features
 
