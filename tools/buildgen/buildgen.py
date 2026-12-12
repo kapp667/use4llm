@@ -87,7 +87,7 @@ MAPPED_KEYS = {
                               "argLine", "environmentVariables"),
     "maven-failsafe-plugin": ("includes", "excludes", "workingDirectory", "systemPropertyVariables",
                               "argLine", "environmentVariables"),
-    # `proc` none and `createMissingPackageInfoClass` false are carried by javac's own behavior.
+    # `proc` none is carried by javac's own behavior. `createMissingPackageInfoClass` becomes `javac.package_info`.
     "maven-compiler-plugin": ("compilerArgs", "annotationProcessorPaths", "proc", "createMissingPackageInfoClass"),
     "maven-checkstyle-plugin": ("configLocation",),
     "antlr3-maven-plugin": ("includes",),
@@ -525,13 +525,15 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
 
     jv = req(m, key, "javac", dict)
     jk = f"{key}.javac"
-    closed(jv, jk, ("errorprone", "ep_flags", "ep_path", "lint_werror", "processors", "proc_none"))
+    closed(jv, jk, ("errorprone", "ep_flags", "ep_path", "lint_werror", "processors", "proc_none", "package_info"))
     on = req(jv, jk, "errorprone", bool)
     flags = str_list(req(jv, jk, "ep_flags", list), f"{jk}.ep_flags")
-    # `ep_path` and `proc_none` are optional: an absent key means no Error Prone path and no `-proc:none`.
+    # `ep_path`, `proc_none` and `package_info` are optional: an absent key means no Error Prone path, no `-proc:none`
+    # and no `-Xpkginfo:always`.
     ep_path = str_list(opt(jv, jk, "ep_path", list, []), f"{jk}.ep_path")
     req(jv, jk, "lint_werror", bool)
     proc_none = opt(jv, jk, "proc_none", bool, False)
+    package_info = opt(jv, jk, "package_info", bool, False)
     processors = str_list(req(jv, jk, "processors", list), f"{jk}.processors")
     for p in processors:
         if p not in pinned:
@@ -554,7 +556,7 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
             refuse(f"{jk}.ep_path", "a processor path while errorprone = false")
     if proc_none and processors:
         refuse(f"{jk}.proc_none", "true with processors: javac runs no processor under -proc:none")
-    javac_norm = dict(jv, ep_path=ep_path, proc_none=proc_none)
+    javac_norm = dict(jv, ep_path=ep_path, proc_none=proc_none, package_info=package_info)
 
     tests = req(m, key, "tests", dict)
     closed(tests, f"{key}.tests", ("unit", "it"))
@@ -771,6 +773,9 @@ def javac_opts(jv):
                  " ".join(["-Xplugin:ErrorProne"] + jv["ep_flags"])]
     if jv["proc_none"]:
         opts += ["-proc:none"]
+    # maven-compiler-plugin's createMissingPackageInfoClass (default true) writes the package-info.class that javac omits.
+    if jv["package_info"]:
+        opts += ["-Xpkginfo:always"]
     return opts
 
 
@@ -1824,9 +1829,9 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
             proc_none = True
         else:
             problems.append((proc_path, f"{(proc_el.text or '').strip()} is not in the import mapping list"))
-    pkg_el, pkg_path = compile_key("createMissingPackageInfoClass")
-    if pkg_el is not None and (pkg_el.text or "").strip() != "false":
-        problems.append((pkg_path, "only false is carried: javac writes no package-info.class in Bazel"))
+    pkg_el, _ = compile_key("createMissingPackageInfoClass")
+    # Maven's default is true: the plugin writes a package-info.class for each package-info.java.
+    package_info = pkg_el is None or (pkg_el.text or "").strip() != "false"
 
     # Dependencies: a coordinate of another module becomes `//<path>`.
     deps = []
@@ -1944,6 +1949,9 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
 
     javac = {"errorprone": errorprone, "ep_flags": ep_flags, "lint_werror": lint,
              "processors": processors, "proc_none": proc_none, "ep_path": ep_path}
+    # Carried only for a module with a package-info.java, so the other modules keep their keys.
+    if package_info and any(posixpath.basename(f) == "package-info.java" for f in files_of(base, sources["main"])):
+        javac["package_info"] = True
     mod = {
         "path": path, "coords": f"{group}:{artifact}", "resolution": chosen, "deps": deps,
         "classpath": cp, "javac": javac, "sources": sources,

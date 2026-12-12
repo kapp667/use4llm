@@ -179,7 +179,9 @@
       "coords": "org.tzi.use:use-gui",
       "errorprone": false,
       "errorprone_version": null,
-      "javacopts": [],
+      "javacopts": [
+        "-Xpkginfo:always"
+      ],
       "processors": [
         "org.projectlombok:lombok"
       ],

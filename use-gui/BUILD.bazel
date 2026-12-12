@@ -33,6 +33,9 @@ java_library(
 ]) + [
         ":module-info.class",
     ],
+    javacopts = [
+        "-Xpkginfo:always",
+    ],
     plugins = [
         ":plugin_org_projectlombok_lombok",
     ],
