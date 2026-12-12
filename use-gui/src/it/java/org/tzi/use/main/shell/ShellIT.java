@@ -55,6 +55,23 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class ShellIT {
 
     /**
+     * The folder {@code testfiles/<name>}. The system property {@code use.test.resources} names the
+     * {@code testfiles} folder when the resources are not on a file-system class path (Bazel).
+     * Without the property, the class path holds the folder (Maven).
+     */
+    private Path testFolder(String name) throws URISyntaxException {
+        String root = System.getProperty("use.test.resources");
+        if (root != null) {
+            return Path.of(root, name);
+        }
+        URL url = getClass().getClassLoader().getResource("testfiles/" + name);
+        if (url == null) {
+            throw new NullPointerException("testfiles/" + name);
+        }
+        return Path.of(url.toURI());
+    }
+
+    /**
      * This TestFactory enumerates the {@code .in</code>-files in th folder <code>testfiles/shell}.
      * For each file a {@code DynamicTest} is created with the name of the file.
      *
@@ -62,16 +79,11 @@ public class ShellIT {
      */
     @TestFactory
     public Stream<DynamicTest> evaluateExpressionFiles() {
-        URL testDirURL = getClass().getClassLoader().getResource("testfiles/shell");
         Path testDirPath = null;
 
-        if (testDirURL == null) {
-            fail("Directory for shell integration tests not found!");
-        }
-
         try {
-            testDirPath = Path.of(testDirURL.toURI());
-        } catch (URISyntaxException e) {
+            testDirPath = testFolder("shell");
+        } catch (URISyntaxException | NullPointerException e) {
             fail("Directory for shell integration tests not found!");
         }
 
@@ -312,11 +324,7 @@ public class ShellIT {
      * @param files The model and script file names, relative to {@code testfiles/exitcode}.
      */
     private int exitCodeOfUSE(List<String> args, String... files) throws Exception {
-        URL dirURL = getClass().getClassLoader().getResource("testfiles/exitcode");
-        if (dirURL == null) {
-            fail("Directory for exit code tests not found!");
-        }
-        Path dir = Path.of(dirURL.toURI());
+        Path dir = testFolder("exitcode");
         String homeDir = dir.resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
 
         List<String> cmd = new java.util.ArrayList<>();
