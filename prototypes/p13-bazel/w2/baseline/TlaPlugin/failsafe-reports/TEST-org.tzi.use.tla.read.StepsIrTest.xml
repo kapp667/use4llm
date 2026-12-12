@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.read.StepsIrTest" time="0.263" tests="12" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="L7_anAttributeWithNoInitIsUndefinedAndItsAssertHasTheConditionText" classname="org.tzi.use.tla.read.StepsIrTest" time="0.015"/>
+  <testcase name="L11_theFullSoilProbeIsRefusedWithAtLeastTheCodesOfItsRefusedOperations" classname="org.tzi.use.tla.read.StepsIrTest" time="0.027"/>
+  <testcase name="L10_twoPreconditionsStayInDeclarationOrder" classname="org.tzi.use.tla.read.StepsIrTest" time="0.009"/>
+  <testcase name="L4_aSelfAssignmentIsKeptAsAnAssignmentOfTheAttributeToItself" classname="org.tzi.use.tla.read.StepsIrTest" time="0.031"/>
+  <testcase name="L3_anIfElseLowersToOneIfWithOneAssignmentPerBranch" classname="org.tzi.use.tla.read.StepsIrTest" time="0.037"/>
+  <testcase name="L5_anEmptyBodyLowersToOneSkip" classname="org.tzi.use.tla.read.StepsIrTest" time="0.016"/>
+  <testcase name="L6_anAssertKeepsItsConditionAndMessage" classname="org.tzi.use.tla.read.StepsIrTest" time="0.012"/>
+  <testcase name="L9_theClockModelLowersWithItsInvariantAndGuardedTick" classname="org.tzi.use.tla.read.StepsIrTest" time="0.024"/>
+  <testcase name="L1_probeConstantsLowersWithItsConstantsAssumesPoolAttributeAndActions" classname="org.tzi.use.tla.read.StepsIrTest" time="0.02"/>
+  <testcase name="R32_withOutputStatementDisabledOpPrintLowersToOneSkip" classname="org.tzi.use.tla.read.StepsIrTest" time="0.003"/>
+  <testcase name="L2_aConstantValuedWithoutTheConstantsCommandHoldsItsValue" classname="org.tzi.use.tla.read.StepsIrTest" time="0.009"/>
+  <testcase name="L8_theInitOperationBecomesTheInitCallWithItsStatementsInOrder" classname="org.tzi.use.tla.read.StepsIrTest" time="0.013"/>
+</testsuite>

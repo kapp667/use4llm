@@ -1,0 +1,5 @@
+== zip entries: pub=518 mvnlinux=518 only-pub=0 only-mvnlinux=0 changed=2
+  changed by top dir/ext: [('use-7.5.0', 2)]
+    use-7.5.0/lib/use-core-7.5.0.jar (6711213, 2776448035) (6711208, 479730799)
+    use-7.5.0/lib/use-gui.jar (97492248, 2836088064) (97492248, 153739672)
+== use-gui.jar entries: pub=28544 mvnlinux=28544 only-pub=0 only-mvnlinux=0 changed=0

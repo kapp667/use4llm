@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.store.SpecWriterTest" time="0.071" tests="5" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="S6_anOutputPathThatIsAFileIsRefusedAsUnwritable" classname="org.tzi.use.tla.store.SpecWriterTest" time="0.008"/>
+  <testcase name="clear_inAMissingDirectoryDeletesNothing" classname="org.tzi.use.tla.store.SpecWriterTest" time="0.001"/>
+  <testcase name="clear_deletesTheGeneratedFilesOfTheModelAndKeepsHandWrittenOnes" classname="org.tzi.use.tla.store.SpecWriterTest" time="0.008"/>
+  <testcase name="S10_writingTwiceGivesIdenticalFilesWithTheGeneratedHeaderFirst" classname="org.tzi.use.tla.store.SpecWriterTest" time="0.008"/>
+  <testcase name="S9_anExistingHandWrittenFileIsRefusedAndUnchanged" classname="org.tzi.use.tla.store.SpecWriterTest" time="0.005"/>
+</testsuite>

@@ -1,0 +1,131 @@
+diff --git a/.bazelrc b/.bazelrc
+index 6456b203..8b38ce2f 100644
+--- a/.bazelrc
++++ b/.bazelrc
+@@ -13,3 +13,6 @@ build --sandbox_add_mount_pair=/lib64 --sandbox_add_mount_pair=/etc --sandbox_ad
+ # Javac and Turbine run in persistent workers by default, outside the sandbox. These lines run them as
+ # sandboxed actions too, so that no action of the build reads the source tree.
+ build --strategy=Javac=linux-sandbox --strategy=Turbine=linux-sandbox
++
++# W1b probe: plain javac, so the TLA+ plugin loads Error Prone 2.41.0 itself (prototypes/p13-bazel/w1b/ep).
++build --extra_toolchains=//prototypes/p13-bazel/w1b/ep:vanilla21_definition
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 4bafb8de..3d1eb3e9 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -53,3 +53,27 @@ http_jar(
+     sha256 = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469",
+     url = "https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar",
+ )
++
++# W1b probe: unpinned extra artifacts for the JPMS check and for Error Prone 2.41.0.
++maven.install(
++    name = "w1b_jpms",
++    artifacts = [
++        "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0",
++        "org.jetbrains:annotations:13.0",
++    ],
++    excluded_artifacts = ["org.openjfx:javafx-base", "org.openjfx:javafx-graphics", "org.openjfx:javafx-controls"],
++    fetch_sources = False,
++    # The local Maven repository first: Maven Central answers HTTP 429 to this probe.
++    repositories = ["https://repo1.maven.org/maven2"],
++)
++maven.install(
++    name = "w1b_ep",
++    artifacts = [
++        "com.google.errorprone:error_prone_core:2.41.0",
++        "io.github.eisop:dataflow-errorprone:3.41.0-eisop1",
++    ],
++    fetch_sources = False,
++    # The local Maven repository first: Maven Central answers HTTP 429 to this probe.
++    repositories = ["https://repo1.maven.org/maven2"],
++)
++use_repo(maven, "w1b_ep", "w1b_jpms")
+diff --git a/plugins/TlaPlugin/BUILD.bazel b/plugins/TlaPlugin/BUILD.bazel
+index 11448a03..deeb3e4f 100644
+--- a/plugins/TlaPlugin/BUILD.bazel
++++ b/plugins/TlaPlugin/BUILD.bazel
+@@ -10,10 +10,11 @@ S = "src/main/java/org/tzi/use/tla/"
+ STRICT = [
+     "-Xlint:all",
+     "-Werror",
+-    "-Xep:CheckReturnValue:ERROR",
+-    "-Xep:UnusedVariable:ERROR",
+-    "-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla",
++    "-XDcompilePolicy=simple",
++    "--should-stop=ifError=FLOW",
++    "'-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR'",
+ ]
++EP = ["//prototypes/p13-bazel/w1b/ep:errorprone_2_41"]
+ 
+ USE = [
+     "//use-core:use_core",
+@@ -24,12 +25,14 @@ java_library(
+     name = "api",
+     srcs = glob([S + "api/*.java"]),
+     javacopts = STRICT,
++    plugins = EP,
+ )
+ 
+ [java_library(
+     name = p,
+     srcs = glob([S + p + "/*.java"]),
+     javacopts = STRICT,
++    plugins = EP,
+     deps = [":api"] + USE,
+ ) for p in ["core", "read", "store", "tlc"]]
+ 
+@@ -37,6 +40,7 @@ java_library(
+     name = "shell",
+     srcs = glob([S + "shell/*.java"]),
+     javacopts = STRICT,
++    plugins = EP,
+     resource_strip_prefix = "plugins/TlaPlugin",
+     resources = ["useplugin.xml"],
+     deps = [
+diff --git a/use-core/BUILD.bazel b/use-core/BUILD.bazel
+index 69eef522..dcf58ee3 100644
+--- a/use-core/BUILD.bazel
++++ b/use-core/BUILD.bazel
+@@ -57,7 +57,7 @@ rm -rf $$t
+ java_library(
+     name = "use_core",
+     srcs = glob(["src/main/java/**/*.java"], exclude = ["src/main/java/module-info.java"]) + [":antlr_srcjar"],
+-    javacopts = ["-XepDisableAllChecks", "-nowarn"],
++    javacopts = ["-nowarn"],
+     resource_strip_prefix = "use-core/src/main/resources",
+     resources = glob(["src/main/resources/**"]),
+     deps = [
+@@ -79,3 +79,9 @@ filegroup(
+         "src/main/resources/oclextensions/*",
+     ]),
+ )
++
++# W1b probe: every main source, module-info.java included, for the JPMS check.
++filegroup(
++    name = "module_srcs",
++    srcs = glob(["src/main/java/**/*.java"]),
++)
+diff --git a/use-gui/BUILD.bazel b/use-gui/BUILD.bazel
+index 4ddb2977..22986eeb 100644
+--- a/use-gui/BUILD.bazel
++++ b/use-gui/BUILD.bazel
+@@ -14,7 +14,7 @@ java_plugin(
+ java_library(
+     name = "use_gui_lib",
+     srcs = glob(["src/main/java/**/*.java"], exclude = ["src/main/java/module-info.java"]),
+-    javacopts = ["-XepDisableAllChecks", "-nowarn"],
++    javacopts = ["-nowarn"],
+     plugins = [":lombok_plugin"],
+     resource_strip_prefix = "use-gui/src/main/resources",
+     resources = glob(["src/main/resources/**"]),
+@@ -45,3 +45,9 @@ java_binary(
+     main_class = "org.tzi.use.main.gui.Main",
+     runtime_deps = [":use_gui_lib"],
+ )
++
++# W1b probe: every main source, module-info.java included, for the JPMS check.
++filegroup(
++    name = "module_srcs",
++    srcs = glob(["src/main/java/**/*.java"]),
++)

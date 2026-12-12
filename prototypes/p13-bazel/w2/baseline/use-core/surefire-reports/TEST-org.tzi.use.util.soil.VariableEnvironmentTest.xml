@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.021" tests="8" errors="0" skipped="0" failures="0">
+  <testcase name="testConstructSymbolTable" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.001"/>
+  <testcase name="testAssignLookUp" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.011"/>
+  <testcase name="testClearIsEmpty" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.001"/>
+  <testcase name="testPushPopFrame" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.0"/>
+  <testcase name="testObjectReferences" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.001"/>
+  <testcase name="testConstructVarBindings" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.001"/>
+  <testcase name="testIdentity" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.0"/>
+  <testcase name="testRemove" classname="org.tzi.use.util.soil.VariableEnvironmentTest" time="0.0"/>
+</testsuite>

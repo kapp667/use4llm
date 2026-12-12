@@ -1,0 +1,5 @@
+# kind	item (- only in Maven, + only in Bazel)	reason
+compile-classpath	+org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600	provided scope in use-gui: Maven does not pass a provided dependency on to dependents, Bazel puts every transitive compile jar on the javac classpath
+compile-classpath	+org.projectlombok:lombok:1.18.42	provided scope in use-gui: same reason as org.eclipse.jdt.annotation
+test-classpath	+org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600	provided scope in use-gui: same reason, on the test library javac classpath
+test-classpath	+org.projectlombok:lombok:1.18.42	provided scope in use-gui: same reason, on the test library javac classpath

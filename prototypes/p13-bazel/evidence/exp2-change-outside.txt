@@ -1,0 +1,104 @@
+
+=== 13:54:50Z 2.0 warm the cache
+exit 0
+INFO: Elapsed time: 0.345s, Critical Path: 0.00s
+INFO: 1 process: 7 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 23.8s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+Executed 0 out of 3 tests: 3 tests pass.
+
+=== 13:54:50Z 2.1 a ModelValidator source and a doc change (plugins/ModelValidator/checks/src/test/java/org/tzi/use/mvchecks/ModelValidatorChecksIT.java, README.md)
+exit 0
+INFO: Elapsed time: 0.209s, Critical Path: 0.00s
+INFO: 1 process: 7 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 23.8s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+Executed 0 out of 3 tests: 3 tests pass.
+(settle: back to the committed sources)
+exit 0
+INFO: Elapsed time: 0.223s, Critical Path: 0.00s
+INFO: 1 process: 7 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 23.8s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+Executed 0 out of 3 tests: 3 tests pass.
+
+=== 13:54:51Z 2.2 a comment appended at the end of a plugin source of package tlc (plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java): javac reruns, the class is identical
+exit 0
+INFO: Elapsed time: 0.560s, Critical Path: 0.39s
+INFO: 3 processes: 9 action cache hit, 1 internal, 1 linux-sandbox, 1 worker.
+INFO: Build completed successfully, 3 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 23.8s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+Executed 0 out of 3 tests: 3 tests pass.
+actions Bazel reran, from --explain:
+BazelWorkspaceStatusAction stable-status.txt'
+Compiling Java headers plugins/TlaPlugin/libtlc-hjar.jar (1 source file)'
+Building plugins/TlaPlugin/libtlc.jar (1 source file)'
+(settle: back to the committed sources)
+exit 0
+INFO: Elapsed time: 0.493s, Critical Path: 0.28s
+INFO: 3 processes: 9 action cache hit, 1 internal, 1 linux-sandbox, 1 worker.
+INFO: Build completed successfully, 3 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 23.8s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+Executed 0 out of 3 tests: 3 tests pass.
+
+=== 13:54:52Z 2.3 a code change in package tlc: a new public constant
+47:	public static final int P13_PROBE = 1;
+exit 0
+INFO: Elapsed time: 24.365s, Critical Path: 24.20s
+INFO: 6 processes: 7 action cache hit, 4 linux-sandbox, 2 worker.
+INFO: Build completed successfully, 6 total actions
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 23.9s
+Executed 1 out of 3 tests: 3 tests pass.
+BazelWorkspaceStatusAction stable-status.txt'
+Compiling Java headers plugins/TlaPlugin/libtlc-hjar.jar (1 source file)'
+Building plugins/TlaPlugin/libtlc.jar (1 source file)'
+Building plugins/TlaPlugin/libshell-class.jar (3 source files)'
+Building deploy jar plugins/TlaPlugin/TlaPlugin_deploy.jar'
+Testing //.claude/skills/verify-tla-plugin-steps
+(settle: back to the committed sources)
+exit 0
+INFO: Elapsed time: 22.732s, Critical Path: 22.55s
+INFO: 6 processes: 7 action cache hit, 4 linux-sandbox, 2 worker.
+INFO: Build completed successfully, 6 total actions
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                  (cached) PASSED in 1.0s
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 22.0s
+Executed 1 out of 3 tests: 3 tests pass.
+
+=== 13:55:39Z 2.4 a code change to a test source of package store (plugins/TlaPlugin/src/test/java/org/tzi/use/tla/store/SpecWriterTest.java): a new constant
+20:	static final int P13_PROBE = 1;
+exit 0
+INFO: Elapsed time: 1.270s, Critical Path: 1.09s
+INFO: 4 processes: 6 action cache hit, 3 linux-sandbox, 1 worker.
+INFO: Build completed successfully, 4 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 22.0s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                           PASSED in 0.9s
+Executed 1 out of 3 tests: 3 tests pass.
+BazelWorkspaceStatusAction stable-status.txt'
+Building plugins/TlaPlugin/store_test-class.jar (2 source files)'
+Building Java resource jar'
+Testing //plugins/TlaPlugin
+
+=== 13:55:40Z 2.5 back to the committed sources
+exit 0
+INFO: Elapsed time: 1.360s, Critical Path: 1.18s
+INFO: 4 processes: 6 action cache hit, 3 linux-sandbox, 1 worker.
+INFO: Build completed successfully, 4 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 22.0s
+//plugins/TlaPlugin:core_test                                   (cached) PASSED in 6.2s
+//plugins/TlaPlugin:store_test                                           PASSED in 0.9s
+Executed 1 out of 3 tests: 3 tests pass.
+?? plugins/TlaPlugin/BUILD.bazel

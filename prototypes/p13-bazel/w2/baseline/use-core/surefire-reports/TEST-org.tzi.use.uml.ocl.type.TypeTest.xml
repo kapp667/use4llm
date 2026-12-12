@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.type.TypeTest" time="0.054" tests="38" errors="0" skipped="0" failures="0">
+  <testcase name="testIsKindOfEnum" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.009"/>
+  <testcase name="testIsKindOfReal" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfBooloean" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfUnlimitedNatural" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfVoidType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfCollection" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsKindOfTupleType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfInteger" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.009"/>
+  <testcase name="testIsKindOfInteger" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfTupleType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfAssociation" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfClass" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfSequence" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfClass" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfOrderedSet" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfDataType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testSupertype" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfBag" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsKindOfSet" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfVoidType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsKindOfAsociation" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfOrderedSet" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfBag" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfSet" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfBoolean" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testEquality" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testEquals" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.014"/>
+  <testcase name="testIsKindOfCollection" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfOclAny" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfEnum" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfReal" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfSequence" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsKindOfString" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.004"/>
+  <testcase name="testIsKindOfUnlimitedNatural" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.001"/>
+  <testcase name="testIsTypeOfOclAny" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testSubtype" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfString" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+  <testcase name="testIsTypeOfDataType" classname="org.tzi.use.uml.ocl.type.TypeTest" time="0.0"/>
+</testsuite>

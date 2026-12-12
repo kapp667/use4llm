@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.026" tests="11" errors="0" skipped="0" failures="0">
+  <testcase name="testNumberOps" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.005"/>
+  <testcase name="testSetOperations" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.0"/>
+  <testcase name="testIfExpression" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.001"/>
+  <testcase name="testBooleanOperations" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.0"/>
+  <testcase name="testBagOperations" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.001"/>
+  <testcase name="testCollectionOperations" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.0"/>
+  <testcase name="testSetConstruction" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.001"/>
+  <testcase name="testSequenceConstruction" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.0"/>
+  <testcase name="testSequenceOperations" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.005"/>
+  <testcase name="testLargeSetsAndSequences" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.011"/>
+  <testcase name="testBagConstruction" classname="org.tzi.use.uml.ocl.expr.ExpStdOpTest" time="0.001"/>
+</testsuite>

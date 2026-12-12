@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.read.ModelReaderTest" time="0.12" tests="9" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="b7_aPartialValuationNamesOnlyTheMissingConstants" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.008"/>
+  <testcase name="a17_noModelIsRefusedWithNoElement" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.001"/>
+  <testcase name="modelReader_readsTheSessionAndNamesTheModelOnlyWhenOneIsLoaded" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.07"/>
+  <testcase name="lowering_aModelWithNoElementGivesOk" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.001"/>
+  <testcase name="b7_aCompleteValuationPassesAndTheDisabledRuleLetsAGuessThrough" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.01"/>
+  <testcase name="lowering_lowersIntegerConstantsAndAClassWithAnInitializedAttribute" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.001"/>
+  <testcase name="a17_disablingTheRuleRemovesTheRefusal" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.001"/>
+  <testcase name="b7_constantsWithoutValuesAreRefusedNamingThemInOrder" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.002"/>
+  <testcase name="lowering_refusesEveryElementU3StillRefusesInTableOrder" classname="org.tzi.use.tla.read.ModelReaderTest" time="0.014"/>
+</testsuite>

@@ -1,0 +1,29 @@
+
+=== 14:01:09Z 4.c cold build from an empty output base
+exit 0 wall 60 s
+INFO: Elapsed time: 60.401s, Critical Path: 41.42s
+INFO: 133 processes: 37 internal, 82 linux-sandbox, 14 worker.
+INFO: Build completed successfully, 133 total actions
+33c54525c9f6e34863308bcfbb467c334de5633dea4152452a6a5da4b868e683  plugins/TlaPlugin/TlaPlugin_deploy.jar
+00283c238f9e73a43754186a3701695c9de95d15dab4a399bac76e6d3dbbc6d1  use-core/libuse_core.jar
+eb3e75c23f75b1db6ecf00715d25f06dae81e5e141ed9ac4dda811c8a7d60ffd  use-gui/use_gui_deploy.jar
+
+=== 14:02:16Z 4.d cold build from an empty output base
+exit 0 wall 58 s
+INFO: Elapsed time: 58.614s, Critical Path: 38.49s
+INFO: 133 processes: 37 internal, 82 linux-sandbox, 14 worker.
+INFO: Build completed successfully, 133 total actions
+33c54525c9f6e34863308bcfbb467c334de5633dea4152452a6a5da4b868e683  plugins/TlaPlugin/TlaPlugin_deploy.jar
+00283c238f9e73a43754186a3701695c9de95d15dab4a399bac76e6d3dbbc6d1  use-core/libuse_core.jar
+eb3e75c23f75b1db6ecf00715d25f06dae81e5e141ed9ac4dda811c8a7d60ffd  use-gui/use_gui_deploy.jar
+
+=== 14:03:19Z 4.e compare
+IDENTICAL: all three jars
+        0  2010-01-01 00:00   META-INF/
+      114  2010-01-01 00:00   META-INF/MANIFEST.MF
+      159  2010-01-01 00:00   build-data.properties
+Manifest-Version: 1.0
+Created-By: singlejar
+Main-Class: org.tzi.use.tla.shell.TlaPlugin
+Multi-Release: true
+

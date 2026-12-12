@@ -1,0 +1,54 @@
+
+=== 13:56:01Z 3.1 incremental, clean sources (warm output base)
+exit 0
+INFO: Elapsed time: 0.204s, Critical Path: 0.00s
+INFO: 1 process: 3 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_test (see <out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/testlogs/.claude/skills/verify-tla-plugin-steps/steps_test/test.log)
+//.claude/skills/verify-tla-plugin-steps:steps_test             (cached) PASSED in 22.0s
+Executed 0 out of 1 test: 1 test passes.
+PASSED: //.claude/skills/verify-tla-plugin-steps:steps_test (see <out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/testlogs/.claude/skills/verify-tla-plugin-steps/steps_test/test.log)
+PASS 240 cases
+
+=== 13:56:01Z 3.2 incremental, planted fault
+ plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+exit 3
+INFO: Elapsed time: 65.654s, Critical Path: 65.47s
+INFO: 5 processes: 3 action cache hit, 4 linux-sandbox, 1 worker.
+INFO: Build completed, 1 test FAILED, 5 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      FAILED in 64.9s
+Executed 1 out of 1 test: 1 fails locally.
+FAIL: //.claude/skills/verify-tla-plugin-steps:steps_test (Exit 1) (see <out-root>/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/testlogs/.claude/skills/verify-tla-plugin-steps/steps_test/test.log)
+FAIL 240 findings in 20 bodies
+  240 x TLC did not run:  at line 33, column 100 and token "(" 
+
+=== 13:57:07Z 3.3 full build from an empty output base, planted fault
+exit 3
+INFO: Elapsed time: 123.943s, Critical Path: 90.11s
+INFO: 138 processes: 40 internal, 84 linux-sandbox, 14 worker.
+INFO: Build completed, 1 test FAILED, 138 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      FAILED in 60.3s
+Executed 1 out of 1 test: 1 fails locally.
+FAIL: //.claude/skills/verify-tla-plugin-steps:steps_test (Exit 1) (see <fresh-root>/a/<output-base-hash>/execroot/_main/bazel-out/k8-fastbuild/testlogs/.claude/skills/verify-tla-plugin-steps/steps_test/test.log)
+FAIL 240 findings in 20 bodies
+  240 x TLC did not run:  at line 33, column 100 and token "(" 
+
+=== 13:59:17Z 3.4 incremental, fault removed
+exit 0
+INFO: Elapsed time: 22.085s, Critical Path: 21.89s
+INFO: 5 processes: 3 action cache hit, 4 linux-sandbox, 1 worker.
+INFO: Build completed successfully, 5 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 21.5s
+Executed 1 out of 1 test: 1 test passes.
+PASS 240 cases
+
+=== 13:59:39Z 3.5 full build from an empty output base, clean sources
+exit 0
+INFO: Elapsed time: 75.631s, Critical Path: 57.40s
+INFO: 138 processes: 40 internal, 84 linux-sandbox, 14 worker.
+INFO: Build completed successfully, 138 total actions
+//.claude/skills/verify-tla-plugin-steps:steps_test                      PASSED in 24.2s
+Executed 1 out of 1 test: 1 test passes.
+PASS 240 cases
+?? plugins/TlaPlugin/BUILD.bazel
