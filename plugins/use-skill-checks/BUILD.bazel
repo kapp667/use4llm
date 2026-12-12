@@ -178,6 +178,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/use-skill-checks",
+    size = "large",
     tags = [
         "gate-pr",
     ],
