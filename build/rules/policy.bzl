@@ -194,7 +194,9 @@ def _classpath_check_impl(ctx):
     if ctx.attr.test_lib:
         owns.append("/" + ctx.attr.test_lib.label.package + "/lib" + ctx.attr.test_lib.label.name + ".jar")
     outs = []
-    checks = [("runtime", ctx.attr.lib, ctx.attr.runtime_classpath)] if ctx.attr.lib else []
+    # An optional dep of the module is on its Maven runtime classpath and off Bazel's: it is neverlink (A16).
+    runtime = [c for c in ctx.attr.runtime_classpath if c.rsplit(":", 1)[0] not in ctx.attr.optional]
+    checks = [("runtime", ctx.attr.lib, runtime)] if ctx.attr.lib else []
     if ctx.attr.test_lib:
         checks.append(("test", ctx.attr.test_lib, ctx.attr.test_classpath))
     for kind, target, expected in checks:
@@ -237,6 +239,7 @@ _classpath_check = rule(
         "lib": attr.label(providers = [JavaInfo]),
         "test_lib": attr.label(providers = [JavaInfo]),
         "runtime_classpath": attr.string_list(),
+        "optional": attr.string_list(doc = "Coordinates (group:artifact) of the optional deps of the module."),
         "test_classpath": attr.string_list(),
         "test_hidden": attr.string_list(doc = "Coordinates of the provided deps of the modules this one depends on: not on this test classpath."),
         "runtime_extra": attr.string_list(doc = "Extra runtime coordinates the model allows: a coordinate Bazel's runtime closure carries and Maven's does not."),
@@ -256,7 +259,7 @@ processor_path = rule(
     },
 )
 
-def module_policy(name, lib = None, test_lib = None, jpms_srcs = None, jpms_plugins = [], jpms_descriptors = [], module_deps = [], runtime_classpath = [], test_classpath = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
+def module_policy(name, lib = None, test_lib = None, jpms_srcs = None, jpms_plugins = [], jpms_descriptors = [], module_deps = [], runtime_classpath = [], test_classpath = [], optional = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
     validations = []
     if jpms_srcs != None:
         # The library names this target as its resource (`:module-info.class`): the generator keeps the name.
@@ -278,6 +281,7 @@ def module_policy(name, lib = None, test_lib = None, jpms_srcs = None, jpms_plug
         lib = lib,
         test_lib = test_lib,
         runtime_classpath = runtime_classpath,
+        optional = optional,
         test_classpath = test_classpath,
         runtime_extra = runtime_extra,
         test_hidden = test_hidden,

@@ -230,6 +230,9 @@ module_policy(
         "org.opentest4j:opentest4j:1.2.0",
         "org.slf4j:slf4j-api:2.0.12",
     ],
+    optional = [
+        "org.eclipse.jdt:org.eclipse.jdt.annotation",
+    ],
 )
 
 junit5_test(

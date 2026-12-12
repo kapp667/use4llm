@@ -1216,13 +1216,15 @@ def render_module(root, m, console, local_jars, M):
                             if d["dep"].startswith("//") and m["jpms"] and by_path[d["dep"][2:]]["jpms"]]
         if m["jpms"]:
             jpms_srcs = Raw(fmt(Glob(src["main"])) + (" + " + fmt(antlr_labels, 4) if antlr_labels else ""))
+        # An optional dep is on the module's own Maven runtime classpath and off Bazel's (neverlink, A16).
+        optional_gas = {d["dep"] for d in m["deps"] if d.get("optional")}
         targets.append(call("module_policy", [
             ("name", "policy"), ("lib", ":" + name if has_main else None),
             ("test_lib", ":test_lib" if has_test else None),
             ("jpms_srcs", jpms_srcs), ("jpms_plugins", plugin_labels if m["jpms"] else None),
             ("jpms_descriptors", jpms_descriptors),
             ("module_deps", lib_deps if m["jpms"] else None),
-            ("runtime_classpath", cp["runtime"]), ("test_classpath", cp["test"]),
+            ("runtime_classpath", cp["runtime"]), ("test_classpath", cp["test"]), ("optional", sorted(optional_gas)),
             ("runtime_extra", m["runtime_extra"]),
             ("test_hidden", uniq(provided_of_deps(M, m) + ([] if has_main else dependency_jars_not_listed(M, m)))),
             ("checkstyle_config", m["checkstyle"]),
