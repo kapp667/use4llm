@@ -197,6 +197,14 @@ strip_prefix = "use4llm-151cc6c2b8a5515c49593cb34b294cd025f336dc"
 files = ["prototypes/use-to-tla/translator/**"]
 
 [[download]]
+name = "translator_472836e"
+url = "https://github.com/kapp667/use4llm/archive/472836ebbc8f4e2fb7415fbc913ede836ade93d3.tar.gz"
+sha256 = "3614854158b6128da57e314c5aef47caa6a17ecbe32c4304ce00dec46c84b547"
+kind = "archive"
+strip_prefix = "use4llm-472836ebbc8f4e2fb7415fbc913ede836ade93d3"
+files = ["prototypes/use-to-tla/translator/**"]
+
+[[download]]
 name = "checkstyle_all"
 url = "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar"
 sha256 = "bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e"

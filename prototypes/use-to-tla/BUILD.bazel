@@ -10,6 +10,7 @@ tla_ci_test(
         "//.claude:tla_reference",
         "//p2p:tla-plugin/decisions.tsv",
         "//p2p:tla-plugin_handover",
+        "//plugins:README.md",
         "//prototypes/use-to-tla/ci:files",
         "//use-assembly:use_home",
     ],

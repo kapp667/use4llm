@@ -67,12 +67,13 @@ need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
 core="$S/_main/use-assembly/use_home/lib/use-core-7.5.0.jar"
 gui="$S/_main/use-assembly/use_home/lib/use-gui.jar"
 need "$core"; need "$gui"
-need "$S/{release}"; need "$S/{translator}"; need "$S/{tla}"
+need "$S/{release}"; need "$S/{translator}"; need "$S/{translator_e1}"; need "$S/{tla}"
 # The steps write next to their sources (translator/build), so they run on a copy.
 w="$TEST_TMPDIR/repo"
 for d in prototypes/use-to-tla p2p/tla-plugin .claude/skills/tla-reference; do
   mkdir -p "$w/$d"; cp -rL "$S/_main/$d/." "$w/$d/"
 done
+mkdir -p "$w/plugins"; cp -L "$S/_main/plugins/README.md" "$w/plugins/README.md"
 # USE_FORK: the layout of a Maven build of the fork, with the jars of //use-assembly:use_home.
 fork="$TEST_TMPDIR/fork"; mkdir -p "$fork/use-core/target" "$fork/use-gui/target"
 ln -s "$core" "$fork/use-core/target/use-core-7.5.0.jar"
@@ -81,6 +82,7 @@ ln -s "$gui" "$fork/use-gui/target/use-gui.jar"
 mkdir -p "$TEST_TMPDIR/use-release"; cp -rL "$S/{release}/." "$TEST_TMPDIR/use-release/"
 export USE_FORK="$fork" USE_RELEASE="$TEST_TMPDIR/use-release" TLA2TOOLS="$S/{tla}"
 export E3_BASE_SRC="$S/{translator}"
+export E1_BASE_SRC="$S/{translator_e1}"
 status=0
 "$w/prototypes/use-to-tla/ci/tla-ci.sh" "$TEST_TMPDIR/out" | tee "$TEST_TMPDIR/ci.txt" || status=$?
 du -sh "$TEST_TMPDIR" || true
@@ -90,9 +92,10 @@ du -sh "$TEST_TMPDIR" || true
         java = java_bin,
         release = ctx.attr.use_release.label.workspace_name,
         translator = ctx.attr.translator.label.workspace_name + "/prototypes/use-to-tla/translator",
+        translator_e1 = ctx.attr.translator_e1.label.workspace_name + "/prototypes/use-to-tla/translator",
         tla = _runfiles_path(ctx.file.tla2tools.short_path),
     ), is_executable = True)
-    files = ctx.files.data + ctx.files.use_release + ctx.files.translator + [py.interpreter, ctx.file.tla2tools]
+    files = ctx.files.data + ctx.files.use_release + ctx.files.translator + ctx.files.translator_e1 + [py.interpreter, ctx.file.tla2tools]
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files, transitive_files = depset(transitive = [java.files, py.files])))]
 
 tla_ci_test = rule(
@@ -103,6 +106,7 @@ tla_ci_test = rule(
         "tla2tools": attr.label(default = "@tla2tools//file", allow_single_file = True),
         "use_release": attr.label(default = "@use_bin_7_5_0//:files"),
         "translator": attr.label(default = "@translator_151cc6c//:files"),
+        "translator_e1": attr.label(default = "@translator_472836e//:files"),
     },
     toolchains = ["@bazel_tools//tools/jdk:runtime_toolchain_type", "@rules_python//python:toolchain_type"],
 )

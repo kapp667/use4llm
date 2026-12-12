@@ -112,7 +112,7 @@ CLOSED_FIXED = (
     "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel", "p2p/BUILD.bazel", "ci/BUILD.bazel", ".claude/BUILD.bazel",
     "build/rules/use_home.bzl", "build/rules/file_tree.bzl", "build/rules/fat_jar.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
-    "build/junit/BUILD.bazel", "prototypes/use-to-tla/BUILD.bazel",
+    "build/junit/BUILD.bazel", "prototypes/use-to-tla/BUILD.bazel", "plugins/BUILD.bazel",
 )
 
 
