@@ -34,10 +34,19 @@ def _jpms_impl(ctx):
     args.add(jdk.java_home)
     args.add_joined(procs, join_with = ":", omit_if_empty = False)
     args.add_all(jars, before_each = "-j")
+    # A module of this build puts its own descriptor on the module path, so a jar that lacks it (the release
+    # check reports that) does not fail the descriptor of a module that requires it.
+    for d in ctx.files.descriptors:
+        pkg = d.path[:-len("/src/main/resources/module-info.class")]
+        jar = pkg + "/lib" + pkg.split("/")[-1] + ".jar"
+        for j in jars.to_list():
+            if j.path == jar:
+                args.add("-u", j)
+                args.add(d)
     args.add_all(srcjars, before_each = "-s")
     args.add_all(srcs)
     ctx.actions.run_shell(
-        inputs = depset(srcs + srcjars, transitive = [jars, procs, jdk.files]),
+        inputs = depset(srcs + srcjars + ctx.files.descriptors, transitive = [jars, procs, jdk.files]),
         outputs = [out],
         arguments = [args],
         mnemonic = "JpmsCheck",
@@ -50,6 +59,8 @@ while [ $# -gt 0 ]; do
   case $1 in
     -j) n=$(basename "$2"); n=${n#processed_}; n=${n#header_}; ln -sf "$PWD/$2" "$t/mp/$n"; shift 2 ;;
     -s) (cd "$t/src" && "$OLDPWD/$jh/bin/jar" xf "$OLDPWD/$2"); shift 2 ;;
+    -u) n=$(basename "$2"); n=${n#processed_}; n=${n#header_}; rm -f "$t/mp/$n"; cp "$2" "$t/mp/$n"
+        mkdir -p "$t/mi"; cp "$3" "$t/mi/module-info.class"; "$jh/bin/jar" uf "$t/mp/$n" -C "$t/mi" module-info.class; shift 3 ;;
     *) files+=("$1"); shift ;;
   esac
 done
@@ -79,6 +90,7 @@ jpms_module_info = rule(
     implementation = _jpms_impl,
     attrs = {
         "srcs": attr.label_list(allow_files = [".java", ".srcjar"]),
+        "descriptors": attr.label_list(allow_files = [".class"], doc = "The module-info.class of the jpms modules this one requires."),
         "module_deps": attr.label_list(providers = [JavaInfo]),
         "plugins": attr.label_list(providers = [JavaPluginInfo]),
         "_jdk": attr.label(default = "@rules_java//toolchains:current_java_runtime", providers = [java_common.JavaRuntimeInfo]),
@@ -241,11 +253,18 @@ processor_path = rule(
     },
 )
 
-def module_policy(name, lib, test_lib = None, jpms_srcs = None, jpms_plugins = [], module_deps = [], runtime_classpath = [], test_classpath = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
+def module_policy(name, lib, test_lib = None, jpms_srcs = None, jpms_plugins = [], jpms_descriptors = [], module_deps = [], runtime_classpath = [], test_classpath = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
     validations = []
     if jpms_srcs != None:
         # The library names this target as its resource (`:module-info.class`): the generator keeps the name.
-        jpms_module_info(name = "module-info.class", srcs = jpms_srcs, module_deps = module_deps, plugins = jpms_plugins)
+        jpms_module_info(
+            name = "module-info.class",
+            srcs = jpms_srcs,
+            descriptors = jpms_descriptors,
+            module_deps = module_deps,
+            plugins = jpms_plugins,
+            visibility = ["//visibility:public"],
+        )
         validations.append(":module-info.class")
     if checkstyle_config != None:
         checkstyle_check(name = "checkstyle", srcs = checkstyle_srcs, config = checkstyle_config)

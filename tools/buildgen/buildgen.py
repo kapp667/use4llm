@@ -850,12 +850,16 @@ def render_module(root, m, console, local_jars, M):
     if has_main:
         policy_used = True
         jpms_srcs = None
+        by_path = {x["path"]: x for x in M["modules"]}
+        jpms_descriptors = [f"//{d['dep'][2:]}:module-info.class" for d in m["deps"]
+                            if d["dep"].startswith("//") and m["jpms"] and by_path[d["dep"][2:]]["jpms"]]
         if m["jpms"]:
             jpms_srcs = Raw(fmt(Glob(src["main"])) + (" + " + fmt(antlr_labels, 4) if antlr_labels else ""))
         targets.append(call("module_policy", [
             ("name", "policy"), ("lib", ":" + name),
             ("test_lib", ":test_lib" if has_test else None),
             ("jpms_srcs", jpms_srcs), ("jpms_plugins", plugin_labels if m["jpms"] else None),
+            ("jpms_descriptors", jpms_descriptors),
             ("module_deps", lib_deps if m["jpms"] else None),
             ("runtime_classpath", cp["runtime"]), ("test_classpath", cp["test"]),
             ("runtime_extra", m["runtime_extra"]),

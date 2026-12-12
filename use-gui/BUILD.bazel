@@ -111,6 +111,9 @@ module_policy(
     jpms_plugins = [
         ":plugin_org_projectlombok_lombok",
     ],
+    jpms_descriptors = [
+        "//use-core:module-info.class",
+    ],
     module_deps = [
         ":provided",
         "//use-core:use-core",
