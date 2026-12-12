@@ -1,4 +1,5 @@
-load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_java//java:defs.bzl", "java_library")
+load("@rules_java//java:java_single_jar.bzl", "java_single_jar")
 load("//build:rules/junit.bzl", "junit5_test")
 load("//build:rules/policy.bzl", "module_policy")
 
@@ -71,18 +72,10 @@ test_suite(
     ],
 )
 
-java_binary(
-    name = "plugin_jar",
-    create_executable = False,
-    runtime_deps = [
+java_single_jar(
+    name = "ModelValidator_plugin",
+    deps = [
         ":ModelValidator",
-        "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",
-        "//plugins/ModelValidator/trunk/lib:commons-configuration-1.10",
-        "//plugins/ModelValidator/trunk/lib:commons-lang-2.6",
-        "//plugins/ModelValidator/trunk/lib:commons-logging-1.1.1",
-        "//plugins/ModelValidator/trunk/lib:kodkod",
-        "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
-        "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
     ],
     visibility = [
         "//visibility:public",

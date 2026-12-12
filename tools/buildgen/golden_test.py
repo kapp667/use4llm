@@ -42,11 +42,13 @@ class Targets(unittest.TestCase):
             self.assertTrue(target(b, name), name)
         self.assertIn("module_policy", b)
         self.assertIn("gate-pr", b)
-        self.assertFalse(target(b, "plugin_jar"))
+        self.assertFalse(target(b, "lib_plugin"), "no bundle_lib, so no plugin jar")
 
     def test_system_jar_module_bundles_its_jars(self):
         b = self.generated("system-jars", "plugins/ModelValidator/BUILD.bazel")
-        self.assertTrue(target(b, "plugin_jar"))
+        self.assertTrue(target(b, "ModelValidator_plugin"))
+        self.assertIn("java_single_jar(", b)
+        self.assertIn("//plugins/ModelValidator/trunk/lib:kodkod", b)
         self.assertTrue(target(b, "unit_MvTest"))
 
     def test_checks_module_has_no_main_library(self):
