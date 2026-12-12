@@ -1,0 +1,21 @@
+U4 gate evidence (head a6565549 of claude/bazel-u4-1797073986, PR #172 to TLA+, stacked on U3 PR #168)
+
+Check runs of `gh api repos/kapp667/use4llm/commits/a6565549ea968db5203ec40d9110b3b2370aa187/check-runs`:
+  ci       completed success, run 48995775855 (job 150700495926), 16:09:35Z to 16:12:20Z
+  verdict  completed success (job 150701435397)
+  Every step of the ci job succeeded, among them: check the container has no host Java or Python,
+  check the generated build files, build every target, check the Error Prone flags, run the
+  gate-pr tests, check that every action ran in the Linux sandbox or came from a cache.
+  Log of the ci job:
+    check the generated build files: 11 processes, 10 internal, 1 linux-sandbox
+    build every target: 2690 processes, 11 action cache hit, 521 disk cache hit, 2169 internal
+    gate-pr tests: 116 of 116 pass; 16 ran, the others came from the disk cache (117 processes: 29 linux-sandbox)
+    host tests: 5 of 5 pass
+
+Release journeys of .claude/skills/verify-build/scripts at 92f2d0e4, one batch of run-journeys.sh:
+  PASS entries-module-info-left-out, entries-extra-package-info, entries-lombok-in-plugin-jar,
+       entries-extra-zip-entry, entries-bin-use-mode, entries-optional-dep-leaks,
+       entries-layout-outside-root, entries-third-party-hand-edit, tests-zip-plugin-jar-source
+  FAIL entries-timestamp-in-zip (open, see decisions.tsv)
+  One journey alone through the skill's runner, entries-third-party-hand-edit, on 991634a8: PASS in 61 s.
+ci/verification-sync.sh: IN SYNC verify-build.
