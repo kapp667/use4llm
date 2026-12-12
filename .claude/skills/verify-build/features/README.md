@@ -9,8 +9,8 @@ promise before you drive it.
   checkout with uncommitted changes.
 - `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
   Linux sandbox. The CI container runs with `--privileged`.
-- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew, tests and
-  the release zip build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
+- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew, tests,
+  the release zip, the steps chunks and the prototype CI build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
   `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
   one.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
@@ -31,7 +31,14 @@ promise before you drive it.
 
 ## Features
 
-These features are checked at the U4 head:
+These features are checked at the U5 head:
+
+- [The steps check runs in cached chunks](steps-chunks.md). Five journeys. The chunk ranges, the
+  generated chunk targets, the cache key of the TLC action and the failure of a broken step.
+- [The prototype CI runs as one Bazel test](prototype-ci.md). Three journeys. The USE home input,
+  the interpreter on the launcher `PATH` and the file names that a label accepts.
+
+Checked at the U4 head:
 
 - [Jar entries match the Maven base](jar-entries.md). Nine journeys. The release zip, its jars, its
   modes, its third-party list and its reproducibility.

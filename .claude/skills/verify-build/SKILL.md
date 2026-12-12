@@ -1,6 +1,6 @@
 ---
 name: verify-build
-description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Every Maven test suite runs under Bazel at its gate level with the same cases. Suite selection follows Surefire and Failsafe. A skipped or empty test is refused. Test paths map to the test temp folder or to runfiles. The USE home holds the plugin jars. Tests run with the build's own JDK and Python. The release zip holds the entries of the Maven zip with the right modes, no provided dependency, and the same bytes in two cold builds. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Every Maven test suite runs under Bazel at its gate level with the same cases. Suite selection follows Surefire and Failsafe. A skipped or empty test is refused. Test paths map to the test temp folder or to runfiles. The USE home holds the plugin jars. Tests run with the build's own JDK and Python. The release zip holds the entries of the Maven zip with the right modes, no provided dependency, and the same bytes in two cold builds. The steps check runs in 14 cached chunks that cover every body once, and a plugin change that leaves the generated spec alone does not rerun TLC. The prototype CI runs as one test with the USE home as input and the toolchain interpreter on its PATH. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 51 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 58 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -100,6 +100,14 @@ changed since the sync commit.
   `plugins/docs/bazel-migration/run/checks/reproducible.sh` on two exports of `HEAD`. The zip
   builder of `rules_pkg` needs `python3`, so `repro` builds with `$CUT:/usr/bin:/bin`. `bz` has
   no `python3` and exits 127 on a zip build. Build the zip through `bzt` or `repro`.
+- The journeys of the steps chunks and the prototype CI (`steps-*.sh` and `ci-*.sh`) source
+  `scripts/lib-u5.sh`. That file sources `lib-u4.sh`. The claims of these journeys are about the `PATH`
+  of the CI container, so `bzc` runs `bazel test` with `$CUT` as the `PATH` of every action and test,
+  and `ctest_ok` and `ctest_fails` use it. Bazelisk is a node script and `$CUT` has no node on some
+  hosts, so `bz` and `bzc` run the Bazel 8.4.2 binary that bazelisk downloaded, and `bz` links it as
+  `bazel` for the second server that `buildgen check` starts. `plant_fn <name>` runs one plant of
+  `scripts/u5-plants.py` in the clone and commits it. A journey on `tla_ci_test` runs about 16
+  minutes cold.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -111,7 +119,7 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit` |
+| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated` |
 | `tools/buildgen/fake_bazel.py` | The `bazel query` stand-in of the scope check |
 | `tools/buildgen/fixtures/base` | The fixture of the scope check |
 | `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root` |
@@ -143,6 +151,11 @@ changed since the sync commit.
 | `build/rules/use_home.bzl` | `tests-plugin-jar-left-out`: the USE home |
 | `plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java` | `tests-archunit-empty-tree` |
 | `plugins/use-skill-checks/BUILD.bazel` | `skew-exclusion-removed`, `tests-test-only-skew`: the `policy` target of a test-only module |
+| `build/chunks.tsv` | `steps-chunk-body-dropped`, `steps-chunk-body-repeated`, `steps-chunks-not-regenerated`: the chunk ranges |
+| `build/rules/tlc.bzl` | `steps-tlc-reruns-on-plugin-change`: the `TlcChunk` action. `ci-interpreter-off-path`: the launcher `PATH` of `tla_ci_test` |
+| `prototypes/use-to-tla/ci/BUILD.bazel` | `steps-*`: the generated `chunk_<k>` targets and `chunk_coverage_test` |
+| `prototypes/use-to-tla/BUILD.bazel` | `ci-use-home-dropped`, `ci-unlabelable-file`: the `data` of `tla_ci_test` |
+| `.claude/skills/verify-tla-plugin-steps/steps_check.py` | `steps-chunk-body-dropped`: the count of 279 bodies |
 
 The scope check covers the audit over every combination of five faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
@@ -160,10 +173,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `991634a8`. To see what changed since then, run this command.
+Sync commit: `71eea761`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 991634a8 -- build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
+	git diff --stat 71eea761 -- build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
