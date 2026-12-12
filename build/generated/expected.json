@@ -38,10 +38,8 @@
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
-        "$TEST_TMPDIR/use-tests",
         "1"
       ]
     },
@@ -83,6 +81,9 @@
       "coords": "org.tzi.use:use-plugin-tla-checks",
       "errorprone": false,
       "errorprone_version": null,
+      "inputs": [
+        ".claude/skills/**"
+      ],
       "javacopts": [],
       "processors": [],
       "values": [
@@ -107,6 +108,9 @@
       "coords": "org.tzi.use:use-skill-checks",
       "errorprone": false,
       "errorprone_version": null,
+      "inputs": [
+        ".claude/skills/**"
+      ],
       "javacopts": [],
       "processors": [],
       "values": [

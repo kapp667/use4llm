@@ -20,6 +20,11 @@ java_library(
     srcs = glob([
     "trunk/src/**/*.java",
 ]),
+    resources = glob([
+        "trunk/log4j/**",
+        "trunk/resources/**",
+    ]),
+    resource_strip_prefix = "trunk",
     javacopts = [
         "-proc:none",
     ],
@@ -44,6 +49,11 @@ java_library(
     srcs = glob([
         "trunk/test/**/*.java",
     ]),
+    resources = glob([
+        "trunk/log4j/**",
+        "trunk/resources/**",
+    ]),
+    resource_strip_prefix = "trunk",
     deps = [
         ":ModelValidator",
         ":provided",

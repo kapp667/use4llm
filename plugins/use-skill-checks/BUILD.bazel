@@ -130,6 +130,7 @@ junit5_test(
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
+        "//.claude:skills",
         "//use-assembly:use_home",
     ],
     runtime_deps = [
@@ -167,6 +168,7 @@ junit5_test(
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
+        "//.claude:skills",
         "//use-assembly:use_home",
     ],
     runtime_deps = [

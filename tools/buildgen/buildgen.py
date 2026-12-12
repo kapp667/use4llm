@@ -40,7 +40,7 @@ BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "ru
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
     "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
-    "runtime_extra", "exports",
+    "runtime_extra", "exports", "resource_root",
 )
 KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
@@ -546,6 +546,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         if not files_of(root, [g]):
             refuse(f"{key}.inputs", f"{g} matches no file")
     # `exports`: the files of the module that a use_home names through one filegroup `exports` (C6, B2).
+    # `resource_root`: a folder of the module whose files are the classpath root of `sources.resources`, as
+    # Maven's resource directory is (B1). It is the strip prefix of those resources: `trunk/log4j/x` is `log4j/x`.
+    mod["resource_root"] = opt(m, key, "resource_root", str, None)
+    if mod["resource_root"] is not None and not os.path.isdir(os.path.join(base, mod["resource_root"])):
+        refuse(f"{key}.resource_root", f"{mod['resource_root']} names no folder")
     mod["exports"] = str_list(opt(m, key, "exports", list, []), f"{key}.exports")
     for g in mod["exports"]:
         if not files_of(base, [g]):
@@ -1000,6 +1005,8 @@ def render_module(root, m, console, local_jars, M):
     # resource path (src/main/resources/<name>), where the jar takes it at its root (spec B8).
     maven_res = [g for g in src["resources"] if g.startswith("src/main/resources/")]
     copied = [g for g in src["resources"] if not g.startswith("src/main/resources/")]
+    if m["resource_root"] is not None:
+        maven_res, copied = [], []
     for g in copied:
         gname = "resource_" + posixpath.basename(g)
         targets.append(call("resource_copy", [("name", gname), ("src", g)]))
@@ -1036,16 +1043,22 @@ def render_module(root, m, console, local_jars, M):
             resources = Raw(" + ".join(parts))
         targets.append(call("java_library", [
             ("name", name), ("srcs", srcs), ("resources", resources),
+            ("resource_strip_prefix", m["resource_root"]),
             ("javacopts", [quote_opt(o) for o in javac_opts(jv)]), ("plugins", plugin_labels),
             ("deps", lib_deps), ("runtime_deps", uniq(buckets["runtime"])), ("visibility", PUBLIC)]))
         names.append(name)
+    # Maven puts a module's test resources on its test classpath: src/test/resources, and src/it/resources for Failsafe.
+    test_res = [g for g in ("src/test/resources/**", "src/it/resources/**")
+                if files_of(os.path.join(root, path), [g])]
     if has_test:
         java_used.add("java_library")
         deps = (([":" + name] if has_main else []) + ([":provided"] if prov else [])
                 + uniq(buckets["compile"]) + uniq(buckets["test"]))
         targets.append(call("java_library", [
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
-            ("resources", Glob(["src/test/resources/**"]) if files_of(os.path.join(root, path), ["src/test/resources/**"]) else None),
+            ("resources", Glob(src["resources"]) if m["resource_root"] is not None else
+             Glob(test_res) if test_res else None),
+            ("resource_strip_prefix", m["resource_root"]),
             ("deps", uniq(deps))]))
         names.append("test_lib")
     # A test-only module has no library: its policy compares the test classpath alone (B7). Its Maven test classpath

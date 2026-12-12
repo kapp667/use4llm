@@ -36,6 +36,7 @@ junit5_test(
         "DOWNLOAD_TLA2TOOLS": "tla2tools",
     },
     inputs = [
+        "//.claude:skills",
         "//use-assembly:use_home",
     ],
     workdir = "plugins/TlaPlugin/checks",

@@ -72,6 +72,7 @@ java_library(
     ]),
     resources = glob([
         "src/test/resources/**",
+        "src/it/resources/**",
     ]),
     deps = [
         ":use-gui",
