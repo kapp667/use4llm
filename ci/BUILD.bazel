@@ -1,0 +1,13 @@
+# Hand-written. The folders of ci that the model's test inputs name (spec B6). The scripts of ci stay uncovered
+# by any target until U6.
+filegroup(
+    name = "oracle",
+    srcs = glob(["oracle/**"]),
+    visibility = ["//visibility:public"],
+)
+
+# The helper that the journey scripts source. A test input of the verify-use checks names it by label (build/model.toml, use-skill-checks).
+exports_files(
+    ["journeys/use-home.sh"],
+    visibility = ["//visibility:public"],
+)

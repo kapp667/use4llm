@@ -1,0 +1,28 @@
+# Hand-written. One JUnit Platform runner per resolution, each compiled against that resolution's console
+# launcher (O1: a test runs the runner of its own resolution). build/rules/junit.bzl names runner_<resolution>
+# for each test, so a resolution added to build/model.toml needs its line here, and a test of it fails at
+# analysis until it has one. Logged as a deviation in plugins/docs/bazel-migration/run/decisions.tsv.
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "runner_m2_core",
+    srcs = ["Runner.java"],
+    visibility = ["//visibility:public"],
+    deps = ["@m2_core//:org_junit_platform_junit_platform_console_standalone"],
+)
+
+java_library(
+    name = "runner_m2_gui",
+    srcs = ["Runner.java"],
+    visibility = ["//visibility:public"],
+    deps = ["@m2_gui//:org_junit_platform_junit_platform_console_standalone"],
+)
+
+java_library(
+    name = "runner_m2_tla",
+    srcs = ["Runner.java"],
+    visibility = ["//visibility:public"],
+    deps = ["@m2_tla//:org_junit_platform_junit_platform_console_standalone"],
+)
+
+exports_files(["in_workdir.sh"])

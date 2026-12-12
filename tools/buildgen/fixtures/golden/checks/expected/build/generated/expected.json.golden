@@ -1,0 +1,25 @@
+{
+  "errorprone": "2.41.0",
+  "modules": {
+    "checks": {
+      "coords": "org.example:checks",
+      "errorprone": false,
+      "errorprone_version": null,
+      "javacopts": [],
+      "processors": [],
+      "values": [
+        "$TEST_SRCDIR/_main",
+        "$TEST_TMPDIR"
+      ]
+    }
+  },
+  "resolutions": {
+    "m2_checks": {
+      "requested": [
+        "org.tzi.use:use-assembly:zip:use-bin:7.5.0",
+        "junit:junit:4.13.2",
+        "org.hamcrest:hamcrest-core:1.3"
+      ]
+    }
+  }
+}

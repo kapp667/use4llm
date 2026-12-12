@@ -1,25 +1,60 @@
 # Build verification map
 
-This folder has one file per promise of the Maven build and the CI workflows. Read the file of a
+This folder has one file per promise of the Bazel build and the CI workflow. Read the file of a
 promise before you drive it.
 
 ## Baseline preconditions
 
-- A scratch git worktree of the commit under test, with a filled `~/.m2/repository`.
-- `./mvnw -o -B -P checks -pl plugins/TlaPlugin -am -amd validate` exits 0.
-- No other build runs on the machine. A second build changes every measured time.
+- A committed checkout of the commit under test. The journeys clone its `HEAD` and refuse a
+  checkout with uncommitted changes.
+- `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
+  Linux sandbox. The CI container runs with `--privileged`.
+- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew and tests
+  build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
+  `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
+  one.
+- About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
+  2.3 GB. `scripts/run-journeys.sh` deletes the run's output root at the end.
+- No other journey runs on the same `VERIFY_BUILD_ROOT`. The lock in `scripts/lib.sh` refuses a
+  second one.
 
 ## Proof and skip reporting
 
-- Proof is the command, its exit code, and the log line or report file that the feature names.
-- A promise that a CI check proves cites the check, its workflow step and a run. Do not drive it by
-  hand.
-- When you cannot drive a promise, report the command you tried and the unmet precondition.
+- Proof is the journey's `PASS: <name>` line and exit 0, kept in the log that
+  `scripts/run-journeys.sh` writes.
+- A promise or a case marked "not checked at the U1 head" has no
+  journey. Its file names the unit that restores it. Report it as not checked. Do not report it as
+  passing.
+- When you cannot drive a journey, report the command you tried and the unmet precondition.
 
 ## Features
 
-- [A failing check fails verdict](verdict-fails.md). CI proves it.
-- [Zero cases fail](zero-cases.md). CI proves it.
-- [Writes stay under target/](writes-under-target.md). You drive it.
-- [A rerun does no work](rerun-does-no-work.md). You drive it.
-- [Every action outside Maven is listed](outside-maven.md). CI proves it.
+These features are checked at the U3 head:
+
+- [Every Maven test runs under Bazel](tests.md). Nine journeys.
+- [Zero cases fail](zero-cases.md). Covered by the journey `empty-test-class` of `tests.md`.
+
+Checked at the U2 head:
+
+- [The build keeps Error Prone and lint](error-prone.md). Ten journeys.
+- [The build keeps JPMS descriptors](jpms.md). Four journeys.
+- [Jar entries match the Maven base](jar-entries.md). Three journeys.
+- [The build keeps Checkstyle](checkstyle.md). Two journeys.
+- [Provided jars stay off the runtime classpath](provided-scope.md). One journey.
+- [Pinned versions hold](version-skew.md). Two journeys. U3 restores the case
+  `exclusion-removed`.
+
+Checked at the U1 head:
+
+- [The generator audit refuses every hand change to the build](buildgen-audit.md). Four journeys
+  and one scope check.
+- [The dependency locks cannot drift in silence](lock-integrity.md). Four journeys.
+- [Every action runs in the hermetic Linux sandbox](sandbox.md). Four journeys.
+- [The generator runs on the hermetic Python toolchain](toolchains.md). One journey.
+
+Not checked at the U1 head:
+
+- [Writes stay inside the build's output](writes-under-target.md). U6 restores it.
+- [A rerun does no work](rerun-does-no-work.md). U6 restores it.
+- [A failing check fails verdict](verdict-fails.md). U6 restores it.
+- [Every CI action outside the build is listed](outside-maven.md). U6 restores it.

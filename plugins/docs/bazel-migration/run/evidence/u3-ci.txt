@@ -1,0 +1,28 @@
+U3 gate evidence (head 5a7c3e38 of claude/bazel-u3-1797038638, PR #168 to TLA+, stacked on U2 PR #166)
+
+CI run 48956436410, attempt 1: ci success, verdict success.
+  check the generated build files: 11 processes, 10 internal, 1 linux-sandbox
+  build every target: 1738 processes, 11 action cache hit, 1236 internal, 502 linux-sandbox
+  gate-pr tests of //...: 112 of 112 pass, 127 linux-sandbox
+    slowest: it_TlaPluginSkillsIT 1735.1 s, it_UseSkillChecksIT 813.6 s, unit_TestSuite 395.3 s
+  host tests: u1_tree_test, u2_tree_test and u3_tree_test pass
+  The CI container has no java and no python3 on PATH; each test gets the build's JDK and Python.
+
+Tests written before the code (commits 36c956d5, 1f985454, bd029c47), red at the U2 head 0df56db3:
+  41 of 56 cases fail, 15 are guards. All pass at 5a7c3e38.
+
+Case parity with the Maven reports (plugins/docs/bazel-migration/run/checks/test-parity.py):
+  use-core: 451 = 451 cases, 0 differences.
+  TlaPlugin, checks included: 335 = 335 cases; the only differences, two ArchitectureTest verdicts,
+  were fixed by commit 7a842f63, and it_ArchitectureTest passes in the run above.
+  ShellIT: 269 cases under Bazel and under Maven.
+
+Planted-fault journeys of .claude/skills/verify-build/scripts at the U3 head: 10 of 10 PASS
+  tests.md: archunit-empty-tree, empty-test-class, foreign-launcher, it-class-as-unit,
+    it-class-left-out, plugin-jar-left-out, skip-not-allowed, test-only-skew, tmpdir-unmapped
+  version-skew.md: exclusion-removed (deferred from U2, restored)
+Formal scope buildgen_audit_scope.py: SCOPE PASS 32/32.
+ci/verification-sync.sh: IN SYNC verify-build (sync commit caa73999).
+
+Deferred to U4: OracleIT, plugins/ModelValidator/checks and assembly-checks (they need the examples,
+the USE test models or the release zip).

@@ -1,0 +1,7 @@
+# Hand-written. The shipped skills, which the checks of the TLA+ plugin and of use-skill-checks read by path
+# from the repository root (spec B2). The model names them as //.claude:skills.
+filegroup(
+    name = "skills",
+    srcs = glob(["skills/**"]),
+    visibility = ["//visibility:public"],
+)

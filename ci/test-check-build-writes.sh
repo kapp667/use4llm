@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests ci/check-build-writes.sh and ci/check-surefire-reports.py on a scratch repository: a clean
+# Tests ci/check-build-writes.sh on a scratch repository: a clean
 # build passes, and each planted leftover or missing report fails.
 set -euo pipefail
 
@@ -37,7 +37,6 @@ expect() {  # expect <exit code> <case> <command>...
 	fi
 }
 writes() { bash "$ci/check-build-writes.sh" "$marker" ':!maven.log'; }
-reports() { python3 -I "$ci/check-surefire-reports.py"; }
 
 expect 0 "a clean build passes" writes
 expect 0 "every test class wrote a report" reports
@@ -56,10 +55,7 @@ expect 1 "a leftover in tmp fails" writes
 rm -rf "$BUILD_TMP/tla-tlc1"
 expect 0 "the clean build passes again" writes
 expect 2 "a missing marker refuses" bash "$ci/check-build-writes.sh" "$work/none"
-rm "$repo/m/target/surefire-reports/TEST-a.OneTest.xml"
-expect 1 "a test class with no report fails" reports
 rm -rf "$repo/m/target"
-expect 2 "no built module refuses" reports
 
 [ "$failures" -eq 0 ] || exit 1
 echo "test-check-build-writes: all cases pass"

@@ -1,0 +1,31 @@
+# What import-pom must write for plugins/TlaPlugin from tla-like.xml.in (keys the spec names).
+jpms = false
+checkstyle = "checkstyle.xml"
+deps = [
+  { dep = "//use-core", scope = "provided" },
+  { dep = "//use-gui", scope = "provided" },
+  { dep = "org.junit.jupiter:junit-jupiter", scope = "test" },
+  { dep = "com.tngtech.archunit:archunit", scope = "test" },
+]
+
+[javac]
+errorprone = true
+ep_flags = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR"]
+ep_path = ["com.google.errorprone:error_prone_core", "io.github.eisop:dataflow-errorprone"]
+lint_werror = true
+processors = []
+proc_none = false
+
+[tests.unit]
+includes = ["**/DriftTest.java"]
+excludes = []
+workdir = "trunk"
+jvm_args = ["-Xmx512m"]
+sysprops = { "java.awt.headless" = "true", "tla.plan" = "../../p2p/tla-plugin/plan.md" }
+
+[tests.it]
+includes = ["**/*Test.java"]
+excludes = ["**/DriftTest.java"]
+workdir = "work"
+jvm_args = []
+sysprops = { "repo" = "@runfiles", "tla.plugin.jar" = "target/TlaPlugin.jar" }

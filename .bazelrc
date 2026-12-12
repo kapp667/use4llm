@@ -1,0 +1,44 @@
+# Host JDK leaves the graph: remotejdk_21 runs every action (https://bazel.build/versions/8.4.2/docs/bazel-and-java).
+common --java_runtime_version=remotejdk_21
+# Host JDK leaves the tool graph too (https://bazel.build/versions/8.4.2/docs/bazel-and-java).
+common --tool_java_runtime_version=remotejdk_21
+# Selects the toolchain whose source_version is 21, not the rules_java default with its own Error Prone (https://bazel.build/versions/8.4.2/docs/bazel-and-java).
+common --java_language_version=21
+# The same selection for the tool graph (https://bazel.build/versions/8.4.2/docs/bazel-and-java).
+common --tool_java_language_version=21
+# A bazel_dep is a minimum: a newer pin of a dependency fails the build (https://bazel.build/versions/8.4.2/external/module).
+common --check_direct_dependencies=error
+# One attempt keeps a flaky failure visible (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common --flaky_test_attempts=1
+# The host C++ compiler stays out of the graph: no C++ toolchain is detected on the host (https://github.com/bazelbuild/rules_cc/blob/0.2.17/cc/private/toolchain/cc_configure.bzl#L33).
+common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
+# The hermetic interpreter starts no host python3 (https://github.com/bazel-contrib/rules_python/blob/2.2.0/docs/api/rules_python/python/config_settings/index.md).
+common --@rules_python//python/config_settings:bootstrap_impl=script
+# Loads the common:linux configuration (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common --enable_platform_specific_config
+# Every action runs in the hermetic linux sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --experimental_use_hermetic_linux_sandbox
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/usr
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/bin
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/lib
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/lib64
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/etc
+# The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:linux --sandbox_add_mount_pair=/proc
+# Fails instead of falling back to a weaker sandbox (https://bazel.build/versions/8.4.2/docs/sandboxing).
+common:linux --spawn_strategy=linux-sandbox
+# A stale MODULE.bazel.lock fails and is never rewritten (https://bazel.build/versions/8.4.2/external/lockfile).
+common:ci --lockfile_mode=error
+# The disk cache that the CI step saves. An absolute path, because Bazel expands "~/" with the passwd home and the cache steps expand "~" with $HOME, and the CI container gives the two different values (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:ci --disk_cache=/var/cache/bazel/disk
+# The repository cache that the CI step saves. An absolute path, for the same reason as the disk cache (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:ci --repository_cache=/var/cache/bazel/repo
+# GitHub's cache limit is 10 GB; the CI step fails above 3 GB (https://bazel.build/versions/8.4.2/remote/caching).
+common:ci --experimental_disk_cache_gc_max_size=3G
+# Runs the actions on the host, not in a sandbox, for the one test that reads the checkout through git (tools/buildgen:u1_tree_test). The sandbox hides the checkout, and the ci job's runner check rejects a host action, so this config belongs to that one step (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+common:host --spawn_strategy=local
