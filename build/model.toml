@@ -423,6 +423,12 @@ unit = "U3"
 reason = "configuration key not carried yet"
 
 [[deferred]]
+module = "plugins/use-skill-checks"
+item = "//use-gui/exclusions/*:*"
+unit = "U3"
+reason = "test-only classpath is wider under Bazel than under Maven; no check compares them until test-only modules get a classpath check"
+
+[[deferred]]
 module = "plugins/assembly-checks"
 item = "maven-failsafe-plugin:"
 unit = "U3"
