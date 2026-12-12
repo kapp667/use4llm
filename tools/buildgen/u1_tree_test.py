@@ -229,8 +229,8 @@ class PrWorkflow(unittest.TestCase):
     def test_d10_steps_in_order(self):
         steps = [r"actions/checkout", r"actions/cache/restore", r"sha256sum|shasum", r"command -v java",
                  r"//tools/buildgen -- check", r"bazel build --config=ci //\.\.\.",
-                 # U1 tests only its own packages; U3 widens this to //... with the module test suites.
-                 r"PROBE_SOURCE_ROOT=\$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //build/\.\.\. //tools/\.\.\.",
+                 # U3 widens the PR test step to every target at the PR gate level (spec claim C11).
+                 r"PROBE_SOURCE_ROOT=\$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //\.\.\.",
                  r"\bdu\b", r"actions/cache/save"]
         pos = 0
         for pattern in steps:

@@ -77,7 +77,7 @@ class Root(unittest.TestCase):
 class LotA(unittest.TestCase):
     def test_a8_the_surefire_report_script_is_deleted_with_every_caller(self):
         self.assertFalse(exists("ci/check-surefire-reports.py"))
-        callers = [x for x in git("grep", "-l", "check-surefire-reports") if not x.startswith("plugins/docs/")]
+        callers = [x for x in git("grep", "-l", "check-surefire-reports", "--", ".", ":(exclude)tools/buildgen/*_test.py") if not x.startswith("plugins/docs/")]
         self.assertEqual(callers, [])
 
     def test_a1_every_resolution_has_a_runner(self):
@@ -226,7 +226,7 @@ class LotC(unittest.TestCase):
 
     def test_c10_the_failsafe_report_script_is_deleted_with_every_caller(self):
         self.assertFalse(exists("ci/check-failsafe-reports.sh"))
-        callers = [x for x in git("grep", "-l", "check-failsafe-reports") if not x.startswith("plugins/docs/")]
+        callers = [x for x in git("grep", "-l", "check-failsafe-reports", "--", ".", ":(exclude)tools/buildgen/*_test.py") if not x.startswith("plugins/docs/")]
         self.assertEqual(callers, [])
 
     def test_c11_the_ci_test_step_runs_every_target_at_the_pr_level(self):
