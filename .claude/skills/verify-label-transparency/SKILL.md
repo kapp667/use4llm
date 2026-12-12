@@ -18,10 +18,10 @@ No verifier runs on the USE Java code, so the check tests the real jar with gene
 1. Build the jar from the repository root.
 
 	```sh
-	./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests
+	bazel build //use-assembly:use_home
 	```
 
-	If the offline build fails, run it again without `-o`. The jar is `use-gui/target/use-gui.jar`. Without the jar or a USE home, the check prints a `missing input:` line and exits 2.
+	If the build fails, check the target again. The jar is `bazel-bin/use-assembly/use_home/lib/use-gui.jar`. Without the jar or a USE home, the check prints a `missing input:` line and exits 2.
 
 2. Get a USE 7.5.0 home, which supplies `etc/`. If you do not have one, download the release and check it.
 

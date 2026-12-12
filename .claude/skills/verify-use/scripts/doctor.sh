@@ -8,7 +8,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
-jar="$root/use-gui/target/use-gui.jar"
+jar="$root/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 . "$root/ci/journeys/use-home.sh"
 bad=0
 ok() { echo "ok:   $1"; }
@@ -20,7 +20,7 @@ if [ -n "$major" ] && [ "$major" -ge 21 ]; then ok "java $major"; else no "java 
 if [ -f "$USE_HOME/etc/use.properties" ]; then ok "USE home $USE_HOME"; else no "$USE_HOME has no etc/use.properties"; fi
 
 if [ -f "$jar" ]; then
-	ok "jar use-gui/target/use-gui.jar"
+	ok "jar bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 	# A source newer than the jar means the jar under test is not this checkout.
 	stale="$(find "$root/use-core/src/main" "$root/use-gui/src/main" -type f -newer "$jar" | sed -n 1p)"
 	if [ -z "$stale" ]; then ok "the jar is newer than every source under use-core and use-gui"; else no "stale jar: ${stale#"$root"/} is newer; rebuild"; fi
@@ -34,7 +34,7 @@ if [ -f "$jar" ]; then
 	out="$(cd "$tmp" && timeout 60 java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$tmp" -Djava.io.tmpdir="$tmp" -jar "$jar" -H="$USE_HOME" -nogui -nr model.use c.cmd </dev/null 2>&1 || true)"
 	if grep -q "^ *assert (self.n < 0), 'n must be negative';$" <<<"$out"; then ok "info model prints asserts"; else no "the jar does not know the assert statement"; fi
 else
-	no "no use-gui/target/use-gui.jar; build first"
+	no "no bazel-bin/use-assembly/use_home/lib/use-gui.jar; build first"
 fi
 
 if [ "$bad" -eq 0 ]; then echo "doctor: worth driving"; else echo "doctor: not worth driving"; exit 1; fi

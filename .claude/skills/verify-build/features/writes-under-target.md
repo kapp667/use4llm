@@ -7,6 +7,6 @@ under the output base. The check is that `git status --porcelain` is empty after
 test run.
 
 Under Maven, `ci/check-build-writes.sh` and the use-core part of the old incremental script
-checked that every write went under `target/`. U1 removed Maven and the `light` job that ran
+checked that every write went under the Maven output folder. U1 removed Maven and the `light` job that ran
 that script. The `writes-outside` step of U6 checks the promise under Bazel. Until then, nothing in
 CI checks the promise, and this skill has no journey for it.
