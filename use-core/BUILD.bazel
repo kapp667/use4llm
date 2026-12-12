@@ -106,8 +106,10 @@ java_library(
         ":antlr3_TestSuite",
     ],
     resources = glob([
-        "src/main/resources/**",
-    ]),
+    "src/main/resources/**",
+]) + [
+        ":module-info.class",
+    ],
     deps = [
         "@m2_core//:com_google_guava_guava",
         "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
@@ -150,8 +152,24 @@ module_policy(
     lib = ":use-core",
     test_lib = ":test_lib",
     jpms_srcs = glob([
-        "src/main/java/**/*.java",
-    ]),
+    "src/main/java/**/*.java",
+]) + [
+        ":antlr3_OCL",
+        ":antlr3_Soil",
+        ":antlr3_USE",
+        ":antlr3_ShellCommand",
+        ":antlr3_Generator",
+        ":antlr3_TestSuite",
+    ],
+    module_deps = [
+        "@m2_core//:com_google_guava_guava",
+        "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
+        "@m2_core//:org_antlr_antlr_runtime",
+        "@m2_core//:jline_jline",
+        "@m2_core//:com_googlecode_combinatoricslib_combinatoricslib",
+        "@m2_core//:org_jruby_jruby_core",
+        "@m2_core//:com_ximpleware_vtd_xml",
+    ],
     runtime_classpath = [
         "com.google.errorprone:error_prone_annotations:2.41.0",
         "com.google.guava:failureaccess:1.0.3",

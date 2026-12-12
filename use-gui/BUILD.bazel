@@ -29,8 +29,10 @@ java_library(
     "src/main/java/**/*.java",
 ], exclude = ["**/module-info.java"]),
     resources = glob([
-        "src/main/resources/**",
-    ]),
+    "src/main/resources/**",
+]) + [
+        ":module-info.class",
+    ],
     plugins = [
         ":plugin_org_projectlombok_lombok",
     ],
@@ -104,10 +106,32 @@ module_policy(
     lib = ":use-gui",
     test_lib = ":test_lib",
     jpms_srcs = glob([
-        "src/main/java/**/*.java",
-    ]),
+    "src/main/java/**/*.java",
+]),
+    jpms_plugins = [
+        ":plugin_org_projectlombok_lombok",
+    ],
     module_deps = [
+        ":provided",
         "//use-core:use-core",
+        "@m2_gui//:com_google_guava_guava",
+        "@m2_gui//:org_openjfx_javafx_graphics",
+        "@m2_gui//:org_openjfx_javafx_controls",
+        "@m2_gui//:org_openjfx_javafx_fxml",
+        "@m2_gui//:org_openjfx_javafx_web",
+        "@m2_gui//:org_openjfx_javafx_media",
+        "@m2_gui//:org_openjfx_javafx_swing",
+        "@m2_gui//:org_controlsfx_controlsfx",
+        "@m2_gui//:org_kordamp_desktoppanefx_desktoppanefx_core",
+        "@m2_gui//:com_dlsc_formsfx_formsfx_core",
+        "@m2_gui//:net_synedra_validatorfx",
+        "@m2_gui//:org_kordamp_ikonli_ikonli_javafx",
+        "@m2_gui//:org_kordamp_bootstrapfx_bootstrapfx_core",
+        "@m2_gui//:eu_hansolo_tilesfx",
+        "@m2_gui//:com_github_almasb_fxgl",
+        "@m2_gui//:com_itextpdf_itextpdf",
+        "@m2_gui//:xerces_xercesImpl",
+        "@m2_gui//:com_ximpleware_vtd_xml",
     ],
     runtime_classpath = [
         "com.dlsc.formsfx:formsfx-core:11.3.2",
@@ -226,6 +250,12 @@ module_policy(
         "org.tzi.use:use-core:7.5.0",
         "xerces:xercesImpl:2.12.2",
     ],
+    runtime_extra = [
+        "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600",
+    ],
+    local_jars = {
+        "use-core/libuse-core.jar": "org.tzi.use:use-core:7.5.0",
+    },
 )
 
 junit5_test(

@@ -232,6 +232,41 @@ maven.install(
     ],
     version_conflict_policy = "pinned",
 )
+maven.amend_artifact(
+    name = "m2_gui",
+    coordinates = "com.dlsc.formsfx:formsfx-core",
+    exclusions = [
+        "org.openjfx:*",
+    ],
+)
+maven.amend_artifact(
+    name = "m2_gui",
+    coordinates = "net.synedra:validatorfx",
+    exclusions = [
+        "org.openjfx:*",
+    ],
+)
+maven.amend_artifact(
+    name = "m2_gui",
+    coordinates = "eu.hansolo:tilesfx",
+    exclusions = [
+        "org.openjfx:*",
+    ],
+)
+maven.amend_artifact(
+    name = "m2_gui",
+    coordinates = "com.github.almasb:fxgl",
+    exclusions = [
+        "org.openjfx:*",
+    ],
+)
+maven.amend_artifact(
+    name = "m2_gui",
+    coordinates = "xerces:xercesImpl",
+    exclusions = [
+        "xml-apis:xml-apis",
+    ],
+)
 use_repo(maven, "m2_tla", "m2_core", "m2_gui")
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 http_file(
@@ -243,4 +278,9 @@ http_file(
     name = "use_bin_7_5_0",
     url = "https://github.com/useocl/use/releases/download/v7.5.0/use-7.5.0-use-bin.zip",
     sha256 = "9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10",
+)
+http_file(
+    name = "checkstyle_all",
+    url = "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar",
+    sha256 = "bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e",
 )

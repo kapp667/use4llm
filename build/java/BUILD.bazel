@@ -36,3 +36,12 @@ java_plugin(
     ],
     visibility = ["//visibility:public"],
 )
+
+# The Error Prone processor path with its transitive jars: the gate compiles the planted sources with it (spec A15).
+load("//build:rules/policy.bzl", "processor_path")
+
+processor_path(
+    name = "errorprone_processor_path",
+    plugin = ":errorprone",
+    visibility = ["//visibility:public"],
+)

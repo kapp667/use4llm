@@ -39,9 +39,10 @@ DEFERRED_UNITS = ("U2", "U3", "U4", "U5", "U6", "U7", "none")
 BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "rules_shell", "rules_pkg")
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
-    "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs",
+    "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
+    "runtime_extra",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips")
+KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -96,6 +97,7 @@ ERROR_PRONE_PLUGIN = "//build/java:errorprone"
 BUILD_NAMES = ("BUILD", "BUILD.bazel", "MODULE.bazel", "MODULE.bazel.lock", ".bazelrc", ".bazelversion")
 CLOSED_FIXED = (
     "build/rules/antlr.bzl", "build/rules/policy.bzl", "build/rules/junit.bzl",
+    "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel",
     "build/rules/use_home.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
 )
@@ -492,9 +494,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
         if x.count("#") != 1 or not all(x.split("#")):
             refuse(f"{key}.allowed_skips[{j}]", "expected <class>#<method>")
     jpms = req(m, key, "jpms", bool)
-    if jpms and not any(posixpath.basename(f) == "module-info.java"
-                        for f in files_of(base, sources["main"])):
+    descriptors = [f for f in files_of(base, sources["main"]) if posixpath.basename(f) == "module-info.java"]
+    if jpms and not descriptors:
         refuse(f"{key}.jpms", "true with no module-info.java under sources.main")
+    if not jpms and descriptors:
+        refuse(f"{key}.jpms", f"{descriptors[0]} is a module descriptor: set jpms = true")
     req(m, key, "use_home", bool)
     req(m, key, "bundle_lib", bool)
     upstream = req(m, key, "upstream_pom", str)
@@ -503,6 +507,13 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
     mod["checkstyle"] = opt(m, key, "checkstyle", str, None)
     if mod["checkstyle"] is not None and not os.path.isfile(os.path.join(base, mod["checkstyle"])):
         refuse(f"{key}.checkstyle", f"{mod['checkstyle']} names no file")
+    mod["runtime_extra"] = str_list(opt(m, key, "runtime_extra", list, []), f"{key}.runtime_extra")
+    for j, c in enumerate(mod["runtime_extra"]):
+        if len(c.split(":")) != 3:
+            refuse(f"{key}.runtime_extra[{j}]", f"{c} is not g:a:v")
+    mod["gate"] = opt(m, key, "gate", str, None)
+    if mod["gate"] is not None and not os.path.isfile(os.path.join(base, mod["gate"])):
+        refuse(f"{key}.gate", f"{mod['gate']} names no file")
     mod["inputs"] = str_list(opt(m, key, "inputs", list, []), f"{key}.inputs")
     for g in mod["inputs"]:
         if not files_of(root, [g]):
@@ -659,8 +670,84 @@ def console_label(M, m):
     return None
 
 
-def render_module(root, m, console):
-    """(BUILD text, target names) of one module. `console` is the JUnit console launcher label, or None."""
+# The planted sources of the gate (spec A7, A8, C4), read by plugins/TlaPlugin/gate.sh as runfiles.
+PLANTED = "src/test/planted"
+GATE_PLANTED_EP = [PLANTED + "/errorprone/org/tzi/use/tla/core/DropsResult.java",
+                   PLANTED + "/errorprone/org/tzi/use/tla/core/UnusedLocal.java"]
+GATE_PLANTED_CS = [PLANTED + "/checkstyle/Suppressed.java", PLANTED + "/checkstyle/IgnoredName.java"]
+# The processor path of the Error Prone java_plugin, transitively (build/rules/policy.bzl processor_path).
+ERROR_PRONE_PATH = "//build/java:errorprone_processor_path"
+
+
+def module_jars(M, m):
+    """The coordinates of the workspace jars that `m` reaches through its module deps, keyed by the
+    jar's package path and file name. module_policy names these jars by coordinate (spec C7, C8)."""
+    by_path = {x["path"]: x for x in M["modules"]}
+    out, seen, todo = {}, set(), [d["dep"][2:] for d in m["deps"] if d["dep"].startswith("//")]
+    while todo:
+        p = todo.pop()
+        if p in seen or p == m["path"]:
+            continue
+        seen.add(p)
+        x = by_path[p]
+        if x["sources"]["main"]:
+            out[f"{p}/lib{posixpath.basename(p)}.jar"] = f"{x['coords']}:{M['release']['version']}"
+        todo += [d["dep"][2:] for d in x["deps"] if d["dep"].startswith("//")]
+    return out
+
+
+def system_coord(d):
+    """The coordinate of a system-scope dep as the model's classpath lists name it: `dep` with the first
+    segment of its jar path as the version (measured: ModelValidator's test list holds g:a:trunk). Maven puts
+    the jar on the runtime classpath, and the runtime list omits it, so the policy allows it there (render_module)."""
+    return d["dep"] + ":" + d["jar"].split("/")[0]
+
+
+def provided_of_deps(M, m):
+    """The coordinates of the provided Maven deps of the modules `m` depends on. Maven does not carry a
+    provided dep's provided deps to its dependents, so the test classpath of `m` does not hold them."""
+    by_path = {x["path"]: x for x in M["modules"]}
+    out = []
+    for d in m["deps"]:
+        if not d["dep"].startswith("//"):
+            continue
+        dep_mod = by_path[d["dep"][2:]]
+        versions = M["resolutions"][dep_mod["resolution"]]["versions"]
+        for x in dep_mod["deps"]:
+            if x["scope"] == "provided" and not x["dep"].startswith("//"):
+                out.append(f"{x['dep']}:{versions[x['dep']]}")
+    return uniq(out)
+
+
+def copied_labels_plus(copied, m):
+    """The labels of the resources a genrule copies, and the module descriptor's class when the module is jpms."""
+    labels = [":resource_" + posixpath.basename(g) for g in copied]
+    return labels + ([":module-info.class"] if m["jpms"] else [])
+
+
+def render_gate(name, module_labels, script):
+    """The gate of a module (plugins/TlaPlugin/gate.sh): one sh_test, tagged gate-pr. Its inputs are
+    the runfiles named by the GATE_* variables, locked jars and the checked-in model, never a download."""
+    lib_labels = uniq([":" + name] + module_labels)
+    data = lib_labels + [
+        "//build:generated/expected.json", "@checkstyle_all//file", "@rules_java//toolchains:current_java_runtime",
+        ERROR_PRONE_PATH, "checkstyle.xml"] + GATE_PLANTED_EP + GATE_PLANTED_CS
+    env = {
+        "GATE_EXPECTED": "$(rlocationpath //build:generated/expected.json)",
+        "GATE_EP_PATH": "$(rlocationpaths " + ERROR_PRONE_PATH + ")",
+        "GATE_LIBS": " ".join(f"$(rlocationpaths {x})" for x in lib_labels),
+        "GATE_PLANTED_EP": " ".join(f"$(rlocationpath {x})" for x in GATE_PLANTED_EP),
+        "GATE_PLANTED_CS": " ".join(f"$(rlocationpath {x})" for x in GATE_PLANTED_CS),
+        "GATE_CHECKSTYLE": "$(rlocationpath @checkstyle_all//file)",
+        "GATE_CONFIG": "$(rlocationpath checkstyle.xml)",
+    }
+    return call("sh_test", [("name", "gate_test"), ("srcs", [script]), ("data", data),
+                            ("env", env), ("tags", ["gate-pr"]), ("size", "small")])
+
+
+def render_module(root, m, console, local_jars, M):
+    """(BUILD text, target names) of one module. `console` is the JUnit console launcher label, or None.
+    `local_jars` names the workspace jars the module's policy checks (module_jars)."""
     path = m["path"]
     name = posixpath.basename(path)
     res_name = m["resolution"]
@@ -681,11 +768,12 @@ def render_module(root, m, console):
         elif d["scope"] in buckets:
             buckets[d["scope"]].append(lab)
     prov = uniq(buckets["provided"])
+    lib_deps = ([":provided"] if prov else []) + uniq(buckets["compile"])
     has_main = bool(src["main"])
     has_test = bool(src["test"] or src["it"])
     grammars = src.get("antlr3", [])
     targets, names, java_used = [], [], set()
-    junit_used = policy_used = antlr_used = False
+    junit_used = policy_used = antlr_used = gate_used = copy_used = False
 
     # One java_plugin per annotation processor, on the processor path of each library that names it.
     plugin_labels = []
@@ -707,9 +795,18 @@ def render_module(root, m, console):
             ("name", "provided"), ("neverlink", True), ("exports", prov),
             ("visibility", PUBLIC)]))
         names.append("provided")
+    antlr_labels = []
+    # A resource outside src/main/resources keeps its package path in a jar. resource_copy places it at the Maven
+    # resource path (src/main/resources/<name>), where the jar takes it at its root (spec B8).
+    maven_res = [g for g in src["resources"] if g.startswith("src/main/resources/")]
+    copied = [g for g in src["resources"] if not g.startswith("src/main/resources/")]
+    for g in copied:
+        gname = "resource_" + posixpath.basename(g)
+        targets.append(call("resource_copy", [("name", gname), ("src", g)]))
+        copy_used = True
+        names.append(gname)
     if has_main:
         java_used.add("java_library")
-        antlr_labels, antlr_names = [], []
         if grammars:
             antlr_used = True
             java_used.add("java_binary")
@@ -726,16 +823,21 @@ def render_module(root, m, console):
                 ("tool", ":antlr3_tool")]))
             names.append(gname)
             antlr_labels.append(":" + gname)
-        # U1 compiles on the classpath, so a module descriptor is left out; U2 restores the JPMS check.
+        # The module descriptor is no source of the library: its module_policy check compiles it, and the
+        # library takes the compiled module-info.class as a resource (spec B1, B6).
         main_glob = (f'glob({fmt(src["main"])}, exclude = ["**/module-info.java"])' if m["jpms"]
                      else fmt(Glob(src["main"])))
         srcs = Raw(main_glob) if not antlr_labels else Raw(
             main_glob + " + " + fmt(antlr_labels, 4))
+        resources = Glob(src["resources"])
+        if copied or m["jpms"]:
+            parts = ([fmt(Glob(maven_res))] if maven_res or not copied_labels_plus(copied, m) else [])
+            parts += [fmt(copied_labels_plus(copied, m), 4)]
+            resources = Raw(" + ".join(parts))
         targets.append(call("java_library", [
-            ("name", name), ("srcs", srcs), ("resources", Glob(src["resources"])),
+            ("name", name), ("srcs", srcs), ("resources", resources),
             ("javacopts", [quote_opt(o) for o in javac_opts(jv)]), ("plugins", plugin_labels),
-            ("deps", ([":provided"] if prov else []) + uniq(buckets["compile"])),
-            ("runtime_deps", uniq(buckets["runtime"])), ("visibility", PUBLIC)]))
+            ("deps", lib_deps), ("runtime_deps", uniq(buckets["runtime"])), ("visibility", PUBLIC)]))
         names.append(name)
     if has_test:
         java_used.add("java_library")
@@ -747,13 +849,20 @@ def render_module(root, m, console):
         names.append("test_lib")
     if has_main:
         policy_used = True
+        jpms_srcs = None
+        if m["jpms"]:
+            jpms_srcs = Raw(fmt(Glob(src["main"])) + (" + " + fmt(antlr_labels, 4) if antlr_labels else ""))
         targets.append(call("module_policy", [
             ("name", "policy"), ("lib", ":" + name),
             ("test_lib", ":test_lib" if has_test else None),
-            ("jpms_srcs", Glob(src["main"]) if m["jpms"] else None),
-            ("module_deps", uniq(module_deps)),
+            ("jpms_srcs", jpms_srcs), ("jpms_plugins", plugin_labels if m["jpms"] else None),
+            ("module_deps", lib_deps if m["jpms"] else None),
             ("runtime_classpath", cp["runtime"]), ("test_classpath", cp["test"]),
-            ("checkstyle_config", m["checkstyle"])]))
+            ("runtime_extra", m["runtime_extra"]),
+            ("test_hidden", provided_of_deps(M, m)),
+            ("checkstyle_config", m["checkstyle"]),
+            ("checkstyle_srcs", Glob(src["main"]) if m["checkstyle"] else None),
+            ("local_jars", local_jars)]))
         names.append("policy")
     for which in ("unit", "it"):
         classes = suite_classes(root, m, which)
@@ -776,6 +885,10 @@ def render_module(root, m, console):
             names.append(tname)
         targets.append(call("test_suite", [("name", which), ("tests", members)]))
         names.append(which)
+    if m["gate"] is not None:
+        gate_used = True
+        targets.append(render_gate(name, module_deps, m["gate"]))
+        names.append("gate_test")
     if m["bundle_lib"]:
         java_used.add("java_binary")
         targets.append(call("java_binary", [
@@ -791,8 +904,9 @@ def render_module(root, m, console):
         head.append('load("//build:rules/antlr.bzl", "antlr3_srcjar")')
     if junit_used:
         head.append('load("//build:rules/junit.bzl", "junit5_test")')
-    if policy_used:
-        head.append('load("//build:rules/policy.bzl", "module_policy")')
+    policy_names = (["module_policy"] if policy_used else []) + (["resource_copy"] if copy_used else [])
+    if policy_names:
+        head.append('load("//build:rules/policy.bzl", ' + ", ".join(json.dumps(x) for x in policy_names) + ")")
     return "\n".join(head) + "\n\n" + "\n\n".join(targets) + "\n", names
 
 
@@ -832,7 +946,10 @@ def render_module_bazel(M, omit=()):
     lines.append(f'python.toolchain(is_default = True, python_version = "{PYTHON_VERSION}")')
     lines += ["", 'maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")']
     for name, res in M["resolutions"].items():
-        # The lists hold the closure Maven resolved, so the Maven exclusions remove nothing from it.
+        # The lists hold the closure Maven resolved, so the Maven exclusions remove nothing from it. Maven applies
+        # an exclusion to the transitive closure of one artifact; rules_jvm_external resolves that closure, so the
+        # exclusion goes to the artifact (maven.amend_artifact). A module dependency's `*:*` is the provided-scope
+        # rule of that module, not an artifact exclusion (spec C9).
         arts = list(res["artifacts"])
         lines.append(call("maven.install", [
             ("name", name), ("artifacts", arts),
@@ -840,6 +957,15 @@ def render_module_bazel(M, omit=()):
             ("fail_on_missing_checksum", True), ("known_contributing_modules", ["use4llm"]),
             ("lock_file", None if name in omit else f"//build:{name}_install.json"),
             ("repositories", res["repositories"]), ("version_conflict_policy", "pinned")]))
+        amends = {}
+        for m in M["modules"]:
+            if m["resolution"] != name:
+                continue
+            for d in m["deps"]:
+                if not d["dep"].startswith("//") and d.get("exclusions"):
+                    amends[d["dep"]] = uniq(amends.get(d["dep"], []) + d["exclusions"])
+        for coords, excl in amends.items():
+            lines.append(call("maven.amend_artifact", [("name", name), ("coordinates", coords), ("exclusions", excl)]))
     if M["resolutions"]:
         lines.append("use_repo(maven, " + ", ".join(json.dumps(n) for n in M["resolutions"]) + ")")
     rules_used = []
@@ -938,7 +1064,13 @@ def plan(M, root, omit=()):
     out["MODULE.bazel"] = render_module_bazel(M, omit)
     names_of = {}
     for m in M["modules"]:
-        text, names = render_module(root, m, console_label(M, m))
+        local = dict(module_jars(M, m))
+        listed = m["classpath"]["runtime"] + m["classpath"]["test"]
+        for d in m["deps"]:
+            # A system jar is named only when the model's classpath lists name it (measured on ModelValidator).
+            if d["scope"] == "system" and system_coord(d) in listed:
+                local[posixpath.join(m["path"], d["jar"])] = system_coord(d)
+        text, names = render_module(root, m, console_label(M, m), local, M)
         out[f"{m['path']}/BUILD.bazel"] = text
         names_of[m["path"]] = names
     for g in M["gates"]:

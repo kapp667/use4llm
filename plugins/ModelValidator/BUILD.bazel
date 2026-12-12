@@ -61,9 +61,14 @@ module_policy(
     name = "policy",
     lib = ":ModelValidator",
     test_lib = ":test_lib",
-    module_deps = [
-        "//use-core:use-core",
-        "//use-gui:use-gui",
+    runtime_classpath = [
+        "org.tzi.use.modelvalidator.lib:commons-collections-3.2.1:trunk",
+        "org.tzi.use.modelvalidator.lib:commons-configuration-1.10:trunk",
+        "org.tzi.use.modelvalidator.lib:commons-lang-2.6:trunk",
+        "org.tzi.use.modelvalidator.lib:commons-logging-1.1.1:trunk",
+        "org.tzi.use.modelvalidator.lib:kodkod:trunk",
+        "org.tzi.use.modelvalidator.lib:log4j-1.2.17:trunk",
+        "org.tzi.use.modelvalidator.lib:org.sat4j.core:trunk",
     ],
     test_classpath = [
         "com.dlsc.formsfx:formsfx-core:11.3.2",
@@ -123,4 +128,19 @@ module_policy(
         "org.tzi.use:use-gui:7.5.0",
         "xerces:xercesImpl:2.12.2",
     ],
+    test_hidden = [
+        "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600",
+        "org.projectlombok:lombok:1.18.42",
+    ],
+    local_jars = {
+        "use-gui/libuse-gui.jar": "org.tzi.use:use-gui:7.5.0",
+        "use-core/libuse-core.jar": "org.tzi.use:use-core:7.5.0",
+        "plugins/ModelValidator/trunk/lib/commons-collections-3.2.1.jar": "org.tzi.use.modelvalidator.lib:commons-collections-3.2.1:trunk",
+        "plugins/ModelValidator/trunk/lib/commons-configuration-1.10.jar": "org.tzi.use.modelvalidator.lib:commons-configuration-1.10:trunk",
+        "plugins/ModelValidator/trunk/lib/commons-lang-2.6.jar": "org.tzi.use.modelvalidator.lib:commons-lang-2.6:trunk",
+        "plugins/ModelValidator/trunk/lib/commons-logging-1.1.1.jar": "org.tzi.use.modelvalidator.lib:commons-logging-1.1.1:trunk",
+        "plugins/ModelValidator/trunk/lib/kodkod.jar": "org.tzi.use.modelvalidator.lib:kodkod:trunk",
+        "plugins/ModelValidator/trunk/lib/log4j-1.2.17.jar": "org.tzi.use.modelvalidator.lib:log4j-1.2.17:trunk",
+        "plugins/ModelValidator/trunk/lib/org.sat4j.core.jar": "org.tzi.use.modelvalidator.lib:org.sat4j.core:trunk",
+    },
 )
