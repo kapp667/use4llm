@@ -225,6 +225,23 @@ Each journey of the U1 and U2 table ran once with `scripts/run-journeys.sh` on `
 | `tests-test-only-skew` | `PASS` | 41 s |
 | `tests-tmpdir-unmapped` | `PASS` | 13 s |
 
+The U4 journeys ran in one batch on `92f2d0e4`, on one output root, with `scripts/run-journeys.sh`. The two U2 journeys that the U4 test change touches ran in the same batch.
+
+| Journey | Result | Time |
+| --- | --- | --- |
+| `entries-module-info-left-out` | `PASS` | 75 s |
+| `entries-extra-package-info` | `PASS` | 64 s |
+| `entries-lombok-in-plugin-jar` | `PASS` | 16 s |
+| `entries-extra-zip-entry` | `PASS` | 45 s |
+| `entries-bin-use-mode` | `PASS` | 23 s |
+| `entries-optional-dep-leaks` | `PASS` | 25 s |
+| `entries-timestamp-in-zip` | `FAIL` | 117 s |
+| `entries-layout-outside-root` | `PASS` | 13 s |
+| `entries-third-party-hand-edit` | `PASS` | 45 s |
+| `tests-zip-plugin-jar-source` | `PASS` | 15 s |
+
+`entries-timestamp-in-zip` fails in the published port. Its control passes: two cold builds of the clean tree print `PASS: 1 artifacts identical`. At the fault step, build b of the exported tree exits non-zero, so `reproducible.sh` never prints `FAIL: the two builds differ`. The first batch failed already at the control, and a rerun on its own passed the control and failed at the fault step. The hidden copy of this journey passed at `a6565549`. The cause is open. Do not report this promise (B5) as checked by this skill until the journey passes.
+
 `spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. It needs more than
 2.3 GB of free disk. It ran alone, after a first batch lost its host. The other 33 journeys ran in
 two batches of 21 and 12 journeys. The ten U3 journeys ran in one batch on one output root.
