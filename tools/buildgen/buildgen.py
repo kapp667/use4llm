@@ -889,6 +889,21 @@ def provided_of_deps(M, m):
     return uniq(out)
 
 
+def dependency_jars_not_listed(M, m):
+    """The jars on the classpath of the modules `m` depends on that Maven's test classpath of `m` does not hold (B7).
+    A test-only module has no library of its own, so Bazel's test classpath carries them through the dependency; Maven
+    gives a provided dependency's jars no place on the test classpath of its dependent. Lists the ones the model
+    does not name, so that only the jars the model names are compared."""
+    by_path = {x["path"]: x for x in M["modules"]}
+    listed = set(m["classpath"]["test"])
+    out = []
+    for d in m["deps"]:
+        if d["dep"].startswith("//"):
+            x = by_path[d["dep"][2:]]
+            out += [c for c in x["classpath"]["runtime"] + x["classpath"]["test"] if c not in listed]
+    return uniq(out)
+
+
 def copied_labels_plus(copied, m):
     """The labels of the resources a genrule copies, and the module descriptor's class when the module is jpms."""
     labels = [":resource_" + posixpath.basename(g) for g in copied]
@@ -1048,8 +1063,10 @@ def render_module(root, m, console, local_jars, M):
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
             ("deps", uniq(deps))]))
         names.append("test_lib")
-    if has_main or has_test:
-        # A test-only module has no library: its policy compares the test classpath alone (B7).
+    # A test-only module has no library: its policy compares the test classpath alone (B7). Its Maven test classpath
+    # also holds the release artifacts that a [[deferred]] classpath row names, and U4 carries those, so it has no policy.
+    release_classpath = any(d["module"] == path and d["item"].startswith("classpath/") for d in M["deferred"])
+    if has_main or (has_test and not release_classpath):
         policy_used = True
         jpms_srcs = None
         by_path = {x["path"]: x for x in M["modules"]}
@@ -1065,7 +1082,7 @@ def render_module(root, m, console, local_jars, M):
             ("module_deps", lib_deps if m["jpms"] else None),
             ("runtime_classpath", cp["runtime"]), ("test_classpath", cp["test"]),
             ("runtime_extra", m["runtime_extra"]),
-            ("test_hidden", provided_of_deps(M, m)),
+            ("test_hidden", uniq(provided_of_deps(M, m) + ([] if has_main else dependency_jars_not_listed(M, m)))),
             ("checkstyle_config", m["checkstyle"]),
             ("checkstyle_srcs", Glob(src["main"]) if m["checkstyle"] else None),
             ("local_jars", local_jars)]))
