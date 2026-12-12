@@ -33,6 +33,17 @@ PYTHON_VERSION = "3.12"
 JAVA_RELEASE = 21
 JDK = "remotejdk_21"
 SCOPES = ("compile", "provided", "runtime", "test", "system")
+# The license names that THIRD-PARTY.txt prints as Maven's license report wrote them (the three licenseMerge rows).
+LICENSE_NAMES = (
+    "BSD 3-Clause License", "BSD licence", "EPL-2.0) (GPL-2.0) (LGPL-2.1", "GNU Affero General Public License v3",
+    "GNU GENERAL PUBLIC LICENSE Version 2, June 1991", "GPLv2+CE", "LGPL v3.0", "MIT License",
+    "The Apache Software License, Version 2.0", "The BSD License", "The GNU General Public License",
+    "Eclipse Public License 1.0",
+)
+LICENSE_KEYS = ("license", "name", "url")
+LAYOUT_MODES = ("0644", "0755")
+# A label of a layout row's `from`: an optional repository, a package and a target, such as //:COPYING.
+LABEL = re.compile(r"(@[\w.\-~+]*)?//[\w./+\-~]*:[\w./+\-~]+")
 LEVELS = ("pr", "full", "weekly", "release")
 REASONS = ("not-in-reactor", "skill-script", "carried-by-U2", "carried-by-U5", "carried-by-U6")
 TOP_KEYS = ("bazel", "java", "resolution", "download", "module", "gate", "release", "uncovered", "deferred")
@@ -319,10 +330,10 @@ def parse(root, raw):
     rel = req(raw, "", "release", dict)
     closed(rel, "release", ("version", "layout", "natives"))
     req(rel, "release", "version", str)
-    for i, x in enumerate(req(rel, "release", "layout", list)):
-        check_type(x, f"release.layout[{i}]", dict)
+    layout = parse_layout(req(rel, "release", "layout", list))
     if req(rel, "release", "natives", str) != "linux":
         refuse("release.natives", "only linux")
+    check_gui_licenses(module_list, resolutions)
     return {
         "bazel": bazel, "java": java, "resolutions": resolutions, "downloads": downloads,
         "modules": modules, "gates": parse_gates(raw.get("gate", [])), "release": rel,
@@ -342,6 +353,46 @@ def parse_deferred(rows):
             refuse(f"{key}.unit", f"expected one of {', '.join(DEFERRED_UNITS)}")
         out.append(d)
     return out
+
+
+def parse_layout(rows):
+    """The zip-only files of the release (`[release].layout`): each `from` a label, `to` a path inside the zip root,
+    `mode` optional and one of the two modes of the Maven zip. Two rows never share a `to`."""
+    seen = set()
+    for i, x in enumerate(rows):
+        key = f"release.layout[{i}]"
+        closed(x, key, ("from", "to", "mode"))
+        frm = req(x, key, "from", str)
+        if not LABEL.fullmatch(frm):
+            refuse(f"{key}.from", f"{frm} is not a label")
+        to = req(x, key, "to", str)
+        parts = to.split("/")
+        if to.startswith("/") or "" in parts or ".." in parts or to.endswith("/"):
+            refuse(f"{key}.to", f"{to} is not a path inside the zip root")
+        if to in seen:
+            refuse(f"release.layout", f"two rows write {to}")
+        seen.add(to)
+        mode = opt(x, key, "mode", str, None)
+        if mode is not None and mode not in LAYOUT_MODES:
+            refuse(f"{key}.mode", f"expected one of {', '.join(LAYOUT_MODES)}")
+    return rows
+
+
+def check_gui_licenses(module_list, resolutions):
+    """Every artifact on the use-gui runtime classpath outside org.tzi.use has one license row, and no other does.
+    THIRD-PARTY.txt is printed from these rows (spec A5)."""
+    gui = next((m for m in module_list if isinstance(m, dict) and m.get("path") == "use-gui"), None)
+    if gui is None or not isinstance(gui.get("resolution"), str) or gui["resolution"] not in resolutions:
+        return
+    res = gui["resolution"]
+    rows = resolutions[res]["licenses"]
+    runtime = [c for c in gui.get("classpath", {}).get("runtime", []) if not c.startswith("org.tzi.use:")]
+    for gav in runtime:
+        if gav not in rows:
+            refuse(f"resolution[{res}].licenses[{gav}]", "no license row for an artifact of the use-gui runtime classpath")
+    for gav in rows:
+        if gav not in runtime:
+            refuse(f"resolution[{res}].licenses[{gav}]", "a row for an artifact off the use-gui runtime classpath")
 
 
 def parse_resolutions(rows):
@@ -369,10 +420,16 @@ def parse_resolutions(rows):
                 refuse(f"{key}.artifacts[{j}]", f"{ga} is listed twice")
             versions[ga] = version
         licenses = req(r, key, "licenses", dict)
-        for ga, lic in licenses.items():
-            check_type(lic, f"{key}.licenses[{ga}]", str)
-            if ga not in versions:
-                refuse(f"{key}.licenses[{ga}]", "names no artifact of this resolution")
+        for gav, row in licenses.items():
+            lk = f"{key}.licenses[{gav}]"
+            check_type(row, lk, dict)
+            closed(row, lk, LICENSE_KEYS)
+            for k in LICENSE_KEYS:
+                req(row, lk, k, str)
+            if row["license"] not in LICENSE_NAMES:
+                refuse(f"{lk}.license", "not one of the names the license merge gives")
+            if gav not in [f"{ga}:{v}" for ga, v in versions.items()]:
+                refuse(lk, "names no artifact of this resolution")
         out[n] = {"name": n, "repositories": repos, "artifacts": arts, "versions": versions,
                   "licenses": licenses}
     return out
@@ -425,11 +482,14 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     seen = set()
     for j, d in enumerate(req(m, key, "deps", list)):
         dk = f"{key}.deps[{j}]"
-        closed(d, dk, ("dep", "scope", "jar", "exclusions"))
+        closed(d, dk, ("dep", "scope", "jar", "exclusions", "optional"))
         dep = req(d, dk, "dep", str)
         scope = req(d, dk, "scope", str)
         if scope not in SCOPES:
             refuse(f"{dk}.scope", f"{scope} is not a scope")
+        # Maven's <optional>true</optional> (A16): on the module's own classpath, off every dependent's runtime.
+        if opt(d, dk, "optional", bool, False) and scope in ("provided", "test", "system"):
+            refuse(dk, f"optional with scope {scope} is not a dependency of the module")
         jar = opt(d, dk, "jar", str, None)
         str_list(opt(d, dk, "exclusions", list, []), f"{dk}.exclusions")
         if dep.startswith("//"):
@@ -1281,16 +1341,17 @@ def render_expected(M, values_of=None):
 
 
 def render_third_party(M):
-    found = {}
-    for m in M["modules"]:
-        res = M["resolutions"][m["resolution"]]
-        for d in m["deps"]:
-            if d["scope"] not in ("compile", "runtime") or d["dep"].startswith("//"):
-                continue
-            if d["dep"].startswith("org.tzi.use:"):
-                continue
-            found[f"{d['dep']}:{res['versions'][d['dep']]}"] = res["licenses"].get(d["dep"], "UNKNOWN")
-    return HEADER + "\n" + "\n".join(f"{k} : {v}" for k, v in sorted(found.items())) + "\n"
+    """THIRD-PARTY.txt in the format of Maven's license report: the runtime classpath of use-gui (A5)."""
+    gui = next((m for m in M["modules"] if m["path"] == "use-gui"), None)
+    rows = []
+    if gui is not None:
+        licenses = M["resolutions"][gui["resolution"]]["licenses"]
+        # Maven orders the report by group, then artifact, then version (fxgl before fxgl-core).
+        by_coordinates = lambda gav: tuple(gav.split(":"))
+        for gav in sorted((c for c in gui["classpath"]["runtime"] if not c.startswith("org.tzi.use:")), key=by_coordinates):
+            row = licenses[gav]
+            rows.append(f"     ({row['license']}) {row['name']} ({gav} - {row['url']})\n")
+    return f"\nLists of {len(rows)} third-party dependencies.\n" + "".join(rows)
 
 
 def render_build_root(M):
@@ -1302,7 +1363,8 @@ def render_build_root(M):
         HEADER,
         'load("@rules_python//python:defs.bzl", ' + ", ".join(json.dumps(x) for x in loads) + ")",
         "",
-        "exports_files(" + json.dumps(locks + [expected]) + ")",
+        # The release zip takes the THIRD-PARTY.txt of this package (A4).
+        "exports_files(" + json.dumps(locks + [expected, "generated/THIRD-PARTY.txt"]) + ")",
         "",
         call("py_test", [
             ("name", "lock_complete_test"), ("srcs", ["lock_complete.py"]), ("main", "lock_complete.py"),
@@ -1319,6 +1381,50 @@ def render_build_root(M):
             "",
         ]
     return "\n".join(parts)
+
+
+def layout_labels(M):
+    """The `from` labels of the zip-only files that name the root package (//:COPYING) and the rest."""
+    rows = M["release"]["layout"]
+    return ([r["from"][3:] for r in rows if r["from"].startswith("//:")],
+            [r for r in rows if not r["from"].startswith("//:")])
+
+
+def render_root_build(M):
+    """The root package's BUILD.bazel: the root files the release zip takes from it (A14)."""
+    files, _ = layout_labels(M)
+    return "\n".join([HEADER, "exports_files(" + json.dumps(files) + ', visibility = ["//visibility:public"])', ""])
+
+
+def render_release_block(existing, M):
+    """use-assembly/BUILD.bazel: the hand-written targets, then the generated block of the release zip (A14).
+
+    The block names every file of the zip by its layout row: a row's file keeps its mode, and every other entry of
+    the zip is a file of the USE home (use_home), which the zip names in one pkg_files."""
+    rows = M["release"]["layout"]
+    renames_0644 = {r["from"]: r["to"] for r in rows if r.get("mode", "0644") == "0644"}
+    renames_0755 = {r["from"]: r["to"] for r in rows if r.get("mode") == "0755"}
+    lines = [BEGIN, "# The release zip of the layout (spec A14). Edit build/model.toml, not this block.",
+             "pkg_files(", '    name = "use_home_files",', '    srcs = [":use_home"],',
+             '    strip_prefix = strip_prefix.from_pkg("use_home"),', ")", ""]
+    for name, renames, attrs in (("layout_files", renames_0644, None), ("layout_bin_files", renames_0755,
+                                                                       'pkg_attributes(mode = "0755")')):
+        if not renames:
+            continue
+        lines += ["pkg_files(", f'    name = "{name}",', f"    srcs = {json.dumps(sorted(renames))},",
+                  "    renames = {"]
+        lines += [f"        {json.dumps(k)}: {json.dumps(v)}," for k, v in renames.items()]
+        lines += ["    },"]
+        if attrs:
+            lines.append(f"    attributes = {attrs},")
+        lines += [")", ""]
+    zip_srcs = ["use_home_files"] + [n for n, r in (("layout_files", renames_0644), ("layout_bin_files", renames_0755))
+                                     if r]
+    lines += ["pkg_zip(", '    name = "release_zip",', "    srcs = [" + ", ".join(json.dumps(":" + s) for s in zip_srcs) + "],",
+              '    package_dir = "use-7.5.0",', '    package_file_name = "use-7.5.0-use-bin.zip",',
+              '    tags = ["release"],', '    visibility = ["//visibility:public"],', ")", END, ""]
+    head = existing[: existing.index(BEGIN)] if BEGIN in existing else existing
+    return head + "\n".join(lines)
 
 
 def render_gitattributes(root, paths):
@@ -1371,6 +1477,10 @@ def plan(M, root, omit=()):
     out["build/BUILD.bazel"] = render_build_root(M)
     out["build/generated/expected.json"] = render_expected(M, values_of)
     out["build/generated/THIRD-PARTY.txt"] = render_third_party(M)
+    if layout_labels(M)[0]:
+        out["BUILD.bazel"] = render_root_build(M)
+    assembly = read_bytes(os.path.join(root, "use-assembly", "BUILD.bazel")) or b""
+    out["use-assembly/BUILD.bazel"] = render_release_block(assembly.decode(), M)
     out[".gitattributes"] = render_gitattributes(root, list(out))
     return out
 

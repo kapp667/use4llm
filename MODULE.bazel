@@ -284,3 +284,9 @@ http_file(
     url = "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar",
     sha256 = "bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e",
 )
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+http_archive(
+    name = "use4llm_historic",
+    url = "https://github.com/kapp667/use4llm/archive/af444c47534c4ef9254f24034757e5a499edf660.tar.gz",
+    sha256 = "1a058deab9c8aea4269b0d849ab1f38c1ce8ded0f1d9b1b33923fc7d2f1fbfe2",
+)
