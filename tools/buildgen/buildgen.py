@@ -1043,7 +1043,7 @@ def render_module(root, m, console, local_jars, M):
             resources = Raw(" + ".join(parts))
         targets.append(call("java_library", [
             ("name", name), ("srcs", srcs), ("resources", resources),
-            ("resource_strip_prefix", m["resource_root"]),
+            ("resource_strip_prefix", posixpath.join(path, m["resource_root"]) if m["resource_root"] is not None else None),
             ("javacopts", [quote_opt(o) for o in javac_opts(jv)]), ("plugins", plugin_labels),
             ("deps", lib_deps), ("runtime_deps", uniq(buckets["runtime"])), ("visibility", PUBLIC)]))
         names.append(name)
@@ -1058,7 +1058,7 @@ def render_module(root, m, console, local_jars, M):
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
             ("resources", Glob(src["resources"]) if m["resource_root"] is not None else
              Glob(test_res) if test_res else None),
-            ("resource_strip_prefix", m["resource_root"]),
+            ("resource_strip_prefix", posixpath.join(path, m["resource_root"]) if m["resource_root"] is not None else None),
             ("deps", uniq(deps))]))
         names.append("test_lib")
     # A test-only module has no library: its policy compares the test classpath alone (B7). Its Maven test classpath

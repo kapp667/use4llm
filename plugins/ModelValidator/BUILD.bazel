@@ -24,7 +24,7 @@ java_library(
         "trunk/log4j/**",
         "trunk/resources/**",
     ]),
-    resource_strip_prefix = "trunk",
+    resource_strip_prefix = "plugins/ModelValidator/trunk",
     javacopts = [
         "-proc:none",
     ],
@@ -53,7 +53,7 @@ java_library(
         "trunk/log4j/**",
         "trunk/resources/**",
     ]),
-    resource_strip_prefix = "trunk",
+    resource_strip_prefix = "plugins/ModelValidator/trunk",
     deps = [
         ":ModelValidator",
         ":provided",
