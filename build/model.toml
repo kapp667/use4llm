@@ -350,12 +350,12 @@ reason = "carried-by-U5"
 until = "U5"
 
 [[uncovered]]
-glob = "ci/**"
+glob = "ci/*.sh"
 reason = "carried-by-U6"
 until = "U6"
 
 [[uncovered]]
-glob = "p2p/tla-plugin/**"
+glob = "p2p/tla-plugin/**/*.py"
 reason = "carried-by-U6"
 until = "U6"
 
@@ -380,3 +380,8 @@ module = "plugins/assembly-checks"
 item = "it: AssemblyChecksIT"
 unit = "U4"
 reason = "needs the USE binary zip of use-assembly, which the release layout unit builds"
+
+[[uncovered]]
+glob = "ci/*.py"
+reason = "carried-by-U6"
+until = "U6"
