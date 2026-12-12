@@ -151,30 +151,54 @@ When it shows a change, drive the journeys of the changed rows, then move the sy
 
 ## Shown to fail
 
-Measured on 2026-12-11 on `4600faff`.
+Measured on 2026-12-11 on `4600faff`. The scope check is unchanged since then and ran again on 2026-12-12 on `65304961` with the same result.
 
 | Check | Planted fault | Result | Proving line |
 | --- | --- | --- | --- |
 | Scope check, no fault | none | exit 0 in 5 s | `SCOPE PASS: 32/32 trees give exactly their planted findings` |
 | Scope check, broken generator | `findings.append(("maven-file", rel, None))` replaced by `pass` in a scratch copy of `buildgen.py`, given with `--buildgen` | exit 1 | `SCOPE FAIL: 16/32 trees give exactly their planted findings`. The 16 failing trees are exactly those with `pom.xml`, each with `missing: buildgen check: maven-file: pom.xml` |
 
-Each journey ran once with `scripts/run-journeys.sh` on `4600faff`, with no fault in the checkout.
+Each journey ran once with `scripts/run-journeys.sh` on `65304961`, with no fault in the checkout.
 
 | Journey | Result | Time |
 | --- | --- | --- |
 | `bootstrap-system-python` | `PASS` | 55 s |
 | `buildgen-hand-edited-build-file` | `PASS` | 50 s |
-| `buildgen-hand-written-java-library` | `PASS` | 42 s |
-| `buildgen-pom-re-added` | `PASS` | 45 s |
-| `buildgen-script-without-target` | `PASS` | 46 s |
-| `lock-coordinate-removed` | `PASS` | 13 s |
-| `lock-file-url` | `PASS` | 13 s |
-| `lock-stale-module-lock` | `PASS` | 44 s |
-| `lock-version-edited` | `PASS` | 20 s |
-| `probe-processwrapper` | `PASS` | 15 s |
-| `probe-declared-file-dropped` | `PASS` | 12 s |
-| `probe-sandbox-off` | `PASS` | 13 s |
-| `spawn-strategy-removed` | Did not finish. The disk filled when its output root reached 2.3 GB | |
+| `buildgen-hand-written-java-library` | `PASS` | 56 s |
+| `buildgen-pom-re-added` | `PASS` | 50 s |
+| `buildgen-script-without-target` | `PASS` | 50 s |
+| `lock-coordinate-removed` | `PASS` | 15 s |
+| `lock-file-url` | `PASS` | 14 s |
+| `lock-stale-module-lock` | `PASS` | 66 s |
+| `lock-version-edited` | `PASS` | 22 s |
+| `probe-processwrapper` | `PASS` | 14 s |
+| `probe-declared-file-dropped` | `PASS` | 14 s |
+| `probe-sandbox-off` | `PASS` | 15 s |
+| `spawn-strategy-removed` | `PASS` | 355 s |
+| `checkstyle-gate-test-rule-removed` | `PASS` | 72 s |
+| `checkstyle-planted-violation` | `PASS` | 110 s |
+| `entries-extra-package-info` | `PASS` | 22 s |
+| `entries-module-info-left-out` | `PASS` | 37 s |
+| `entries-pending-u4` | `PASS` | 25 s |
+| `ep-aquery-default-builder` | `PASS` | 33 s |
+| `ep-aquery-no-param-files` | `PASS` | 49 s |
+| `ep-aquery-no-plugin` | `PASS` | 51 s |
+| `ep-dropped-result` | `PASS` | 56 s |
+| `ep-gate-test-moved-off` | `PASS` | 18 s |
+| `ep-jvm-opts-empty` | `PASS` | 66 s |
+| `ep-lint-raw-type` | `PASS` | 50 s |
+| `ep-test-sources-clean` | `PASS` | 14 s |
+| `ep-unquoted-plugin` | `PASS` | 53 s |
+| `ep-unused-local` | `PASS` | 55 s |
+| `jpms-descriptor-in-jar` | `PASS` | 37 s |
+| `jpms-exports-empty-package` | `PASS` | 40 s |
+| `jpms-exports-removed` | `PASS` | 61 s |
+| `jpms-requires-unknown` | `PASS` | 34 s |
+| `provided-lombok-runtime` | `PASS` | 56 s |
+| `skew-junit-jupiter` | `PASS` | 34 s |
 
-`spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. Give it more than
-2.3 GB of free disk.
+`spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. It needs more than
+2.3 GB of free disk, and it ran alone after a first batch lost its host. The other 33 journeys ran
+in two batches of 21 and 12.
+
+Not checked at the U2 head: the case `exclusion-removed` of [version-skew](features/version-skew.md).
