@@ -1,3 +1,8 @@
 package org.example;
 
-public class ChecksTest {}
+import org.junit.Test;
+
+public class ChecksTest {
+    @Test
+    public void t() {}
+}

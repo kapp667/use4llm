@@ -108,7 +108,7 @@ class Check(unittest.TestCase):
 
     def test_b25_test_class_inside_sources_test_is_owned(self):
         t = fresh()
-        t.write("alpha/src/test/java/org/example/BarTest.java", "class BarTest {}\n")
+        t.write("alpha/src/test/java/org/example/BarTest.java", "import org.junit.Test;\nclass BarTest {\n    @Test\n    public void t() {}\n}\n")
         t.commit()
         # Owned, so never `uncovered-source`. The module's BUILD.bazel holds one `unit_<Class>`
         # target per test class, so it is stale until the generator runs again.
