@@ -12,7 +12,7 @@ ROOT=${VERIFY_BUILD_ROOT:-${TMPDIR:-/tmp}/verify-build}
 export VERIFY_BUILD_ROOT=$ROOT
 if [ "$#" -eq 0 ]; then
   for f in "$HERE"/*.sh; do
-    case "$(basename "$f")" in lib.sh | lib-u2.sh | lib-u3.sh | run-journeys.sh) ;; *) set -- "$@" "$(basename "$f")" ;; esac
+    case "$(basename "$f")" in lib.sh | lib-u2.sh | lib-u3.sh | lib-u4.sh | run-journeys.sh) ;; *) set -- "$@" "$(basename "$f")" ;; esac
   done
 fi
 fail=0
