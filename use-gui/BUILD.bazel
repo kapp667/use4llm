@@ -480,10 +480,13 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
     },
     inputs = glob([
-        "src/test/resources/**",
-    ]),
+    "src/test/resources/**",
+]) + [
+    "//use-assembly:use_home",
+],
     workdir = "use-gui",
     tags = [
         "gate-pr",

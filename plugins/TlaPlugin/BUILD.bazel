@@ -165,9 +165,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -215,9 +215,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -258,9 +258,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -301,9 +301,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -344,9 +344,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -387,9 +387,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -430,9 +430,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -473,9 +473,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -516,9 +516,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -559,9 +559,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -602,9 +602,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -645,9 +645,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -688,9 +688,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -731,9 +731,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -774,9 +774,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -817,9 +817,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -860,9 +860,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -903,9 +903,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -946,9 +946,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -989,9 +989,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1032,9 +1032,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1075,9 +1075,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1118,9 +1118,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1161,9 +1161,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1204,9 +1204,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1247,9 +1247,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1290,9 +1290,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1333,9 +1333,9 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
+    "//use-assembly:use_home",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
-    "//use-assembly:use_home",
 ],
     runtime_deps = [
         "//use-core:use-core",

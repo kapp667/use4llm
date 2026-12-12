@@ -22,6 +22,12 @@ def _use_home_impl(ctx):
         if len(jars) != 1 or not name.endswith(".jar"):
             fail("use_home: %s needs one .jar and a .jar name" % target.label)
         put("lib/" + name, jars[0])
+    # A plugin jar under the name of its release, which the USE home holds as <Name>Plugin.jar (Maven's layout).
+    for target, name in ctx.attr.named_plugins.items():
+        jars = target.files.to_list()
+        if len(jars) != 1 or not name.endswith(".jar"):
+            fail("use_home: %s needs one .jar and a .jar name" % target.label)
+        put("lib/plugins/" + name, jars[0])
     for p in ctx.files.plugins:
         if not p.basename.endswith(".jar"):
             fail("use_home: %s is not a .jar" % p.short_path)
@@ -38,5 +44,6 @@ use_home = rule(
         "plugins": attr.label_list(allow_files = [".jar"]),
         "resources": attr.label_list(allow_files = True),
         "named_libs": attr.label_keyed_string_dict(allow_files = [".jar"]),
+        "named_plugins": attr.label_keyed_string_dict(allow_files = [".jar"]),
     },
 )

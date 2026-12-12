@@ -31,6 +31,7 @@ use_home(
     name = "use_home",
     gui = ":use_gui_bin_deploy.jar",
     plugins = ["//plugins/TlaPlugin:TlaPlugin_plugin"],
+    named_plugins = {"//plugins/ModelValidator:ModelValidator_plugin": "ModelValidatorPlugin.jar"},
     named_libs = {"//use-core:use-core": "use-core-7.5.0.jar"},
     resources = [
         "//use-core:exports",

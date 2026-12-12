@@ -765,7 +765,9 @@ def test_value(root, m, value, key):
     the tree, or a build output of another folder, is refused under `key`."""
     if value == RUNFILES_MARK or value.startswith(RUNFILES_MARK + "/"):
         rest = value[len(RUNFILES_MARK):].lstrip("/")
-        return RUNFILES + ("/" + rest if rest else ""), None
+        # A runfiles path into a folder that another package builds names that package's target as data (C6).
+        extra = ("labels", [RUNFILES_LABELS[rest]]) if rest in RUNFILES_LABELS else None
+        return RUNFILES + ("/" + rest if rest else ""), extra
     if value in MAVEN_DOWNLOADS:
         name = MAVEN_DOWNLOADS[value]
         return f"$TEST_SRCDIR/$DOWNLOAD_{name.upper()}", ("download", name)
@@ -812,6 +814,8 @@ def test_values(root, m, suite, key):
 
 
 USE_HOME = "//use-assembly:use_home"
+# The runfiles folders that a sysprop may name, with the target that builds each one.
+RUNFILES_LABELS = {"use-assembly/use_home": USE_HOME}
 
 
 def console_label(M, m):

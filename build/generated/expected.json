@@ -154,6 +154,7 @@
         "org.projectlombok:lombok"
       ],
       "values": [
+        "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_SRCDIR/_main/use-gui/src/test/resources",
         "$TEST_TMPDIR"
       ]
