@@ -55,6 +55,44 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class ShellIT {
 
     /**
+     * The USE home folder. The system property {@code use.home} names it when it is set (Bazel).
+     * Without the property, it is the {@code use-core} class folder next to the module (Maven).
+     *
+     * @param testFolder A folder below {@code testfiles}, the base of the Maven path.
+     */
+    private static String useHome(Path testFolder) throws IOException {
+        String home = System.getProperty("use.home");
+        if (home != null) {
+            return home;
+        }
+        return testFolder.resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+    }
+
+    private static String inProcessHomeWithoutPlugins;
+
+    /**
+     * The USE home for the runs inside this JVM. Maven's home, the {@code use-core} class folder, has an empty
+     * plugins folder, and USE registers a plugin once per JVM: the second run in this JVM would refuse a plugin
+     * that the home holds. When {@code use.home} is set, its {@code etc} and {@code oclextensions} are linked
+     * into a home with an empty plugins folder. The child JVMs of the exit code cases take {@link #useHome}.
+     */
+    private static synchronized String useHomeWithoutPlugins(Path testFolder) throws IOException {
+        String home = System.getProperty("use.home");
+        if (home == null) {
+            return useHome(testFolder);
+        }
+        if (inProcessHomeWithoutPlugins == null) {
+            Path dir = Files.createTempDirectory("use-home-");
+            for (String name : List.of("etc", "oclextensions")) {
+                Files.createSymbolicLink(dir.resolve(name), Path.of(home, name).toRealPath());
+            }
+            Files.createDirectories(dir.resolve("lib").resolve("plugins"));
+            inProcessHomeWithoutPlugins = dir.toString();
+        }
+        return inProcessHomeWithoutPlugins;
+    }
+
+    /**
      * The folder {@code testfiles/<name>}. The system property {@code use.test.resources} names the
      * {@code testfiles} folder when the resources are not on a file-system class path (Bazel).
      * Without the property, the class path holds the folder (Maven).
@@ -279,7 +317,7 @@ public class ShellIT {
 
         String homeDir;
         try {
-            homeDir = useFile.getParent().resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+            homeDir = useHomeWithoutPlugins(useFile.getParent());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -325,7 +363,7 @@ public class ShellIT {
      */
     private int exitCodeOfUSE(List<String> args, String... files) throws Exception {
         Path dir = testFolder("exitcode");
-        String homeDir = dir.resolve("../../../../../use-core/target/classes").toFile().getCanonicalPath();
+        String homeDir = useHome(dir);
 
         List<String> cmd = new java.util.ArrayList<>();
         cmd.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
