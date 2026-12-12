@@ -262,3 +262,32 @@ Each U3 journey first runs its control: the clean tree passes.
 
 The test promises that no journey drives are listed in [tests](features/tests.md), under "Not driven
 by a journey".
+
+The U5 change touches covered files of earlier journeys: `build/model.toml`, `MODULE.bazel`, `build/BUILD.bazel`, `build/generated/expected.json`, `tools/buildgen/buildgen.py` and `.github/workflows/pr.yml`. The journeys of the changed rows ran in one batch on `71eea761`, with `scripts/run-journeys.sh`, from a clean clone of that commit on one output root. All 17 pass. They are the four `buildgen-*` and the four `lock-*` journeys, `bootstrap-system-python`, `ep-gate-test-moved-off`, the four test journeys that read the generator, and `entries-layout-outside-root` and `entries-third-party-hand-edit`.
+
+| Journey | Result | Time |
+| --- | --- | --- |
+| `ci-unlabelable-file` | `PASS` | 13 s |
+| `buildgen-hand-edited-build-file` | `PASS` | 89 s |
+| `buildgen-hand-written-java-library` | `PASS` | 71 s |
+| `buildgen-pom-re-added` | `PASS` | 69 s |
+| `buildgen-script-without-target` | `PASS` | 53 s |
+| `lock-coordinate-removed` | `PASS` | 13 s |
+| `lock-file-url` | `PASS` | 12 s |
+| `lock-stale-module-lock` | `PASS` | 55 s |
+| `lock-version-edited` | `PASS` | 13 s |
+| `bootstrap-system-python` | `PASS` | 35 s |
+| `ep-gate-test-moved-off` | `PASS` | 17 s |
+| `tests-it-class-left-out` | `PASS` | 10 s |
+| `tests-skip-not-allowed` | `PASS` | 41 s |
+| `skew-exclusion-removed` | `PASS` | 37 s |
+| `tests-test-only-skew` | `PASS` | 36 s |
+| `entries-layout-outside-root` | `PASS` | 10 s |
+| `entries-third-party-hand-edit` | `PASS` | 33 s |
+
+Seven of the eight U5 journeys did not run through the skill. The five `steps-*` journeys,
+`ci-use-home-dropped` and `ci-interpreter-off-path` each run `chunk_0` or `tla_ci_test` cold, which
+takes minutes to about 16 minutes. The hidden copies of the same checks passed at `50c9170f`, six of
+eight, and the two that failed there had wrong plants that the published `u5-plants.py` fixes.
+Their rerun is not recorded here. `build/model.toml` covers every journey, and `.github/workflows/pr.yml`
+covers `spawn-strategy-removed`. Neither was rerun at U5. Report both as not checked.
