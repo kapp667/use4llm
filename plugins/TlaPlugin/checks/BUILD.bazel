@@ -4,12 +4,24 @@ load("//build:rules/junit.bzl", "junit5_test")
 load("//build:rules/policy.bzl", "module_policy")
 
 java_library(
+    name = "provided",
+    neverlink = True,
+    exports = [
+        "//use-gui:use-gui",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
+java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
         "src/test/java/**/*.java",
     ]),
     deps = [
+        ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
     ],
 )
@@ -74,6 +86,14 @@ module_policy(
         "org.tzi.use:use-gui:7.5.0",
         "xerces:xercesImpl:2.12.2",
     ],
+    test_hidden = [
+        "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600",
+        "org.projectlombok:lombok:1.18.42",
+    ],
+    local_jars = {
+        "use-gui/libuse-gui.jar": "org.tzi.use:use-gui:7.5.0",
+        "use-core/libuse-core.jar": "org.tzi.use:use-core:7.5.0",
+    },
 )
 
 junit5_test(
@@ -104,6 +124,9 @@ junit5_test(
         "//plugins/TlaPlugin:exports",
         "//p2p:tla-plugin_handover",
         "//use-assembly:use_home",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin/checks",
     size = "enormous",
