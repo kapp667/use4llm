@@ -119,6 +119,9 @@ junit5_test(
     inputs = [
         "//use-assembly:use_home",
     ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
     workdir = "plugins/ModelValidator/checks",
     tags = [
         "gate-pr",

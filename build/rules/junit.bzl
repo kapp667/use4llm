@@ -10,6 +10,12 @@ def _escape(value):
     # A `$` in jvm_flags and env is a make variable unless doubled. `$$TEST_TMPDIR` reaches the shell.
     return value.replace("$", "$$")
 
+def _sysprop_flag(key, value):
+    # The launcher splits jvm_flags at spaces. A value with spaces is quoted, so that it stays one argument (AssemblyChecksIT).
+    if " " in value:
+        return "-D%s=\"%s\"" % (key, _escape(value))
+    return "-D%s=%s" % (key, _escape(value))
+
 def _runfiles_path(path):
     # A file of another repository has a short path that starts with "../", which is its runfiles path from `_main`.
     return path[len("../"):] if path.startswith("../") else path
@@ -62,7 +68,7 @@ def junit5_test(
     if not console:
         fail("junit5_test %s: its resolution has no JUnit console launcher, so no runner" % name)
     runner = "//build/junit:runner_" + console.split("//")[0].lstrip("@")
-    flags = ["-D%s=%s" % (k, _escape(v)) for k, v in sorted(sysprops.items())]
+    flags = [_sysprop_flag(k, v) for k, v in sorted(sysprops.items())]
     flags.append("-Djunit.allowed_skips=" + ",".join(allowed_skips))
     flags += [_escape(f) for f in jvm_flags]
     # The test runs as a binary of its own, from a sh_test that sets the working folder (B3). The runner and the

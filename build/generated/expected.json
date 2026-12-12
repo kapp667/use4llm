@@ -118,8 +118,19 @@
       "coords": "org.tzi.use:assembly-checks",
       "errorprone": false,
       "errorprone_version": null,
+      "inputs": [
+        "use-assembly/check-plugins.sh"
+      ],
       "javacopts": [],
-      "processors": []
+      "processors": [],
+      "values": [
+        "$TEST_SRCDIR/_main",
+        "$TEST_SRCDIR/_main/use-assembly/use-7.5.0-use-bin.zip",
+        "$TEST_TMPDIR",
+        "$TEST_TMPDIR/mv-cache",
+        "1",
+        "ModelValidatorPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar TlaPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar"
+      ]
     },
     "plugins/use-skill-checks": {
       "coords": "org.tzi.use:use-skill-checks",

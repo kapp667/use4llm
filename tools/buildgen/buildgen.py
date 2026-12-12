@@ -829,11 +829,22 @@ def test_value(root, m, value, key):
     The data is ("glob", pattern) for a file of the module, ("labels", [label]) for files of another
     package, ("download", name) for a [[download]] row, or None. A value naming a path that is not in
     the tree, or a build output of another folder, is refused under `key`."""
+    if RUNFILES_MARK + "/" in value and not value.startswith(RUNFILES_MARK):
+        # Pairs separated by spaces, each `<name>=@runfiles/<path>` (plugin.jars of AssemblyChecksIT).
+        values, labels = [], []
+        for pair in value.split():
+            name, eq, path = pair.partition("=")
+            if not eq or not path.startswith(RUNFILES_MARK + "/"):
+                refuse(key, f"{pair} is not a <name>=@runfiles/<path> pair")
+            mapped_value, extra = test_value(root, m, path, key)
+            values.append(f"{name}={mapped_value}")
+            labels += extra[1] if extra and extra[0] == "labels" else []
+        return " ".join(values), (("labels", uniq(labels)) if labels else None)
     if value == RUNFILES_MARK or value.startswith(RUNFILES_MARK + "/"):
         rest = value[len(RUNFILES_MARK):].lstrip("/")
         # A runfiles path into a folder that another package builds names that package's target as data (C6).
-        extra = ("labels", [RUNFILES_LABELS[rest]]) if rest in RUNFILES_LABELS else None
-        return RUNFILES + ("/" + rest if rest else ""), extra
+        label = runfiles_label(rest)
+        return RUNFILES + ("/" + rest if rest else ""), (("labels", [label]) if label else None)
     if value in MAVEN_DOWNLOADS:
         name = MAVEN_DOWNLOADS[value]
         return f"$TEST_SRCDIR/$DOWNLOAD_{name.upper()}", ("download", name)
@@ -881,7 +892,14 @@ def test_values(root, m, suite, key):
 
 USE_HOME = "//use-assembly:use_home"
 # The runfiles folders that a sysprop may name, with the target that builds each one.
-RUNFILES_LABELS = {"use-assembly/use_home": USE_HOME}
+RUNFILES_LABELS = {"use-assembly/use_home": USE_HOME, "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip"}
+
+
+def runfiles_label(rest):
+    """The label that builds the runfiles path `rest`, or None. The longest folder or file of RUNFILES_LABELS that
+    holds it names the target, so `use-assembly/use_home/lib/plugins/x.jar` is under `//use-assembly:use_home`."""
+    keys = [k for k in RUNFILES_LABELS if rest == k or rest.startswith(k + "/")]
+    return RUNFILES_LABELS[max(keys, key=len)] if keys else None
 
 
 def console_label(M, m):

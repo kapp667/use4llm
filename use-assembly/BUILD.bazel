@@ -6,6 +6,9 @@ load("//build:rules/use_home.bzl", "use_home")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files", "strip_prefix")
 load("@rules_pkg//pkg:zip.bzl", "pkg_zip")
 
+# The script that the assembly-checks IT runs over the zip (AssemblyChecksIT).
+exports_files(["check-plugins.sh"])
+
 # The four plugin jars that the zip ships as they are (A10).
 filegroup(
     name = "plugin_sources",
