@@ -30,10 +30,6 @@ java_library(
         "src/main/resources/**",
     ]),
     javacopts = [
-        "-XDcompilePolicy=simple",
-        "--should-stop=ifError=FLOW",
-        "-Xplugin:ErrorProne",
-        "-Xep:UnusedVariable:ERROR",
         "-Xlint:all",
         "-Werror",
     ],

@@ -41,8 +41,22 @@ py_library(
         "check_test",
         "import_pom_test",
         "golden_test",
+        "u2_import_test",
+        "u2_generate_test",
     ]
 ]
+
+# U2: the Error Prone check on an aquery dump (A12, A13). The check is `//build:ep_aquery`; the
+# test runs it on dumps edited the way each planted fault edits the build.
+py_test(
+    name = "ep_aquery_test",
+    size = "small",
+    srcs = ["ep_aquery_test.py"],
+    data = ["//build:ep_aquery"] + glob(["fixtures/aquery/**"]),
+    env = {"EP_AQUERY": "$(rootpath //build:ep_aquery)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
 
 # Reads the committed tree of the checkout (C1, C2, C4, C9, C14, C16, D9 to D12, D14).
 # CI sets U1_SOURCE_ROOT=$GITHUB_WORKSPACE, as it sets PROBE_SOURCE_ROOT for the probe.
@@ -53,6 +67,17 @@ py_library(
 py_test(
     name = "u1_tree_test",
     srcs = ["u1_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "host",
+    ],
+)
+
+# Reads the committed tree for the claims of U2 lots A to C. Same host step as u1_tree_test.
+py_test(
+    name = "u2_tree_test",
+    srcs = ["u2_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
         "external",

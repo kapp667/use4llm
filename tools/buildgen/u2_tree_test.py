@@ -1,0 +1,138 @@
+"""Claims of lots A, B and C (spec 3.2 to 3.4) that the committed tree itself answers: the model,
+the generated files, the workflow and the log. Claims that need a running Bazel (a planted source
+that must fail to compile, a jar entry list) are the check targets of the tree and the hidden
+scripts.
+
+The checkout comes from $U1_SOURCE_ROOT, as for u1_tree_test (the host sandbox hides the tree).
+"""
+import ast
+import json
+import os
+import re
+import subprocess
+import tomllib
+import unittest
+
+ROOT = os.environ.get("U1_SOURCE_ROOT", "")
+GIT_ENV = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+EP = "com.google.errorprone:error_prone_core"
+DATAFLOW = "io.github.eisop:dataflow-errorprone"
+FLAGS = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR"]
+PLUGIN_ARG = "-Xplugin:ErrorProne " + " ".join(FLAGS)
+TLA = "plugins/TlaPlugin"
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel)) as f:
+        return f.read()
+
+
+def tracked(pattern):
+    p = subprocess.run(["git", "ls-files", pattern], cwd=ROOT, capture_output=True, text=True, env=GIT_ENV)
+    assert p.returncode == 0, p.stderr
+    return p.stdout.split()
+
+
+def model():
+    return tomllib.loads(read("build/model.toml"))
+
+
+def module(m, path):
+    return next(x for x in m["module"] if x["path"] == path)
+
+
+def rules(text):
+    """{name: {keyword: literal or None}} of every named call of a BUILD file."""
+    out = {}
+    for node in ast.parse(text).body:
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+            vals = {}
+            for k in node.value.keywords:
+                try:
+                    vals[k.arg] = ast.literal_eval(k.value)
+                except ValueError:
+                    vals[k.arg] = None
+            if "name" in vals:
+                out[vals["name"]] = {**vals, "_rule": ast.unparse(node.value.func)}
+    return out
+
+
+class Root(unittest.TestCase):
+    def test_the_checkout_is_given(self):
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "build", "model.toml")), "set U1_SOURCE_ROOT to the checkout")
+
+
+class LotA(unittest.TestCase):
+    def test_a1_the_model_carries_error_prone_and_lint_of_tla_plugin_only(self):
+        for m in model()["module"]:
+            jv = m["javac"]
+            if m["path"] == TLA:
+                self.assertTrue(jv["errorprone"])
+                self.assertEqual(jv["ep_flags"], FLAGS)
+                self.assertEqual(jv["ep_path"], [EP, DATAFLOW])
+                self.assertTrue(jv["lint_werror"])
+                self.assertEqual(jv["processors"], [])
+            else:
+                self.assertFalse(jv["errorprone"], m["path"])
+                self.assertFalse(jv["lint_werror"], m["path"])
+
+    def test_a5_the_tla_plugin_library_is_built_with_error_prone_and_lint(self):
+        b = rules(read(TLA + "/BUILD.bazel"))
+        self.assertEqual(b["TlaPlugin"]["plugins"], ["//build/java:errorprone"])
+        self.assertEqual(b["TlaPlugin"]["javacopts"],
+                         ["-Xlint:all", "-Werror", "-XDcompilePolicy=simple", "--should-stop=ifError=FLOW", "'" + PLUGIN_ARG + "'"])
+
+    def test_a5_only_that_library_has_the_plugin_or_lint(self):
+        found = []
+        for f in tracked("*BUILD.bazel"):
+            for name, r in rules(read(f)).items():
+                copts = r.get("javacopts") or []
+                if "//build/java:errorprone" in (r.get("plugins") or []) or "-Werror" in copts or any("Xplugin" in o for o in copts):
+                    found.append(f"{f}:{name}")
+        self.assertEqual(found, [TLA + "/BUILD.bazel:TlaPlugin"])
+
+    def test_a11_expected_json_records_the_flags_and_the_locked_versions(self):
+        got = json.loads(read("build/generated/expected.json"))["modules"][TLA]
+        self.assertTrue(got["errorprone"])
+        self.assertEqual(got["errorprone_version"], "2.41.0")
+        self.assertEqual(got["javacopts"], ["-Xlint:all", "-Werror", "-XDcompilePolicy=simple", "--should-stop=ifError=FLOW", PLUGIN_ARG])
+        self.assertEqual([x.rsplit(":", 1)[0] for x in got["ep_path"]], [EP, DATAFLOW])
+        self.assertEqual(got["ep_path"][0].rsplit(":", 1)[1], "2.41.0")
+
+    def test_o2_the_toolchain_exports_the_ten_javac_packages(self):
+        """A10 guard. Passes at the U1 head: without these, Error Prone fails with IllegalAccessError."""
+        text = read("build/java/BUILD.bazel")
+        for pkg in "api code comp file main model parser processing tree util".split():
+            self.assertIn(f"--add-exports=jdk.compiler/com.sun.tools.javac.{pkg}=ALL-UNNAMED", text)
+
+    def test_a14_the_ci_job_runs_ep_aquery_on_a_dump_with_param_files_after_the_build(self):
+        wf = read(".github/workflows/pr.yml")
+        for needle in ("--include_param_files", "//build:ep_aquery"):
+            self.assertIn(needle, wf)
+        build = re.search(r"bazel build[^\n]*//\.\.\.", wf)
+        self.assertIsNotNone(build, "the ci job builds //...")
+        self.assertLess(build.start(), wf.index("//build:ep_aquery"), "the check follows the build step")
+
+    def test_a15_gate_test_is_a_hermetic_pr_test(self):
+        b = rules(read(TLA + "/BUILD.bazel"))
+        self.assertIn("gate_test", b)
+        self.assertEqual(b["gate_test"]["_rule"], "sh_test")
+        self.assertIn("gate-pr", b["gate_test"]["tags"])
+        self.assertNotIn("curl", read(TLA + "/gate.sh"), "no network call: the jars come from the locks")
+
+    def test_a16_model_validator_carries_proc_none_and_both_deferred_rows_are_gone(self):
+        m = model()
+        self.assertTrue(module(m, "plugins/ModelValidator")["javac"]["proc_none"])
+        self.assertEqual(rules(read("plugins/ModelValidator/BUILD.bazel"))["ModelValidator"]["javacopts"], ["-proc:none"])
+        rows = [(d["module"], d["item"]) for d in m.get("deferred", [])]
+        for gone in ("maven-compiler-plugin/proc", "maven-compiler-plugin/createMissingPackageInfoClass"):
+            self.assertNotIn(("plugins/ModelValidator", gone), rows)
+
+    def test_r5_the_package_configuration_deviation_is_logged_with_its_two_citations(self):
+        log = read("plugins/docs/bazel-migration/run/decisions.tsv")
+        self.assertIn("java_package_configuration.bzl:95-122", log)
+        self.assertIn("java_common_internal.bzl:53-55", log)
+
+
+if __name__ == "__main__":
+    unittest.main()

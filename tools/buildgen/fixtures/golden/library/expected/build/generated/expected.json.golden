@@ -3,13 +3,9 @@
   "modules": {
     "lib": {
       "coords": "org.example:lib",
-      "errorprone": true,
-      "errorprone_version": "2.41.0",
+      "errorprone": false,
+      "errorprone_version": null,
       "javacopts": [
-        "-XDcompilePolicy=simple",
-        "--should-stop=ifError=FLOW",
-        "-Xplugin:ErrorProne",
-        "-Xep:UnusedVariable:ERROR",
         "-Xlint:all",
         "-Werror"
       ],

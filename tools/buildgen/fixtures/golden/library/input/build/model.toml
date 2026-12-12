@@ -30,7 +30,7 @@ coords = "org.example:lib"
 resolution = "m2_lib"
 deps = [{ "dep" = "org.apiguardian:apiguardian-api", "scope" = "compile" }, { "dep" = "org.projectlombok:lombok", "scope" = "provided" }, { "dep" = "junit:junit", "scope" = "test" }]
 classpath = { "runtime" = ["org.apiguardian:apiguardian-api:1.1.2"], "test" = ["org.apiguardian:apiguardian-api:1.1.2", "org.projectlombok:lombok:1.18.42", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"] }
-javac = { "errorprone" = true, "ep_flags" = ["-Xep:UnusedVariable:ERROR"], "lint_werror" = true, "processors" = ["org.projectlombok:lombok"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = true, "processors" = ["org.projectlombok:lombok"] }
 sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = ["src/main/resources/**"] }
 tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false

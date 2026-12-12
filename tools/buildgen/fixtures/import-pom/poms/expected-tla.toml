@@ -11,8 +11,10 @@ deps = [
 [javac]
 errorprone = true
 ep_flags = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR"]
+ep_path = ["com.google.errorprone:error_prone_core", "io.github.eisop:dataflow-errorprone"]
 lint_werror = true
-processors = ["com.google.errorprone:error_prone_core", "io.github.eisop:dataflow-errorprone"]
+processors = []
+proc_none = false
 
 [tests.unit]
 includes = ["**/DriftTest.java"]
