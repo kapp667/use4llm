@@ -532,8 +532,8 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     req(m, key, "use_home", bool)
     req(m, key, "bundle_lib", bool)
     mod["plugin_class"] = opt(m, key, "plugin_class", str, "")
-    if m["bundle_lib"] and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", mod["plugin_class"]):
-        refuse(f"{key}.plugin_class", "a bundle_lib module names its plugin class, the Main-Class of its jar")
+    if mod["plugin_class"] and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", mod["plugin_class"]):
+        refuse(f"{key}.plugin_class", "expected a fully qualified class name")
     if not m["bundle_lib"] and mod["plugin_class"]:
         refuse(f"{key}.plugin_class", "set bundle_lib = true to name a plugin class")
     upstream = req(m, key, "upstream_pom", str)
@@ -1152,7 +1152,7 @@ def render_module(root, m, console, local_jars, M):
         single_jar_used = True
         targets.append(call("java_single_jar", [
             ("name", name + "_plugin"), ("deps", [":" + name]), ("visibility", PUBLIC),
-            ("deploy_manifest_lines", ["Main-Class: " + m["plugin_class"]])]))
+            ("deploy_manifest_lines", ["Main-Class: " + m["plugin_class"]] if m["plugin_class"] else [])]))
         names.append(name + "_plugin")
 
     head = [HEADER]
