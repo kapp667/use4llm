@@ -934,7 +934,17 @@ def outside_inputs(root, g):
     return [x for f in files_of(root, [g]) for x in outside_labels(root, f, False)]
 
 
-def module_data(root, m, extra=()):
+def exported_label(M, g):
+    """The `exports` filegroup of the module that exports the input g as written, or None. A sibling module
+    names an exported folder or file by that filegroup, which its owner package declares (exports key)."""
+    for other in M["modules"]:
+        pre = other["path"] + "/"
+        if g.startswith(pre) and g[len(pre):] in other["exports"]:
+            return f"//{other['path']}:exports"
+    return None
+
+
+def module_data(root, m, extra=(), M=None):
     """The data of a suite's test targets: the module's `inputs` and what its sysprops and env name (B2, C6).
 
     A BUILD file names data relative to its package, so a file under the module folder is a glob of that
@@ -944,7 +954,8 @@ def module_data(root, m, extra=()):
     labels = []
     for g in m["inputs"]:
         if not g.startswith(prefix):
-            labels += outside_inputs(root, g)
+            exported = exported_label(M, g) if M is not None else None
+            labels += [exported] if exported else outside_inputs(root, g)
     for kind, value in extra:
         if kind == "glob":
             globs.append(value)
@@ -1108,7 +1119,7 @@ def render_module(root, m, console, local_jars, M):
         wd = posixpath.join(path, suite["workdir"]) if suite["workdir"] else path
         # B2: a path that names no tracked file, or a build output of another folder, is refused here.
         sysprops, env, downloads, extra = test_values(root, m, suite, f"module[{path}].tests.{which}")
-        data = module_data(root, m, extra)
+        data = module_data(root, m, extra, M)
         mapped |= set(sysprops.values()) | set(env.values())
         members = []
         counts = {simple: sum(1 for x, _ in classes if x == simple) for simple, _ in classes}

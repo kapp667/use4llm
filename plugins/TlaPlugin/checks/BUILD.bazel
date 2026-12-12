@@ -38,9 +38,7 @@ junit5_test(
     },
     inputs = [
         "//.claude:skills",
-        "//plugins/TlaPlugin:model",
-        "//plugins/TlaPlugin:src",
-        "//plugins/TlaPlugin:useplugin.xml",
+        "//plugins/TlaPlugin:exports",
         "//p2p:tla-plugin_handover",
         "//use-assembly:use_home",
     ],

@@ -58,6 +58,7 @@ jpms = false
 checkstyle = "checkstyle.xml"
 gate = "gate.sh"
 inputs = ["plugins/TlaPlugin/model/**", "plugins/TlaPlugin/src/**", "plugins/TlaPlugin/useplugin.xml"]
+exports = ["model/**", "src/**", "useplugin.xml"]
 use_home = true
 bundle_lib = true
 plugin_class = "org.tzi.use.tla.shell.TlaPlugin"

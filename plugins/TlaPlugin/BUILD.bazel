@@ -1414,6 +1414,18 @@ sh_test(
     size = "small",
 )
 
+filegroup(
+    name = "exports",
+    srcs = glob([
+        "model/**",
+        "src/**",
+        "useplugin.xml",
+    ]),
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
 java_single_jar(
     name = "TlaPlugin_plugin",
     deps = [
