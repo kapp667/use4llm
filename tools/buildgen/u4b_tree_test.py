@@ -53,7 +53,11 @@ class VerifySkills(unittest.TestCase):
     def test_b7_no_skill_calls_maven(self):
         for s in VERIFY_SKILLS:
             for f in self.files(s):
-                self.assertNotIn("mvnw", read(f), f)
+                try:
+                    text = read(f)
+                except UnicodeDecodeError:
+                    continue  # a binary fixture, not text a skill could call Maven from
+                self.assertNotIn("mvnw", text, f)
 
     def test_b7_each_skill_gets_use_home_from_bazel_and_names_the_maven_plugin_jar_name(self):
         for s in VERIFY_SKILLS:
