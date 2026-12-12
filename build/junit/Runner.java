@@ -8,9 +8,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.platform.engine.TestExecutionResult;
+import org.junit.platform.engine.UniqueId;
 import org.junit.platform.engine.support.descriptor.ClassSource;
 import org.junit.platform.engine.support.descriptor.MethodSource;
 import org.junit.platform.launcher.Launcher;
@@ -30,10 +33,21 @@ public final class Runner {
         Set<String> allowed = new HashSet<>(Arrays.asList(System.getProperty("junit.allowed_skips", "").split(",")));
         Path reports = Files.createTempDirectory(Path.of(System.getenv("TEST_TMPDIR")), "reports");
         List<String> unlisted = new ArrayList<>();
+        // Legacy XML name of each dynamic test -> the name Maven's Surefire writes for it.
+        Map<String, String> renamed = new LinkedHashMap<>();
         TestExecutionListener skips = new TestExecutionListener() {
+            @Override public void executionStarted(TestIdentifier t) { rename(t); }
             @Override public void executionSkipped(TestIdentifier t, String reason) { note(t); }
             @Override public void executionFinished(TestIdentifier t, TestExecutionResult r) {
                 if (r.getStatus() == TestExecutionResult.Status.ABORTED) note(t);
+            }
+            private void rename(TestIdentifier t) {
+                if (!t.isTest()) return;
+                List<UniqueId.Segment> segments = UniqueId.parse(t.getUniqueId()).getSegments();
+                int n = segments.size();
+                if (n < 2 || !"dynamic-test".equals(segments.get(n - 1).getType())) return;
+                // Surefire names a dynamic test "<factory>() <display name>"; the legacy XML names it "<factory>()[<index>]".
+                renamed.put(t.getLegacyReportingName(), segments.get(n - 2).getValue() + " " + t.getDisplayName());
             }
             private void note(TestIdentifier t) {
                 String name = t.getSource().map(s -> s instanceof MethodSource
@@ -54,7 +68,11 @@ public final class Runner {
         StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites>\n");
         try (DirectoryStream<Path> files = Files.newDirectoryStream(reports, "TEST-*.xml")) {
             for (Path f : files) {
-                xml.append(Files.readString(f, StandardCharsets.UTF_8).replaceFirst("<\\?xml[^>]*\\?>", "")).append('\n');
+                String text = Files.readString(f, StandardCharsets.UTF_8).replaceFirst("<\\?xml[^>]*\\?>", "");
+                for (Map.Entry<String, String> e : renamed.entrySet()) {
+                    text = text.replace("name=\"" + escape(e.getKey()) + "\"", "name=\"" + escape(e.getValue()) + "\"");
+                }
+                xml.append(text).append('\n');
             }
         }
         String target = System.getenv("XML_OUTPUT_FILE");
@@ -72,5 +90,9 @@ public final class Runner {
             out.println("junit5_test: skipped and not in allowed_skips: " + unlisted);
             System.exit(3);
         }
+    }
+
+    private static String escape(String s) {
+        return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }
