@@ -1,24 +1,5 @@
 file	job	step	input	reason	cost
 .github/workflows/full.yml	report	Open an issue, or comment on the open one	the run result	It calls the GitHub API	not applicable
-.github/workflows/pr.yml	light	Check commit and file hygiene	the git range	A git range is not a module input	not applicable
-.github/workflows/pr.yml	light	Check the role split of each commit	the git range	A git range is not a module input	not applicable
-.github/workflows/pr.yml	light	Check that TLA+ has develop and that units start from TLA+	the git range	A git range is not a module input	not applicable
-.github/workflows/pr.yml	light	Check the pstack files use-mode extends	.claude/skills and the pstack copy	No module owns .claude/	estimated under 1 s
-.github/workflows/pr.yml	light	Test the upstream intake and the role split	scratch git repositories	They test the git-range scripts	not applicable
-.github/workflows/pr.yml	light	Lint the CI scripts	ci/*.py and ci/*.sh	No module owns ci/, and ruff and shellcheck come from pip	estimated 2 s, plus the venv
-.github/workflows/pr.yml	light	Lint the workflows	.github/workflows	No module owns .github/, and a pull request that changes only a workflow must run it	measured under 0.5 s for actionlint
-.github/workflows/pr.yml	light	Check the links of the docs and the README	docs/index.html, docs/history.html and README.md	No module owns docs/ or the root README	measured under 0.1 s for lychee --offline
-.github/workflows/pr.yml	light	Check that every CI action outside Maven is listed	.github/workflows, plugins/TlaPlugin/gate.sh and ci/outside-maven.tsv	No module owns .github/, and a pull request that changes only a workflow must run it	estimated under 1 s
-.github/workflows/pr.yml	light	Test the hooks	.claude/hooks	No module owns .claude/	estimated under 5 s
-.github/workflows/pr.yml	light	Check the verification skills are in sync	the git history of covered files	Their input is commits	not applicable
-.github/workflows/pr.yml	light	Check the plugin run records	p2p/tla-plugin	No module owns p2p/	measured 5.8 to 7.1 s for check-run.py
-.github/workflows/pr.yml	light	Check that the reactor builds every tracked POM	every tracked pom.xml	check-reactor.sh checks the reactor, so it cannot be a module of it	not applicable
-.github/workflows/pr.yml	light	Check that the scripts refuse a missing ModelValidator jar	the scripts with no build	It proves that a script refuses a missing input	not applicable
-.github/workflows/pr.yml	tla-prototype	Download USE binary release	the USE release	prototypes/ is out of P12	not measured
-.github/workflows/pr.yml	tla-prototype	Download tla2tools.jar	the tla2tools release	prototypes/ is out of P12	not measured
-.github/workflows/pr.yml	tla-prototype	Run the TLA checks	prototypes/use-to-tla	prototypes/ is out of P12	not measured
-.github/workflows/pr.yml	verdict	Fail when a job failed, or was cancelled with no newer commit	the results of the needed jobs	It judges the Maven job from outside	not applicable
-.github/workflows/pr.yml	verdict	Check that each module with integration tests ran them	maven.log and the reports artifact	It judges the Maven job from outside	not applicable
 .github/workflows/release.yml	generate-release-archive	Create release	the built archives	It is GitHub release work of the upstream release workflow	not applicable
 .github/workflows/release.yml	generate-release-archive	Create "Bump Version" Issue	the release version	It is GitHub issue work of the upstream release workflow	not applicable
 .github/workflows/upstream-intake.yml	list	List the upstream commits newer than the mark and open the issue	upstream commits	It is git and GitHub work	not applicable
@@ -30,8 +11,16 @@ file	job	step	input	reason	cost
 plugins/TlaPlugin/gate.sh	-	fetch	plugins/TlaPlugin/libs.tsv	The planted steps run javac and Checkstyle on the jars as files	not measured
 plugins/TlaPlugin/gate.sh	-	planted-errorprone	plugins/TlaPlugin/src/test/planted/errorprone	A planted source must fail to compile, and a Maven goal that fails cannot pass without successCodes	not measured
 plugins/TlaPlugin/gate.sh	-	planted-checkstyle	plugins/TlaPlugin/src/test/planted/checkstyle	A planted source must fail Checkstyle, and a Maven goal that fails cannot pass without successCodes	not measured
-.github/workflows/pr.yml	light	Test the checks of the build's writes and test reports	scratch git repositories	It tests scripts that judge the Maven build from outside	measured under 1 s
-.github/workflows/pr.yml	maven	Mark the start of the build	nothing	check-build-writes.sh compares /tmp with this time, which must precede the Maven JVM	not applicable
-.github/workflows/pr.yml	maven	Check that the build wrote nothing outside target/	the working tree, ~/.java and /tmp after the build	It judges every module's writes once the whole build has ended	measured under 1 s
-.github/workflows/pr.yml	maven	Check that every test class wrote a report	the test sources and each module's reports	It judges the test runs of every module once the whole build has ended	measured under 1 s
-.github/workflows/pr.yml	maven	Check that the use-core build skips only unchanged work	a scratch copy of the checkout	It runs four Maven builds of its own on a copy, to judge Maven's incremental build	measured 222 s
+.github/workflows/pr.yml	ci	Install the tools that checkout and the Bazelisk download need	the container image	The ubuntu:24.04 image has no git, curl or ca-certificates	not applicable
+.github/workflows/pr.yml	ci	Install the pinned Bazelisk as bazel	the Bazelisk version and its SHA-256	Bazel is the build of this repository, and Bazelisk reads its version from .bazelversion	not applicable
+.github/workflows/pr.yml	ci	Trust the checkout for git in the container	the checkout path	The container runs as root, and git refuses a checkout that another user owns. actions/checkout does not keep its safe.directory entry for later steps	not applicable
+.github/workflows/pr.yml	ci	Check that the container has no host Java or Python	the container image	The build must use the hermetic toolchains only	not applicable
+.github/workflows/pr.yml	ci	Check the generated build files and the build model	the checkout	The generator writes the Bazel build files from build/model.toml	not applicable
+.github/workflows/pr.yml	ci	Build every target	the checkout	Bazel builds every target; the Maven build is removed	not applicable
+.github/workflows/pr.yml	ci	Run the tests tagged gate-pr	the checkout	Bazel runs the gate tests	not applicable
+.github/workflows/pr.yml	ci	Run the test that reads the checkout on the host	the checkout	The test reads the checkout through git, which the linux sandbox hides	not applicable
+.github/workflows/pr.yml	ci	Check that every action ran in the Linux sandbox or came from a cache	the build and test logs	It reads the process summary of the Bazel logs	not applicable
+.github/workflows/pr.yml	ci	Check the size of the Bazel caches	the cache folders	It measures the Bazel caches that the step restores and saves	not applicable
+.github/workflows/pr.yml	ci	Restore the Bazel disk and repository caches	the cache key	The Bazel caches have no Maven counterpart	not applicable
+.github/workflows/pr.yml	ci	Save the Bazel disk and repository caches	the cache key	The Bazel caches have no Maven counterpart	not applicable
+.github/workflows/pr.yml	verdict	Fail unless ci succeeded, or a newer commit cancelled it	the job results	It calls the GitHub API, as the verdict of the Maven run did	not applicable

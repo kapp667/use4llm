@@ -1,0 +1,659 @@
+[[module]]
+path = "use-core"
+coords = "org.tzi.use:use-core"
+resolution = "m2_core"
+deps = [{ "dep" = "com.google.guava:guava", "scope" = "compile" }, { "dep" = "org.eclipse.jdt:org.eclipse.jdt.annotation", "scope" = "compile" }, { "dep" = "org.antlr:antlr-runtime", "scope" = "compile" }, { "dep" = "jline:jline", "scope" = "compile" }, { "dep" = "com.googlecode.combinatoricslib:combinatoricslib", "scope" = "compile" }, { "dep" = "org.jruby:jruby-core", "scope" = "compile" }, { "dep" = "com.ximpleware:vtd-xml", "scope" = "compile" }, { "dep" = "com.google.guava:guava-testlib", "scope" = "test" }, { "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }, { "dep" = "org.junit.vintage:junit-vintage-engine", "scope" = "test" }, { "dep" = "com.tngtech.archunit:archunit-junit5", "scope" = "test" }]
+classpath = { "runtime" = ["com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.ximpleware:vtd-xml:2.13.4", "jline:jline:2.14.6", "org.antlr:antlr-runtime:3.5.3", "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0"], "test" = ["com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava-testlib:33.5.0-jre", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.tngtech.archunit:archunit-junit5-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine:1.3.0", "com.tngtech.archunit:archunit-junit5:1.3.0", "com.tngtech.archunit:archunit:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "jline:jline:2.14.6", "junit:junit:4.13.2", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.0", "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600", "org.hamcrest:hamcrest-core:1.3", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.7.0", "org.junit.jupiter:junit-jupiter-engine:5.7.0", "org.junit.jupiter:junit-jupiter-params:5.7.0", "org.junit.jupiter:junit-jupiter:5.7.0", "org.junit.platform:junit-platform-commons:1.7.0", "org.junit.platform:junit-platform-engine:1.7.0", "org.junit.vintage:junit-vintage-engine:5.7.0", "org.opentest4j:opentest4j:1.2.0", "org.slf4j:slf4j-api:2.0.12"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java"], "it" = ["src/it/java/**/*.java"], "resources" = ["src/main/resources/**"], "antlr3" = [{ "grammar" = "org/tzi/use/parser/ocl/OCL.g", "parts" = ["src/main/resources/grammars/ocl/OCL.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }, { "grammar" = "org/tzi/use/parser/soil/Soil.g", "parts" = ["src/main/resources/grammars/soil/Soil.gpart", "src/main/resources/grammars/base/SoilBase.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }, { "grammar" = "org/tzi/use/parser/use/USE.g", "parts" = ["src/main/resources/grammars/use/USE.gpart", "src/main/resources/grammars/base/USEBase.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/SoilBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }, { "grammar" = "org/tzi/use/parser/shell/ShellCommand.g", "parts" = ["src/main/resources/grammars/shell/ShellCommand.gpart", "src/main/resources/grammars/base/ShellCommandBase.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/SoilBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }, { "grammar" = "org/tzi/use/parser/generator/Generator.g", "parts" = ["src/main/resources/grammars/generator/Generator.gpart", "src/main/resources/grammars/base/USEBase.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/SoilBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }, { "grammar" = "org/tzi/use/parser/testsuite/TestSuite.g", "parts" = ["src/main/resources/grammars/testsuite/TestSuite.gpart", "src/main/resources/grammars/base/OCLBase.gpart", "src/main/resources/grammars/base/ShellCommandBase.gpart", "src/main/resources/grammars/base/SoilBase.gpart", "src/main/resources/grammars/base/OCLLexerRules.gpart"] }] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = ["**/AllTests.java"], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
+jpms = true
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "use-gui"
+coords = "org.tzi.use:use-gui"
+resolution = "m2_gui"
+deps = [{ "dep" = "//use-core", "scope" = "compile" }, { "dep" = "com.google.guava:guava", "scope" = "compile" }, { "dep" = "org.eclipse.jdt:org.eclipse.jdt.annotation", "scope" = "provided" }, { "dep" = "org.openjfx:javafx-graphics", "scope" = "compile" }, { "dep" = "org.openjfx:javafx-controls", "scope" = "compile" }, { "dep" = "org.openjfx:javafx-fxml", "scope" = "compile" }, { "dep" = "org.openjfx:javafx-web", "scope" = "compile" }, { "dep" = "org.openjfx:javafx-media", "scope" = "compile" }, { "dep" = "org.openjfx:javafx-swing", "scope" = "compile" }, { "dep" = "org.controlsfx:controlsfx", "scope" = "compile" }, { "dep" = "org.kordamp.desktoppanefx:desktoppanefx-core", "scope" = "compile" }, { "dep" = "com.dlsc.formsfx:formsfx-core", "scope" = "compile", "exclusions" = ["org.openjfx:*"] }, { "dep" = "net.synedra:validatorfx", "scope" = "compile", "exclusions" = ["org.openjfx:*"] }, { "dep" = "org.kordamp.ikonli:ikonli-javafx", "scope" = "compile" }, { "dep" = "org.kordamp.bootstrapfx:bootstrapfx-core", "scope" = "compile" }, { "dep" = "eu.hansolo:tilesfx", "scope" = "compile", "exclusions" = ["org.openjfx:*"] }, { "dep" = "com.github.almasb:fxgl", "scope" = "compile", "exclusions" = ["org.openjfx:*"] }, { "dep" = "com.itextpdf:itextpdf", "scope" = "compile" }, { "dep" = "xerces:xercesImpl", "scope" = "compile", "exclusions" = ["xml-apis:xml-apis"] }, { "dep" = "com.ximpleware:vtd-xml", "scope" = "compile" }, { "dep" = "org.projectlombok:lombok", "scope" = "provided" }, { "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }, { "dep" = "org.junit.vintage:junit-vintage-engine", "scope" = "test" }, { "dep" = "junit:junit", "scope" = "test" }, { "dep" = "com.google.guava:guava-testlib", "scope" = "test" }, { "dep" = "io.github.java-diff-utils:java-diff-utils", "scope" = "test" }, { "dep" = "com.tngtech.archunit:archunit-junit5", "scope" = "test" }]
+classpath = { "runtime" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.tzi.use:use-core:7.5.0", "xerces:xercesImpl:2.12.2"], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava-testlib:33.5.0-jre", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.tngtech.archunit:archunit-junit5-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine:1.3.0", "com.tngtech.archunit:archunit-junit5:1.3.0", "com.tngtech.archunit:archunit:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "io.github.java-diff-utils:java-diff-utils:4.10", "jline:jline:2.14.6", "junit:junit:4.13.1", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.0", "org.controlsfx:controlsfx:11.1.1", "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600", "org.hamcrest:hamcrest-core:1.3", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.7.0", "org.junit.jupiter:junit-jupiter-engine:5.7.0", "org.junit.jupiter:junit-jupiter-params:5.7.0", "org.junit.jupiter:junit-jupiter:5.7.0", "org.junit.platform:junit-platform-commons:1.7.0", "org.junit.platform:junit-platform-engine:1.7.0", "org.junit.vintage:junit-vintage-engine:5.7.0", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.2.0", "org.projectlombok:lombok:1.18.42", "org.slf4j:slf4j-api:2.0.12", "org.tzi.use:use-core:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = ["org.projectlombok:lombok"] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java"], "it" = ["src/it/java/**/*.java"], "resources" = ["src/main/resources/**"], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
+jpms = true
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/ModelValidator"
+coords = "org.tzi.use:use-plugin-modelvalidator"
+resolution = "m2_tla"
+deps = [{ "dep" = "//use-core", "scope" = "provided" }, { "dep" = "//use-gui", "scope" = "provided" }, { "dep" = "org.tzi.use.modelvalidator.lib:commons-collections-3.2.1", "scope" = "system", "jar" = "trunk/lib/commons-collections-3.2.1.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:commons-configuration-1.10", "scope" = "system", "jar" = "trunk/lib/commons-configuration-1.10.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:commons-lang-2.6", "scope" = "system", "jar" = "trunk/lib/commons-lang-2.6.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:commons-logging-1.1.1", "scope" = "system", "jar" = "trunk/lib/commons-logging-1.1.1.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:kodkod", "scope" = "system", "jar" = "trunk/lib/kodkod.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:log4j-1.2.17", "scope" = "system", "jar" = "trunk/lib/log4j-1.2.17.jar" }, { "dep" = "org.tzi.use.modelvalidator.lib:org.sat4j.core", "scope" = "system", "jar" = "trunk/lib/org.sat4j.core.jar" }, { "dep" = "junit:junit", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "junit:junit:4.13.2", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.controlsfx:controlsfx:11.1.1", "org.hamcrest:hamcrest-core:1.3", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.tzi.use.modelvalidator.lib:commons-collections-3.2.1:trunk", "org.tzi.use.modelvalidator.lib:commons-configuration-1.10:trunk", "org.tzi.use.modelvalidator.lib:commons-lang-2.6:trunk", "org.tzi.use.modelvalidator.lib:commons-logging-1.1.1:trunk", "org.tzi.use.modelvalidator.lib:kodkod:trunk", "org.tzi.use.modelvalidator.lib:log4j-1.2.17:trunk", "org.tzi.use.modelvalidator.lib:org.sat4j.core:trunk", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["trunk/src/**/*.java"], "test" = ["trunk/test/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["org/tzi/use/kodkod/transform/ocl/TestSuite.java"], "excludes" = [], "workdir" = "trunk", "sysprops" = { "java.awt.headless" = "true" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/TlaPlugin"
+coords = "org.tzi.use:use-plugin-tla"
+resolution = "m2_tla"
+deps = [{ "dep" = "//use-core", "scope" = "provided" }, { "dep" = "//use-gui", "scope" = "provided" }, { "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }, { "dep" = "com.tngtech.archunit:archunit", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.tngtech.archunit:archunit:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.slf4j:slf4j-api:2.0.12", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java", "src/test/fixtures/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/DriftTest.java"], "excludes" = [], "workdir" = "", "sysprops" = { "tla.use.home" = "target/use-home", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/*Test.java"], "excludes" = ["**/DriftTest.java"], "workdir" = "", "sysprops" = { "tla.use.home" = "target/use-home", "tla.plugin.jar" = "target/TlaPlugin.jar", "tla.tlc.jar" = "target/tla/tla2tools.jar", "tla.work" = "target/work-${surefire.forkNumber}", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/ModelValidator/checks"
+coords = "org.tzi.use:use-plugin-modelvalidator-checks"
+resolution = "m2_tla"
+deps = [{ "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../../..", "use" = "target/use", "mv.jar" = "../../../plugins/ModelValidator/target/ModelValidatorPlugin.jar", "junit" = "target/junit", "evidence" = "target" }, "jvm_args" = [], "env" = { "ORACLE_MAX_STATES" = "400", "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/ModelValidator/oracle"
+coords = "org.tzi.use:use-plugin-modelvalidator-oracle"
+resolution = "m2_tla"
+deps = [{ "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../../..", "evidence" = "target" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../../..", "use" = "target/use", "use.tests" = "target/use-tests", "evidence" = "target" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/TlaPlugin/checks"
+coords = "org.tzi.use:use-plugin-tla-checks"
+resolution = "m2_tla"
+deps = [{ "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../../..", "use.home" = "target/use/use-7.5.0", "shipped.jar" = "target/use/use-7.5.0/lib/plugins/TlaPlugin.jar", "tla2tools" = "target/tla/tla2tools.jar", "work" = "target/plugin-skills" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/use-skill-checks"
+coords = "org.tzi.use:use-skill-checks"
+resolution = "m2_tla"
+deps = [{ "dep" = "//use-gui", "scope" = "provided", "exclusions" = ["*:*"] }, { "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["org.apiguardian:apiguardian-api:1.1.2", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.opentest4j:opentest4j:1.3.0", "org.tzi.use:use-gui:7.5.0"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../..", "use.home" = "target/use/use-7.5.0", "use.jar" = "../../use-gui/target/use-gui.jar", "evidence" = "target/skill-checks" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[[module]]
+path = "plugins/assembly-checks"
+coords = "org.tzi.use:assembly-checks"
+resolution = "m2_tla"
+deps = [{ "dep" = "org.junit.jupiter:junit-jupiter", "scope" = "test" }]
+classpath = { "runtime" = [], "test" = ["org.apiguardian:apiguardian-api:1.1.2", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.opentest4j:opentest4j:1.3.0"] }
+javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
+sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [], "antlr3" = [] }
+tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "../..", "zip" = "../../use-assembly/target/use-7.5.0-use-bin.zip" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+jpms = false
+use_home = false
+bundle_lib = false
+upstream_pom = ""
+
+[bazel]
+version = "8.4.2"
+rules_java = "9.9.0"
+rules_jvm_external = "6.10"
+rules_python = "2.2.0"
+rules_shell = "0.6.1"
+rules_pkg = "1.1.0"
+
+[java]
+release = 21
+jdk = "remotejdk_21"
+errorprone = "2.41.0"
+lombok = "1.18.42"
+
+[[resolution]]
+name = "m2_tla"
+repositories = ["https://maven-central.storage-download.googleapis.com/maven2", "https://repo1.maven.org/maven2"]
+artifacts = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl:21.1", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.errorprone:error_prone_core:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.tngtech.archunit:archunit:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "io.github.eisop:dataflow-errorprone:3.41.0-eisop1", "jline:jline:2.14.6", "junit:junit:4.13.2", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.hamcrest:hamcrest-core:1.3", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-console-standalone:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.slf4j:slf4j-api:2.0.12", "xerces:xercesImpl:2.12.2"]
+licenses = {}
+
+[[resolution]]
+name = "m2_core"
+repositories = ["https://maven-central.storage-download.googleapis.com/maven2", "https://repo1.maven.org/maven2"]
+artifacts = ["com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:guava-testlib:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.tngtech.archunit:archunit:1.3.0", "com.tngtech.archunit:archunit-junit5:1.3.0", "com.tngtech.archunit:archunit-junit5-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine:1.3.0", "com.tngtech.archunit:archunit-junit5-engine-api:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "jline:jline:2.14.6", "junit:junit:4.13.2", "org.antlr:antlr:3.5.3", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.0", "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600", "org.hamcrest:hamcrest-core:1.3", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter:5.7.0", "org.junit.jupiter:junit-jupiter-api:5.7.0", "org.junit.jupiter:junit-jupiter-engine:5.7.0", "org.junit.jupiter:junit-jupiter-params:5.7.0", "org.junit.platform:junit-platform-commons:1.7.0", "org.junit.platform:junit-platform-console-standalone:1.7.0", "org.junit.platform:junit-platform-engine:1.7.0", "org.junit.vintage:junit-vintage-engine:5.7.0", "org.opentest4j:opentest4j:1.2.0", "org.slf4j:slf4j-api:2.0.12"]
+licenses = {}
+
+[[resolution]]
+name = "m2_gui"
+repositories = ["https://maven-central.storage-download.googleapis.com/maven2", "https://repo1.maven.org/maven2"]
+artifacts = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl:21.1", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:guava-testlib:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.tngtech.archunit:archunit:1.3.0", "com.tngtech.archunit:archunit-junit5:1.3.0", "com.tngtech.archunit:archunit-junit5-api:1.3.0", "com.tngtech.archunit:archunit-junit5-engine:1.3.0", "com.tngtech.archunit:archunit-junit5-engine-api:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "io.github.java-diff-utils:java-diff-utils:4.10", "jline:jline:2.14.6", "junit:junit:4.13.1", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.0", "org.controlsfx:controlsfx:11.1.1", "org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600", "org.hamcrest:hamcrest-core:1.3", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter:5.7.0", "org.junit.jupiter:junit-jupiter-api:5.7.0", "org.junit.jupiter:junit-jupiter-engine:5.7.0", "org.junit.jupiter:junit-jupiter-params:5.7.0", "org.junit.platform:junit-platform-commons:1.7.0", "org.junit.platform:junit-platform-console-standalone:1.7.0", "org.junit.platform:junit-platform-engine:1.7.0", "org.junit.vintage:junit-vintage-engine:5.7.0", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.2.0", "org.projectlombok:lombok:1.18.42", "org.slf4j:slf4j-api:2.0.12", "xerces:xercesImpl:2.12.2"]
+licenses = {}
+
+[[download]]
+name = "tla2tools"
+url = "https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar"
+sha256 = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"
+kind = "file"
+
+[[download]]
+name = "use_bin_7_5_0"
+url = "https://github.com/useocl/use/releases/download/v7.5.0/use-7.5.0-use-bin.zip"
+sha256 = "9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10"
+kind = "file"
+
+[release]
+version = "7.5.0"
+layout = []
+natives = "linux"
+
+[[deferred]]
+module = "use-core"
+item = "antlr3-maven-plugin/report"
+unit = "none"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "antlr3-maven-plugin/trace"
+unit = "none"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "antlr3-maven-plugin/sourceDirectory"
+unit = "none"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "antlr3-maven-plugin/verbose"
+unit = "none"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "maven-javadoc-plugin"
+unit = "none"
+reason = "javadoc, run on demand and bound to no lifecycle phase"
+
+[[deferred]]
+module = "use-core"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-core"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-gui"
+item = "maven-assembly-plugin"
+unit = "U4"
+reason = "release assembly of use-gui and the use-bin zip"
+
+[[deferred]]
+module = "use-gui"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "use-gui"
+item = "javafx-maven-plugin"
+unit = "none"
+reason = "javafx:run helper, bound to no lifecycle phase"
+
+[[deferred]]
+module = "use-gui"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "use-gui"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "maven-dependency-plugin"
+unit = "U3"
+reason = "unpacks, copies and bundles of the test trees"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "maven-failsafe-plugin/statelessTestsetReporter"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "org.tzi.use:use-assembly:use-bin"
+unit = "U4"
+reason = "classifier artifact of use-assembly, made by the release unit"
+
+[[deferred]]
+module = "plugins/ModelValidator/checks"
+item = "classpath/org.tzi.use:use-assembly"
+unit = "U4"
+reason = "a release artifact, not a module of the build yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "maven-dependency-plugin"
+unit = "U3"
+reason = "unpacks, copies and bundles of the test trees"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "exec-maven-plugin"
+unit = "U3"
+reason = "gate and archive runs of the checks modules"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "org.tzi.use:use-assembly:use-bin"
+unit = "U4"
+reason = "classifier artifact of use-assembly, made by the release unit"
+
+[[deferred]]
+module = "plugins/ModelValidator/oracle"
+item = "classpath/org.tzi.use:use-assembly"
+unit = "U4"
+reason = "a release artifact, not a module of the build yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "download-maven-plugin"
+unit = "U3"
+reason = "tla2tools and the USE release, fetched for the test trees"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "maven-dependency-plugin"
+unit = "U3"
+reason = "unpacks, copies and bundles of the test trees"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "exec-maven-plugin"
+unit = "U3"
+reason = "gate and archive runs of the checks modules"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "maven-failsafe-plugin/statelessTestsetReporter"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "org.tzi.use:use-assembly:use-bin"
+unit = "U4"
+reason = "classifier artifact of use-assembly, made by the release unit"
+
+[[deferred]]
+module = "plugins/TlaPlugin/checks"
+item = "classpath/org.tzi.use:use-assembly"
+unit = "U4"
+reason = "a release artifact, not a module of the build yet"
+
+[[deferred]]
+module = "plugins/use-skill-checks"
+item = "download-maven-plugin"
+unit = "U3"
+reason = "tla2tools and the USE release, fetched for the test trees"
+
+[[deferred]]
+module = "plugins/use-skill-checks"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/use-skill-checks"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/use-skill-checks"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/assembly-checks"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/assembly-checks"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/assembly-checks"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/assembly-checks"
+item = "org.tzi.use:use-assembly"
+unit = "U4"
+reason = "a release artifact of use-assembly, not a module of the build yet"
+
+[[deferred]]
+module = "plugins/assembly-checks"
+item = "classpath/org.tzi.use:use-assembly"
+unit = "U4"
+reason = "a release artifact, not a module of the build yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-dependency-plugin"
+unit = "U3"
+reason = "unpacks, copies and bundles of the test trees"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-resources-plugin:use-home-resources"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "download-maven-plugin"
+unit = "U3"
+reason = "tla2tools and the USE release, fetched for the test trees"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-surefire-plugin/failIfNoTests"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-failsafe-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-failsafe-plugin/classesDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-failsafe-plugin/failIfNoTests"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-failsafe-plugin/forkCount"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-jar-plugin:"
+unit = "U3"
+reason = "execution not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-jar-plugin/archive"
+unit = "U2"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/TlaPlugin"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-compiler-plugin/proc"
+unit = "U2"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-compiler-plugin/createMissingPackageInfoClass"
+unit = "U2"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-dependency-plugin"
+unit = "U3"
+reason = "unpacks, copies and bundles of the test trees"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-jar-plugin/archive"
+unit = "U2"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-site-plugin/outputDirectory"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-site-plugin/reportPlugins"
+unit = "U3"
+reason = "configuration key not carried yet"
+
+[[deferred]]
+module = "plugins/ModelValidator"
+item = "maven-surefire-plugin/workingDirectory"
+unit = "U3"
+reason = "the test working directory is not set yet"
+
+[[uncovered]]
+glob = "plugins/Monitor/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/ObjectToClass/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/FilmstripTransformation/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/OCLComplexityPlugin/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/XMIHandler/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/AssociationExtendPlugin/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/ExamplePluginService/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/MyPluginServiceUsage/**"
+reason = "not-in-reactor"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/docs/**"
+reason = "skill-script"
+until = "U10"
+
+[[uncovered]]
+glob = ".claude/**/*.py"
+reason = "skill-script"
+until = "U10"
+
+[[uncovered]]
+glob = ".claude/**/*.sh"
+reason = "skill-script"
+until = "U10"
+
+[[uncovered]]
+glob = "prototypes/use-to-tla/**"
+reason = "carried-by-U5"
+until = "U5"
+
+[[uncovered]]
+glob = "ci/**"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "p2p/tla-plugin/**"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "use-assembly/check-plugins.sh"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "plugins/TlaPlugin/gate.sh"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "plugins/TlaPlugin/src/test/planted/**"
+reason = "carried-by-U2"
+until = "U2"
+
+[[uncovered]]
+glob = "use-core/src/main/java/module-info.java"
+reason = "carried-by-U2"
+until = "U2"
+
+[[uncovered]]
+glob = "use-gui/src/main/java/module-info.java"
+reason = "carried-by-U2"
+until = "U2"
+
+[[uncovered]]
+glob = ".claude/**/*.java"
+reason = "skill-script"
+until = "U10"
+

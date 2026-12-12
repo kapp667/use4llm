@@ -1,0 +1,61 @@
+# Hand-written, closed list 4.7. The generator's own targets (`buildgen`, `golden_test`'s
+# generator dependency) are declared here too once the generator exists; the tests below need
+# `:buildgen`, a py_binary that runs the generator with the standard library only.
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+# The generator: `bazel run //tools/buildgen`. Standard library only, so it runs on the
+# hermetic interpreter of rules_python and never on a host python3.
+py_binary(
+    name = "buildgen",
+    srcs = ["buildgen.py"],
+    main = "buildgen.py",
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "fake_bazel",
+    testonly = True,
+    srcs = ["fake_bazel.py"],
+)
+
+py_library(
+    name = "testlib",
+    testonly = True,
+    srcs = ["testlib.py"],
+    data = [":fake_bazel"],
+)
+
+[
+    py_test(
+        name = name,
+        size = "medium",
+        srcs = [name + ".py"],
+        data = [":buildgen"] + glob(["fixtures/**"]),
+        env = {"BUILDGEN": "$(rootpath :buildgen)"},
+        tags = ["gate-pr"],
+        deps = [":testlib"],
+    )
+    for name in [
+        "refusal_test",
+        "generate_test",
+        "check_test",
+        "import_pom_test",
+        "golden_test",
+    ]
+]
+
+# Reads the committed tree of the checkout (C1, C2, C4, C9, C14, C16, D9 to D12, D14).
+# CI sets U1_SOURCE_ROOT=$GITHUB_WORKSPACE, as it sets PROBE_SOURCE_ROOT for the probe.
+# The test runs `git ls-files` in that checkout and reads its files, which the linux sandbox
+# hides (measured: under the sandbox the test reports build/model.toml missing). It carries no
+# gate-pr tag: the ci job's runner check rejects a host action. The ci job runs it in its own step,
+# with --config=host, which runs it on the host (.bazelrc).
+py_test(
+    name = "u1_tree_test",
+    srcs = ["u1_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "host",
+    ],
+)

@@ -1,26 +1,11 @@
 # A failing check fails verdict
 
-A failing test or check in any module fails the `maven` job. The `verdict` job then fails,
-and the pull request cannot merge.
+Status: not checked at the U1 head. U6 restores it.
 
-## Sub-features
+The promise is that any failing check of the `ci` job fails `verdict`, and the pull request cannot
+merge.
 
-- `verdict-maven`: a failing Surefire or Failsafe test fails the `maven` job.
-- `verdict-needs`: `verdict` fails when a job it needs failed, or was cancelled with no newer commit.
-
-## How to get to it (user POV)
-
-- Open a pull request to `TLA+` and read the `verdict` check.
-
-## Driving it with CI
-
-Preconditions: none. Do not drive this promise by hand.
-
-- **Planted fault.** Probe PR #91 planted a failing assertion in `StringUtilTest`. The `maven` job
-  failed on `testNthIndexOf expected:<-2> but was:<-1>`, in run 48637821466 of P12.1.
-- **Proof of the verdict.** Run 48650440417 of P12.4 shows `verdict` reading the results of the
-  jobs it needs.
-
-## Gotchas
-
-- `verdict` has `if: always()`, so it runs and judges even when a job it needs failed or was cancelled.
+At the U1 head, `.github/workflows/pr.yml` has the jobs `ci` and `verdict`, and `verdict` fails
+unless `ci` succeeded (claim D10). No test checks that shape yet. U6 adds
+`//ci:workflow_shape_test` and `//build/faults:all`, which plant a failing check and expect
+`verdict` to fail. Until then, this skill has no journey for it.
