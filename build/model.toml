@@ -321,10 +321,6 @@ glob = "p2p/tla-plugin/**/*.py"
 reason = "carried-by-U6"
 until = "U6"
 
-[[uncovered]]
-glob = "use-assembly/check-plugins.sh"
-reason = "carried-by-U6"
-until = "U6"
 
 
 [[uncovered]]
@@ -332,17 +328,5 @@ glob = "ci/*.py"
 reason = "carried-by-U6"
 until = "U6"
 
-[[uncovered]]
-glob = "ci/journeys/*/**"
-reason = "carried-by-U6"
-until = "U6"
 
-[[uncovered]]
-glob = "ci/journeys/run-all.sh"
-reason = "carried-by-U6"
-until = "U6"
 
-[[uncovered]]
-glob = "ci/translation-oracle/**"
-reason = "carried-by-U6"
-until = "U6"
