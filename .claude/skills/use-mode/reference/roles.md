@@ -11,7 +11,7 @@ Use the cheapest model that does each role well. See "Proposing a budget" below 
 | --- | --- | --- | --- | --- |
 | Spec writer | `playbooks/fix.md` | Opus | high | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
 | Test writer | `playbooks/fix.md` | Sonnet | high | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
-| Implementer | `playbooks/fix.md` | Haiku | medium, or high when the fix spans several places | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
+| Implementer | `playbooks/fix.md` | Haiku; Sonnet for the next round after one failed Haiku round | medium, or high when the fix spans several places | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
 | Source agent, one per changed feature file | `playbooks/upkeep.md` | Haiku | not set | about $0.03 each |
 | Live pass and doc fixes | `playbooks/upkeep.md` | Sonnet | not set | about $0.6 |
 | Formal skill upkeep, model steps unchanged | `playbooks/upkeep.md` | the lead | not set | about $0.3 |
@@ -19,6 +19,10 @@ Use the cheapest model that does each role well. See "Proposing a budget" below 
 | Translator agent | `playbooks/translator-unit.md` | not set | not set | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
 | `tla-reviewer` | `playbooks/translator-unit.md` | set in `.claude/agents/tla-reviewer.md` | set there | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
 | Arena runner, cross-judge or eval seat | pstack `arena` | Opus, every seat | the effort the task needs, xhigh for the hardest design work | per unit in `prototypes/use-to-tla/RESUME.md`, "Measured cost per unit" |
+
+## Escalating an implementer
+
+A Haiku implementer round that spends a lot and fails shows that the task needs a stronger model. The lead gives the next round of the same task to a fresh Sonnet agent at high effort. It does not start another Haiku round. Failure: repeated Haiku rounds on one task cost more than one Sonnet round would have, and a failed Haiku round left work undone against its spec.
 
 ## Proposing a budget
 
