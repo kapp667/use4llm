@@ -14,8 +14,8 @@ promise before you drive it.
   `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
   one.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
-  2.3 GB, and `entries-timestamp-in-zip`, which needs about 4 GB at its peak (one cold zip build
-  at 2.5 GB beside the 1.5 GB output root of the clone). `scripts/run-journeys.sh` deletes the run's
+  2.3 GB, and `entries-timestamp-in-zip`, which needs about 4 GB at its peak. One cold zip build
+  takes 2.5 GB beside the 1.5 GB output root of the clone. `scripts/run-journeys.sh` deletes the run's
   output root at the end.
 - No other journey runs on the same `VERIFY_BUILD_ROOT`. The lock in `scripts/lib.sh` refuses a
   second one.

@@ -29,7 +29,7 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 `$VERIFY_BUILD_ROOT/bazel`.
 
 1. Commit the change under test. A journey refuses a checkout with uncommitted changes.
-2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free (`entries-timestamp-in-zip` needs about 4 GB). The default is
+2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free. The journey `entries-timestamp-in-zip` needs about 4 GB. The default folder is
    `${TMPDIR:-/tmp}/verify-build`.
 3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools a build action needs, with no
    `java`, `python3` or compiler, as the CI container does. The Error Prone, JPMS, jar-entries,
