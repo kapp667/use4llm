@@ -169,3 +169,18 @@ py_test(
         "host",
     ],
 )
+
+# Lot B of U5: the prototype CI package, its model keys and the output pruning of tla-ci.sh. It reuses the helpers of the lot A files.
+py_test(
+    name = "u5b_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u5b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u5b_tree_test.py",
+    tags = [
+        "external",
+        "host",
+    ],
+)
