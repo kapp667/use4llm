@@ -82,7 +82,11 @@
       "errorprone": false,
       "errorprone_version": null,
       "inputs": [
-        ".claude/skills/**"
+        ".claude/skills/**",
+        "plugins/TlaPlugin/model/**",
+        "plugins/TlaPlugin/src/**",
+        "plugins/TlaPlugin/useplugin.xml",
+        "p2p/tla-plugin/**"
       ],
       "javacopts": [],
       "processors": [],

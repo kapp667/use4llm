@@ -38,6 +38,10 @@ junit5_test(
     },
     inputs = [
         "//.claude:skills",
+        "//plugins/TlaPlugin:model",
+        "//plugins/TlaPlugin:src",
+        "//plugins/TlaPlugin:useplugin.xml",
+        "//p2p:tla-plugin",
         "//use-assembly:use_home",
     ],
     workdir = "plugins/TlaPlugin/checks",
