@@ -338,12 +338,12 @@ reason = "skill-script"
 until = "U10"
 
 [[uncovered]]
-glob = ".claude/**/*.py"
+glob = ".claude/hooks/*.py"
 reason = "skill-script"
 until = "U10"
 
 [[uncovered]]
-glob = ".claude/**/*.sh"
+glob = ".claude/hooks/*.sh"
 reason = "skill-script"
 until = "U10"
 
@@ -367,10 +367,6 @@ glob = "use-assembly/check-plugins.sh"
 reason = "carried-by-U6"
 until = "U6"
 
-[[uncovered]]
-glob = ".claude/**/*.java"
-reason = "skill-script"
-until = "U10"
 
 [[deferred]]
 module = "plugins/ModelValidator/checks"
