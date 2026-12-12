@@ -16,7 +16,7 @@ conditions C1 to C4.
 | Before | After |
 | --- | --- |
 | 12 POMs, `mvnw`, `.mvn/`; `pr.yml` jobs `changes`, `light`, `maven`, `tla-prototype`, `verdict` | `build/model.toml`, `//tools/buildgen`, five Starlark rules; `pr.yml` jobs `ci`, `verdict` |
-| `full.yml` calls `pr.yml` with every steps chunk | `full.yml` runs `gate-pr,gate-full`, `//build/faults:all`, `reproducible.sh`; the cron run adds `--nocache_test_results`. `TlcChunk` is a build action, so that flag does not rerun it. U6 probes `--noremote_accept_cached` against the disk cache |
+| `full.yml` calls `pr.yml` with every steps chunk | `full.yml` runs `gate-pr,gate-full`, `//build/faults:all` and `reproducible.sh`. The cron run adds `--nocache_test_results`. `TlcChunk` is a build action, so that flag does not rerun it. U6 probes `--noremote_accept_cached` against the disk cache. |
 | `maven4-compat.yml` on push to `TLA+` | Retired, a `retired` row in `[[gate]]` |
 | `release.yml` on `windows-latest` | Linux container, `--config=ci`, Linux JavaFX natives, the version from `[release].version` with no stamping, a `dry_run` input |
 | `upstream-intake.yml` cherry-picks POM changes | `import-pom` maps them onto `build/model.toml`; `//ci:upstream_pom_sync` refuses a dropped change |

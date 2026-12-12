@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 58 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 59 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -101,11 +101,11 @@ changed since the sync commit.
   builder of `rules_pkg` needs `python3`, so `repro` builds with `$CUT:/usr/bin:/bin`. `bz` has
   no `python3` and exits 127 on a zip build. Build the zip through `bzt` or `repro`.
 - The journeys of the steps chunks and the prototype CI (`steps-*.sh` and `ci-*.sh`) source
-  `scripts/lib-u5.sh`. That file sources `lib-u4.sh`. The claims of these journeys are about the `PATH`
-  of the CI container, so `bzc` runs `bazel test` with `$CUT` as the `PATH` of every action and test,
-  and `ctest_ok` and `ctest_fails` use it. Bazelisk is a node script and `$CUT` has no node on some
-  hosts, so `bz` and `bzc` run the Bazel 8.4.2 binary that bazelisk downloaded, and `bz` links it as
-  `bazel` for the second server that `buildgen check` starts. `plant_fn <name>` runs one plant of
+  `scripts/lib-u5.sh`. That file sources `lib-u4.sh`. These journeys make claims about the `PATH` of
+  the CI container. So `bzc` runs `bazel test` with `$CUT` as the `PATH` of every action and test,
+  and `ctest_ok` and `ctest_fails` use it. Bazelisk is a node script, and `$CUT` has no node on some
+  hosts. So `bz` and `bzc` run the Bazel 8.4.2 binary that bazelisk downloaded. `bz` links that binary
+  as `bazel` for the second server that `buildgen check` starts. `plant_fn <name>` runs one plant of
   `scripts/u5-plants.py` in the clone and commits it. A journey on `tla_ci_test` runs about 16
   minutes cold.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
@@ -263,7 +263,7 @@ Each U3 journey first runs its control: the clean tree passes.
 The test promises that no journey drives are listed in [tests](features/tests.md), under "Not driven
 by a journey".
 
-The U5 change touches covered files of earlier journeys: `build/model.toml`, `MODULE.bazel`, `build/BUILD.bazel`, `build/generated/expected.json`, `tools/buildgen/buildgen.py` and `.github/workflows/pr.yml`. The journeys of the changed rows ran in one batch on `71eea761`, with `scripts/run-journeys.sh`, from a clean clone of that commit on one output root. All 17 pass. They are the four `buildgen-*` and the four `lock-*` journeys, `bootstrap-system-python`, `ep-gate-test-moved-off`, the four test journeys that read the generator, and `entries-layout-outside-root` and `entries-third-party-hand-edit`.
+The U5 change touches covered files of earlier journeys: `build/model.toml`, `MODULE.bazel`, `build/BUILD.bazel`, `build/generated/expected.json`, `tools/buildgen/buildgen.py` and `.github/workflows/pr.yml`. The journeys of the changed rows ran in one batch on `71eea761` with `scripts/run-journeys.sh`, from a clean clone of that commit on one output root. All 17 pass. They are `ci-unlabelable-file`, the four `buildgen-*` journeys, the four `lock-*` journeys, `bootstrap-system-python`, `ep-gate-test-moved-off`, the four test journeys that read the generator, `entries-layout-outside-root` and `entries-third-party-hand-edit`.
 
 | Journey | Result | Time |
 | --- | --- | --- |
@@ -285,9 +285,19 @@ The U5 change touches covered files of earlier journeys: `build/model.toml`, `MO
 | `entries-layout-outside-root` | `PASS` | 10 s |
 | `entries-third-party-hand-edit` | `PASS` | 33 s |
 
-Seven of the eight U5 journeys did not run through the skill. The five `steps-*` journeys,
-`ci-use-home-dropped` and `ci-interpreter-off-path` each run `chunk_0` or `tla_ci_test` cold, which
-takes minutes to about 16 minutes. The hidden copies of the same checks passed at `50c9170f`, six of
-eight, and the two that failed there had wrong plants that the published `u5-plants.py` fixes.
-Their rerun is not recorded here. `build/model.toml` covers every journey, and `.github/workflows/pr.yml`
-covers `spawn-strategy-removed`. Neither was rerun at U5. Report both as not checked.
+All eight U5 journeys pass through `scripts/run-journeys.sh`, each from a clean checkout. The last column gives the commit of each run.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `steps-chunk-body-dropped` | `PASS` | 43 s | `1430e9a7` |
+| `steps-chunk-body-repeated` | `PASS` | 19 s | `1430e9a7` |
+| `steps-chunks-not-regenerated` | `PASS` | 38 s | `1430e9a7` |
+| `steps-broken-step-semantics` | `PASS` | 41 s | `1430e9a7` |
+| `steps-tlc-reruns-on-plugin-change` | `PASS` | 40 s | `1430e9a7` |
+| `ci-use-home-dropped` | `PASS` | 1013 s | `3655310d` |
+| `ci-interpreter-off-path` | `PASS` | 1066 s | `3655310d` |
+| `ci-unlabelable-file` | `PASS` | 13 s | `71eea761` |
+
+At `1430e9a7`, `ci-use-home-dropped` and `ci-interpreter-off-path` failed their clean-tree control with `du: command not found`. The tool folder that `lib-u2.sh` builds from `CI_TOOLS` had no `du`. Commit `3655310d` added the rest of coreutils to `CI_TOOLS`, and both journeys then passed.
+
+`build/model.toml` covers every journey, and `.github/workflows/pr.yml` covers `spawn-strategy-removed`. Neither was rerun at U5. Report both as not checked.
