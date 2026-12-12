@@ -16,9 +16,17 @@ plant() {
   changed; commit_fault
 }
 # repro: reproducible.sh builds the zip twice, from two exports of HEAD, each with its own output
-# root and disk cache, and compares the two zips
+# root and disk cache, and compares the two zips. It keeps export a on disk while it builds b, and a
+# cold build of the zip writes about 2.5 GB (output root 2 GB, disk cache 0.5 GB). With the 1.5 GB
+# of the clone's own output root, two kept builds need more than the 5 GB of a small host, and build
+# b then dies with "No space left on device". The build command copies the zip out, shuts its server
+# down and deletes its output root and disk cache, so one cold build is on disk at a time. The copy
+# keeps the zip name, which the failure text of reproducible.sh shows.
 repro() {
-  printf '%s\n' '#!/usr/bin/env bash' \
-    "env PATH='$CUT:/usr/bin:/bin' '$BZK' --output_user_root=\"\$PWD/.bz\" build --config=ci --disk_cache=\"\$PWD/.dc\" //use-assembly:release_zip" > "$WORK/build.sh"
-  run bash -c "cd '$TREE' && env PATH='$CUT:/usr/bin:/bin' bash $REPRO $ZIP -- bash $WORK/build.sh"
+  printf '%s\n' '#!/usr/bin/env bash' 'set -e' \
+    "b() { env PATH='$CUT:/usr/bin:/bin' '$BZK' --output_user_root=\"\$PWD/.bz\" \"\$@\"; }" \
+    "b build --config=ci --disk_cache=\"\$PWD/.dc\" //use-assembly:release_zip" \
+    "cp -L $ZIP ${ZIP##*/}" \
+    'b shutdown' 'chmod -R u+w .bz' 'rm -rf .bz .dc' > "$WORK/build.sh"
+  run bash -c "cd '$TREE' && env PATH='$CUT:/usr/bin:/bin' bash $REPRO ${ZIP##*/} -- bash $WORK/build.sh"
 }
