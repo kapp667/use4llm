@@ -10,6 +10,33 @@ def _escape(value):
     # A `$` in jvm_flags and env is a make variable unless doubled. `$$TEST_TMPDIR` reaches the shell.
     return value.replace("$", "$$")
 
+def _runfiles_path(path):
+    # A file of another repository has a short path that starts with "../", which is its runfiles path from `_main`.
+    return path[len("../"):] if path.startswith("../") else path
+
+def _test_tools_impl(ctx):
+    # The JDK and the Python interpreter of the build (B2). A suite starts `java` and `python3` by name, so
+    # in_workdir.sh puts both folders first on the test's PATH. The file names them as runfiles paths, one per line.
+    java = ctx.toolchains["@bazel_tools//tools/jdk:runtime_toolchain_type"].java_runtime
+    py = ctx.toolchains["@rules_python//python:toolchain_type"].py3_runtime
+    if not py or not py.interpreter:
+        fail("%s: the Python toolchain has no interpreter file" % ctx.label)
+    out = ctx.actions.declare_file(ctx.label.name + ".txt")
+    ctx.actions.write(out, "\n".join([
+        _runfiles_path(java.java_home_runfiles_path) + "/bin",
+        _runfiles_path(py.interpreter.short_path).rsplit("/", 1)[0],
+    ]) + "\n")
+    files = depset([py.interpreter], transitive = [py.files, java.files])
+    return [DefaultInfo(files = depset([out]), runfiles = ctx.runfiles(files = [out], transitive_files = files))]
+
+_test_tools = rule(
+    implementation = _test_tools_impl,
+    toolchains = [
+        "@bazel_tools//tools/jdk:runtime_toolchain_type",
+        "@rules_python//python:toolchain_type",
+    ],
+)
+
 def junit5_test(
         name,
         test_lib,
@@ -53,6 +80,8 @@ def junit5_test(
     )
     # O2: a suite names its Bazel size, which sets the timeout of the test (the size of a test is `medium` by default).
     size_kwargs = {"size": size} if size else {}
+    _test_tools(name = name + "_tools")
+    run_env["JUNIT_TOOLS"] = "$(rlocationpath :%s_tools)" % name
     sh_test(
         name = name,
         srcs = ["//build/junit:in_workdir.sh"],
@@ -62,7 +91,7 @@ def junit5_test(
             "$(rlocationpath :%s_bin)" % name,
             test_class,
         ],
-        data = data + [":" + name + "_bin"],
+        data = data + [":" + name + "_bin", ":" + name + "_tools"],
         env = run_env,
         tags = tags,
         **size_kwargs

@@ -20,6 +20,15 @@ while IFS= read -r line; do
   esac
 done < <(env)
 
+# The JDK and the Python interpreter of the build come first on PATH (B2). A suite starts `java` and `python3` by
+# name, and the test PATH of the CI container holds neither. JUNIT_TOOLS names a runfiles file with one folder per line.
+while IFS= read -r tool_dir; do
+  if [ -n "$tool_dir" ]; then
+    PATH="$TEST_SRCDIR/$tool_dir:$PATH"
+  fi
+done < "$TEST_SRCDIR/${JUNIT_TOOLS:?JUNIT_TOOLS is set by junit5_test}"
+export PATH
+
 if [ "$mode" = writable ]; then
   work="$TEST_TMPDIR/workdir"
   mkdir -p "$work"
