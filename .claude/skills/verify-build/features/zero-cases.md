@@ -11,5 +11,4 @@ reports. U3 carries the promise in two places.
 - `bazel run //tools/buildgen` refuses a module that has a tracked `*IT.java` class that no suite
   selects. The case [it-class-left-out](tests.md#it-class-left-out) drives it.
 
-`ci/check-surefire-reports.py` and `ci/check-failsafe-reports.sh` are deleted. This file has no
-journey of its own.
+The Surefire and Failsafe report checks are deleted. This file has no journey of its own.

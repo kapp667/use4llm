@@ -166,7 +166,7 @@ jobs:
       # The test that reads the checkout runs on the host, not in the sandbox, so it is not in the
       # gate-pr run above. Its config is in .bazelrc, and the runner check above never sees its log.
       - name: Run the tests that read the checkout on the host
-        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test //tools/buildgen:u2_tree_test
+        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test //tools/buildgen:u2_tree_test //tools/buildgen:u3_tree_test
 
       - name: Save the Bazel disk and repository caches
         uses: actions/cache/save@v4.2.3

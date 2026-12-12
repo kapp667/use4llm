@@ -32,9 +32,8 @@ restores it.
 
 - The count of cases per module is compared with the frozen Maven reports by
   `plugins/docs/bazel-migration/run/checks/test-parity.py`. This skill does not run it.
-- The `gate-*` tag of every test target is asserted by `//tools/buildgen:u3_tree_test`. At the U3
-  head, `.github/workflows/pr.yml` line 169 runs only `u1_tree_test` and `u2_tree_test`, so no CI
-  step runs `u3_tree_test`. Report it as not checked in CI.
+- The `gate-*` tag of every test target is asserted by `//tools/buildgen:u3_tree_test`. The host
+  step of `.github/workflows/pr.yml` (line 169) runs it with `u1_tree_test` and `u2_tree_test`.
 
 ## How to get to it (user POV)
 
