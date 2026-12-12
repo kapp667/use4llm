@@ -7,6 +7,7 @@
 Run through `bazel run //tools/buildgen`. Exit 0 on success, 1 when `check` finds a difference,
 2 on a refusal or a usage error. A refusal prints `buildgen: refused: <key path>: <reason>`.
 """
+import fnmatch
 import io
 import json
 import os
@@ -890,18 +891,28 @@ def provided_of_deps(M, m):
     return uniq(out)
 
 
+def excluded(coord, exclusions):
+    """True when one of the Maven exclusions (`group:artifact`, `*` for any part) names the coordinate's group and
+    artifact."""
+    g, a = coord.split(":")[:2]
+    return any(fnmatch.fnmatchcase(g, eg) and fnmatch.fnmatchcase(a, ea)
+               for eg, ea in (e.split(":") for e in exclusions))
+
+
 def dependency_jars_not_listed(M, m):
     """The jars on the classpath of the modules `m` depends on that Maven's test classpath of `m` does not hold (B7).
-    A test-only module has no library of its own, so Bazel's test classpath carries them through the dependency; Maven
-    gives a provided dependency's jars no place on the test classpath of its dependent. Lists the ones the model
-    does not name, so that only the jars the model names are compared."""
+    A test-only module has no library of its own, so Bazel's test classpath carries them through the dependency. The
+    dependency's exclusions keep them off Maven's test classpath, so only the excluded jars are hidden. A jar the
+    exclusions let through stays on the classpath and fails the policy unless the model names it."""
     by_path = {x["path"]: x for x in M["modules"]}
     listed = set(m["classpath"]["test"])
     out = []
     for d in m["deps"]:
         if d["dep"].startswith("//"):
             x = by_path[d["dep"][2:]]
-            out += [c for c in x["classpath"]["runtime"] + x["classpath"]["test"] if c not in listed]
+            excl = d.get("exclusions", [])
+            out += [c for c in x["classpath"]["runtime"] + x["classpath"]["test"]
+                    if c not in listed and excluded(c, excl)]
     return uniq(out)
 
 
