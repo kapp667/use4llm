@@ -111,7 +111,7 @@ jobs:
       # The probe reads the checkout by absolute path, so the variable names the checkout. U1 tests only
       # the packages it builds; the module test suites join at U3, which widens this to //....
       - name: Run the tests tagged gate-pr
-        run: PROBE_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //build/... //tools/... //plugins/TlaPlugin:gate_test //use-assembly:release_entries_test 2>&1 | tee "$RUNNER_TEMP/test.log"
+        run: PROBE_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //... 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       # Each process summary line of the build and test logs names the runner of every action. A
       # runner other than the Linux sandbox, or a cache hit, fails the job. Javac runs as a worker
