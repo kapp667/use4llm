@@ -273,7 +273,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -288,7 +292,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -303,7 +311,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -318,7 +330,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -333,7 +349,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -348,7 +368,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -363,7 +387,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -378,7 +406,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -393,7 +425,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -408,7 +444,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
@@ -439,7 +479,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
     },
+    inputs = glob([
+        "src/test/resources/**",
+    ]),
     workdir = "use-gui",
     tags = [
         "gate-pr",
