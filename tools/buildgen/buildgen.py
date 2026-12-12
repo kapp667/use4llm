@@ -892,7 +892,11 @@ def test_values(root, m, suite, key):
 
 USE_HOME = "//use-assembly:use_home"
 # The runfiles folders that a sysprop may name, with the target that builds each one.
-RUNFILES_LABELS = {"use-assembly/use_home": USE_HOME, "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip"}
+RUNFILES_LABELS = {
+    "use-assembly/use_home": USE_HOME,
+    "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip",
+    "build/junit/junit4": "//build/junit:junit4",
+}
 
 
 def runfiles_label(rest):

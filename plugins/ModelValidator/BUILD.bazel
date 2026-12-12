@@ -197,6 +197,16 @@ test_suite(
     ],
 )
 
+filegroup(
+    name = "exports",
+    srcs = glob([
+        "trunk/test/**",
+    ]),
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
 java_single_jar(
     name = "ModelValidator_plugin",
     deps = [

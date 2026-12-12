@@ -107,7 +107,7 @@ junit5_test(
         "repo": "$TEST_SRCDIR/_main",
         "use": "$TEST_SRCDIR/_main/use-assembly/use_home",
         "mv.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar",
-        "junit": "$TEST_TMPDIR/junit",
+        "junit": "$TEST_SRCDIR/_main/build/junit/junit4",
         "evidence": "$TEST_TMPDIR",
     },
     env = {
@@ -117,7 +117,13 @@ junit5_test(
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
+        "//.claude:skills",
+        "//ci:journeys",
+        "//ci:oracle",
+        "//ci:translation-oracle",
+        "//plugins/ModelValidator:exports",
         "//use-assembly:use_home",
+        "//build/junit:junit4",
     ],
     runtime_deps = [
         "//use-gui:use-gui",

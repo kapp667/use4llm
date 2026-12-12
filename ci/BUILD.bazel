@@ -11,3 +11,16 @@ exports_files(
     ["journeys/use-home.sh"],
     visibility = ["//visibility:public"],
 )
+
+# The folders of ci that the ModelValidator checks name as test inputs (build/model.toml, plugins/ModelValidator/checks).
+filegroup(
+    name = "journeys",
+    srcs = glob(["journeys/**"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "translation-oracle",
+    srcs = glob(["translation-oracle/**"]),
+    visibility = ["//visibility:public"],
+)

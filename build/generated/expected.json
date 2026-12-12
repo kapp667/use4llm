@@ -24,14 +24,21 @@
       "coords": "org.tzi.use:use-plugin-modelvalidator-checks",
       "errorprone": false,
       "errorprone_version": null,
+      "inputs": [
+        ".claude/skills/**",
+        "ci/journeys/**",
+        "ci/oracle/**",
+        "ci/translation-oracle/**",
+        "plugins/ModelValidator/trunk/test/**"
+      ],
       "javacopts": [],
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
+        "$TEST_SRCDIR/_main/build/junit/junit4",
         "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar",
         "$TEST_TMPDIR",
-        "$TEST_TMPDIR/junit",
         "$TEST_TMPDIR/mv-cache",
         "1",
         "400"
