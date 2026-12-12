@@ -387,7 +387,12 @@ reason = "carried-by-U6"
 until = "U6"
 
 [[uncovered]]
-glob = "ci/journeys/[0-9]*/**"
+glob = "ci/journeys/*/**"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "ci/journeys/run-all.sh"
 reason = "carried-by-U6"
 until = "U6"
 
