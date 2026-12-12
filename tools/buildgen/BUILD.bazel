@@ -96,3 +96,18 @@ py_test(
         "host",
     ],
 )
+
+# U3 lot B generator tests: they reuse the helpers of the lot A file.
+py_test(
+    name = "u3b_generate_test",
+    size = "medium",
+    srcs = [
+        "u3a_generate_test.py",
+        "u3b_generate_test.py",
+    ],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    main = "u3b_generate_test.py",
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)

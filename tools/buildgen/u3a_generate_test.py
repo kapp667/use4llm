@@ -16,7 +16,7 @@ PKG = "lib/src/test/java/org/example/"
 
 
 def rules(text):
-    """{name: {keyword: literal or None}} of every named call of a generated BUILD file."""
+    """{name: {keyword: literal, or the source text when it is not a literal}} of every named call of a generated BUILD file."""
     out = {}
     for node in ast.parse(text).body:
         if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)):
@@ -26,7 +26,7 @@ def rules(text):
             try:
                 vals[k.arg] = ast.literal_eval(k.value)
             except ValueError:
-                vals[k.arg] = None
+                vals[k.arg] = ast.unparse(k.value)
         if "name" in vals:
             vals["_rule"] = ast.unparse(node.value.func)
             out[vals["name"]] = vals

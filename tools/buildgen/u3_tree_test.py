@@ -129,5 +129,64 @@ class LotA(unittest.TestCase):
         self.assertNotIn("unit_TestSystem", rules(read(CORE + "/BUILD.bazel")))
 
 
+def glob_regex(g):
+    out, i = "", 0
+    while i < len(g):
+        if g.startswith("**/", i):
+            out += "(?:.*/)?"
+            i += 3
+        elif g.startswith("**", i):
+            out += ".*"
+            i += 2
+        elif g[i] == "*":
+            out += "[^/]*"
+            i += 1
+        else:
+            out += re.escape(g[i])
+            i += 1
+    return re.compile(out + "$")
+
+
+def covered(m, rel):
+    """True when a glob of the module's `inputs` (repository-relative) matches the tracked file."""
+    return any(glob_regex(g).match(rel) for g in m.get("inputs", []))
+
+
+class LotB(unittest.TestCase):
+    def test_b1_b2_no_test_names_a_target_folder_or_a_parent_folder_by_path(self):
+        for pkg, name, r in junit_targets():
+            values = list((r.get("sysprops") or {}).values()) + list((r.get("env") or {}).values())
+            for v in values:
+                self.assertFalse(re.match(r"(\.\./|target(/|$))", v), f"//{pkg}:{name} gives the path {v}")
+
+    def test_b5_the_drift_test_finds_the_files_it_reads_by_path(self):
+        m = module(model(), "plugins/TlaPlugin")
+        for rel in ("plugins/TlaPlugin/useplugin.xml", "plugins/TlaPlugin/model/tla-plugin.use"):
+            self.assertTrue(covered(m, rel), rel)
+        src = tracked("plugins/TlaPlugin/src/main/java/*.java")[:1] or tracked("plugins/TlaPlugin/src/main/java/**/*.java")[:1]
+        self.assertTrue(src and covered(m, src[0]), src)
+
+    def test_b6_the_bounds_test_reads_the_oracle_scripts_from_the_runfiles_root(self):
+        m = module(model(), "plugins/ModelValidator/oracle")
+        r = {n: x for p, n, x in junit_targets() if p == "plugins/ModelValidator/oracle"}["unit_BoundsTest"]
+        self.assertEqual(r["sysprops"]["repo"], "$TEST_SRCDIR/_main")
+        self.assertTrue(covered(m, "ci/oracle/bounds-tests/run.sh"))
+
+    def test_b7_the_test_only_module_has_a_policy_target_and_no_deferred_row(self):
+        self.assertIn("policy", rules(read("plugins/use-skill-checks/BUILD.bazel")))
+        for d in model().get("deferred", []):
+            self.assertNotEqual(d["module"], "plugins/use-skill-checks", d)
+
+    def test_b9_every_input_and_sysprop_value_is_in_expected_json(self):
+        text = read("build/generated/expected.json")
+        for m in model()["module"]:
+            for g in m.get("inputs", []):
+                self.assertIn(g, text, f"{m['path']} inputs {g}")
+        for pkg, name, r in junit_targets():
+            for v in (r.get("sysprops") or {}).values():
+                if v.startswith("$TEST_SRCDIR"):
+                    self.assertIn(v, text, f"//{pkg}:{name} sysprop {v}")
+
+
 if __name__ == "__main__":
     unittest.main()
