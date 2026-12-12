@@ -3,7 +3,7 @@
 # for each test, so a resolution added to build/model.toml needs its line here, and a test of it fails at
 # analysis until it has one. Logged as a deviation in plugins/docs/bazel-migration/run/decisions.tsv.
 load("@rules_java//java:defs.bzl", "java_library")
-load("//build:rules/file_tree.bzl", "file_tree")
+load("//build:rules/file_tree.bzl", "file_tree", "repo_tree")
 
 java_library(
     name = "runner_m2_core",
@@ -35,5 +35,12 @@ file_tree(
         "@m2_tla//:junit_junit": "junit-4.13.2.jar",
         "@m2_tla//:org_hamcrest_hamcrest_core": "hamcrest-core-1.3.jar",
     },
+    visibility = ["//visibility:public"],
+)
+
+# The folder that OracleIT reads for USE's own test models at v7.5.0 (use.tests): the second corpus of the oracle.
+repo_tree(
+    name = "use_tests",
+    srcs = ["@use4llm_historic//:files"],
     visibility = ["//visibility:public"],
 )

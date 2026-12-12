@@ -119,7 +119,7 @@ junit5_test(
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
         "use": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "use.tests": "$TEST_TMPDIR/use-tests",
+        "use.tests": "$TEST_SRCDIR/_main/build/junit/use_tests",
         "evidence": "$TEST_TMPDIR",
     },
     env = {
@@ -130,6 +130,7 @@ junit5_test(
     inputs = [
         "//ci:oracle",
         "//use-assembly:use_home",
+        "//build/junit:use_tests",
     ],
     workdir = "plugins/ModelValidator/oracle",
     size = "enormous",

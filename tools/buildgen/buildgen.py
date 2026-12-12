@@ -439,7 +439,7 @@ def parse_downloads(rows):
     out = []
     for i, d in enumerate(rows):
         key = natural(i, d, "name", "download")
-        closed(d, key, ("name", "url", "sha256", "kind"))
+        closed(d, key, ("name", "url", "sha256", "kind", "strip_prefix", "files"))
         req(d, key, "name", str)
         req(d, key, "url", str)
         sha = req(d, key, "sha256", str)
@@ -447,6 +447,12 @@ def parse_downloads(rows):
             refuse(f"{key}.sha256", "expected 64 lowercase hex digits")
         if req(d, key, "kind", str) not in ("file", "archive"):
             refuse(f"{key}.kind", "expected file or archive")
+        if d["kind"] == "file" and ("strip_prefix" in d or "files" in d):
+            refuse(key, "strip_prefix and files belong to an archive")
+        if "strip_prefix" in d:
+            req(d, key, "strip_prefix", str)
+        if "files" in d:
+            str_list(req(d, key, "files", list), f"{key}.files")
         out.append(d)
     return out
 
@@ -901,6 +907,7 @@ RUNFILES_LABELS = {
     "use-assembly/use_home": USE_HOME,
     "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip",
     "build/junit/junit4": "//build/junit:junit4",
+    "build/junit/use_tests": "//build/junit:use_tests",
 }
 
 
@@ -1354,7 +1361,14 @@ def render_module_bazel(M, omit=()):
         if rule not in rules_used:
             rules_used.append(rule)
             lines.append(f'{rule} = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "{rule}")')
-        lines.append(call(rule, [("name", d["name"]), ("url", d["url"]), ("sha256", d["sha256"])]))
+        args = [("name", d["name"]), ("url", d["url"]), ("sha256", d["sha256"])]
+        if d.get("strip_prefix"):
+            args.append(("strip_prefix", d["strip_prefix"]))
+        if d.get("files"):
+            # The archive has no BUILD file: one filegroup, //:files, names the files that a target reads.
+            args.append(("build_file_content", 'filegroup(name = "files", srcs = glob(' + json.dumps(d["files"]) +
+                         '), visibility = ["//visibility:public"])\n'))
+        lines.append(call(rule, args))
     return HEADER + "\n" + "\n".join(lines) + "\n"
 
 

@@ -55,10 +55,10 @@
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
+        "$TEST_SRCDIR/_main/build/junit/use_tests",
         "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
-        "$TEST_TMPDIR/use-tests",
         "1"
       ]
     },

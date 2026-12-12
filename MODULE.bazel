@@ -289,4 +289,6 @@ http_archive(
     name = "use4llm_historic",
     url = "https://github.com/kapp667/use4llm/archive/af444c47534c4ef9254f24034757e5a499edf660.tar.gz",
     sha256 = "1a058deab9c8aea4269b0d849ab1f38c1ce8ded0f1d9b1b33923fc7d2f1fbfe2",
+    strip_prefix = "use4llm-af444c47534c4ef9254f24034757e5a499edf660",
+    build_file_content = "filegroup(name = \"files\", srcs = glob([\"use-core/src/test/resources/**\", \"use-gui/src/it/resources/**\"]), visibility = [\"//visibility:public\"])\n",
 )
