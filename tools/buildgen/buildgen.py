@@ -906,6 +906,8 @@ USE_HOME = "//use-assembly:use_home"
 RUNFILES_LABELS = {
     "use-assembly/use_home": USE_HOME,
     "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip",
+    "plugins/ModelValidator/ModelValidator_plugin.jar": "//plugins/ModelValidator:ModelValidator_plugin",
+    "plugins/TlaPlugin/TlaPlugin_plugin.jar": "//plugins/TlaPlugin:TlaPlugin_plugin",
     "build/junit/junit4": "//build/junit:junit4",
     "build/junit/use_tests": "//build/junit:use_tests",
 }

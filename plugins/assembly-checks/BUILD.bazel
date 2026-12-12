@@ -39,7 +39,7 @@ junit5_test(
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
         "zip": "$TEST_SRCDIR/_main/use-assembly/use-7.5.0-use-bin.zip",
-        "plugin.jars": "ModelValidatorPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar TlaPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "plugin.jars": "ModelValidatorPlugin.jar=$TEST_SRCDIR/_main/plugins/ModelValidator/ModelValidator_plugin.jar TlaPlugin.jar=$TEST_SRCDIR/_main/plugins/TlaPlugin/TlaPlugin_plugin.jar",
     },
     env = {
         "TMPDIR": "$TEST_TMPDIR",
@@ -49,7 +49,8 @@ junit5_test(
     inputs = [
         "//use-assembly:check-plugins.sh",
         "//use-assembly:release_zip",
-        "//use-assembly:use_home",
+        "//plugins/ModelValidator:ModelValidator_plugin",
+        "//plugins/TlaPlugin:TlaPlugin_plugin",
     ],
     workdir = "plugins/assembly-checks",
     tags = [

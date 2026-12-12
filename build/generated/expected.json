@@ -136,7 +136,7 @@
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "1",
-        "ModelValidatorPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar TlaPlugin.jar=$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar"
+        "ModelValidatorPlugin.jar=$TEST_SRCDIR/_main/plugins/ModelValidator/ModelValidator_plugin.jar TlaPlugin.jar=$TEST_SRCDIR/_main/plugins/TlaPlugin/TlaPlugin_plugin.jar"
       ]
     },
     "plugins/use-skill-checks": {
