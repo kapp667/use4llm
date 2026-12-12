@@ -131,6 +131,7 @@ junit5_test(
     },
     inputs = [
         "//.claude:skills",
+        "//ci:journeys/use-home.sh",
         "//use-assembly:use_home",
     ],
     runtime_deps = [
@@ -163,12 +164,14 @@ junit5_test(
         "evidence": "$TEST_TMPDIR/skill-checks",
     },
     env = {
+        "USE_JAR": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/use-gui.jar",
         "TMPDIR": "$TEST_TMPDIR",
         "MV_CACHE": "$TEST_TMPDIR/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
         "//.claude:skills",
+        "//ci:journeys/use-home.sh",
         "//use-assembly:use_home",
     ],
     runtime_deps = [

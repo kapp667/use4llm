@@ -109,7 +109,8 @@
       "errorprone": false,
       "errorprone_version": null,
       "inputs": [
-        ".claude/skills/**"
+        ".claude/skills/**",
+        "ci/journeys/use-home.sh"
       ],
       "javacopts": [],
       "processors": [],

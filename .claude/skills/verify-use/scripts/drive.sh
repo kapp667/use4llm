@@ -17,7 +17,7 @@ root="$(cd "$here/../../../.." && pwd)"
 journey="$(cd "$1" && pwd)"
 mkdir -p "$2"
 ev="$(cd "$2" && pwd)"
-jar="$root/use-gui/target/use-gui.jar"
+jar="${USE_JAR:-$root/use-gui/target/use-gui.jar}"
 . "$root/ci/journeys/use-home.sh"
 
 [ -f "$USE_HOME/etc/use.properties" ] || { echo "missing input: $USE_HOME/etc/use.properties" >&2; exit 2; }

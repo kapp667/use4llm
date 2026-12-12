@@ -5,3 +5,9 @@ filegroup(
     srcs = glob(["oracle/**"]),
     visibility = ["//visibility:public"],
 )
+
+# The helper that the journey scripts source. A test input of the verify-use checks names it by label (build/model.toml, use-skill-checks).
+exports_files(
+    ["journeys/use-home.sh"],
+    visibility = ["//visibility:public"],
+)
