@@ -1,0 +1,89 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("//build:rules/junit.bzl", "junit5_test")
+load("//build:rules/policy.bzl", "module_policy")
+
+java_library(
+    name = "ModelValidator",
+    srcs = glob([
+    "src/main/java/**/*.java",
+]),
+    deps = [
+        "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",
+        "//plugins/ModelValidator/trunk/lib:commons-configuration-1.10",
+        "//plugins/ModelValidator/trunk/lib:commons-lang-2.6",
+        "//plugins/ModelValidator/trunk/lib:commons-logging-1.1.1",
+        "//plugins/ModelValidator/trunk/lib:kodkod",
+        "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
+        "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
+java_library(
+    name = "test_lib",
+    testonly = True,
+    srcs = glob([
+        "src/test/java/**/*.java",
+    ]),
+    deps = [
+        ":ModelValidator",
+        "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",
+        "//plugins/ModelValidator/trunk/lib:commons-configuration-1.10",
+        "//plugins/ModelValidator/trunk/lib:commons-lang-2.6",
+        "//plugins/ModelValidator/trunk/lib:commons-logging-1.1.1",
+        "//plugins/ModelValidator/trunk/lib:kodkod",
+        "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
+        "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
+        "@m2_mv//:junit_junit",
+    ],
+)
+
+module_policy(
+    name = "policy",
+    lib = ":ModelValidator",
+    test_lib = ":test_lib",
+    test_classpath = [
+        "junit:junit:4.13.2",
+        "org.hamcrest:hamcrest-core:1.3",
+    ],
+)
+
+junit5_test(
+    name = "unit_MvTest",
+    test_lib = ":test_lib",
+    test_class = "org.example.MvTest",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+    },
+    tags = [
+        "gate-pr",
+    ],
+)
+
+test_suite(
+    name = "unit",
+    tests = [
+        ":unit_MvTest",
+    ],
+)
+
+java_binary(
+    name = "plugin_jar",
+    create_executable = False,
+    runtime_deps = [
+        ":ModelValidator",
+        "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",
+        "//plugins/ModelValidator/trunk/lib:commons-configuration-1.10",
+        "//plugins/ModelValidator/trunk/lib:commons-lang-2.6",
+        "//plugins/ModelValidator/trunk/lib:commons-logging-1.1.1",
+        "//plugins/ModelValidator/trunk/lib:kodkod",
+        "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
+        "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)

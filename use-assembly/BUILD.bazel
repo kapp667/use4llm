@@ -1,0 +1,18 @@
+# Hand-written. The release checks of U2: the entries of the shipped jars against the Maven baseline (spec B8, B9).
+load("@rules_python//python:defs.bzl", "py_test")
+
+py_test(
+    name = "release_entries_test",
+    srcs = ["release_entries_test.py"],
+    main = "release_entries_test.py",
+    data = [
+        "//build/baseline/entries:baseline",
+        "//plugins/TlaPlugin:TlaPlugin",
+        "//use-core:use-core",
+    ],
+    env = {
+        "RELEASE_JARS": "$(rlocationpath //use-core:use-core) $(rlocationpath //plugins/TlaPlugin:TlaPlugin)",
+        "RELEASE_BASELINE": "$(rlocationpaths //build/baseline/entries:baseline)",
+    },
+    tags = ["gate-pr"],
+)

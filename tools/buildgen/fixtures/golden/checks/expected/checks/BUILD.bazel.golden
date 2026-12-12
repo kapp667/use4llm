@@ -1,0 +1,35 @@
+load("@rules_java//java:defs.bzl", "java_library")
+load("//build:rules/junit.bzl", "junit5_test")
+
+java_library(
+    name = "test_lib",
+    testonly = True,
+    srcs = glob([
+        "src/test/java/**/*.java",
+    ]),
+    deps = [
+        "@m2_checks//:org_tzi_use_use_assembly",
+        "@m2_checks//:junit_junit",
+    ],
+)
+
+junit5_test(
+    name = "unit_ChecksTest",
+    test_lib = ":test_lib",
+    test_class = "org.example.ChecksTest",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+    },
+    tags = [
+        "gate-pr",
+    ],
+)
+
+test_suite(
+    name = "unit",
+    tests = [
+        ":unit_ChecksTest",
+    ],
+)

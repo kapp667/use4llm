@@ -152,3 +152,10 @@ use-gui/*_results.csv
 !.claude/skills/verify-build/
 .claude/skills/verify-tla-plugin-steps/__pycache__/
 !.claude/skills/verify-tla-plugin/journeys/*/in/out/
+
+__pycache__/
+
+# Bazel convenience links at the workspace root: bazel-bin, bazel-out, bazel-testlogs and
+# bazel-<workspace>. Bazel creates them for the user's convenience and does not use them.
+# See https://bazel.build/versions/8.4.2/remote/output-directories
+/bazel-*

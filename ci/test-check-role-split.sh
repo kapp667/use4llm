@@ -6,7 +6,8 @@
 # equals that of X. A forged line, naming no commit, a commit of the fork only, or an upstream
 # commit whose diff differs, does not skip. A pick of Y still fails on its
 # line endings. When upstream cannot be fetched, a pick fails with exit status 2, and a commit
-# with no such line never fetches upstream.
+# with no such line never fetches upstream. A path under a fixtures/ folder is test data: it counts
+# as neither production code nor a test, so module trees there never trigger the split.
 # Usage: ci/test-check-role-split.sh [<script>]   (default: ci/check-role-split.sh)
 # Prints one PASS or FAIL line per case, then ROLE SPLIT TEST OK, or exits 1.
 set -euo pipefail
@@ -100,6 +101,44 @@ branch plain
 both p "plain change"
 run "$work/missing"
 check "commit with no pick line: fails as before, without fetching upstream" \
+	"$status $(has 'changes both production code and tests')" "1 1"
+
+# Adds a module tree under tools/buildgen/fixtures/, with src/main and src/test inside.
+fixture() {
+	mkdir -p "$fork/tools/buildgen/fixtures/$1/src/main/java" "$fork/tools/buildgen/fixtures/$1/src/test/java"
+	echo "$2" > "$fork/tools/buildgen/fixtures/$1/src/main/java/F.java"
+	echo "$2" > "$fork/tools/buildgen/fixtures/$1/src/test/java/FTest.java"
+	git -C "$fork" add tools
+}
+
+branch fixtures-only
+fixture alpha a
+git -C "$fork" commit -q -m "add generator fixture trees"
+run "$work/missing"
+check "fixture trees with src/main and src/test inside: pass" "$status $(has 'ROLE SPLIT OK')" "0 1"
+
+branch fixtures-and-test
+fixture alpha a
+echo t >> "$fork/src/test/ATest.java"
+git -C "$fork" commit -q -am "fixture trees and a real test"
+run "$work/missing"
+check "fixture trees and a real test file: pass" "$status $(has 'ROLE SPLIT OK')" "0 1"
+
+branch fixtures-and-both
+fixture alpha a
+both z "fixture trees, real code and real tests"
+run "$work/missing"
+check "fixture trees plus real production code and tests: fail" \
+	"$status $(has 'changes both production code and tests')" "1 1"
+
+branch fixtures-lookalike
+mkdir -p "$fork/not-fixtures/src/main" "$fork/not-fixtures/src/test"
+echo a > "$fork/not-fixtures/src/main/A.java"
+echo a > "$fork/not-fixtures/src/test/ATest.java"
+git -C "$fork" add not-fixtures
+git -C "$fork" commit -q -m "a folder that only ends in fixtures"
+run "$work/missing"
+check "folder named not-fixtures is no fixture tree: fails" \
 	"$status $(has 'changes both production code and tests')" "1 1"
 
 [ "$bad" -eq 0 ] || exit 1

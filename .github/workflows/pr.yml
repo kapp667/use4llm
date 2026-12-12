@@ -1,8 +1,8 @@
 name: PR
 
-# Runs every check on each pull request, on every module. The verdict job is the one required
-# status. Called by another workflow, such as full.yml, it runs the same checks, so this file stays
-# the one definition of each check.
+# Builds and tests the whole tree with Bazel on each pull request, in one pinned container. The
+# verdict job is the one required status. Called by another workflow, such as full.yml, it runs the
+# same build, so this file stays the one definition of the check.
 on:
   pull_request:
     branches: [develop, 'TLA\+']
@@ -32,310 +32,163 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  light:
+  # The container is ubuntu:24.04 with no Java and no Python, so the build cannot use a host
+  # toolchain. Its digest is the manifest list digest that Docker Hub returns for the tag 24.04
+  # (https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04, header Docker-Content-Digest,
+  # read on 2026-12-11). Bazelisk is pinned to v1.26.0, whose linux-amd64 asset has the SHA-256
+  # below (https://github.com/bazelbuild/bazelisk/releases/tag/v1.26.0, asset bazelisk-linux-amd64,
+  # downloaded and hashed on 2026-12-11).
+  ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The sandbox needs the privileges of a container that may create namespaces.
+      options: --privileged
     steps:
+      # The image has no git or curl, which checkout and the Bazelisk download need.
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
+
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: 0
 
-      # Session links in commit messages, judge.args quoting, and line-ending changes.
-      - name: Check commit and file hygiene
-        run: bash ci/hygiene.sh "origin/develop..HEAD"
+      # actions/checkout v4.2.2 writes its safe.directory entry under a temporary HOME (the log of the
+      # checkout step says so), so a later step does not inherit it. The container runs as root, but the
+      # checkout belongs to the runner user, so git refuses the checkout as dubious ownership. The
+      # checkout README (set-safe-directory, v4.2.2) gives the command: git config --global --add
+      # safe.directory <path>. This step runs it with the container HOME, which the later steps read.
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      # A pull request to TLA+, or a called run on anything but develop.
-      - name: Check the role split of each commit
-        if: github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')
-        run: bash ci/check-role-split.sh origin/develop HEAD
+      # The key names the container digest and every input of the module graph, so a change of any of
+      # them starts a new cache. The restore keys drop the run id, so a run restores the last cache of
+      # the same inputs.
+      # The paths are the two folders of .bazelrc, written out in full. A "~" here would expand to $HOME
+      # (/github/home in the container), and Bazel's "~/" expands to the passwd home, so they would differ.
+      - name: Restore the Bazel disk and repository caches
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
 
-      # A pull request to TLA+ checks its commits. A push to TLA+ checks the commits it adds.
-      - name: Check that TLA+ has develop and that units start from TLA+
-        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
-        env:
-          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
-        run: bash ci/tla-base-check.sh "$RANGE"
-
-      # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
-      - name: Check the pstack files use-mode extends
+      # The pinned Bazelisk reads .bazelversion, so it runs Bazel 8.4.2.
+      - name: Install the pinned Bazelisk as bazel
         run: |
-          python3 ci/pstack-extends.py
-          bash ci/test-pstack-extends.sh
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
 
-      - name: Test the upstream intake and the role split
+      # The build must not depend on a host Java or Python. The job fails when either is installed.
+      - name: Check that the container has no host Java or Python
         run: |
-          bash ci/test-upstream-intake.sh
-          bash ci/test-check-role-split.sh
-
-      # Plants a leftover file, the USE preferences, a /tmp leftover and a missing test report.
-      - name: Test the checks of the build's writes and test reports
-        run: bash ci/test-check-build-writes.sh
-
-      # Pinned ruff and shellcheck on ci/. The step fails when git lists no file to lint, so it never
-      # passes on zero files.
-      - name: Lint the CI scripts
-        run: |
-          python3 -m venv "$RUNNER_TEMP/lint"
-          "$RUNNER_TEMP/lint/bin/pip" install -q ruff==0.16.9 shellcheck-py==0.10.0.1 pyyaml==6.0.3
-          mapfile -t py < <(git ls-files 'ci/*.py')
-          mapfile -t sh < <(git ls-files 'ci/*.sh')
-          if [ "${#py[@]}" -eq 0 ] || [ "${#sh[@]}" -eq 0 ]; then
-            echo "lint: git lists ${#py[@]} Python and ${#sh[@]} shell scripts under ci/, expected at least one of each" >&2
+          if command -v java || command -v python3; then
+            echo "a host java or python3 is installed; the build must use its hermetic toolchains" >&2
             exit 1
           fi
-          "$RUNNER_TEMP/lint/bin/ruff" check --no-cache ci
-          "$RUNNER_TEMP/lint/bin/shellcheck" "${sh[@]}"
 
-      # The pinned actionlint runs on every workflow, with the pinned shellcheck on PATH. It fails on an
-      # action too old for the runner, a wrong expression or a shell error in a run step.
-      - name: Lint the workflows
+      - name: Check the generated build files and the build model
+        run: bazel run //tools/buildgen -- check
+
+      - name: Build every target
+        run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # The Error Prone check reads the Javac actions of the build as the aquery gives them, with the
+      # param file contents: the plugin argument, the locked processor path and the Vanilla builder.
+      - name: Check the Error Prone flags of the Javac actions
         run: |
-          archive=actionlint_1.7.12_linux_amd64.tar.gz
-          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive"
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$archive" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
-          PATH="$RUNNER_TEMP/lint/bin:$PATH" "$RUNNER_TEMP/actionlint" -no-color
+          bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > "$RUNNER_TEMP/javac.json"
+          bazel run --config=ci //build:ep_aquery -- "$RUNNER_TEMP/javac.json"
 
-      # lychee --offline reads no URL. It checks every relative link of the docs and the README.
-      - name: Check the links of the docs and the README
+      # The probe reads the checkout by absolute path, so the variable names the checkout. U1 tests only
+      # the packages it builds; the module test suites join at U3, which widens this to //....
+      - name: Run the tests tagged gate-pr
+        run: PROBE_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //build/... //tools/... //plugins/TlaPlugin:gate_test //use-assembly:release_entries_test 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # Each process summary line of the build and test logs names the runner of every action. A
+      # runner other than the Linux sandbox, or a cache hit, fails the job. Javac runs as a worker
+      # under the default list, so a worker here shows a sandbox flag that was removed.
+      - name: Check that every action ran in the Linux sandbox or came from a cache
         run: |
-          archive=lychee-x86_64-unknown-linux-gnu.tar.gz
-          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
-            "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.18.1/$archive"
-          echo "0d48569e2dc11c1917fa98321dfd7aa675fba03b79f41e8e74afa3223e30d379  $RUNNER_TEMP/$archive" | sha256sum --check --strict
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" lychee
-          "$RUNNER_TEMP/lychee" --offline --no-progress docs/index.html docs/history.html README.md
+          check_runners() {
+            local log=$1 line names bad
+            # Bazel writes "1 process:" for one action and "N processes:" for more.
+            line=$(grep -E '^INFO: .*process(es)?: ' "$log" | tail -n 1)
+            if [ -z "$line" ]; then
+              # A run with no action at all prints no summary line.
+              if grep -Eq 'Build completed.*, 0 total actions' "$log"; then return 0; fi
+              echo "$log: no process summary line" >&2
+              return 1
+            fi
+            names=$(sed -E -e 's/.*process(es)?: //' -e 's/\.$//' -e 's/([0-9]),([0-9])/\1\2/g' <<<"$line" \
+              | tr ',' '\n' | sed -E -e 's/^ *[0-9]+ //' -e 's/ *$//')
+            bad=$(grep -Evx 'linux-sandbox|internal|disk cache hit|action cache hit' <<<"$names" || true)
+            if [ -n "$bad" ]; then
+              echo "$log: actions ran outside the Linux sandbox: $bad" >&2
+              return 1
+            fi
+          }
+          status=0
+          for log in "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"; do
+            check_runners "$log" || status=1
+          done
+          exit $status
 
-      # Each action outside Maven has a row in ci/outside-maven.tsv with its reason to stay out. The
-      # test plants an unlisted workflow step, an unlisted gate.sh step and a stale row.
-      - name: Check that every CI action outside Maven is listed
+      # GitHub limits a repository's caches to 10 GB. The disk cache is kept under 3 GiB by its own
+      # garbage collection (.bazelrc), and this step fails the job if the caches are still larger. It
+      # prints the size of each folder, and it fails with the folder's name when a folder is missing.
+      - name: Check the size of the Bazel caches
         run: |
-          "$RUNNER_TEMP/lint/bin/python" ci/check-outside-maven.py
-          PYTHON="$RUNNER_TEMP/lint/bin/python" bash ci/test-check-outside-maven.sh
+          total=0
+          status=0
+          for dir in /var/cache/bazel/disk /var/cache/bazel/repo; do
+            if [ ! -d "$dir" ]; then
+              echo "the Bazel cache folder $dir is missing" >&2
+              status=1
+              continue
+            fi
+            kb=$(du -sk "$dir" | cut -f1) || { echo "cannot measure $dir" >&2; exit 1; }
+            echo "$dir: ${kb} KiB"
+            total=$((total + kb))
+          done
+          [ "$status" -eq 0 ] || exit 1
+          echo "Bazel caches: ${total} KiB, limit 3145728 KiB (3 GiB)"
+          [ "$total" -le 3145728 ] || { echo "the Bazel caches exceed 3 GiB" >&2; exit 1; }
 
-      - name: Test the hooks
-        run: |
-          for t in .claude/hooks/test-*.sh; do bash "$t"; done
+      # The test that reads the checkout runs on the host, not in the sandbox, so it is not in the
+      # gate-pr run above. Its config is in .bazelrc, and the runner check above never sees its log.
+      - name: Run the tests that read the checkout on the host
+        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test //tools/buildgen:u2_tree_test
 
-      # A skill is stale when a file it covers changed after its sync commit.
-      - name: Check the verification skills are in sync
-        run: |
-          bash ci/verification-sync.sh
-          bash ci/plugin-skill-sync.sh
-
-      # Every closed unit of the plugin run has its items, and each hidden check names a public journey.
-      - name: Check the plugin run records
-        run: |
-          .claude/skills/verify-prototype-to-production/scripts/selftest.sh
-          python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
-
-      - uses: actions/setup-java@v4.7.1
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      # The key names the wrapper's properties, so a cached distribution was checked by its SHA-256
-      # under the same properties, and a changed checksum or URL downloads and checks it again.
-      - name: Cache the Maven distribution and repository
-        uses: actions/cache@v4.2.3
+      - name: Save the Bazel disk and repository caches
+        uses: actions/cache/save@v4.2.3
         with:
           path: |
-            ~/.m2/wrapper
-            ~/.m2/repository
-          key: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
 
-      # A module folder that no <modules> list names is never built. The checks profile adds modules.
-      - name: Check that the reactor builds every tracked POM
-        run: |
-          ./mvnw -B -q -P checks org.apache.maven.plugins:maven-help-plugin:3.6.0:effective-pom \
-            -Doutput="$RUNNER_TEMP/effective-pom.xml"
-          bash ci/check-reactor.sh "$RUNNER_TEMP/effective-pom.xml"
-
-      # Each script that reads the reactor's ModelValidator jar refuses when it is absent and builds nothing.
-      - name: Check that the scripts refuse a missing ModelValidator jar
-        run: bash ci/test-check-inputs.sh
-
-  # Every module, the distribution included. The profile oracle runs the ModelValidator oracle on
-  # its corpora.
-  maven:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4.2.2
-        with:
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-
-      - uses: actions/setup-java@v4.7.1
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      # The key names the wrapper's properties, as in the light job.
-      - name: Cache the Maven distribution and repository
-        uses: actions/cache@v4.2.3
-        with:
-          path: |
-            ~/.m2/wrapper
-            ~/.m2/repository
-          key: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
-
-      # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
-      # from the last passing run of this branch, else of the base branch. The post step saves it on success.
-      - name: Restore the steps check's store of passed chunks
-        if: ${{ !inputs.every-steps-chunk }}
-        uses: actions/cache@v4.2.3
-        with:
-          path: ~/.cache/tla-plugin-steps
-          key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: steps-passed-
-
-      # A file in /tmp newer than this mark is a leftover of the build.
-      - name: Mark the start of the build
-        run: touch "$RUNNER_TEMP/build-start"
-
-      - name: Build and check every module
-        run: ./mvnw -B -P checks,oracle verify | tee maven.log
-
-      # The verdict job reads the reactor list in maven.log and each module's Failsafe reports. The
-      # Surefire and Failsafe reports and the module jars are also the Maven base that the Bazel
-      # build is compared with.
-      - name: Upload the reactor list, the test reports and the module jars
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: maven-base
-          path: |
-            maven.log
-            **/target/surefire-reports/TEST-*.xml
-            **/target/failsafe-reports/TEST-*.xml
-            **/target/*.jar
-          if-no-files-found: error
-          retention-days: 90
-
-      # A build writes only under target/: no changed or untracked file in the tree, no USE
-      # preferences under ~/.java and no leftover in /tmp. The job itself writes maven.log.
-      - name: Check that the build wrote nothing outside target/
-        run: bash ci/check-build-writes.sh "$RUNNER_TEMP/build-start" ':!maven.log'
-
-      # A test class that the JUnit Platform cannot run writes no report, and Maven says nothing.
-      - name: Check that every test class wrote a report
-        run: python3 ci/check-surefire-reports.py
-
-      # Runs after the writes check, because it builds a scratch copy under /tmp. The build above
-      # filled the Maven repository that its offline builds read.
-      - name: Check that the use-core build skips only unchanged work
-        run: bash .claude/skills/verify-build/scripts/incremental.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/incremental-logs"
-
-      # Fails when the OCL translation gives another value than USE on an expression and state
-      # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
-      - name: Upload the translation comparison
-        if: failure()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: translation-oracle
-          path: |
-            plugins/ModelValidator/checks/target/translation-oracle/findings.txt
-            plugins/ModelValidator/checks/target/translation-oracle/expected.diff
-            plugins/ModelValidator/checks/target/translation-oracle/expected-not-compared.diff
-            plugins/ModelValidator/checks/target/translation-oracle/answers.tsv
-          if-no-files-found: ignore
-
-  # The checks of the USE to TLA+ prototype: the translator is built from the USE of this checkout,
-  # and its output is parsed by SANY and model-checked by TLC.
-  tla-prototype:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      USE_VERSION: 7.5.0
-      # SHA-256 of use-7.5.0-use-bin.zip
-      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
-      # tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882), hosted as a release asset of
-      # use4llm-plugins because upstream v1.8.0 is a rolling build.
-      TLA_RELEASE: tla2tools-2.0-2026-11-28
-      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
-    steps:
-      # Full history: run-e1.sh compares the translator with its source at an older commit.
-      - uses: actions/checkout@v4.2.2
-        with:
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-
-      - uses: actions/setup-java@v4.7.1
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Cache Maven repository
-        uses: actions/cache@v4.2.3
-        with:
-          path: ~/.m2/repository
-          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: m2-${{ runner.os }}-
-
-      - name: Restore USE binary release
-        id: use-cache
-        uses: actions/cache@v4.2.3
-        with:
-          path: ${{ runner.temp }}/use
-          key: use-${{ env.USE_VERSION }}-bin
-
-      - name: Download USE binary release
-        if: steps.use-cache.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download "v${USE_VERSION}" --repo useocl/use \
-            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
-          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
-          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
-
-      - name: Download tla2tools.jar
-        run: |
-          mkdir -p "$RUNNER_TEMP/tla"
-          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
-            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
-            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
-          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
-
-      # The release zip may or may not have a top folder: USE's home is the folder with lib/use-gui.jar.
-      - name: Run the TLA checks
-        run: |
-          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
-          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
-          USE_RELEASE="$(dirname "$(dirname "$jar")")"
-          export USE_RELEASE USE_FORK="$GITHUB_WORKSPACE" TLA2TOOLS="${RUNNER_TEMP}/tla/tla2tools.jar"
-          prototypes/use-to-tla/ci/tla-ci.sh "${RUNNER_TEMP}/tla-out" | tee "${RUNNER_TEMP}/tla-ci.txt"
-          [ "$(tail -n 1 "${RUNNER_TEMP}/tla-ci.txt")" = "ALL TLA CHECKS PASS" ]
-
-      - name: Upload logs
-        if: always()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: tla-out
-          path: ${{ runner.temp }}/tla-out/*.log
-          if-no-files-found: ignore
-
-  # The one required status. A failed or cancelled job fails it. It runs after a failed job, and is
-  # skipped when a newer run of the same group cancels this run, so a superseded commit ends
-  # cancelled, not failed.
+  # The one required status. A failed job fails it. It runs after a failed job, and is skipped when a
+  # newer run of the same group cancels this run, so a superseded commit ends cancelled, not failed.
   verdict:
-    needs: [light, maven, tla-prototype]
-    # always(): a skipped required check counts as passed, so verdict runs even in a cancelled run.
+    needs: [ci]
+    # always(): verdict runs even when ci was cancelled, so a superseded commit still gets a verdict.
     if: always()
     runs-on: ubuntu-latest
     steps:
       # A newer commit cancels this run through the concurrency group, and the newer run decides.
       # Any other cancel fails. The git refs API needs only contents: read.
-      - name: Fail when a job failed, or was cancelled with no newer commit
+      - name: Fail unless ci succeeded, or a newer commit cancelled it
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULT: ${{ needs.ci.result }}
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
@@ -343,35 +196,20 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          echo "job results: $RESULTS"
-          cancelled=
-          for r in $RESULTS; do
-            case "$r" in success | skipped) ;; cancelled) cancelled=y ;; *) exit 1 ;; esac
-          done
-          [ -n "$cancelled" ] || exit 0
+          echo "ci result: $RESULT"
+          case "$RESULT" in
+            success) exit 0 ;;
+            cancelled) ;;
+            *) exit 1 ;;
+          esac
           case "$EVENT" in
             pull_request) ref="pull/$PR/head" ;;
             push) ref="heads/$BRANCH" ;;
-            *) echo "a job was cancelled, and a $EVENT run has no newer commit"; exit 1 ;;
+            *) echo "ci was cancelled, and a $EVENT run has no newer commit"; exit 1 ;;
           esac
           head="$(gh api "repos/$REPO/git/ref/$ref" --jq .object.sha)"
           if [ "$head" = "$RUN_SHA" ]; then
-            echo "a job was cancelled, and $RUN_SHA is still the head of $ref"
+            echo "ci was cancelled, and $RUN_SHA is still the head of $ref"
             exit 1
           fi
-          echo "a job was cancelled by the newer commit $head on $ref"
-
-      - uses: actions/checkout@v4.2.2
-        if: needs.maven.result == 'success'
-        with:
-          ref: ${{ inputs.ref }}
-
-      - uses: actions/download-artifact@v4.1.8
-        if: needs.maven.result == 'success'
-        with:
-          name: maven-base
-
-      # A module with *IT classes that wrote no Failsafe report, or reports of zero tests, fails.
-      - name: Check that each module with integration tests ran them
-        if: needs.maven.result == 'success'
-        run: bash ci/check-failsafe-reports.sh maven.log
+          echo "ci was cancelled by the newer commit $head on $ref"

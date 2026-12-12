@@ -1,0 +1,21 @@
+diff -r -U1 a/python/private/common.bzl b/python/private/common.bzl
+--- a/python/private/common.bzl
++++ b/python/private/common.bzl
+@@ -84,3 +84,3 @@
+ def _find_launcher_maker(ctx):
+-    if config.bazel_9_or_later:
++    if True:
+         return (ctx.toolchains[LAUNCHER_MAKER_TOOLCHAIN_TYPE].binary, LAUNCHER_MAKER_TOOLCHAIN_TYPE)
+diff -r -U1 a/python/private/py_executable.bzl b/python/private/py_executable.bzl
+--- a/python/private/py_executable.bzl
++++ b/python/private/py_executable.bzl
+@@ -255,3 +255,3 @@
+         ),
+-    } if not rp_config.bazel_9_or_later else {},
++    } if False else {},
+ )
+@@ -2127,3 +2127,3 @@
+             ruleb.ToolchainType("@bazel_tools//tools/cpp:toolchain_type", mandatory = False),
+-        ] + ([ruleb.ToolchainType(LAUNCHER_MAKER_TOOLCHAIN_TYPE)] if rp_config.bazel_9_or_later else []),
++        ] + ([ruleb.ToolchainType(LAUNCHER_MAKER_TOOLCHAIN_TYPE)] if True else []),
+         cfg = dict(
