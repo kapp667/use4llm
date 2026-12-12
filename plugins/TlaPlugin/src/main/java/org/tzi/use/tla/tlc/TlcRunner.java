@@ -129,7 +129,7 @@ public final class TlcRunner {
 	 * tlc-N under the child's temporary folder, so that folder is the metadir, which check deletes after the run.
 	 */
 	static List<String> commandLine(SpecFiles files, Path jar, Path metadir, TlcRunOptions options) {
-		List<String> command = new ArrayList<>(List.of("java", "-XX:+UseParallelGC", "-Djava.io.tmpdir=" + metadir, "-cp", jar.toString(),
+		List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-XX:+UseParallelGC", "-Djava.io.tmpdir=" + metadir, "-cp", jar.toString(),
 				"tlc2.TLC", "-workers", "1", "-tool", "-metadir", metadir.toString()));
 		if (options.dumpGraph()) {
 			command.addAll(List.of("-dump", "dot,actionlabels", metadir.resolve("states.dot").toString()));
