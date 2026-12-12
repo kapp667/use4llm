@@ -6,7 +6,11 @@
       "errorprone": false,
       "errorprone_version": null,
       "javacopts": [],
-      "processors": []
+      "processors": [],
+      "values": [
+        "$TEST_SRCDIR/_main",
+        "$TEST_TMPDIR"
+      ]
     }
   },
   "resolutions": {

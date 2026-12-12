@@ -1,5 +1,6 @@
 load("@rules_java//java:defs.bzl", "java_library")
 load("//build:rules/junit.bzl", "junit5_test")
+load("//build:rules/policy.bzl", "module_policy")
 
 java_library(
     name = "test_lib",
@@ -13,6 +14,16 @@ java_library(
     ],
 )
 
+module_policy(
+    name = "policy",
+    test_lib = ":test_lib",
+    test_classpath = [
+        "org.tzi.use:use-assembly:7.5.0",
+        "junit:junit:4.13.2",
+        "org.hamcrest:hamcrest-core:1.3",
+    ],
+)
+
 junit5_test(
     name = "unit_ChecksTest",
     test_lib = ":test_lib",
@@ -22,6 +33,10 @@ junit5_test(
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
     },
+    inputs = [
+        "//use-assembly:use_home",
+    ],
+    workdir = "checks",
     tags = [
         "gate-pr",
     ],

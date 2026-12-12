@@ -11,6 +11,9 @@
       ],
       "processors": [
         "org.projectlombok:lombok"
+      ],
+      "values": [
+        "$TEST_TMPDIR"
       ]
     }
   },

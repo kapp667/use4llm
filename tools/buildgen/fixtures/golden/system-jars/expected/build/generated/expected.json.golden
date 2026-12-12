@@ -6,7 +6,10 @@
       "errorprone": false,
       "errorprone_version": null,
       "javacopts": [],
-      "processors": []
+      "processors": [],
+      "values": [
+        "$TEST_TMPDIR"
+      ]
     }
   },
   "resolutions": {
