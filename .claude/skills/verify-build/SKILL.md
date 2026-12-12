@@ -91,9 +91,9 @@ changed since the sync commit.
   builds, and `bzt` tests. It also adds the helpers for the build, the Error Prone aquery and the
   failure assertions.
 - The tests journeys and `skew-exclusion-removed` source `scripts/lib-u3.sh`. That file sources
-  `lib-u2.sh`. It adds `test_ok` and `test_fails`, which run `bazel test` with the standard tools on
-  `PATH`, `regen`, which runs the generator, and `plant_test_class`, which adds a JUnit 5 class to
-  use-core. It sets `COURSIER_CACHE` to `$HOME/.cache/coursier` when the variable is unset.
+  `lib-u2.sh`. It adds `test_ok` and `test_fails`. Both run `bazel test` with the standard tools on
+  `PATH`. It adds `regen`, which runs the generator, and `plant_test_class`, which adds a JUnit 5
+  class to use-core. It sets `COURSIER_CACHE` to `$HOME/.cache/coursier` when the variable is unset.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -149,10 +149,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `5cec63a9`. To see what changed since then, run this command.
+Sync commit: `caa73999`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 5cec63a9 -- build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
+	git diff --stat caa73999 -- build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
