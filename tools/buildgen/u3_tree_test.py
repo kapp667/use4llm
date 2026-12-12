@@ -13,6 +13,7 @@ import unittest
 
 ROOT = os.environ.get("U1_SOURCE_ROOT", "")
 GIT_ENV = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
+SRC = "$TEST_SRCDIR/_main"
 MV = "plugins/ModelValidator"
 CORE = "use-core"
 PARSER = "src/test/resources/org/tzi/use/parser"
@@ -186,6 +187,67 @@ class LotB(unittest.TestCase):
             for v in (r.get("sysprops") or {}).values():
                 if v.startswith("$TEST_SRCDIR"):
                     self.assertIn(v, text, f"//{pkg}:{name} sysprop {v}")
+
+
+class LotC(unittest.TestCase):
+    TEST_RULES = ("py_test", "sh_test", "java_test", "junit5_test")
+    HOME_MODULES = ("plugins/TlaPlugin", "plugins/TlaPlugin/checks", "plugins/use-skill-checks", "plugins/ModelValidator/oracle")
+
+    def test_c1_c2_the_use_home_rule_and_target_exist(self):
+        self.assertTrue(exists("build/rules/use_home.bzl"))
+        self.assertEqual(rules(read("use-assembly/BUILD.bazel"))["use_home"]["_rule"], "use_home")
+
+    def test_c6_the_model_marks_the_modules_whose_sysprops_name_a_use_home(self):
+        for m in model()["module"]:
+            self.assertEqual(m["use_home"], m["path"] in self.HOME_MODULES, m["path"])
+
+    def test_c6_each_it_target_of_such_a_module_carries_the_use_home_and_names_it_in_the_runfiles(self):
+        found = 0
+        for pkg, name, r in junit_targets():
+            if pkg in self.HOME_MODULES and name.startswith("it_"):
+                found += 1
+                self.assertIn("//use-assembly:use_home", str(r), f"//{pkg}:{name}")
+                self.assertTrue(r["sysprops"].get("tla.use.home", SRC + "/").startswith(SRC + "/"), f"//{pkg}:{name}")
+        self.assertGreater(found, 20, "TlaPlugin alone has 27 it classes")
+
+    def test_c7_the_downloaded_tla_tools_jar_is_data_of_the_it_targets_that_ran_it(self):
+        found = 0
+        for pkg, name, r in junit_targets():
+            if "tla.tlc.jar" in (r.get("sysprops") or {}):
+                found += 1
+                data = {k: v for k, v in r.items() if k not in ("sysprops", "env")}
+                self.assertIn("tla2tools", str(data), f"//{pkg}:{name}")
+        self.assertGreater(found, 0)
+
+    def test_c4_the_tests_start_the_java_of_the_test_jvm(self):
+        text = read("plugins/TlaPlugin/src/test/java/org/tzi/use/tla/support/Env.java")
+        self.assertIn('System.getProperty("java.home")', text)
+        self.assertNotIn('List.of("java"', text)
+
+    def test_c10_the_failsafe_report_script_is_deleted_with_every_caller(self):
+        self.assertFalse(exists("ci/check-failsafe-reports.sh"))
+        callers = [x for x in git("grep", "-l", "check-failsafe-reports") if not x.startswith("plugins/docs/")]
+        self.assertEqual(callers, [])
+
+    def test_c11_the_ci_test_step_runs_every_target_at_the_pr_level(self):
+        steps = [l for l in read(".github/workflows/pr.yml").splitlines() if "bazel test" in l and "gate-pr" in l]
+        self.assertTrue(any("//..." in l.split() for l in steps), steps)
+        self.assertFalse(any("//build/..." in l.split() for l in steps), steps)
+
+    def test_b8_no_deferred_row_is_left_for_u3(self):
+        self.assertEqual([d for d in model().get("deferred", []) if d["unit"] == "U3"], [])
+
+    def test_c13_every_test_rule_of_every_package_has_exactly_one_gate_tag_and_none_is_manual(self):
+        seen = 0
+        for f in tracked("*BUILD.bazel"):
+            for name, r in rules(read(f)).items():
+                tags = r.get("tags") or []
+                if r["_rule"] not in self.TEST_RULES or "host" in tags:
+                    continue
+                seen += 1
+                self.assertEqual(len([t for t in tags if t.startswith("gate-")]), 1, f"{f}:{name} {tags}")
+                self.assertNotIn("manual", tags, f"{f}:{name}")
+        self.assertGreater(seen, 100)
 
 
 if __name__ == "__main__":
