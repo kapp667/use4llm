@@ -110,7 +110,7 @@ BUILD_NAMES = ("BUILD", "BUILD.bazel", "MODULE.bazel", "MODULE.bazel.lock", ".ba
 CLOSED_FIXED = (
     "build/rules/antlr.bzl", "build/rules/policy.bzl", "build/rules/junit.bzl",
     "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel", "p2p/BUILD.bazel", "ci/BUILD.bazel", ".claude/BUILD.bazel",
-    "build/rules/use_home.bzl", "build/rules/file_tree.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
+    "build/rules/use_home.bzl", "build/rules/file_tree.bzl", "build/rules/fat_jar.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
     "build/junit/BUILD.bazel",
 )
