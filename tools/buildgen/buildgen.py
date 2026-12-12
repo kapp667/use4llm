@@ -799,15 +799,16 @@ def render_gate(name, module_labels, script):
 
 
 def module_data(m):
-    """The module's `inputs` as a glob of its own folder: a BUILD file names its data relative to its package.
-    An input outside the folder is refused until a unit needs one (lot B)."""
+    """The module's `inputs` as the data of its test targets. A BUILD file names data relative to its package,
+    so an input under the module folder is a glob of that folder. An input outside it is written as given:
+    it has no label yet, so Bazel refuses the target at analysis until lot B maps it to a label."""
     prefix = m["path"] + "/"
-    rel = []
-    for g in m["inputs"]:
-        if not g.startswith(prefix):
-            refuse(f"module[{m['path']}].inputs", f"{g} is outside the module folder")
-        rel.append(g[len(prefix):])
-    return Glob(rel) if rel else []
+    rel = [g[len(prefix):] for g in m["inputs"] if g.startswith(prefix)]
+    outside = [g for g in m["inputs"] if not g.startswith(prefix)]
+    parts = ([fmt(Glob(rel))] if rel else []) + ([fmt(outside)] if outside else [])
+    if not parts:
+        return []
+    return Raw(" + ".join(parts))
 
 
 def render_module(root, m, console, local_jars, M):
