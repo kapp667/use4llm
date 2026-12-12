@@ -138,3 +138,18 @@ py_test(
         "host",
     ],
 )
+
+# Lot B of U4: the release workflow and the verify skills. It reuses the helpers of the lot A file.
+py_test(
+    name = "u4b_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u4b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u4b_tree_test.py",
+    tags = [
+        "external",
+        "host",
+    ],
+)
