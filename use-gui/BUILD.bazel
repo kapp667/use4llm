@@ -479,11 +479,11 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/test/resources",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/it/resources/testfiles",
         "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
     },
     inputs = glob([
-    "src/test/resources/**",
+    "src/it/resources/testfiles/**",
 ]) + [
     "//use-assembly:use_home",
 ],

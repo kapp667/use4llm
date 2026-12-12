@@ -155,6 +155,7 @@
       ],
       "values": [
         "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "$TEST_SRCDIR/_main/use-gui/src/it/resources/testfiles",
         "$TEST_SRCDIR/_main/use-gui/src/test/resources",
         "$TEST_TMPDIR"
       ]
