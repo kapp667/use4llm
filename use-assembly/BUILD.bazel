@@ -36,6 +36,8 @@ java_binary(
     name = "use_gui_bin",
     main_class = "org.tzi.use.main.gui.Main",
     runtime_deps = ["//use-gui:use-gui"],
+    # The jars of lib/ are on the classpath of the USE home's use-gui.jar (A8).
+    deploy_manifest_lines = ["Class-Path: ../lib/"],
 )
 
 use_home(

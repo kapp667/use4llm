@@ -5,6 +5,8 @@ description: Check that the ModelValidator's translation of OCL to Kodkod gives 
 
 # Verify the OCL translation against USE
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 **Property.** For every expression of the grammar and every state within the bounds, the value
 of the expression's Kodkod translation in that state equals USE's value, or the translation
 refuses it (an exception, which `mv -validate` reports as an ERROR).

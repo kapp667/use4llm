@@ -4,6 +4,17 @@ load("//build:rules/antlr.bzl", "antlr3_srcjar")
 load("//build:rules/junit.bzl", "junit5_test")
 load("//build:rules/policy.bzl", "module_policy")
 
+java_library(
+    name = "optional",
+    neverlink = True,
+    exports = [
+        "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
+    ],
+    visibility = [
+        "//visibility:public",
+    ],
+)
+
 java_binary(
     name = "antlr3_tool",
     main_class = "org.antlr.Tool",
@@ -111,8 +122,8 @@ java_library(
         ":module-info.class",
     ],
     deps = [
+        ":optional",
         "@m2_core//:com_google_guava_guava",
-        "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
         "@m2_core//:org_antlr_antlr_runtime",
         "@m2_core//:jline_jline",
         "@m2_core//:com_googlecode_combinatoricslib_combinatoricslib",
@@ -136,8 +147,8 @@ java_library(
     ]),
     deps = [
         ":use-core",
+        ":optional",
         "@m2_core//:com_google_guava_guava",
-        "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
         "@m2_core//:org_antlr_antlr_runtime",
         "@m2_core//:jline_jline",
         "@m2_core//:com_googlecode_combinatoricslib_combinatoricslib",
@@ -165,8 +176,8 @@ module_policy(
         ":antlr3_TestSuite",
     ],
     module_deps = [
+        ":optional",
         "@m2_core//:com_google_guava_guava",
-        "@m2_core//:org_eclipse_jdt_org_eclipse_jdt_annotation",
         "@m2_core//:org_antlr_antlr_runtime",
         "@m2_core//:jline_jline",
         "@m2_core//:com_googlecode_combinatoricslib_combinatoricslib",
@@ -1401,6 +1412,7 @@ filegroup(
     name = "exports",
     srcs = glob([
         "src/main/resources/etc/**",
+        "src/main/resources/examples/**",
         "src/main/resources/oclextensions/**",
     ]),
     visibility = [

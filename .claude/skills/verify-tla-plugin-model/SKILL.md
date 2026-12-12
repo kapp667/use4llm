@@ -5,6 +5,8 @@ description: Check the promise of the TLA+ plugin's self-model, plugins/TlaPlugi
 
 # Verify the self-model of the TLA+ plugin
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 The plugin's design is a USE model. `components.tsv`, `arch-rules.tsv`, `port-signatures.tsv`, `effects.tsv`, `entries.tsv`, `useplugin.xml` and `RefusalCode.java` are generated from it, so a wrong rule in the model becomes a wrong rule in the build. This skill checks the model itself, over every case of a stated scope.
 
 Paths are relative to the repository root. `<evidence>` is a new folder outside the checkout.

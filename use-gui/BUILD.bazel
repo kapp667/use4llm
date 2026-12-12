@@ -499,3 +499,5 @@ test_suite(
         ":it_ShellIT",
     ],
 )
+
+exports_files(["src/main/resources/bin/start_use.bat", "src/main/resources/bin/use", "src/main/resources/bin/use.bat"], visibility = ["//visibility:public"])

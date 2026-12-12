@@ -9,7 +9,7 @@ sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.
 tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"], "excludes" = ["**/AllTests.java"], "workdir" = "", "sysprops" = { "use.test.resources" = "@runfiles/use-core/src/test/resources/org/tzi/use/parser", "use.examples" = "@runfiles/use-core/src/main/resources/examples" }, "jvm_args" = [], "env" = {} }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
 inputs = ["use-core/src/test/resources/org/tzi/use/parser/**", "use-core/src/main/resources/examples/**"]
 jpms = true
-exports = ["src/main/resources/etc/**", "src/main/resources/oclextensions/**"]
+exports = ["src/main/resources/etc/**", "src/main/resources/examples/**", "src/main/resources/oclextensions/**"]
 use_home = false
 bundle_lib = false
 upstream_pom = ""
@@ -44,6 +44,7 @@ jpms = false
 use_home = false
 bundle_lib = true
 plugin_class = "org.tzi.use.kodkod.plugin.KodkodPlugin"
+plugin_manifest = ["Plugin-Name: KodkodPlugin", "Plugin-Version: 0.1", "Plugin-Publisher: Hendrik Reitmann"]
 upstream_pom = ""
 
 [[module]]

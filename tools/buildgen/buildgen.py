@@ -52,9 +52,9 @@ BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "ru
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
     "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
-    "runtime_extra", "exports", "resource_root", "plugin_class",
+    "runtime_extra", "exports", "resource_root", "plugin_class", "plugin_manifest",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
+KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "plugin_manifest", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -597,6 +597,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         refuse(f"{key}.plugin_class", "expected a fully qualified class name")
     if not m["bundle_lib"] and mod["plugin_class"]:
         refuse(f"{key}.plugin_class", "set bundle_lib = true to name a plugin class")
+    # Manifest lines of the plugin jar after Main-Class, such as the Plugin-* keys of Maven's jar (A7).
+    mod["plugin_manifest"] = str_list(opt(m, key, "plugin_manifest", list, []), f"{key}.plugin_manifest")
+    for i, line in enumerate(mod["plugin_manifest"]):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*: .+", line):
+            refuse(f"{key}.plugin_manifest[{i}]", "expected Key: value")
     upstream = req(m, key, "upstream_pom", str)
     if upstream and not re.fullmatch(r"[0-9a-f]{40}", upstream):
         refuse(f"{key}.upstream_pom", "expected a git blob sha or the empty string")
@@ -1053,13 +1058,15 @@ def render_module(root, m, console, local_jars, M):
     src = m["sources"]
     jv = m["javac"]
     cp = m["classpath"]
-    buckets = {"compile": [], "runtime": [], "provided": [], "test": []}
+    buckets = {"compile": [], "runtime": [], "provided": [], "test": [], "optional": []}
     module_deps, system = [], []
     for d in m["deps"]:
         lab = dep_label(m, d, res_name)
         if d["dep"].startswith("//"):
             module_deps.append(lab)
-        if d["scope"] == "system":
+        if d.get("optional"):
+            buckets["optional"].append(lab)
+        elif d["scope"] == "system":
             system.append(lab)
             buckets["compile"].append(lab)
         elif d["scope"] == "compile":
@@ -1067,7 +1074,7 @@ def render_module(root, m, console, local_jars, M):
         elif d["scope"] in buckets:
             buckets[d["scope"]].append(lab)
     prov = uniq(buckets["provided"])
-    lib_deps = ([":provided"] if prov else []) + uniq(buckets["compile"])
+    lib_deps = ([":provided"] if prov else []) + ([":optional"] if buckets["optional"] else []) + uniq(buckets["compile"])
     has_main = bool(src["main"])
     has_test = bool(src["test"] or src["it"])
     grammars = src.get("antlr3", [])
@@ -1094,6 +1101,15 @@ def render_module(root, m, console, local_jars, M):
             ("name", "provided"), ("neverlink", True), ("exports", prov),
             ("visibility", PUBLIC)]))
         names.append("provided")
+    # An optional dep (Maven <optional>true</optional>) is on this module's compile classpath, and a neverlink library
+    # keeps it off every dependent's runtime classpath (A16).
+    opt_deps = uniq(buckets["optional"])
+    if opt_deps:
+        java_used.add("java_library")
+        targets.append(call("java_library", [
+            ("name", "optional"), ("neverlink", True), ("exports", opt_deps),
+            ("visibility", PUBLIC)]))
+        names.append("optional")
     antlr_labels = []
     # A resource outside src/main/resources keeps its package path in a jar. resource_copy places it at the Maven
     # resource path (src/main/resources/<name>), where the jar takes it at its root (spec B8).
@@ -1147,7 +1163,7 @@ def render_module(root, m, console, local_jars, M):
     if has_test:
         java_used.add("java_library")
         deps = (([":" + name] if has_main else []) + ([":provided"] if prov else [])
-                + uniq(buckets["compile"]) + uniq(buckets["test"]))
+                + ([":optional"] if buckets["optional"] else []) + uniq(buckets["compile"]) + uniq(buckets["test"]))
         targets.append(call("java_library", [
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
             ("resources", Glob(src["resources"]) if m["resource_root"] is not None else
@@ -1227,7 +1243,8 @@ def render_module(root, m, console, local_jars, M):
         single_jar_used = True
         targets.append(call("java_single_jar", [
             ("name", name + "_plugin"), ("deps", [":" + name]), ("visibility", PUBLIC),
-            ("deploy_manifest_lines", ["Main-Class: " + m["plugin_class"]] if m["plugin_class"] else [])]))
+            ("deploy_manifest_lines", (["Main-Class: " + m["plugin_class"]] if m["plugin_class"] else [])
+             + m["plugin_manifest"])]))
         names.append(name + "_plugin")
 
     head = [HEADER]
@@ -1363,8 +1380,9 @@ def render_build_root(M):
         HEADER,
         'load("@rules_python//python:defs.bzl", ' + ", ".join(json.dumps(x) for x in loads) + ")",
         "",
-        # The release zip takes the THIRD-PARTY.txt of this package (A4).
-        "exports_files(" + json.dumps(locks + [expected, "generated/THIRD-PARTY.txt"]) + ")",
+        # The release zip takes the THIRD-PARTY.txt of this package (A4), in a model that has a release layout.
+        "exports_files(" + json.dumps(locks + [expected] + (["generated/THIRD-PARTY.txt"] if M["release"]["layout"] else []))
+        + ")",
         "",
         call("py_test", [
             ("name", "lock_complete_test"), ("srcs", ["lock_complete.py"]), ("main", "lock_complete.py"),
@@ -1460,6 +1478,11 @@ def plan(M, root, omit=()):
             if d["scope"] == "system" and system_coord(d) in listed:
                 local[posixpath.join(m["path"], d["jar"])] = system_coord(d)
         text, names, mapped = render_module(root, m, console_label(M, m), local, M)
+        # A file that the release layout takes from this package is exported to every package (spec A14).
+        layout_files = sorted(r["from"].split(":", 1)[1] for r in M["release"]["layout"]
+                              if r["from"].startswith("//" + m["path"] + ":"))
+        if layout_files:
+            text += "\n" + "exports_files(" + json.dumps(layout_files) + ', visibility = ["//visibility:public"])\n'
         out[f"{m['path']}/BUILD.bazel"] = text
         names_of[m["path"]] = names
         values_of[m["path"]] = (mapped, m["inputs"])
@@ -1479,8 +1502,9 @@ def plan(M, root, omit=()):
     out["build/generated/THIRD-PARTY.txt"] = render_third_party(M)
     if layout_labels(M)[0]:
         out["BUILD.bazel"] = render_root_build(M)
-    assembly = read_bytes(os.path.join(root, "use-assembly", "BUILD.bazel")) or b""
-    out["use-assembly/BUILD.bazel"] = render_release_block(assembly.decode(), M)
+    if M["release"]["layout"]:
+        assembly = read_bytes(os.path.join(root, "use-assembly", "BUILD.bazel")) or b""
+        out["use-assembly/BUILD.bazel"] = render_release_block(assembly.decode(), M)
     out[".gitattributes"] = render_gitattributes(root, list(out))
     return out
 

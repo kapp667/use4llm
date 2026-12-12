@@ -207,5 +207,8 @@ java_single_jar(
     ],
     deploy_manifest_lines = [
         "Main-Class: org.tzi.use.kodkod.plugin.KodkodPlugin",
+        "Plugin-Name: KodkodPlugin",
+        "Plugin-Version: 0.1",
+        "Plugin-Publisher: Hendrik Reitmann",
     ],
 )
