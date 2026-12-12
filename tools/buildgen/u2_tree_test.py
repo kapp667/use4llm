@@ -160,5 +160,42 @@ class LotB(unittest.TestCase):
             self.assertIn(f, [os.path.basename(x) for x in tracked("build/baseline/entries/*")])
 
 
+class LotC(unittest.TestCase):
+    CHECKSTYLE_URL = "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar"
+    CHECKSTYLE_SHA = "bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e"
+
+    def test_c1_checkstyle_is_a_locked_download(self):
+        rows = [d for d in model().get("download", []) if d["name"] == "checkstyle_all"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["url"], rows[0]["sha256"]), (self.CHECKSTYLE_URL, self.CHECKSTYLE_SHA))
+        mod = read("MODULE.bazel")
+        self.assertRegex(mod, r'name\s*=\s*"checkstyle_all"')
+        self.assertIn(self.CHECKSTYLE_SHA, mod)
+
+    def test_c2_the_tla_plugin_checkstyle_config_is_in_the_model(self):
+        self.assertEqual(module(model(), TLA)["checkstyle"], "checkstyle.xml")
+        self.assertEqual(rules(read(TLA + "/BUILD.bazel"))["policy"]["checkstyle_config"], "checkstyle.xml")
+
+    def test_c6_the_planted_sources_are_covered_and_gate_test_runs_checkstyle_from_the_lock(self):
+        self.assertNotIn("plugins/TlaPlugin/src/test/planted/**", [u["glob"] for u in model().get("uncovered", []) if u.get("until") == "U2"])
+        self.assertIn("@checkstyle_all//file", read(TLA + "/BUILD.bazel"))
+
+    def test_c7_c8_each_policy_call_carries_the_classpaths_of_the_model(self):
+        """The data side of module_policy (b): the rule compares the real classpaths with these lists.
+        Passes at the U1 head, where the lists are generated already."""
+        for m in model()["module"]:
+            if not os.path.isfile(os.path.join(ROOT, m["path"], "BUILD.bazel")):
+                continue
+            policy = rules(read(m["path"] + "/BUILD.bazel")).get("policy")
+            if policy is None:
+                continue
+            self.assertEqual(policy.get("runtime_classpath") or [], m["classpath"]["runtime"], m["path"])
+            self.assertEqual(policy.get("test_classpath") or [], m["classpath"]["test"], m["path"])
+
+    def test_c5_the_build_runs_validation_actions(self):
+        """Guard, passes at the U1 head: --norun_validations would silence the JPMS and Checkstyle actions."""
+        self.assertNotIn("norun_validations", read(".bazelrc"))
+
+
 if __name__ == "__main__":
     unittest.main()
