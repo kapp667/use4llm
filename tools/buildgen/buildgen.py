@@ -112,7 +112,7 @@ CLOSED_FIXED = (
     "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel", "p2p/BUILD.bazel", "ci/BUILD.bazel", ".claude/BUILD.bazel",
     "build/rules/use_home.bzl", "build/rules/file_tree.bzl", "build/rules/fat_jar.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
-    "build/junit/BUILD.bazel",
+    "build/junit/BUILD.bazel", "prototypes/use-to-tla/BUILD.bazel",
 )
 
 
@@ -339,7 +339,33 @@ def parse(root, raw):
         "modules": modules, "gates": parse_gates(raw.get("gate", [])), "release": rel,
         "uncovered": parse_uncovered(raw.get("uncovered", [])),
         "deferred": parse_deferred(raw.get("deferred", [])),
+        "chunks": parse_chunks(root),
     }
+
+
+def parse_chunks(root):
+    """The rows of build/chunks.tsv as [(name, first, last)], or None when the file is absent.
+
+    A line is `K<k>\t<a>-<b>`: `k` counts the rows from 0 and the range is the bodies `a` to `b` inclusive."""
+    data = read_bytes(os.path.join(root, "build", "chunks.tsv"))
+    if data is None:
+        return None
+    rows = []
+    for n, line in enumerate(data.decode().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        where = f"chunks.tsv:{n}"
+        cells = line.split("\t")
+        if len(cells) != 2:
+            refuse(where, 'expected "<name>\t<a>-<b>"')
+        name, rng = cells
+        if name != f"K{len(rows)}":
+            refuse(where, f"chunk name must be K{len(rows)}")
+        m = re.fullmatch(r"(\d+)-(\d+)", rng)
+        if not m or int(m.group(1)) > int(m.group(2)):
+            refuse(where, "bad range")
+        rows.append((name, int(m.group(1)), int(m.group(2))))
+    return rows
 
 
 def parse_deferred(rows):
@@ -1426,7 +1452,9 @@ def render_build_root(M):
         'load("@rules_python//python:defs.bzl", ' + ", ".join(json.dumps(x) for x in loads) + ")",
         "",
         # The release zip takes the THIRD-PARTY.txt of this package (A4), in a model that has a release layout.
-        "exports_files(" + json.dumps(locks + [expected] + (["generated/THIRD-PARTY.txt"] if M["release"]["layout"] else []))
+        "exports_files(" + json.dumps(
+            (["chunks.tsv"] if M["chunks"] is not None else []) + locks + [expected]
+            + (["generated/THIRD-PARTY.txt"] if M["release"]["layout"] else []))
         + ")",
         "",
         call("py_test", [
@@ -1443,6 +1471,32 @@ def render_build_root(M):
                 ("data", [expected]), ("visibility", PUBLIC)]),
             "",
         ]
+    return "\n".join(parts)
+
+
+def render_ci_build(M):
+    """prototypes/use-to-tla/ci/BUILD.bazel: one steps chunk per row of build/chunks.tsv and the check that the
+    rows cover every body of the steps check once (U5, A2, A5)."""
+    steps = "//.claude:skills/verify-tla-plugin-steps/steps_check.py"
+    parts = [
+        HEADER,
+        'load("@rules_python//python:defs.bzl", "py_binary", "py_test")',
+        'load("//build:rules/tlc.bzl", "tlc_chunk")',
+        "",
+        'exports_files(glob(["**"]), visibility = ["//visibility:public"])',
+        "",
+        call("py_binary", [("name", "tlc_chunk"), ("srcs", ["tlc_chunk.py"]), ("visibility", PUBLIC)]),
+        "",
+        call("py_test", [
+            ("name", "chunk_coverage_test"), ("srcs", ["chunk_coverage.py"]), ("main", "chunk_coverage.py"),
+            ("args", ["$(rootpath //build:chunks.tsv)", "$(rootpath " + steps + ")"]),
+            ("data", ["//build:chunks.tsv", steps]), ("tags", ["gate-pr"])]),
+        "",
+    ]
+    for name, first, last in M["chunks"]:
+        parts += [call("tlc_chunk", [("name", "chunk_" + name[1:]), ("first", first), ("last", last),
+                                     ("tags", Raw('["gate-pr"]'))]), ""]
+    parts += [call("filegroup", [("name", "files"), ("srcs", Glob(["**"])), ("visibility", PUBLIC)]), ""]
     return "\n".join(parts)
 
 
@@ -1543,6 +1597,8 @@ def plan(M, root, omit=()):
     for folder, jars in system_folders(M).items():
         out[f"{folder}/BUILD.bazel"] = render_system_folder(jars)
     out["build/BUILD.bazel"] = render_build_root(M)
+    if M["chunks"] is not None:
+        out["prototypes/use-to-tla/ci/BUILD.bazel"] = render_ci_build(M)
     out["build/generated/expected.json"] = render_expected(M, values_of)
     out["build/generated/THIRD-PARTY.txt"] = render_third_party(M)
     if layout_labels(M)[0]:

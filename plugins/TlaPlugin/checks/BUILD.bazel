@@ -109,9 +109,9 @@ junit5_test(
         "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
         "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "work": "$TEST_TMPDIR/plugin-skills",
+        "skip": "verify-tla-plugin-steps",
     },
     env = {
-        "STEPS_STORE": "$TEST_TMPDIR/steps-store/passed.txt",
         "TMPDIR": "$TEST_TMPDIR",
         "MV_CACHE": "$TEST_TMPDIR/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",

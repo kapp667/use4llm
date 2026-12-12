@@ -117,8 +117,8 @@
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/plugin-skills",
-        "$TEST_TMPDIR/steps-store/passed.txt",
-        "1"
+        "1",
+        "verify-tla-plugin-steps"
       ]
     },
     "plugins/assembly-checks": {

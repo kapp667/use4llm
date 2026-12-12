@@ -5,3 +5,11 @@ filegroup(
     srcs = glob(["skills/**"]),
     visibility = ["//visibility:public"],
 )
+exports_files(["skills/verify-tla-plugin-steps/steps_check.py"], visibility = ["//visibility:public"])
+
+# The TLA+ reference skill, which the prototype CI runs by path (//prototypes/use-to-tla:tla_ci_test).
+filegroup(
+    name = "tla_reference",
+    srcs = glob(["skills/tla-reference/**"]),
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,112 @@
+"""tlc_chunk: the steps check of one chunk of bodies, in two cached actions."""
+
+def _home_of(files):
+    for f in files:
+        if f.path.endswith("/lib/use-gui.jar"):
+            return f.dirname[:-len("/lib")]
+    fail("no lib/use-gui.jar in use_home")
+
+def _tlc_chunk_impl(ctx):
+    java = ctx.toolchains["@bazel_tools//tools/jdk:runtime_toolchain_type"].java_runtime
+    home_files = ctx.files.use_home
+    sc = ctx.file.steps_check
+    specs = ctx.actions.declare_directory(ctx.label.name + "_specs")
+    ctx.actions.run(
+        executable = ctx.executable.driver,
+        arguments = ["use", sc.path, java.java_executable_exec_path, _home_of(home_files), str(ctx.attr.first), str(ctx.attr.last), specs.path],
+        inputs = depset([sc] + home_files, transitive = [java.files]),
+        outputs = [specs],
+        mnemonic = "UseChunk",
+        env = {"PYTHONHASHSEED": "0"},
+    )
+    verdict = ctx.actions.declare_file(ctx.label.name + ".verdict")
+    ctx.actions.run(
+        executable = ctx.executable.driver,
+        arguments = ["tlc", sc.path, java.java_executable_exec_path, ctx.file.tla2tools.path, specs.path, str(ctx.attr.first), str(ctx.attr.last), verdict.path],
+        inputs = depset([sc, ctx.file.tla2tools, specs], transitive = [java.files]),
+        outputs = [verdict],
+        mnemonic = "TlcChunk",
+        env = {"PYTHONHASHSEED": "0"},
+    )
+    script = ctx.actions.declare_file(ctx.label.name + ".sh")
+    ctx.actions.write(script, "#!/usr/bin/env bash\ncat %s\nhead -n 1 %s | grep -q '^PASS '\n" % (verdict.short_path, verdict.short_path), is_executable = True)
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = [verdict]))]
+
+tlc_chunk_test = rule(
+    implementation = _tlc_chunk_impl,
+    test = True,
+    attrs = {
+        "first": attr.int(mandatory = True),
+        "last": attr.int(mandatory = True),
+        "use_home": attr.label(default = "//use-assembly:use_home"),
+        "tla2tools": attr.label(default = "@tla2tools//file", allow_single_file = True),
+        "steps_check": attr.label(default = "//.claude:skills/verify-tla-plugin-steps/steps_check.py", allow_single_file = True),
+        "driver": attr.label(default = "//prototypes/use-to-tla/ci:tlc_chunk", executable = True, cfg = "exec"),
+    },
+    toolchains = ["@bazel_tools//tools/jdk:runtime_toolchain_type"],
+)
+
+def _runfiles_path(path):
+    # A file of another repository has a short path that starts with "../", which is its runfiles path from `_main`.
+    return path[len("../"):] if path.startswith("../") else "_main/" + path
+
+def _tla_ci_test_impl(ctx):
+    java = ctx.toolchains["@bazel_tools//tools/jdk:runtime_toolchain_type"].java_runtime
+    py = ctx.toolchains["@rules_python//python:toolchain_type"].py3_runtime
+    if not py or not py.interpreter:
+        fail("%s: the Python toolchain has no interpreter file" % ctx.label)
+    java_bin = _runfiles_path(java.java_home_runfiles_path)
+    script = ctx.actions.declare_file(ctx.label.name + ".sh")
+    ctx.actions.write(script, """#!/usr/bin/env bash
+# The prototype CI under Bazel (spec U5, lot B). Every input is in the runfiles; nothing is read from the host.
+set -euo pipefail
+S="$TEST_SRCDIR"
+# The interpreter and the JDK of the build come first on PATH: the steps call `python3` and `java` by name.
+export PATH="$S/{py}:$S/{java}/bin:$PATH"
+need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
+core="$S/_main/use-assembly/use_home/lib/use-core-7.5.0.jar"
+gui="$S/_main/use-assembly/use_home/lib/use-gui.jar"
+need "$core"; need "$gui"
+need "$S/{release}"; need "$S/{translator}"; need "$S/{tla}"
+# The steps write next to their sources (translator/build), so they run on a copy.
+w="$TEST_TMPDIR/repo"
+for d in prototypes/use-to-tla p2p/tla-plugin .claude/skills/tla-reference; do
+  mkdir -p "$w/$d"; cp -rL "$S/_main/$d/." "$w/$d/"
+done
+# USE_FORK: the layout of a Maven build of the fork, with the jars of //use-assembly:use_home.
+fork="$TEST_TMPDIR/fork"; mkdir -p "$fork/use-core/target" "$fork/use-gui/target"
+ln -s "$core" "$fork/use-core/target/use-core-7.5.0.jar"
+ln -s "$gui" "$fork/use-gui/target/use-gui.jar"
+# The steps copy the release and write into the copy, so it is a copy of files, not of runfiles links.
+mkdir -p "$TEST_TMPDIR/use-release"; cp -rL "$S/{release}/." "$TEST_TMPDIR/use-release/"
+export USE_FORK="$fork" USE_RELEASE="$TEST_TMPDIR/use-release" TLA2TOOLS="$S/{tla}"
+export E3_BASE_SRC="$S/{translator}"
+status=0
+"$w/prototypes/use-to-tla/ci/tla-ci.sh" "$TEST_TMPDIR/out" | tee "$TEST_TMPDIR/ci.txt" || status=$?
+du -sh "$TEST_TMPDIR" || true
+[ "$status" -eq 0 ] && [ "$(tail -n 1 "$TEST_TMPDIR/ci.txt")" = "ALL TLA CHECKS PASS" ]
+""".format(
+        py = _runfiles_path(py.interpreter.short_path).rsplit("/", 1)[0],
+        java = java_bin,
+        release = ctx.attr.use_release.label.workspace_name,
+        translator = ctx.attr.translator.label.workspace_name + "/prototypes/use-to-tla/translator",
+        tla = _runfiles_path(ctx.file.tla2tools.short_path),
+    ), is_executable = True)
+    files = ctx.files.data + ctx.files.use_release + ctx.files.translator + [py.interpreter, ctx.file.tla2tools]
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files, transitive_files = depset(transitive = [java.files, py.files])))]
+
+tla_ci_test = rule(
+    implementation = _tla_ci_test_impl,
+    test = True,
+    attrs = {
+        "data": attr.label_list(allow_files = True),
+        "tla2tools": attr.label(default = "@tla2tools//file", allow_single_file = True),
+        "use_release": attr.label(default = "@use_bin_7_5_0//:files"),
+        "translator": attr.label(default = "@translator_151cc6c//:files"),
+    },
+    toolchains = ["@bazel_tools//tools/jdk:runtime_toolchain_type", "@rules_python//python:toolchain_type"],
+)
+
+def tlc_chunk(name, **kwargs):
+    """One steps chunk: the shape name, a macro over the test rule (rule names of tests end in _test)."""
+    tlc_chunk_test(name = name, **kwargs)
