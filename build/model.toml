@@ -385,3 +385,13 @@ reason = "needs the USE binary zip of use-assembly, which the release layout uni
 glob = "ci/*.py"
 reason = "carried-by-U6"
 until = "U6"
+
+[[uncovered]]
+glob = "ci/journeys/**"
+reason = "carried-by-U6"
+until = "U6"
+
+[[uncovered]]
+glob = "ci/translation-oracle/**"
+reason = "carried-by-U6"
+until = "U6"
