@@ -805,9 +805,9 @@ def module_data(m):
     prefix = m["path"] + "/"
     rel = [g[len(prefix):] for g in m["inputs"] if g.startswith(prefix)]
     outside = [g for g in m["inputs"] if not g.startswith(prefix)]
-    parts = ([fmt(Glob(rel))] if rel else []) + ([fmt(outside)] if outside else [])
-    if not parts:
-        return []
+    if not outside:
+        return Glob(rel) if rel else []
+    parts = ([fmt(Glob(rel))] if rel else []) + [fmt(outside)]
     return Raw(" + ".join(parts))
 
 
