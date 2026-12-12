@@ -29,7 +29,7 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 `$VERIFY_BUILD_ROOT/bazel`.
 
 1. Commit the change under test. A journey refuses a checkout with uncommitted changes.
-2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free. The default is
+2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free (`entries-timestamp-in-zip` needs about 4 GB). The default is
    `${TMPDIR:-/tmp}/verify-build`.
 3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools a build action needs, with no
    `java`, `python3` or compiler, as the CI container does. The Error Prone, JPMS, jar-entries,
@@ -235,12 +235,12 @@ The U4 journeys ran in one batch on `92f2d0e4`, on one output root, with `script
 | `entries-extra-zip-entry` | `PASS` | 45 s |
 | `entries-bin-use-mode` | `PASS` | 23 s |
 | `entries-optional-dep-leaks` | `PASS` | 25 s |
-| `entries-timestamp-in-zip` | `FAIL` | 117 s |
+| `entries-timestamp-in-zip` | `PASS` | 455 s |
 | `entries-layout-outside-root` | `PASS` | 13 s |
 | `entries-third-party-hand-edit` | `PASS` | 45 s |
 | `tests-zip-plugin-jar-source` | `PASS` | 15 s |
 
-`entries-timestamp-in-zip` fails in the published port. Its control passes: two cold builds of the clean tree print `PASS: 1 artifacts identical`. At the fault step, build b of the exported tree exits non-zero, so `reproducible.sh` never prints `FAIL: the two builds differ`. The first batch failed already at the control, and a rerun on its own passed the control and failed at the fault step. The hidden copy of this journey passed at `a6565549`. The cause is open. Do not report this promise (B5) as checked by this skill until the journey passes.
+`entries-timestamp-in-zip` failed in the batch because the host ran out of disk. `reproducible.sh` keeps export a on disk while it builds export b. One cold build of the release zip writes about 2.5 GB, and the clone's own output root holds 1.5 GB. With 5.6 GB free, build b logged `No space left on device`, exited 1, and `reproducible.sh` never printed `FAIL: the two builds differ`. The `repro` helper of `scripts/lib-u4.sh` now copies the zip out, shuts the server down and deletes the output root and the disk cache, so one cold build is on disk at a time. The journey then passed twice in a row on its own, with `scripts/run-journeys.sh`, on `23e34592`. It needs about 4 GB of free disk at its peak.
 
 `spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. It needs more than
 2.3 GB of free disk. It ran alone, after a first batch lost its host. The other 33 journeys ran in
