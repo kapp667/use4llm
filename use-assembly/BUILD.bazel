@@ -1,6 +1,7 @@
 # Hand-written. The release checks of U2 (spec B8, B9) and the USE home of U3 (spec C1, C2). The USE home is the
 # layout that the Maven build's use-assembly gives a USE run: lib/use-gui.jar, lib/plugins/<jar>, etc/, oclextensions/.
 load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_java//java:java_single_jar.bzl", "java_single_jar")
 load("@rules_python//python:defs.bzl", "py_test")
 load("//build:rules/use_home.bzl", "use_home")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_files", "strip_prefix")
@@ -34,18 +35,18 @@ py_test(
     tags = ["gate-pr"],
 )
 
-# The use-gui application as one deploy jar: the USE home's lib/use-gui.jar (C2). U4 owns the release layout.
-java_binary(
+# The use-gui application as one jar: the USE home's lib/use-gui.jar (C2). U4 owns the release layout.
+# java_single_jar, not a deploy jar: a deploy jar holds build-data.properties, which the Maven jar lacks.
+java_single_jar(
     name = "use_gui_bin",
-    main_class = "org.tzi.use.main.gui.Main",
-    runtime_deps = ["//use-gui:use-gui"],
+    deps = ["//use-gui:use-gui"],
     # The jars of lib/ are on the classpath of the USE home's use-gui.jar (A8).
-    deploy_manifest_lines = ["Class-Path: ../lib/"],
+    deploy_manifest_lines = ["Main-Class: org.tzi.use.main.gui.Main", "Class-Path: ../lib/"],
 )
 
 use_home(
     name = "use_home",
-    gui = ":use_gui_bin_deploy.jar",
+    gui = ":use_gui_bin.jar",
     named_plugins = {
         "//plugins/ModelValidator:ModelValidator_plugin": "ModelValidatorPlugin.jar",
         "//plugins/TlaPlugin:TlaPlugin_plugin": "TlaPlugin.jar",
