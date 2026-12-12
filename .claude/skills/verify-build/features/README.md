@@ -9,8 +9,8 @@ promise before you drive it.
   checkout with uncommitted changes.
 - `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
   Linux sandbox. The CI container runs with `--privileged`.
-- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew and tests
-  build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
+- The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope, version skew, tests and
+  the release zip build with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
   `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
   one.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
@@ -29,16 +29,17 @@ promise before you drive it.
 
 ## Features
 
-These features are checked at the U3 head:
+These features are checked at the U4 head:
 
-- [Every Maven test runs under Bazel](tests.md). Nine journeys.
+- [Jar entries match the Maven base](jar-entries.md). Nine journeys. The release zip, its jars, its
+  modes, its third-party list and its reproducibility.
+- [Every Maven test runs under Bazel](tests.md). Ten journeys. The case `zip-plugin-jar-source` is new.
 - [Zero cases fail](zero-cases.md). Covered by the journey `empty-test-class` of `tests.md`.
 
 Checked at the U2 head:
 
 - [The build keeps Error Prone and lint](error-prone.md). Ten journeys.
 - [The build keeps JPMS descriptors](jpms.md). Four journeys.
-- [Jar entries match the Maven base](jar-entries.md). Three journeys.
 - [The build keeps Checkstyle](checkstyle.md). Two journeys.
 - [Provided jars stay off the runtime classpath](provided-scope.md). One journey.
 - [Pinned versions hold](version-skew.md). Two journeys. U3 restores the case
