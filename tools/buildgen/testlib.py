@@ -195,7 +195,7 @@ def golden_diff(kind, fixtures=FIXTURES):
             with open(want[path]) as f:
                 body = f.read()
             got = t.read(path)
-            if path == ".bazelversion":
+            if path in (".bazelversion", "build/generated/THIRD-PARTY.txt"):  # no header: shipped byte for byte
                 ok = got == body
             elif path == ".gitattributes":
                 ok = body in got

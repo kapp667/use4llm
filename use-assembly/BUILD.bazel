@@ -4,18 +4,27 @@ load("@rules_java//java:defs.bzl", "java_binary")
 load("@rules_python//python:defs.bzl", "py_test")
 load("//build:rules/use_home.bzl", "use_home")
 
+# The four plugin jars that the zip ships as they are (A10).
+filegroup(
+    name = "plugin_sources",
+    srcs = glob(["src/main/resources/plugins/*.jar"]),
+)
+
 py_test(
     name = "release_entries_test",
     srcs = ["release_entries_test.py"],
     main = "release_entries_test.py",
     data = [
         "//build/baseline/entries:baseline",
-        "//plugins/TlaPlugin:TlaPlugin",
-        "//use-core:use-core",
+        "//build:generated/THIRD-PARTY.txt",
+        ":release_zip",
+        ":plugin_sources",
     ],
     env = {
-        "RELEASE_JARS": "$(rlocationpath //use-core:use-core) $(rlocationpath //plugins/TlaPlugin:TlaPlugin)",
+        "RELEASE_ZIP": "$(rlocationpath :release_zip)",
         "RELEASE_BASELINE": "$(rlocationpaths //build/baseline/entries:baseline)",
+        "RELEASE_THIRD_PARTY": "$(rlocationpath //build:generated/THIRD-PARTY.txt)",
+        "RELEASE_PLUGIN_SOURCES": "$(rlocationpaths :plugin_sources)",
     },
     tags = ["gate-pr"],
 )

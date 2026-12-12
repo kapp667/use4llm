@@ -195,7 +195,7 @@ class Refusal(unittest.TestCase):
                     "resolution[m2_main].artifacts")
 
     def test_license_for_an_artifact_not_requested(self):
-        self.refuse(lambda m, t: m["resolution"][0]["licenses"].update({"org.other:thing": "MIT"}),
+        self.refuse(lambda m, t: m["resolution"][0]["licenses"].update({"org.other:thing:1.0": {"license": "MIT License", "name": "thing", "url": "https://example.org"}}),
                     "resolution[m2_main].licenses")
 
     def test_coords_not_group_artifact(self):

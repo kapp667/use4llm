@@ -44,6 +44,7 @@ py_library(
         "u2_import_test",
         "u2_generate_test",
         "u3a_generate_test",
+        "u4a_generate_test",
     ]
 ]
 
@@ -125,4 +126,15 @@ py_test(
     main = "u3c_generate_test.py",
     tags = ["gate-pr"],
     deps = [":testlib"],
+)
+
+# Reads the committed tree for the claims of U4 lots A and B. Same host step as u3_tree_test.
+py_test(
+    name = "u4_tree_test",
+    srcs = ["u4_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "host",
+    ],
 )

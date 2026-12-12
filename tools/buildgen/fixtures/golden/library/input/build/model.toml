@@ -16,7 +16,7 @@ lombok = "1.18.42"
 name = "m2_lib"
 repositories = ["https://repo1.maven.org/maven2"]
 artifacts = ["org.apiguardian:apiguardian-api:1.1.2", "org.projectlombok:lombok:1.18.42", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"]
-licenses = { "org.projectlombok:lombok" = "MIT" }
+licenses = {}
 
 [[download]]
 name = "tla2tools"
