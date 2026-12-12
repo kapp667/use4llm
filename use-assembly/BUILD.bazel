@@ -1,5 +1,8 @@
-# Hand-written. The release checks of U2: the entries of the shipped jars against the Maven baseline (spec B8, B9).
+# Hand-written. The release checks of U2 (spec B8, B9) and the USE home of U3 (spec C1, C2). The USE home is the
+# layout that the Maven build's use-assembly gives a USE run: lib/use-gui.jar, lib/plugins/<jar>, etc/, oclextensions/.
+load("@rules_java//java:defs.bzl", "java_binary")
 load("@rules_python//python:defs.bzl", "py_test")
+load("//build:rules/use_home.bzl", "use_home")
 
 py_test(
     name = "release_entries_test",
@@ -15,4 +18,22 @@ py_test(
         "RELEASE_BASELINE": "$(rlocationpaths //build/baseline/entries:baseline)",
     },
     tags = ["gate-pr"],
+)
+
+# The use-gui application as one deploy jar: the USE home's lib/use-gui.jar (C2). U4 owns the release layout.
+java_binary(
+    name = "use_gui_bin",
+    main_class = "org.tzi.use.main.gui.Main",
+    runtime_deps = ["//use-gui:use-gui"],
+)
+
+use_home(
+    name = "use_home",
+    gui = ":use_gui_bin_deploy.jar",
+    plugins = ["//plugins/TlaPlugin:plugin_jar"],
+    resources = [
+        "//use-core:exports",
+        "src/main/resources/plugins/place_plugin_jars_here",
+    ],
+    visibility = ["//visibility:public"],
 )

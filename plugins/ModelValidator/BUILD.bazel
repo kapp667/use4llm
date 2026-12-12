@@ -157,8 +157,8 @@ junit5_test(
         "java.awt.headless": "true",
     },
     env = {
-        "TMPDIR": "target",
-        "MV_CACHE": "target/mv-cache",
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = glob([

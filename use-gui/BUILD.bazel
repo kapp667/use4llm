@@ -270,6 +270,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -284,6 +285,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -298,6 +300,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -312,6 +315,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -326,6 +330,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -340,6 +345,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -354,6 +360,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -368,6 +375,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -382,6 +390,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -396,6 +405,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],
@@ -426,6 +436,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
+    workdir = "use-gui",
     tags = [
         "gate-pr",
     ],

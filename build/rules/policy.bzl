@@ -187,11 +187,14 @@ def _is_own(f, owns):
 
 def _classpath_check_impl(ctx):
     local = ctx.attr.local_jars
-    owns = ["/" + ctx.attr.lib.label.package + "/lib" + ctx.attr.lib.label.name + ".jar"]
+    # A test-only module has no library, so its policy compares the test classpath alone (spec B7).
+    owns = []
+    if ctx.attr.lib:
+        owns.append("/" + ctx.attr.lib.label.package + "/lib" + ctx.attr.lib.label.name + ".jar")
     if ctx.attr.test_lib:
         owns.append("/" + ctx.attr.test_lib.label.package + "/lib" + ctx.attr.test_lib.label.name + ".jar")
     outs = []
-    checks = [("runtime", ctx.attr.lib, ctx.attr.runtime_classpath)]
+    checks = [("runtime", ctx.attr.lib, ctx.attr.runtime_classpath)] if ctx.attr.lib else []
     if ctx.attr.test_lib:
         checks.append(("test", ctx.attr.test_lib, ctx.attr.test_classpath))
     for kind, target, expected in checks:
@@ -231,7 +234,7 @@ def _classpath_check_impl(ctx):
 _classpath_check = rule(
     implementation = _classpath_check_impl,
     attrs = {
-        "lib": attr.label(mandatory = True, providers = [JavaInfo]),
+        "lib": attr.label(providers = [JavaInfo]),
         "test_lib": attr.label(providers = [JavaInfo]),
         "runtime_classpath": attr.string_list(),
         "test_classpath": attr.string_list(),
@@ -253,7 +256,7 @@ processor_path = rule(
     },
 )
 
-def module_policy(name, lib, test_lib = None, jpms_srcs = None, jpms_plugins = [], jpms_descriptors = [], module_deps = [], runtime_classpath = [], test_classpath = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
+def module_policy(name, lib = None, test_lib = None, jpms_srcs = None, jpms_plugins = [], jpms_descriptors = [], module_deps = [], runtime_classpath = [], test_classpath = [], runtime_extra = [], test_hidden = [], checkstyle_config = None, checkstyle_srcs = [], local_jars = {}):
     validations = []
     if jpms_srcs != None:
         # The library names this target as its resource (`:module-info.class`): the generator keeps the name.

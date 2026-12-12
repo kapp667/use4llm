@@ -40,9 +40,9 @@ BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "ru
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
     "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
-    "runtime_extra",
+    "runtime_extra", "exports",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra")
+KEPT_ON_IMPORT = ("use_home", "bundle_lib", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -226,7 +226,7 @@ def natural(i, table, field, prefix):
     return f"{prefix}[{value}]" if isinstance(value, str) else f"{prefix}[{i}]"
 
 
-# The predicate of ci/check-surefire-reports.py, plus the JUnit 5 dynamic tests it misses. Surefire and Failsafe
+# The predicate of the Surefire report check that Maven's reports replaced, plus the JUnit 5 dynamic tests it missed. Surefire and Failsafe
 # run a @TestFactory class (ShellIT, TlaPluginSkillsIT), so a class that holds one is a test class too.
 TEST_HOLDER = re.compile(r"@Test\b|@ParameterizedTest\b|@TestFactory\b|@RepeatedTest\b|@TestTemplate\b"
                          r"|@RunWith\b|@Suite\b|\bextends\s+(?:junit\.framework\.)?TestCase\b")
@@ -312,7 +312,8 @@ def parse(root, raw):
             module_paths.append(p)
             if isinstance(m.get("coords"), str):
                 ga_of_module[m["coords"]] = p
-    modules = [parse_module(root, i, m, resolutions, module_paths, ga_of_module, java["errorprone"])
+    deferred_items = {(d.get("module"), d.get("item")) for d in raw.get("deferred", [])}
+    modules = [parse_module(root, i, m, resolutions, module_paths, ga_of_module, java["errorprone"], deferred_items)
                for i, m in enumerate(module_list)]
     rel = req(raw, "", "release", dict)
     closed(rel, "release", ("version", "layout", "natives"))
@@ -392,7 +393,7 @@ def parse_downloads(rows):
     return out
 
 
-def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
+def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, deferred_items=frozenset()):
     key = natural(i, m, "path", "module")
     closed(m, key, MODULE_KEYS)
     path = req(m, key, "path", str)
@@ -511,6 +512,7 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
             check_type(v, f"{sk}.sysprops.{k}", str)
             if is_under(v, root):
                 refuse(f"{sk}.sysprops.{k}", "names the checkout by absolute path; use @runfiles")
+        test_values(root, m, s, sk)  # B2: refuses a path that names no tracked file, or a build output
         str_list(req(s, sk, "jvm_args", list), f"{sk}.jvm_args")
 
     mod = dict(m)
@@ -544,6 +546,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
     for g in mod["inputs"]:
         if not files_of(root, [g]):
             refuse(f"{key}.inputs", f"{g} matches no file")
+    # `exports`: the files of the module that a use_home names through one filegroup `exports` (C6, B2).
+    mod["exports"] = str_list(opt(m, key, "exports", list, []), f"{key}.exports")
+    for g in mod["exports"]:
+        if not files_of(base, [g]):
+            refuse(f"{key}.exports", f"{g} matches no file")
     unit_files = suite_files(root, mod, "unit")
     it_files = suite_files(root, mod, "it")
     unit = {fqn for _, fqn in unit_files}
@@ -555,7 +562,9 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
             refuse(f"{key}.allowed_skips[{j}]", f"{x.split('#')[0]} is selected by no suite")
     chosen = {f for f, _ in unit_files + it_files}
     for f in files_of(base, m["sources"]["test"] + m["sources"]["it"]):
-        if f.endswith("IT.java") and f not in chosen and holds_test(base, f):
+        # A class a [[deferred]] row names as `it: <class>` runs in a later unit, so no suite of this unit selects it.
+        deferred = (path, f"it: {posixpath.basename(f)[: -len('.java')]}") in deferred_items
+        if f.endswith("IT.java") and f not in chosen and holds_test(base, f) and not deferred:
             refuse(f"{key}.tests.it", f"{f} holds an integration test that no suite selects")
     return mod
 
@@ -693,11 +702,119 @@ def quote_opt(opt):
     return "'" + opt + "'" if " " in opt else opt
 
 
-def sysprops_of(suite):
-    out = {"java.io.tmpdir": "$TEST_TMPDIR", "java.util.prefs.userRoot": "$TEST_TMPDIR"}
-    for k, v in suite["sysprops"].items():
-        out[k] = "$TEST_SRCDIR/_main" if v == "@runfiles" else v
-    return out
+# ---------------------------------------------------------------- the paths a test names (lot B, C)
+
+RUNFILES = "$TEST_SRCDIR/_main"
+TEST_TMP = "$TEST_TMPDIR"
+# A value `@runfiles` names the repository root; `@runfiles/<path>` names a path of the runfiles (B2, C6).
+RUNFILES_MARK = "@runfiles"
+# A Maven output that a [[download]] row fills, by the download's name (C7).
+MAVEN_DOWNLOADS = {"target/tla/tla2tools.jar": "tla2tools"}
+FORK_SUFFIX = re.compile(r"-\$\{surefire\.forkNumber\}")
+
+
+def is_path(root, m, value):
+    """True when a sysprop or env value names a path: a folder of the build output, `.`, `..`, or a
+    value with a `/`, or a file or folder of the module named by its bare name (`model`)."""
+    if value == "target" or value.startswith("target/") or value in (".", "..") or "/" in value:
+        return True
+    return os.path.exists(os.path.join(root, m["path"], value))
+
+
+# The files and folders that tests of the build name in packages no module owns, by package (B2). plan() renders
+# the BUILD file of each package from it, so that a file of the tree is a label and a folder is one filegroup.
+OUTSIDE = {}
+
+
+def owner_of(root, rel):
+    """The package of a repository-relative path that no module owns: its nearest folder with a BUILD file, or
+    else its first folder, which becomes a package of the build (`p2p` for `p2p/tla-plugin/plan.md`)."""
+    parent = posixpath.dirname(rel)
+    while parent:
+        if os.path.isfile(os.path.join(root, parent, "BUILD.bazel")):
+            return parent
+        parent = posixpath.dirname(parent)
+    return rel.split("/")[0] if "/" in rel else ""
+
+
+def outside_labels(root, rel, isdir):
+    """The label of a file, or of the filegroup of a folder, that no module of the test owns (B2)."""
+    owner = owner_of(root, rel)
+    local = rel[len(owner) + 1:] if owner else rel
+    entry = OUTSIDE.setdefault(owner, {"files": set(), "folders": set()})
+    if isdir:
+        entry["folders"].add(local)
+        return [f"//{owner}:{local.replace('/', '_')}"]
+    entry["files"].add(local)
+    return [f"//{owner}:{local}"]
+
+
+def render_outside(owner, entry):
+    """The BUILD file of a package no module owns: its files exported, its folders as filegroups."""
+    parts = [HEADER]
+    if entry["files"]:
+        parts.append("exports_files(" + fmt(sorted(entry["files"])) + ", visibility = " + fmt(PUBLIC) + ")")
+    for folder in sorted(entry["folders"]):
+        parts.append(call("filegroup", [("name", folder.replace("/", "_")), ("srcs", Glob([folder + "/**"])),
+                                        ("visibility", PUBLIC)]))
+    return "\n\n".join(parts) + "\n"
+
+
+def test_value(root, m, value, key):
+    """(the value a test sees, the data it adds) of one sysprop or env value of a suite (B1, B2, C6, C7).
+
+    The data is ("glob", pattern) for a file of the module, ("labels", [label]) for files of another
+    package, ("download", name) for a [[download]] row, or None. A value naming a path that is not in
+    the tree, or a build output of another folder, is refused under `key`."""
+    if value == RUNFILES_MARK or value.startswith(RUNFILES_MARK + "/"):
+        rest = value[len(RUNFILES_MARK):].lstrip("/")
+        return RUNFILES + ("/" + rest if rest else ""), None
+    if value in MAVEN_DOWNLOADS:
+        name = MAVEN_DOWNLOADS[value]
+        return f"$TEST_SRCDIR/$DOWNLOAD_{name.upper()}", ("download", name)
+    if value == "target" or value.startswith("target/"):
+        rest = FORK_SUFFIX.sub("", value[len("target"):]).lstrip("/")
+        return TEST_TMP + ("/" + rest if rest else ""), None
+    if not is_path(root, m, value):
+        return value, None
+    rel = posixpath.normpath(posixpath.join(m["path"], value))
+    if rel == ".":
+        return RUNFILES, None
+    if rel == ".." or rel.startswith("../"):
+        refuse(key, f"{value} names a path above the repository")
+    if "target" in rel.split("/"):
+        refuse(key, f"{value} names a build output of another folder; name it with @runfiles/<path>")
+    base = os.path.join(root, rel)
+    if not os.path.exists(base):
+        refuse(key, f"{value} names no tracked file or folder")
+    isdir = os.path.isdir(base)
+    if rel == m["path"] or rel.startswith(m["path"] + "/"):
+        sub = rel[len(m["path"]) + 1:] if rel != m["path"] else ""
+        pattern = (sub + "/**" if sub else "**") if isdir else sub
+        return RUNFILES + "/" + rel, ("glob", pattern)
+    return RUNFILES + "/" + rel, ("labels", outside_labels(root, rel, isdir))
+
+
+def test_values(root, m, suite, key):
+    """The sysprops, env, downloads and data of one suite of a module, mapped for the test (B1, B2, C6, C7).
+
+    `downloads` maps each variable of the test environment to a [[download]] name; the sysprop reads it."""
+    sysprops = {"java.io.tmpdir": TEST_TMP, "java.util.prefs.userRoot": TEST_TMP}
+    env, downloads, data = {}, {}, []
+    for group, values, out in (("sysprops", suite["sysprops"], sysprops), ("env", suite.get("env", {}), env)):
+        for k, v in values.items():
+            value, extra = test_value(root, m, v, f"{key}.{group}.{k}")
+            out[k] = value
+            if extra and extra[0] == "download":
+                downloads[f"DOWNLOAD_{extra[1].upper()}"] = extra[1]
+            elif extra:
+                data.append(extra)
+    if m.get("use_home"):
+        data.append(("labels", [USE_HOME]))
+    return sysprops, env, downloads, data
+
+
+USE_HOME = "//use-assembly:use_home"
 
 
 def console_label(M, m):
@@ -798,17 +915,35 @@ def render_gate(name, module_labels, script):
                             ("env", env), ("tags", ["gate-pr"]), ("size", "small")])
 
 
-def module_data(m):
-    """The module's `inputs` as the data of its test targets. A BUILD file names data relative to its package,
-    so an input under the module folder is a glob of that folder. An input outside it is written as given:
-    it has no label yet, so Bazel refuses the target at analysis until lot B maps it to a label."""
+def outside_inputs(root, g):
+    """The labels of an input glob that no module owns: one filegroup for a `<folder>/**` glob, else a label a file."""
+    if g.endswith("/**") and os.path.isdir(os.path.join(root, g[:-3])):
+        return outside_labels(root, g[:-3], True)
+    return [x for f in files_of(root, [g]) for x in outside_labels(root, f, False)]
+
+
+def module_data(root, m, extra=()):
+    """The data of a suite's test targets: the module's `inputs` and what its sysprops and env name (B2, C6).
+
+    A BUILD file names data relative to its package, so a file under the module folder is a glob of that
+    folder (B5). A file of another package is a label of that package's BUILD file (outside_labels)."""
     prefix = m["path"] + "/"
-    rel = [g[len(prefix):] for g in m["inputs"] if g.startswith(prefix)]
-    outside = [g for g in m["inputs"] if not g.startswith(prefix)]
-    if not outside:
-        return Glob(rel) if rel else []
-    parts = ([fmt(Glob(rel))] if rel else []) + [fmt(outside)]
-    return Raw(" + ".join(parts))
+    globs = [g[len(prefix):] for g in m["inputs"] if g.startswith(prefix)]
+    labels = []
+    for g in m["inputs"]:
+        if not g.startswith(prefix):
+            labels += outside_inputs(root, g)
+    for kind, value in extra:
+        if kind == "glob":
+            globs.append(value)
+        else:
+            labels += value
+    globs, labels = uniq(globs), uniq(labels)
+    if not labels:
+        return Glob(globs) if globs else []
+    if not globs:
+        return labels
+    return Raw(fmt(Glob(globs)) + " + " + fmt(labels))
 
 
 def render_module(root, m, console, local_jars, M):
@@ -913,7 +1048,8 @@ def render_module(root, m, console, local_jars, M):
             ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
             ("deps", uniq(deps))]))
         names.append("test_lib")
-    if has_main:
+    if has_main or has_test:
+        # A test-only module has no library: its policy compares the test classpath alone (B7).
         policy_used = True
         jpms_srcs = None
         by_path = {x["path"]: x for x in M["modules"]}
@@ -922,7 +1058,7 @@ def render_module(root, m, console, local_jars, M):
         if m["jpms"]:
             jpms_srcs = Raw(fmt(Glob(src["main"])) + (" + " + fmt(antlr_labels, 4) if antlr_labels else ""))
         targets.append(call("module_policy", [
-            ("name", "policy"), ("lib", ":" + name),
+            ("name", "policy"), ("lib", ":" + name if has_main else None),
             ("test_lib", ":test_lib" if has_test else None),
             ("jpms_srcs", jpms_srcs), ("jpms_plugins", plugin_labels if m["jpms"] else None),
             ("jpms_descriptors", jpms_descriptors),
@@ -934,7 +1070,8 @@ def render_module(root, m, console, local_jars, M):
             ("checkstyle_srcs", Glob(src["main"]) if m["checkstyle"] else None),
             ("local_jars", local_jars)]))
         names.append("policy")
-    data = module_data(m)
+    # The values the tests of this module see, for the audit of build/generated/expected.json (B9).
+    mapped = set()
     # A provided module is neverlink, so the test runtime takes its jar from the junit target (ModelValidator).
     provided_runtime = [p for p in prov if p.startswith("//")]
     for which in ("unit", "it"):
@@ -944,9 +1081,11 @@ def render_module(root, m, console, local_jars, M):
         suite = m["tests"][which]
         junit_used = True
         tags = ["gate-pr"] if which == "unit" else [f"gate-{it_level(M, path)}"]
-        wd = posixpath.join(path, suite["workdir"]) if suite["workdir"] else None
-        if suite.get("writable_workdir") and wd is None:
-            wd = path
+        # D4: the working folder is the module folder, or the suite's workdir under it, as Maven's basedir.
+        wd = posixpath.join(path, suite["workdir"]) if suite["workdir"] else path
+        sysprops, env, downloads, extra = test_values(root, m, suite, f"{path}.tests.{which}")
+        data = module_data(root, m, extra)
+        mapped |= set(sysprops.values()) | set(env.values())
         members = []
         counts = {simple: sum(1 for x, _ in classes if x == simple) for simple, _ in classes}
         for simple, fqn in classes:
@@ -955,8 +1094,8 @@ def render_module(root, m, console, local_jars, M):
             skips = [x for x in m["allowed_skips"] if x.split("#")[0] == fqn]
             targets.append(call("junit5_test", [
                 ("name", tname), ("test_lib", ":test_lib"), ("test_class", fqn),
-                ("console", console), ("sysprops", sysprops_of(suite)),
-                ("jvm_flags", suite["jvm_args"]), ("env", suite.get("env", {})),
+                ("console", console), ("sysprops", sysprops),
+                ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
                 ("inputs", data), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
                 ("writable_workdir", True if suite.get("writable_workdir") else None),
                 ("tags", tags)]))
@@ -968,6 +1107,9 @@ def render_module(root, m, console, local_jars, M):
         gate_used = True
         targets.append(render_gate(name, module_deps, m["gate"]))
         names.append("gate_test")
+    if m["exports"]:
+        targets.append(call("filegroup", [("name", "exports"), ("srcs", Glob(m["exports"])), ("visibility", PUBLIC)]))
+        names.append("exports")
     if m["bundle_lib"]:
         java_used.add("java_binary")
         targets.append(call("java_binary", [
@@ -986,7 +1128,7 @@ def render_module(root, m, console, local_jars, M):
     policy_names = (["module_policy"] if policy_used else []) + (["resource_copy"] if copy_used else [])
     if policy_names:
         head.append('load("//build:rules/policy.bzl", ' + ", ".join(json.dumps(x) for x in policy_names) + ")")
-    return "\n".join(head) + "\n\n" + "\n\n".join(targets) + "\n", names
+    return "\n".join(head) + "\n\n" + "\n\n".join(targets) + "\n", names, mapped
 
 
 def system_folders(M):
@@ -1057,7 +1199,9 @@ def render_module_bazel(M, omit=()):
     return HEADER + "\n" + "\n".join(lines) + "\n"
 
 
-def render_expected(M):
+def render_expected(M, values_of=None):
+    """The expected coordinates of every module. `values_of` maps a module to the values its tests see and its
+    inputs (B9): `check` audits them, so a value the generator maps cannot change unseen."""
     modules = {}
     for m in M["modules"]:
         jv = m["javac"]
@@ -1071,6 +1215,11 @@ def render_expected(M):
         }
         if jv["errorprone"]:  # absent for a module without Error Prone, so the existing goldens do not change
             modules[m["path"]]["ep_path"] = [f"{ga}:{pinned[ga]}" for ga in jv["ep_path"]]
+        mapped, inputs = (values_of or {}).get(m["path"], ((), []))
+        if inputs:  # absent for a module without inputs, so the existing goldens do not change
+            modules[m["path"]]["inputs"] = list(inputs)
+        if mapped:
+            modules[m["path"]]["values"] = sorted(mapped)
     resolutions = {n: {"requested": r["artifacts"]} for n, r in M["resolutions"].items()}
     doc = {"errorprone": M["java"]["errorprone"], "modules": modules, "resolutions": resolutions}
     return json.dumps(doc, indent=2, sort_keys=True) + "\n"
@@ -1139,9 +1288,10 @@ def plan(M, root, omit=()):
 
     The committed bytes do not depend on which lock files exist: `omit` is set only by the
     bootstrap pass of `generate`, which runs before any lock is written."""
+    OUTSIDE.clear()
     out = {".bazelversion": M["bazel"]["version"] + "\n"}
     out["MODULE.bazel"] = render_module_bazel(M, omit)
-    names_of = {}
+    names_of, values_of = {}, {}
     for m in M["modules"]:
         local = dict(module_jars(M, m))
         listed = m["classpath"]["runtime"] + m["classpath"]["test"]
@@ -1149,9 +1299,10 @@ def plan(M, root, omit=()):
             # A system jar is named only when the model's classpath lists name it (measured on ModelValidator).
             if d["scope"] == "system" and system_coord(d) in listed:
                 local[posixpath.join(m["path"], d["jar"])] = system_coord(d)
-        text, names = render_module(root, m, console_label(M, m), local, M)
+        text, names, mapped = render_module(root, m, console_label(M, m), local, M)
         out[f"{m['path']}/BUILD.bazel"] = text
         names_of[m["path"]] = names
+        values_of[m["path"]] = (mapped, m["inputs"])
     for g in M["gates"]:
         carrier = g["carrier"]
         if carrier.startswith("gate-"):
@@ -1161,10 +1312,14 @@ def plan(M, root, omit=()):
             if target in names_of.get(pkg, []):
                 continue
         refuse(f"gate[{g['name']}].carrier", f"{carrier} names no generated target and no gate- tag")
+    for owner, entry in OUTSIDE.items():
+        if f"{owner}/BUILD.bazel" in out or (owner == "" and "BUILD.bazel" in out):
+            refuse(f"module[{owner}]", "a test names a file of a package that a module owns: name it through the module's exports")
+        out[(owner + "/" if owner else "") + "BUILD.bazel"] = render_outside(owner, entry)
     for folder, jars in system_folders(M).items():
         out[f"{folder}/BUILD.bazel"] = render_system_folder(jars)
     out["build/BUILD.bazel"] = render_build_root(M)
-    out["build/generated/expected.json"] = render_expected(M)
+    out["build/generated/expected.json"] = render_expected(M, values_of)
     out["build/generated/THIRD-PARTY.txt"] = render_third_party(M)
     out[".gitattributes"] = render_gitattributes(root, list(out))
     return out

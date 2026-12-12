@@ -233,6 +233,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -253,6 +254,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -273,6 +275,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -293,6 +296,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -313,6 +317,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -333,6 +338,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -353,6 +359,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -373,6 +380,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -393,6 +401,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -413,6 +422,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -433,6 +443,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -453,6 +464,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -473,6 +485,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -493,6 +506,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -513,6 +527,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -533,6 +548,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -553,6 +569,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -573,6 +590,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -593,6 +611,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -613,6 +632,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -633,6 +653,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -653,6 +674,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -673,6 +695,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -693,6 +716,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -713,6 +737,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -733,6 +758,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -753,6 +779,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -773,6 +800,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -793,6 +821,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -813,6 +842,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -833,6 +863,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -853,6 +884,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -873,6 +905,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -893,6 +926,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -913,6 +947,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -933,6 +968,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -953,6 +989,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -973,6 +1010,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -993,6 +1031,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1013,6 +1052,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1033,6 +1073,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1053,6 +1094,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1073,6 +1115,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1093,6 +1136,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1113,6 +1157,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1133,6 +1178,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1153,6 +1199,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1173,6 +1220,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1193,6 +1241,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1213,6 +1262,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1233,6 +1283,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1253,6 +1304,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1329,6 +1381,7 @@ junit5_test(
         "src/test/resources/org/tzi/use/parser/**",
         "src/main/resources/examples/**",
     ]),
+    workdir = "use-core",
     tags = [
         "gate-pr",
     ],
@@ -1338,5 +1391,16 @@ test_suite(
     name = "it",
     tests = [
         ":it_OCLExpressionIT",
+    ],
+)
+
+filegroup(
+    name = "exports",
+    srcs = glob([
+        "src/main/resources/etc/**",
+        "src/main/resources/oclextensions/**",
+    ]),
+    visibility = [
+        "//visibility:public",
     ],
 )
