@@ -18,10 +18,10 @@ def _use_home_impl(ctx):
     put("lib/use-gui.jar", ctx.file.gui)
     # The core jar under its release name, which the USE home holds as use-core-<version>.jar (Maven's layout).
     for target, name in ctx.attr.named_libs.items():
-        files = target.files.to_list()
-        if len(files) != 1 or not name.endswith(".jar"):
+        jars = target.files.to_list()
+        if len(jars) != 1 or not name.endswith(".jar"):
             fail("use_home: %s needs one .jar and a .jar name" % target.label)
-        put("lib/" + name, files[0])
+        put("lib/" + name, jars[0])
     for p in ctx.files.plugins:
         if not p.basename.endswith(".jar"):
             fail("use_home: %s is not a .jar" % p.short_path)
