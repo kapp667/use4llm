@@ -132,6 +132,7 @@ junit5_test(
         "//use-assembly:use_home",
     ],
     workdir = "plugins/ModelValidator/oracle",
+    size = "enormous",
     tags = [
         "gate-pr",
     ],

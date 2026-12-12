@@ -129,6 +129,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/ModelValidator/checks",
+    size = "enormous",
     tags = [
         "gate-pr",
     ],
