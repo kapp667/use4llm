@@ -10,7 +10,8 @@
 CI_TOOLS="awk base64 basename bash bzip2 cat chmod cmp cp curl cut dash date dd diff dirname echo env
   false find getconf git grep gunzip gzip head hostname id install kill ln ls mawk md5sum mkdir mktemp
   mv node nproc perl printf ps pwd readlink realpath rm rmdir sed sh sha256sum sleep sort stat sync
-  tail tar tee test touch tr true uname uniq unzip wc which xargs xz yes"
+  tail tar tee test touch tr true uname uniq unzip wc which xargs xz yes
+  comm du expr fold join mkfifo nl od paste printenv seq sha1sum shuf split tac timeout truncate"
 if [ -z "${VERIFY_BUILD_CI_PATH:-}" ]; then
   VERIFY_BUILD_CI_PATH=$WORK/ci-path
   mkdir -p "$VERIFY_BUILD_CI_PATH"
