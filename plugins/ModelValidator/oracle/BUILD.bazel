@@ -60,7 +60,7 @@ junit5_test(
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     tags = [
-        "gate-full",
+        "gate-pr",
     ],
 )
 

@@ -39,6 +39,9 @@ junit5_test(
         "MV_CACHE": "target/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
     },
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
     tags = [
         "gate-pr",
     ],
@@ -69,8 +72,11 @@ junit5_test(
         "MV_CACHE": "target/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
     },
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
     tags = [
-        "gate-full",
+        "gate-pr",
     ],
 )
 

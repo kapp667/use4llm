@@ -100,6 +100,7 @@ CLOSED_FIXED = (
     "use-assembly/BUILD.bazel", "build/baseline/entries/BUILD.bazel",
     "build/rules/use_home.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
+    "build/junit/BUILD.bazel",
 )
 
 
@@ -225,31 +226,55 @@ def natural(i, table, field, prefix):
     return f"{prefix}[{value}]" if isinstance(value, str) else f"{prefix}[{i}]"
 
 
-def class_of(rel):
-    """`src/test/java/org/x/FooTest.java` to (`FooTest`, `org.x.FooTest`)."""
-    parts = rel.split("/")
-    if "java" in parts:
-        parts = parts[parts.index("java") + 1:]
-    else:
-        parts = parts[-1:]
-    fqn = "/".join(parts)[: -len(".java")].replace("/", ".")
-    return fqn.rsplit(".", 1)[-1], fqn
+# The predicate of ci/check-surefire-reports.py, plus the JUnit 5 dynamic tests it misses. Surefire and Failsafe
+# run a @TestFactory class (ShellIT, TlaPluginSkillsIT), so a class that holds one is a test class too.
+TEST_HOLDER = re.compile(r"@Test\b|@ParameterizedTest\b|@TestFactory\b|@RepeatedTest\b|@TestTemplate\b"
+                         r"|@RunWith\b|@Suite\b|\bextends\s+(?:junit\.framework\.)?TestCase\b")
+ABSTRACT_CLASS = re.compile(r"\babstract\s+class\b")
+
+
+def test_roots(m):
+    """The source folders of the module's tests: the static part of each test glob, before its first
+    wildcard. Includes and excludes of a suite match a path relative to the folder that holds the file."""
+    roots = set()
+    for g in m["sources"]["test"] + m["sources"]["it"]:
+        parts = []
+        for seg in g.split("/"):
+            if any(c in seg for c in "*?["):
+                break
+            parts.append(seg)
+        roots.add("/".join(parts) + "/" if parts else "")
+    return sorted(roots, key=len, reverse=True)
+
+
+def holds_test(base, rel):
+    """The predicate of the Surefire and Failsafe report check: a test annotation or `extends TestCase`,
+    and not abstract. Maven writes a report for such a class and for no other."""
+    with open(os.path.join(base, rel), encoding="utf-8", errors="replace") as source:
+        text = source.read()
+    return TEST_HOLDER.search(text) is not None and ABSTRACT_CLASS.search(text) is None
+
+
+def suite_files(root, m, which):
+    """(path, class name) of each Java file of the module that suite `which` selects, in path order."""
+    base = os.path.join(root, m["path"])
+    suite = m["tests"][which]
+    inc = [glob_regex(g) for g in suite["includes"]]
+    exc = [glob_regex(g) for g in suite["excludes"]]
+    roots = test_roots(m)
+    out = []
+    for f in files_of(base, m["sources"]["test"] + m["sources"]["it"]):
+        if not f.endswith(".java"):
+            continue
+        rel = f[len(next(r for r in roots if f.startswith(r))):]
+        if any(x.match(rel) for x in inc) and not any(x.match(rel) for x in exc) and holds_test(base, f):
+            out.append((f, rel[: -len(".java")].replace("/", ".")))
+    return out
 
 
 def suite_classes(root, m, which):
-    """(simple name, class name) of each Java file the suite selects, in sorted order."""
-    base = os.path.join(root, m["path"])
-    suite = m["tests"][which]
-    candidates = files_of(base, m["sources"]["test"] + m["sources"]["it"])
-    inc = [glob_regex(g) for g in suite["includes"]]
-    exc = [glob_regex(g) for g in suite["excludes"]]
-    out = []
-    for f in candidates:
-        if not f.endswith(".java"):
-            continue
-        if any(x.match(f) for x in inc) and not any(x.match(f) for x in exc):
-            out.append(class_of(f))
-    return out
+    """(simple name, class name) of each class the suite selects, in path order."""
+    return [(fqn.rsplit(".", 1)[-1], fqn) for _, fqn in suite_files(root, m, which)]
 
 
 def suite_classes_checked(root, m, key, which):
@@ -474,7 +499,8 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
     for which in ("unit", "it"):
         sk = f"{key}.tests.{which}"
         s = req(tests, f"{key}.tests", which, dict)
-        closed(s, sk, ("includes", "excludes", "workdir", "sysprops", "jvm_args", "env"))
+        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "sysprops", "jvm_args", "env"))
+        opt(s, sk, "writable_workdir", bool, False)
         for k, v in opt(s, sk, "env", dict, {}).items():
             check_type(v, f"{sk}.env.{k}", str)
         str_list(req(s, sk, "includes", list), f"{sk}.includes")
@@ -518,23 +544,37 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version):
     for g in mod["inputs"]:
         if not files_of(root, [g]):
             refuse(f"{key}.inputs", f"{g} matches no file")
-    unit = {fqn for _, fqn in suite_classes_checked(root, mod, key, "unit")}
-    it = {fqn for _, fqn in suite_classes_checked(root, mod, key, "it")}
+    unit_files = suite_files(root, mod, "unit")
+    it_files = suite_files(root, mod, "it")
+    unit = {fqn for _, fqn in unit_files}
+    it = {fqn for _, fqn in it_files}
     for fqn in sorted(unit & it):
         refuse(f"{key}.tests.it", f"{fqn} is selected by both suites unit and it")
+    for j, x in enumerate(mod["allowed_skips"]):
+        if x.split("#")[0] not in unit | it:
+            refuse(f"{key}.allowed_skips[{j}]", f"{x.split('#')[0]} is selected by no suite")
+    chosen = {f for f, _ in unit_files + it_files}
+    for f in files_of(base, m["sources"]["test"] + m["sources"]["it"]):
+        if f.endswith("IT.java") and f not in chosen and holds_test(base, f):
+            refuse(f"{key}.tests.it", f"{f} holds an integration test that no suite selects")
     return mod
 
 
 def parse_gates(rows):
-    out = []
+    out, carriers = [], set()
     for i, g in enumerate(rows):
         key = natural(i, g, "name", "gate")
         closed(g, key, ("name", "carrier", "level", "decision", "retired"))
         req(g, key, "name", str)
-        req(g, key, "carrier", str)
-        if req(g, key, "level", str) not in LEVELS:
+        carrier = req(g, key, "carrier", str)
+        if carrier in carriers:
+            refuse(f"{key}.carrier", f"{carrier} has a second gate row")
+        carriers.add(carrier)
+        level = req(g, key, "level", str)
+        if level not in LEVELS:
             refuse(f"{key}.level", "expected pr, full, weekly or release")
-        req(g, key, "decision", str)
+        if req(g, key, "decision", str) == "" and level != "pr":
+            refuse(f"{key}.decision", f"level {level} needs the protocol-log ts of its decision")
         opt(g, key, "retired", bool, False)
         out.append(g)
     return out
@@ -661,13 +701,26 @@ def sysprops_of(suite):
 
 
 def console_label(M, m):
-    """The JUnit console launcher of the module's resolution, or None when it has no tests."""
-    res = M["resolutions"][m["resolution"]]
-    for a in res["artifacts"]:
-        ga, _ = split_artifact(a, m["resolution"])
+    """The JUnit console launcher of the module's resolution, or None when it has none."""
+    return resolution_console(M, m["resolution"])
+
+
+def resolution_console(M, res):
+    """The JUnit console launcher of a resolution, or None when the resolution lists none."""
+    for a in M["resolutions"][res]["artifacts"]:
+        ga, _ = split_artifact(a, res)
         if ga == "org.junit.platform:junit-platform-console-standalone":
-            return maven_label(m["resolution"], ga)
+            return maven_label(res, ga)
     return None
+
+
+def it_level(M, path):
+    """The gate level of a module's integration tests: the [[gate]] row whose carrier is its it suite,
+    else pr, the level of Maven's PR job, which runs every Failsafe suite."""
+    for g in M["gates"]:
+        if g["carrier"] == f"//{path}:it":
+            return g["level"]
+    return "pr"
 
 
 # The planted sources of the gate (spec A7, A8, C4), read by plugins/TlaPlugin/gate.sh as runfiles.
@@ -743,6 +796,18 @@ def render_gate(name, module_labels, script):
     }
     return call("sh_test", [("name", "gate_test"), ("srcs", [script]), ("data", data),
                             ("env", env), ("tags", ["gate-pr"]), ("size", "small")])
+
+
+def module_data(m):
+    """The module's `inputs` as a glob of its own folder: a BUILD file names its data relative to its package.
+    An input outside the folder is refused until a unit needs one (lot B)."""
+    prefix = m["path"] + "/"
+    rel = []
+    for g in m["inputs"]:
+        if not g.startswith(prefix):
+            refuse(f"module[{m['path']}].inputs", f"{g} is outside the module folder")
+        rel.append(g[len(prefix):])
+    return Glob(rel) if rel else []
 
 
 def render_module(root, m, console, local_jars, M):
@@ -868,23 +933,32 @@ def render_module(root, m, console, local_jars, M):
             ("checkstyle_srcs", Glob(src["main"]) if m["checkstyle"] else None),
             ("local_jars", local_jars)]))
         names.append("policy")
+    data = module_data(m)
+    # A provided module is neverlink, so the test runtime takes its jar from the junit target (ModelValidator).
+    provided_runtime = [p for p in prov if p.startswith("//")]
     for which in ("unit", "it"):
         classes = suite_classes(root, m, which)
         if not classes:
             continue
         suite = m["tests"][which]
         junit_used = True
-        tags = ["gate-pr"] if which == "unit" else ["gate-full"]
+        tags = ["gate-pr"] if which == "unit" else [f"gate-{it_level(M, path)}"]
+        wd = posixpath.join(path, suite["workdir"]) if suite["workdir"] else None
+        if suite.get("writable_workdir") and wd is None:
+            wd = path
         members = []
         counts = {simple: sum(1 for x, _ in classes if x == simple) for simple, _ in classes}
         for simple, fqn in classes:
             # The simple name, unless another class of the suite has it: then the whole class name.
             tname = f"{which}_{simple}" if counts[simple] == 1 else f"{which}_" + fqn.replace(".", "_")
+            skips = [x for x in m["allowed_skips"] if x.split("#")[0] == fqn]
             targets.append(call("junit5_test", [
                 ("name", tname), ("test_lib", ":test_lib"), ("test_class", fqn),
                 ("console", console), ("sysprops", sysprops_of(suite)),
                 ("jvm_flags", suite["jvm_args"]), ("env", suite.get("env", {})),
-                ("inputs", m["inputs"]), ("tags", tags)]))
+                ("inputs", data), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
+                ("writable_workdir", True if suite.get("writable_workdir") else None),
+                ("tags", tags)]))
             members.append(":" + tname)
             names.append(tname)
         targets.append(call("test_suite", [("name", which), ("tests", members)]))

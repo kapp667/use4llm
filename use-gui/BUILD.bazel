@@ -427,7 +427,7 @@ junit5_test(
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
     },
     tags = [
-        "gate-full",
+        "gate-pr",
     ],
 )
 
