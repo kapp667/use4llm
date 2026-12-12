@@ -101,6 +101,13 @@ jobs:
       - name: Build every target
         run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
 
+      # The Error Prone check reads the Javac actions of the build as the aquery gives them, with the
+      # param file contents: the plugin argument, the locked processor path and the Vanilla builder.
+      - name: Check the Error Prone flags of the Javac actions
+        run: |
+          bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > "$RUNNER_TEMP/javac.json"
+          bazel run --config=ci //build:ep_aquery -- "$RUNNER_TEMP/javac.json"
+
       # The probe reads the checkout by absolute path, so the variable names the checkout. U1 tests only
       # the packages it builds; the module test suites join at U3, which widens this to //....
       - name: Run the tests tagged gate-pr
@@ -158,8 +165,8 @@ jobs:
 
       # The test that reads the checkout runs on the host, not in the sandbox, so it is not in the
       # gate-pr run above. Its config is in .bazelrc, and the runner check above never sees its log.
-      - name: Run the test that reads the checkout on the host
-        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test
+      - name: Run the tests that read the checkout on the host
+        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test //tools/buildgen:u2_tree_test
 
       - name: Save the Bazel disk and repository caches
         uses: actions/cache/save@v4.2.3
