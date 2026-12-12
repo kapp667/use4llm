@@ -1,6 +1,8 @@
 ---
 name: verify-build
-description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build, the dependency locks cannot drift, every action runs in the hermetic Linux sandbox, and the generator runs on the hermetic Python toolchain. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build, the dependency locks cannot drift, every action runs in the hermetic Linux sandbox, the generator runs on the hermetic Python toolchain,
+Error Prone, lint, JPMS descriptors and Checkstyle are kept, the jar entries match the Maven base,
+provided jars stay off the runtime classpath, and the pinned versions hold. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
@@ -31,6 +33,11 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 1. Commit the change under test. A journey refuses a checkout with uncommitted changes.
 2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free. The default is
    `${TMPDIR:-/tmp}/verify-build`.
+3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools of a build action and no
+   `java`, `python3` or compiler, as the CI container does. The Error Prone, JPMS, jar-entries,
+   Checkstyle, provided-scope and version-skew journeys build with that folder as the whole `PATH`.
+   When it is unset, `scripts/lib-u2.sh` links the tools of its `CI_TOOLS` list into a folder under
+   the run's work folder.
 
 ## Doctor
 
@@ -55,7 +62,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 13 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 34 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -81,6 +88,9 @@ changed since the sync commit.
 - Every journey sources `scripts/lib.sh`. The file holds the clone, the lock, the private `HOME`
   whose `.bazelrc` puts every output base under `$VERIFY_BUILD_ROOT/bazel`, the server cleanup,
   and the assertions.
+- The Error Prone, JPMS, jar-entries, Checkstyle, provided-scope and version-skew journeys source
+  `scripts/lib-u2.sh`, which sources `lib.sh` and adds the CI `PATH`, `bz` and `bzt` (a build and a
+  test command), and the build, Error Prone aquery and failure assertions.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -101,6 +111,19 @@ changed since the sync commit.
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the runner check |
+| `build/java/BUILD.bazel` | `ep-jvm-opts-empty`, `ep-aquery-default-builder`: the Error Prone plugin target, the builder and `jvm_opts` |
+| `build/ep_aquery.py` | `ep-aquery-*`: the check of the Javac actions |
+| `build/rules/policy.bzl` | `jpms-*`, `checkstyle-*`, `provided-lombok-runtime`, `skew-junit-jupiter`: the module, Checkstyle and classpath checks |
+| `build/generated/expected.json` | `ep-gate-test-moved-off` |
+| `build/baseline/entries` | `entries-*`: the Maven jar entry lists |
+| `use-assembly/release_entries_test.py` | `entries-*` |
+| `use-assembly/BUILD.bazel` | `entries-*` |
+| `plugins/TlaPlugin/BUILD.bazel` | `ep-*`, `checkstyle-*`, `provided-lombok-runtime`: the Error Prone options, `policy` and `gate_test` |
+| `plugins/TlaPlugin/checkstyle.xml` | `checkstyle-*` |
+| `plugins/TlaPlugin/src/test/planted` | `ep-dropped-result`, `ep-unused-local`, `ep-unquoted-plugin`, `checkstyle-planted-violation`: the planted sources |
+| `use-core/BUILD.bazel` | `entries-module-info-left-out`, `skew-junit-jupiter`, `jpms-*` |
+| `use-core/src/main/java/module-info.java` | `jpms-exports-removed`, `jpms-requires-unknown`, `jpms-exports-empty-package` |
+| `use-gui/BUILD.bazel` | `jpms-exports-removed`, `jpms-descriptor-in-jar` |
 
 The scope check covers the audit over every combination of five faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
@@ -118,10 +141,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `4600faff`. To see what changed since then, run this command.
+Sync commit: `65304961`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 4600faff -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml
+	git diff --stat 65304961 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
