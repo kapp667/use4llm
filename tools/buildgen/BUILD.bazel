@@ -43,6 +43,7 @@ py_library(
         "golden_test",
         "u2_import_test",
         "u2_generate_test",
+        "u3a_generate_test",
     ]
 ]
 
@@ -78,6 +79,17 @@ py_test(
 py_test(
     name = "u2_tree_test",
     srcs = ["u2_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "host",
+    ],
+)
+
+# Reads the committed tree for the claims of U3 lots A to C. Same host step as u2_tree_test.
+py_test(
+    name = "u3_tree_test",
+    srcs = ["u3_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
         "external",
