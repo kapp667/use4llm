@@ -45,6 +45,7 @@ py_library(
         "u2_generate_test",
         "u3a_generate_test",
         "u4a_generate_test",
+        "u5a_generate_test",
     ]
 ]
 
@@ -148,6 +149,21 @@ py_test(
     ],
     env_inherit = ["U1_SOURCE_ROOT"],
     main = "u4b_tree_test.py",
+    tags = [
+        "external",
+        "host",
+    ],
+)
+
+# Lot A of U5: the chunk table, its generated build file and the steps store. Same host step as u4_tree_test.
+py_test(
+    name = "u5_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u5_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u5_tree_test.py",
     tags = [
         "external",
         "host",
