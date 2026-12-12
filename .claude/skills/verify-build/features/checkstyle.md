@@ -1,9 +1,6 @@
-# Checkstyle is kept
+# The build keeps Checkstyle
 
-`//plugins/TlaPlugin:policy` runs Checkstyle 10.21.1 with `plugins/TlaPlugin/checkstyle.xml` on the
-main sources, as the Maven build did. The jar comes from the `checkstyle_all` download of
-`MODULE.bazel`. The Checkstyle action is in the `_validation` output group, so `bazel build //...`
-runs it. `//plugins/TlaPlugin:gate_test` also runs Checkstyle on two planted sources.
+`//plugins/TlaPlugin:policy` runs Checkstyle 10.21.1 with `plugins/TlaPlugin/checkstyle.xml` on the main sources, as the Maven build did. The jar comes from the `checkstyle_all` download in `MODULE.bazel`. The Checkstyle action is in the `_validation` output group, so `bazel build //...` runs it. `//plugins/TlaPlugin:gate_test` also runs Checkstyle on two planted sources.
 
 ## Sub-features
 
@@ -18,4 +15,4 @@ Run `bazel build --config=ci //plugins/TlaPlugin:policy`.
 
 ## Proof
 
-The journey prints `PASS: <name>` and exits 0.
+A journey passes when it prints `PASS: <name>` and exits 0.

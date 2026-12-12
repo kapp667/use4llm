@@ -10,9 +10,9 @@ promise before you drive it.
 - `bazelisk` on `PATH`, network access to the Bazel Central Registry and Maven Central, and the
   Linux sandbox. The CI container runs with `--privileged`.
 - The journeys of Error Prone, JPMS, jar entries, Checkstyle, provided scope and version skew build
-  with the `PATH` of the CI container, which has no `java`, `python3` or compiler. Set
-  `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`, or leave it unset and `scripts/lib-u2.sh`
-  makes one.
+  with the `PATH` of the CI container. That `PATH` has no `java`, `python3` or compiler. Set
+  `VERIFY_BUILD_CI_PATH` to a folder with that `PATH`. When it is unset, `scripts/lib-u2.sh` makes
+  one.
 - About 2 GB of free disk for every journey except `spawn-strategy-removed`, which needs more than
   2.3 GB. `scripts/run-journeys.sh` deletes the run's output root at the end.
 - No other journey runs on the same `VERIFY_BUILD_ROOT`. The lock in `scripts/lib.sh` refuses a
@@ -23,18 +23,18 @@ promise before you drive it.
 - Proof is the journey's `PASS: <name>` line and exit 0, kept in the log that
   `scripts/run-journeys.sh` writes.
 - A promise or a case marked "not checked at the U1 head" or "not checked at the U2 head" has no
-  journey. Its file names the unit that
-  restores it. Report it as not checked. Do not report it as passing.
+  journey. Its file names the unit that restores it. Report it as not checked. Do not report it as
+  passing.
 - When you cannot drive a journey, report the command you tried and the unmet precondition.
 
 ## Features
 
-Checked at the U2 head:
+These features are checked at the U2 head:
 
-- [Error Prone and lint are kept](error-prone.md). Ten journeys.
-- [JPMS descriptors are kept](jpms.md). Four journeys.
+- [The build keeps Error Prone and lint](error-prone.md). Ten journeys.
+- [The build keeps JPMS descriptors](jpms.md). Four journeys.
 - [Jar entries match the Maven base](jar-entries.md). Three journeys.
-- [Checkstyle is kept](checkstyle.md). Two journeys.
+- [The build keeps Checkstyle](checkstyle.md). Two journeys.
 - [Provided jars stay off the runtime classpath](provided-scope.md). One journey.
 - [Pinned versions hold](version-skew.md). One journey. The case `exclusion-removed` is not
   checked at the U2 head. U3 restores it.

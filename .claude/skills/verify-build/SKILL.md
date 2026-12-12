@@ -1,8 +1,6 @@
 ---
 name: verify-build
-description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build, the dependency locks cannot drift, every action runs in the hermetic Linux sandbox, the generator runs on the hermetic Python toolchain,
-Error Prone, lint, JPMS descriptors and Checkstyle are kept, the jar entries match the Maven base,
-provided jars stay off the runtime classpath, and the pinned versions hold. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
@@ -33,11 +31,11 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 1. Commit the change under test. A journey refuses a checkout with uncommitted changes.
 2. Set `VERIFY_BUILD_ROOT` to a folder on a disk with about 2 GB free. The default is
    `${TMPDIR:-/tmp}/verify-build`.
-3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools of a build action and no
+3. Optional. Set `VERIFY_BUILD_CI_PATH` to a folder that holds the tools a build action needs, with no
    `java`, `python3` or compiler, as the CI container does. The Error Prone, JPMS, jar-entries,
-   Checkstyle, provided-scope and version-skew journeys build with that folder as the whole `PATH`.
-   When it is unset, `scripts/lib-u2.sh` links the tools of its `CI_TOOLS` list into a folder under
-   the run's work folder.
+   Checkstyle, provided-scope and version-skew journeys build with that folder as their whole `PATH`.
+   When it is unset, `scripts/lib-u2.sh` links the tools named in its `CI_TOOLS` list into a folder
+   under the run's work folder.
 
 ## Doctor
 
@@ -89,8 +87,9 @@ changed since the sync commit.
   whose `.bazelrc` puts every output base under `$VERIFY_BUILD_ROOT/bazel`, the server cleanup,
   and the assertions.
 - The Error Prone, JPMS, jar-entries, Checkstyle, provided-scope and version-skew journeys source
-  `scripts/lib-u2.sh`, which sources `lib.sh` and adds the CI `PATH`, `bz` and `bzt` (a build and a
-  test command), and the build, Error Prone aquery and failure assertions.
+  `scripts/lib-u2.sh`. That file sources `lib.sh`. It adds the CI `PATH` and two commands. `bz`
+  builds, and `bzt` tests. It also adds the helpers for the build, the Error Prone aquery and the
+  failure assertions.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -151,7 +150,7 @@ When it shows a change, drive the journeys of the changed rows, then move the sy
 
 ## Shown to fail
 
-Measured on 2026-12-11 on `4600faff`. The scope check is unchanged since then and ran again on 2026-12-12 on `65304961` with the same result.
+Measured on 2026-12-11 on `4600faff`. The scope check ran again on 2026-12-12 on `65304961` with the same result. Its code is unchanged since then.
 
 | Check | Planted fault | Result | Proving line |
 | --- | --- | --- | --- |
@@ -198,7 +197,7 @@ Each journey ran once with `scripts/run-journeys.sh` on `65304961`, with no faul
 | `skew-junit-jupiter` | `PASS` | 34 s |
 
 `spawn-strategy-removed` builds `//...` twice, each time from a cold disk cache. It needs more than
-2.3 GB of free disk, and it ran alone after a first batch lost its host. The other 33 journeys ran
-in two batches of 21 and 12.
+2.3 GB of free disk. It ran alone, after a first batch lost its host. The other 33 journeys ran in
+two batches of 21 and 12 journeys.
 
-Not checked at the U2 head: the case `exclusion-removed` of [version-skew](features/version-skew.md).
+The case `exclusion-removed` of [version-skew](features/version-skew.md) is not checked at the U2 head.

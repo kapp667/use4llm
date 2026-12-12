@@ -1,10 +1,6 @@
 # Jar entries match the Maven base
 
-`//use-assembly:release_entries_test` compares the sorted entries of `//use-core:use-core` and
-`//plugins/TlaPlugin:TlaPlugin` with the Maven jars recorded in `build/baseline/entries/`. It
-ignores `META-INF/maven/**` and reports any other entry that is missing or extra. It lists
-`use-gui.jar` and `ModelValidatorPlugin.jar` as `pending U4`, because no Bazel target builds them
-yet. A pending row is never a pass.
+`//use-assembly:release_entries_test` compares the sorted entries of `//use-core:use-core` and `//plugins/TlaPlugin:TlaPlugin` with the Maven jars recorded in `build/baseline/entries/`. The test ignores `META-INF/maven/**`. It reports any other entry that is missing or extra. It lists `use-gui.jar` and `ModelValidatorPlugin.jar` as `pending U4`, because no Bazel target builds them yet. A pending jar never passes.
 
 ## Sub-features
 
@@ -22,4 +18,4 @@ Run `bazel test --config=ci --test_output=all //use-assembly:release_entries_tes
 
 ## Proof
 
-The journey prints `PASS: <name>` and exits 0.
+A journey passes when it prints `PASS: <name>` and exits 0.

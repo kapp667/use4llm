@@ -1,4 +1,4 @@
-# JPMS descriptors are kept
+# The build keeps JPMS descriptors
 
 A module with `jpms = true` in `build/model.toml` keeps its `module-info.java`. Building
 `//<module>:<module>` compiles the descriptor and the module's sources on the module path, as the
@@ -19,4 +19,4 @@ Run `bazel build --config=ci //use-core:use-core //use-gui:use-gui`.
 
 ## Proof
 
-The journey prints `PASS: <name>` and exits 0.
+A journey passes when it prints `PASS: <name>` and exits 0.

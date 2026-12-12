@@ -1,9 +1,6 @@
 # Provided jars stay off the runtime classpath
 
-A dependency that Maven scopes as `provided` is on the compile classpath and not on the runtime
-classpath. `//<module>:policy` compares the runtime classpath of the module's main library with
-`classpath.runtime` of `build/model.toml`. For TlaPlugin the model lists none. Lombok is provided
-and so stays off.
+A dependency that Maven scopes as `provided` is on the compile classpath, not on the runtime classpath. `//<module>:policy` compares the runtime classpath of the module's main library with `classpath.runtime` of `build/model.toml`. For TlaPlugin, `classpath.runtime` has no entries. Lombok is provided, so it stays off the runtime classpath.
 
 ## Sub-features
 
@@ -17,4 +14,4 @@ Run `bazel build --config=ci //plugins/TlaPlugin:policy`.
 
 ## Proof
 
-The journey prints `PASS: <name>` and exits 0.
+A journey passes when it prints `PASS: <name>` and exits 0.

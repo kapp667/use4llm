@@ -1,15 +1,14 @@
-# Error Prone and lint are kept
+# The build keeps Error Prone and lint
 
-TlaPlugin compiles with Error Prone and `-Xlint:all -Werror`, as the Maven build did. The
-generator reads the settings from `build/model.toml`. A main library with `errorprone = true` gets
-`plugins = ["//build/java:errorprone"]` and the `javacopts` `-Xlint:all`, `-Werror`,
-`-XDcompilePolicy=simple`, `--should-stop=ifError=FLOW` and one quoted element
-`'-Xplugin:ErrorProne <flags>'`. Test libraries and every other module get none of them. The
-CI job `ci` also dumps the Javac actions and runs `//build:ep_aquery` on the dump. The test
-`//plugins/TlaPlugin:gate_test` compiles two planted sources with the module's flags.
+TlaPlugin compiles with Error Prone and `-Xlint:all -Werror`, as the Maven build did. The generator reads the settings from `build/model.toml`. A main library with `errorprone = true` gets these settings:
 
-Every journey runs with the PATH of the CI container: no `java`, no `python3`, no compiler.
-`VERIFY_BUILD_CI_PATH` names that folder. The journey library builds one when the variable is unset.
+- `plugins = ["//build/java:errorprone"]`.
+- The `javacopts` `-Xlint:all`, `-Werror`, `-XDcompilePolicy=simple` and `--should-stop=ifError=FLOW`.
+- One quoted `javacopts` element: `'-Xplugin:ErrorProne <flags>'`.
+
+Test libraries and every other module get neither setting. The CI job `ci` also dumps the Javac actions and runs `//build:ep_aquery` on the dump. The test `//plugins/TlaPlugin:gate_test` compiles two planted sources with the module's flags.
+
+Every journey of this feature runs with the `PATH` of the CI container, which has no `java`, `python3` or compiler. `VERIFY_BUILD_CI_PATH` names that folder. When the variable is unset, `scripts/lib-u2.sh` makes one.
 
 ## Sub-features
 
@@ -31,10 +30,10 @@ at another version (A13b) has no journey.
 
 ## How to get to it (user POV)
 
-Run `bazel build --config=ci //plugins/TlaPlugin:TlaPlugin` on a tree that holds a planted source.
-Run `bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > dump.json`
-and then `bazel run --config=ci //build:ep_aquery -- dump.json`.
+1. On a tree that holds a planted source, run `bazel build --config=ci //plugins/TlaPlugin:TlaPlugin`.
+2. Run `bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > dump.json`.
+3. Run `bazel run --config=ci //build:ep_aquery -- dump.json`.
 
 ## Proof
 
-The journey prints `PASS: <name>` and exits 0.
+A journey passes when it prints `PASS: <name>` and exits 0.
