@@ -1,0 +1,6 @@
+# Phase D: settings for the byte-for-byte copy probe.
+objects Person 2
+domain String 'Ada'
+step new Person
+step call Person::rename
+calls Person::birth 1

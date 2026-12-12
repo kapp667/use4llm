@@ -1,0 +1,6 @@
+# Phase D, unit D4a: two calls of move, each moving 1.
+objects Bank 1
+domain Integer 1
+step new Bank
+calls Bank::move 2
+invariants every-state

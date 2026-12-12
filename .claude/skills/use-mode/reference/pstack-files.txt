@@ -1,0 +1,22 @@
+# pstack files that use-mode extends. Regenerate: ci/pstack-extends.py --write-manifest <pstack root>
+skills/architect/SKILL.md
+skills/arena/SKILL.md
+skills/blast-radius/SKILL.md
+skills/correct/SKILL.md
+skills/create-formal-verification-skill/SKILL.md
+skills/create-verification-skill/SKILL.md
+skills/interrogate/SKILL.md
+skills/maintain-formal-verification-skill/SKILL.md
+skills/maintain-verification-skill/SKILL.md
+skills/poteto-mode/SKILL.md
+skills/poteto-mode/playbooks/bug-fix.md
+skills/poteto-mode/playbooks/feature.md
+skills/poteto-mode/playbooks/opening-a-pr.md
+skills/poteto-mode/playbooks/pause-safely.md
+skills/poteto-mode/playbooks/prototype.md
+skills/poteto-mode/playbooks/session-pickup.md
+skills/poteto-mode/playbooks/shipping.md
+skills/poteto-mode/worker.md
+skills/principle-never-block-on-the-human/SKILL.md
+skills/show-me-your-work/SKILL.md
+skills/tdd/SKILL.md

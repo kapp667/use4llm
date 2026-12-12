@@ -1,0 +1,323 @@
+--- a/use-core/src/main/resources/grammars/base/USEBase.gpart
++++ b/use-core/src/main/resources/grammars/base/USEBase.gpart
+@@ -68,6 +68,7 @@
+         )
+       | e=enumTypeDefinition { $n.addEnumTypeDef($e.n); }
+       | constantOrAssumption[$n]
++      | refinesDefinition[$n]
+     )*
+     EOF
+     ;
+@@ -87,6 +88,15 @@
+     keyAssume name=IDENT COLON e=expression { $model.addAssumption($name, $e.n); }
+     ;
+ 
++/* ------------------------------------
++  refinesDefinition ::= "refines" id { "map" id "::" id "=" expression }
++*/
++refinesDefinition[ASTModel model]
++:
++    keyRefines target=IDENT { $model.addRefines($target); }
++    ( keyMap cls=IDENT COLON_COLON attr=IDENT EQUAL e=expression { $model.addRefinementMap($cls, $attr, $e.n); } )*
++    ;
++
+ constantOrAssumption[ASTModel model]
+ :
+     (   constantsDefinition[$model]
+@@ -598,6 +608,12 @@
+ keyConstants:
+   {input.LT(1).getText().equals("constants")}? IDENT ;
+ 
++keyRefines:
++  {input.LT(1).getText().equals("refines")}? IDENT ;
++
++keyMap:
++  {input.LT(1).getText().equals("map")}? IDENT ;
++
+ keyAssume:
+   {input.LT(1).getText().equals("assume")}? IDENT ;
+ 
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java
+@@ -18,6 +18,12 @@
+ 
+ package org.tzi.use.parser.use;
+ 
++import java.util.LinkedHashMap;
++import java.util.Map;
++import org.tzi.use.uml.mm.MAttribute;
++import org.tzi.use.uml.mm.MOperation;
++import org.tzi.use.uml.mm.MClass;
++import org.tzi.use.parser.Symtable;
+ import org.antlr.runtime.Token;
+ import org.tzi.use.parser.Context;
+ import org.tzi.use.parser.ImportContext;
+@@ -85,6 +91,84 @@
+         fConstants.add(new ConstantDecl(name, type));
+     }
+ 
++    private record RefinementMap(Token cls, Token attr, ASTExpression expr) {}
++    private final List<Token> fRefines = new ArrayList<>();
++    private final List<RefinementMap> fRefinementMaps = new ArrayList<>();
++
++    public void addRefines(Token target) {
++        fRefines.add(target);
++    }
++
++    public void addRefinementMap(Token cls, Token attr, ASTExpression expr) {
++        fRefinementMaps.add(new RefinementMap(cls, attr, expr));
++    }
++
++    /** Checks `refines atomic' and its maps, and gives them to the model. */
++    private void genRefinement(Context ctx, MModel model) {
++        if (fRefines.isEmpty()) {
++            return;
++        }
++        Token t = fRefines.get(0);
++        if (fRefines.size() > 1) {
++            ctx.reportError(fRefines.get(1), "The model declares `refines' more than once.");
++        }
++        if (!t.getText().equals("atomic")) {
++            ctx.reportError(t, "`refines " + t.getText() + "': only `refines atomic', the atomic reading of this model, is supported.");
++            return;
++        }
++        boolean hasProcess = model.classes().stream().anyMatch(c -> c.operations().stream().anyMatch(MOperation::isProcess));
++        if (!hasProcess) {
++            ctx.reportError(t, "`refines atomic' needs a process operation; the model has none.");
++        }
++        if (!model.associations().isEmpty()) {
++            ctx.reportError(t, "`refines atomic' does not map links; the model has associations.");
++        }
++        for (MClass c : model.classes()) {
++            for (MOperation op : c.operations()) {
++                if (op.isProcess() && (!op.preConditions().isEmpty() || !op.postConditions().isEmpty())) {
++                    ctx.reportError(t, "`refines atomic' does not read pre- or postconditions; process operation `"
++                            + c.name() + "::" + op.name() + "' has one.");
++                }
++            }
++        }
++        Map<MAttribute, Expression> map = new LinkedHashMap<>();
++        for (RefinementMap m : fRefinementMaps) {
++            MClass cls = model.getClass(m.cls().getText());
++            if (cls == null) {
++                ctx.reportError(m.cls(), "`refines atomic' maps an attribute of `" + m.cls().getText() + "', which is not a class.");
++                continue;
++            }
++            MAttribute a = cls.attribute(m.attr().getText(), false);
++            if (a == null) {
++                ctx.reportError(m.attr(), "`refines atomic' maps `" + cls.name() + "::" + m.attr().getText() + "', which is not an attribute of `" + cls.name() + "'.");
++                continue;
++            }
++            if (map.containsKey(a)) {
++                ctx.reportError(m.attr(), "`refines atomic' maps `" + cls.name() + "::" + a.name() + "' more than once.");
++                continue;
++            }
++            Symtable vars = ctx.varTable();
++            vars.enterScope();
++            try {
++                vars.add("self", cls, null);
++                ctx.exprContext().push("self", cls);
++                Expression e = m.expr().gen(ctx);
++                if (!e.type().conformsTo(a.type())) {
++                    ctx.reportError(m.attr(), "The map of `" + cls.name() + "::" + a.name() + "' has type `" + e.type()
++                            + "', which does not conform to the attribute's type `" + a.type() + "'.");
++                } else {
++                    map.put(a, e);
++                }
++            } catch (SemanticException ex) {
++                ctx.reportError(ex);
++            } finally {
++                ctx.exprContext().pop();
++                vars.exitScope();
++            }
++        }
++        model.setRefinement(map);
++    }
++
+     public void addAssumption(Token name, ASTExpression expr) {
+         fAssumptions.add(new AssumptionDecl(name, expr));
+     }
+@@ -461,6 +545,9 @@
+             }
+         }
+ 
++        // (5c) check refines atomic, once every pre- and postcondition is known
++        genRefinement(ctx, model);
++
+         // Gen transitions
+         for (ASTClass c : fClasses) {
+             c.genStateMachineTransitions(ctx);
+--- a/use-core/src/main/java/org/tzi/use/uml/mm/MModel.java
++++ b/use-core/src/main/java/org/tzi/use/uml/mm/MModel.java
+@@ -75,6 +75,20 @@
+ 		return Collections.unmodifiableMap(fConstants);
+ 	}
+ 
++	private Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> fRefinement = null;
++
++	/**
++	 * @return the maps of `refines atomic' by attribute (an attribute without a map maps to itself),
++	 *         or null when the model declares no refinement
++	 */
++	public Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> refinement() {
++		return fRefinement;
++	}
++
++	public void setRefinement(Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> map) {
++		fRefinement = Collections.unmodifiableMap(map);
++	}
++
+ 	/** @return <code>false</code> if an assumption of this name exists. */
+ 	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
+ 		return fAssumptions.putIfAbsent(name, expr) == null;
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+@@ -18,6 +18,13 @@
+ 
+ package org.tzi.use.uml.sys;
+ 
++import java.util.Comparator;
++import java.util.TreeMap;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import org.tzi.use.uml.mm.MAttribute;
++import org.tzi.use.uml.ocl.expr.Expression;
+ import com.google.common.eventbus.EventBus;
+ import org.tzi.use.config.Options;
+ import org.tzi.use.gen.tool.GGenerator;
+@@ -199,8 +206,11 @@
+ 	 * @return whether the first open call runs a process operation and every
+ 	 *         other open call runs a procedure, so that a label ends the step
+ 	 */
++	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
++	private boolean fAtomicRun = false;
++
+ 	public boolean inProcessStep() {
+-		if (fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
++		if (fAtomicRun || fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
+ 			return false;
+ 		}
+ 		for (MOperationCall call : fCallStack) {
+@@ -278,6 +288,7 @@
+ 			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
+ 		}
+ 		HeldProcess held = fHeldProcesses.get(self);
++		MSystemState pre = fModel.refinement() == null ? null : new MSystemState("refines#pre", fCurrentState);
+ 		MOperationCall call;
+ 		String from;
+ 		if (held == null) {
+@@ -341,6 +352,17 @@
+ 			fDoneProcesses.add(self);
+ 			end = name + " is done.";
+ 		}
++		String broken = pre == null ? null : brokenRefinement(pre, step);
++		if (broken != null) {
++			if (held != null) {
++				fHeldProcesses.put(self, held);
++			} else {
++				fHeldProcesses.remove(self);
++			}
++			fDoneProcesses.remove(self);
++			throw new EvaluationFailedException("Step of " + self.name() + " does not refine atomic: " + broken
++					+ " The step of " + self.name() + " is undone.");
++		}
+ 		fWrittenHistory.addAll(getEvaluatedStatements());
+ 		fWrittenHistory.add(step);
+ 		fStatementEvaluationResults.clear();
+@@ -348,6 +370,95 @@
+ 		Log.println(end);
+ 	}
+ 
++	/**
++	 * The check of `refines atomic' on a step from pre to the current state: the mapped state is
++	 * unchanged (a stutter), or it is the state that some process body, run atomically from the
++	 * mapped state before the step, gives.
++	 *
++	 * @return null when the step refines atomic, else why not
++	 */
++	private String brokenRefinement(MSystemState pre, MStatement step) {
++		Map<String, Value> before = abstractState(pre, true);
++		Map<String, Value> after = abstractState(fCurrentState, true);
++		if (before.equals(after)) {
++			return null;
++		}
++		List<MObject> procs = new ArrayList<>();
++		for (MObject q : pre.allObjects()) {
++			if (processOperation(q.cls()) != null) {
++				procs.add(q);
++			}
++		}
++		procs.sort(Comparator.comparing(MObject::name));
++		for (MObject q : procs) {
++			if (after.equals(atomicRun(q, pre, step))) {
++				return null;
++			}
++		}
++		String key = after.keySet().stream().filter(k -> !after.get(k).equals(before.get(k))).findFirst().orElse("?");
++		return "the mapped value of " + key + " goes from " + before.get(key) + " to " + after.get(key)
++				+ ", and no process body run atomically from the mapped state before the step gives the mapped state after it.";
++	}
++
++	/** @return every attribute of every object of s, by "object.attribute", mapped by `refines atomic' when mapped is true */
++	private Map<String, Value> abstractState(MSystemState s, boolean mapped) {
++		Map<MAttribute, Expression> refinement = fModel.refinement();
++		Map<String, Value> m = new TreeMap<>();
++		for (MObject o : s.allObjects()) {
++			for (MAttribute a : o.cls().allAttributes()) {
++				Expression e = mapped ? refinement.get(a) : null;
++				m.put(o.name() + "." + a.name(), e == null ? o.state(s).attributeValue(a) : mappedValue(e, o, s));
++			}
++		}
++		return m;
++	}
++
++	private static Value mappedValue(Expression e, MObject self, MSystemState s) {
++		VarBindings b = new VarBindings(s);
++		b.push("self", self.value());
++		return new Evaluator().eval(e, s, b);
++	}
++
++	/**
++	 * Runs the body of q's process operation as one step, labels ignored, on a copy of pre whose
++	 * mapped attributes hold their mapped values. The current state is left as it was.
++	 *
++	 * @return the attributes after the run, or null when the run is not enabled (an await false,
++	 *         a runtime error)
++	 */
++	private Map<String, Value> atomicRun(MObject q, MSystemState pre, MStatement step) {
++		MSystemState saved = fCurrentState;
++		VariableEnvironment savedVars = fVariableEnvironment;
++		fCurrentState = new MSystemState("refines#run", pre);
++		fVariableEnvironment = new VariableEnvironment(fCurrentState);
++		fAtomicRun = true;
++		try {
++			for (Map.Entry<MAttribute, Expression> e : fModel.refinement().entrySet()) {
++				for (MObject o : pre.allObjects()) {
++					if (o.cls().allAttributes().contains(e.getKey())) {
++						o.state(fCurrentState).setAttributeValue(e.getKey(), mappedValue(e.getValue(), o, pre));
++					}
++				}
++			}
++			org.tzi.use.uml.mm.MOperation op = processOperation(q.cls());
++			SoilEvaluationContext context = new SoilEvaluationContext(this);
++			StatementEvaluationResult result = new StatementEvaluationResult(step);
++			MOperationCall call = new MOperationCall(step, q, op, new Value[0]);
++			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.DoNothingPPCHandler.getInstance());
++			enterNonQueryOperation(context, result, call, false);
++			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), context, result);
++			exitNonQueryOperation(context, result, null);
++			return abstractState(fCurrentState, false);
++		} catch (EvaluationFailedException | MSystemException | RuntimeException e) {
++			return null;
++		} finally {
++			fAtomicRun = false;
++			fCallStack.clear();
++			fCurrentState = saved;
++			fVariableEnvironment = savedVars;
++		}
++	}
++
+ 	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+ 		HeldProcess held = new HeldProcess();
+ 		held.fLabel = label;

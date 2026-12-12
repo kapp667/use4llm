@@ -1,0 +1,12 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+same.cmd> !new C('c')
+same.cmd> !c.okStep()
+same.cmd> ?c.n
+-> 2 : Integer
+same.cmd> !c.okStep()
+same.cmd> ?c.n
+-> 4 : Integer
+same.cmd> info opstack
+no active operations.
+same.cmd> 
+use> exit=0

@@ -1,0 +1,13 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run> !create l : Lock
+run> !l.free := true
+run> !l.n := 0
+run> !create p1, p2 : W
+run> !p1.l := l
+run> !p2.l := l
+run> ?p1.oclIsEnabled()
+<input>:1:3: Undefined operation named `oclIsEnabled' in expression `W.oclIsEnabled()'.
+run> ?enabled p1
+<input>:line 1:8 no viable alternative at input 'p1'
+run> 
+use> 

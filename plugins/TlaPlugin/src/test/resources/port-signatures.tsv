@@ -1,0 +1,12 @@
+port	method	kind	returns	params
+org.tzi.use.tla.core.CoreTestPort	emit	static	org.tzi.use.tla.api.GeneratedSpec	org.tzi.use.tla.core.Program
+org.tzi.use.tla.core.CoreTestPort	plan	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.core.Program>	org.tzi.use.tla.api.LoweredModel,java.util.Set<org.tzi.use.tla.api.RefusalCode>
+org.tzi.use.tla.core.CoreTestPort	withModel	static	org.tzi.use.tla.core.Program	org.tzi.use.tla.core.Program,org.tzi.use.tla.api.Ir$Model
+org.tzi.use.tla.core.TlaGenerator	generate	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.GeneratedSpec>	org.tzi.use.tla.api.LoweredModel
+org.tzi.use.tla.read.ModelReader	modelName	static	java.util.Optional<java.lang.String>	org.tzi.use.main.Session
+org.tzi.use.tla.read.ModelReader	read	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>	org.tzi.use.main.Session
+org.tzi.use.tla.read.ReadTestPort	read	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>	java.util.Optional<org.tzi.use.uml.mm.MModel>,org.tzi.use.tla.read.ConstantValues,java.util.Set<org.tzi.use.tla.api.RefusalCode>
+org.tzi.use.tla.shell.TlaCommand	performCommand	instance	void	org.tzi.use.main.shell.runtime.IPluginShellCmd
+org.tzi.use.tla.store.SpecWriter	clear	static	org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>	java.lang.String,java.nio.file.Path
+org.tzi.use.tla.store.SpecWriter	write	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.SpecFiles>	org.tzi.use.tla.api.GeneratedSpec,java.nio.file.Path
+org.tzi.use.tla.tlc.TlcRunner	check	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>	org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions

@@ -1,0 +1,23 @@
+case	model	cmds	require	forbid
+init	real	init.cmd	checked 18 invariants in [0-9.]+s, 0 failures\.;;-> 6 : Integer;;-> 66 : Integer;;-> 11 : Integer;;-> 2 : Integer	FAILED
+steps	real	steps.cmd	checked 18 invariants in [0-9.]+s, 0 failures\.;;-> Bag\{'2','false','refused'\} : Bag\(String\);;-> Bag\{'0','done','true'\} : Bag\(String\)	FAILED
+sat	no-r14+no-r10-usage	mv-sat.cmd	INFO: SATISFIABLE;;Component +: +3;;Uses +: +2;;checked 18 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+unsat	no-r14+no-r10-usage	mv-unsat.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE
+mv-refuses-string-ops	real	mv-sat.cmd	Cannot transform invariant `Component::R14_ConsoleOwner';;Cannot transform invariant `Entry::R10_CommandIsThePortAndItsUsage';;Cannot validate the model	INFO: SATISFIABLE;;INFO: UNSATISFIABLE
+effects-sat	need-console+no-r14+no-r10-usage	mv-effects.cmd	INFO: SATISFIABLE;;-> Bag\{'shell'\} : Bag\(String\);;checked 19 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+effects-unsat	need-console-outside-shell+no-r14+no-r10-usage	mv-effects.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE
+entries-unsat	need-two-commands+no-r14+no-r10-usage	mv-entries.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE
+broken-edge	edge-core-read	init.cmd	checking invariant \([0-9]+\) `Component::R2_OnlyShellUsesPorts': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	
+broken-r2-dropped	r2-dropped+no-r14+no-r10-usage	mv-unsat.cmd	INFO: SATISFIABLE	UNSATISFIABLE
+broken-contradiction	contradiction+no-r14+no-r10-usage	mv-sat.cmd	INFO: (TRIVIALLY_)?UNSATISFIABLE	INFO: SATISFIABLE
+broken-step	step-wrong-exit	steps.cmd	checking invariant \([0-9]+\) `Run::DoneHasSpec': FAILED\.	
+broken-r7-core-fs	core-fs	init.cmd	checking invariant \([0-9]+\) `Component::R7_EffectHomes': FAILED\.;;checking invariant \([0-9]+\) `Component::R7_PureCoreAndApi': FAILED\.;;checked 18 invariants in [0-9.]+s, 2 failures\.	
+broken-r7-effect-open	effect-open	init.cmd	checking invariant \([0-9]+\) `Component::R7_EffectsClosed': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	
+broken-r7-console-in-read	console-in-read	init.cmd	checking invariant \([0-9]+\) `Component::R7_EffectHomes': FAILED\.;;checking invariant \([0-9]+\) `Component::R14_ConsoleOwner': FAILED\.;;checked 18 invariants in [0-9.]+s, 2 failures\.	
+broken-r7-homes-dropped	need-console-outside-shell+effect-homes-dropped+no-r14+no-r10-usage	mv-effects.cmd	INFO: SATISFIABLE;;-> Bag\{'(read|store)'\} : Bag\(String\);;checked 19 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+broken-r14-owner-empty	owner-empty	init.cmd	checking invariant \([0-9]+\) `Component::R14_ConsoleOwner': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	
+broken-r14-owner-outside	owner-outside-shell	init.cmd	checking invariant \([0-9]+\) `Component::R14_ConsoleOwner': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	
+broken-r10-second-command	second-command	init.cmd	checking invariant \([0-9]+\) `Entry::R10_OneMainOneCommand': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	
+broken-r10-one-command-dropped	need-two-commands+one-command-dropped+no-r14+no-r10-usage	mv-entries.cmd	INFO: SATISFIABLE;;checked 19 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+broken-r10-entry-outside-shell	entry-outside-shell	init.cmd	checking invariant \([0-9]+\) `Entry::R10_EntryInShell': FAILED\.;;checking invariant \([0-9]+\) `Entry::R10_CommandIsThePortAndItsUsage': FAILED\.;;checked 18 invariants in [0-9.]+s, 2 failures\.	
+broken-r10-usage	usage-mismatch	init.cmd	checking invariant \([0-9]+\) `Entry::R10_CommandIsThePortAndItsUsage': FAILED\.;;checked 18 invariants in [0-9.]+s, 1 failure\.	

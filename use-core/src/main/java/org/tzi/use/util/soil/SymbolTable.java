@@ -96,6 +96,12 @@ public class SymbolTable {
 	
 	
 	private MSystemState fVisibleState ;
+
+	/** the labels of the statements compiled so far, see addLabel */
+	private Set<String> fLabels = new HashSet<String>();
+
+	/** the gotos of the operation body being compiled, or null outside an operation body */
+	private java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> fGotos = null;
 	
 	/**
 	 * constructs an empty symbol table
@@ -130,7 +136,64 @@ public class SymbolTable {
 	/**
 	 * removes all states and mappings
 	 */
+	/**
+	 * Records the label of a statement. Labels are unique within one
+	 * compiled body, so a name that is already recorded is refused.
+	 *
+	 * @param name the label
+	 * @return {@code true} if the label was new, {@code false} if it was already used
+	 */
+	/** Marks the start of an operation body, where gotos are allowed. */
+	public void enterOperationBody() {
+		fGotos = new java.util.ArrayList<>();
+		fAwaits = new java.util.LinkedHashMap<>();
+	}
+
+	/** the awaits of the operation body being compiled, or null outside an operation body */
+	private java.util.Map<org.tzi.use.uml.sys.soil.MAwaitStatement, org.tzi.use.parser.soil.ast.ASTStatement> fAwaits = null;
+
+	/**
+	 * Records an await of the operation body with its source.
+	 *
+	 * @return {@code false} if no operation body is being compiled
+	 */
+	public boolean addAwait(org.tzi.use.uml.sys.soil.MAwaitStatement a, org.tzi.use.parser.soil.ast.ASTStatement source) {
+		if (fAwaits == null) {
+			return false;
+		}
+		fAwaits.put(a, source);
+		return true;
+	}
+
+	/** @return the awaits of the operation body with their sources, empty outside one */
+	public java.util.Map<org.tzi.use.uml.sys.soil.MAwaitStatement, org.tzi.use.parser.soil.ast.ASTStatement> awaits() {
+		return fAwaits == null ? java.util.Collections.emptyMap() : fAwaits;
+	}
+
+	/**
+	 * Records a goto of the operation body.
+	 *
+	 * @return {@code false} if no operation body is being compiled
+	 */
+	public boolean addGoto(org.tzi.use.parser.soil.ast.ASTGotoStatement g) {
+		if (fGotos == null) {
+			return false;
+		}
+		fGotos.add(g);
+		return true;
+	}
+
+	/** @return the gotos of the operation body, empty outside one */
+	public java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> gotos() {
+		return fGotos == null ? java.util.Collections.emptyList() : fGotos;
+	}
+
+	public boolean addLabel(String name) {
+		return fLabels.add(name);
+	}
+
 	public void clear() {
+		fLabels.clear();
 		fStates.clear();
 		fExplicitState.clear();
 		fStates.push(new LinkedHashMap<String, Entry>());

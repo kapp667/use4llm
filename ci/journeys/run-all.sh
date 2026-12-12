@@ -5,10 +5,10 @@
 # Each journey is a folder with a run.sh <worktree>. A journey builds USE from the worktree with
 # Maven (offline: warm ~/.m2 first, e.g. with one online `mvn -DskipTests package`) and drives the
 # jar with the USE 7.5.0 release as home, fetched into $MV_CACHE (default $HOME/.cache/use4llm-gate)
-# by use-home.sh. Journey 9 also needs a ModelValidatorPlugin.jar: set MV_FORK_JAR to an absolute
-# path, else the latest-develop release asset of kapp667/use4llm-plugins is fetched.
+# by use-home.sh. Journey 9 ships the plugin jars that the worktree's reactor builds from
+# plugins/, so it needs no plugin download.
 # Needs a JDK 21, Maven, curl, unzip and sha256sum on PATH. Logs go to the temp folder, one per journey.
-[ "$#" -eq 1 ] || { sed -n '2,11p' "$0" >&2; exit 2; }
+[ "$#" -eq 1 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 wt="$(cd "$1" && pwd)" || exit 2
 logs="$(mktemp -d)"

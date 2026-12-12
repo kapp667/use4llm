@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs the TLA+ plugin's checks on the distribution that use-assembly ships: gate.sh, and,
+         as Failsafe tests, the ci.sh of every verify-tla-plugin* skill on the shipped jar. Only the
+         profile checks of plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use-plugins</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>use-plugin-tla-checks</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../../..</repo>
+        <use.home>${project.build.directory}/use/use-${project.version}</use.home>
+        <shipped.jar>${use.home}/lib/plugins/TlaPlugin.jar</shipped.jar>
+        <tla2tools>${project.build.directory}/tla/tla2tools.jar</tla2tools>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-assembly</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>use-bin</classifier>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882). Upstream v1.8.0 is a
+                     rolling build, so use4llm-plugins hosts a byte-for-byte copy as a release asset. -->
+                <groupId>com.googlecode.maven-download-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>tla2tools</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <url>https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar</url>
+                            <sha256>df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469</sha256>
+                            <outputDirectory>${project.build.directory}/tla</outputDirectory>
+                            <outputFileName>tla2tools.jar</outputFileName>
+                            <!-- Fetch and check the sha256 on every run, even when the file exists. -->
+                            <overwrite>true</overwrite>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>unpack-distribution</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>use-assembly</includeArtifactIds>
+                            <outputDirectory>${project.build.directory}/use</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <configuration>
+                    <workingDirectory>${repo}</workingDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>gate</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${repo}/plugins/TlaPlugin/gate.sh</executable>
+                            <arguments>
+                                <argument>${use.home}</argument>
+                                <argument>${project.build.directory}/gate</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Name each report line after the skill, not its index. -->
+                    <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+                        <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+                    </statelessTestsetReporter>
+                    <systemPropertyVariables>
+                        <repo>${repo}</repo>
+                        <use.home>${use.home}</use.home>
+                        <shipped.jar>${shipped.jar}</shipped.jar>
+                        <tla2tools>${tla2tools}</tla2tools>
+                        <work>${project.build.directory}/plugin-skills</work>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

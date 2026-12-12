@@ -1,0 +1,12 @@
+State 1:
+/\ pc = [p1 |-> "Acq", p2 |-> "Acq"]
+/\ free = TRUE
+
+State 2:
+/\ pc = [p1 |-> "Done", p2 |-> "Acq"]
+/\ free = FALSE
+
+State 3:
+/\ pc = [p1 |-> "Acq", p2 |-> "Done"]
+/\ free = FALSE
+

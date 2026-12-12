@@ -4,6 +4,7 @@
 # Builds USE from the worktree (offline, tests skipped) and runs end-to-end cases through the jar.
 W=$(cd "$1" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=/dev/null # ci/journeys/use-home.sh is linted on its own
 . "$HERE/../use-home.sh"
 HOME_USE=$USE_HOME
 LOG=$(mktemp -d)
@@ -11,7 +12,6 @@ JAR=$W/use-gui/target/use-gui.jar
 
 (cd "$W" && mvn -q -B -o -DskipTests -pl use-core,use-gui package > "$LOG/build.log" 2>&1) \
   || { echo "BUILD FAILED, see $LOG/build.log"; echo "SOME FAIL"; exit 1; }
-rm -f "$W/docs/archunit-results/cycles-current-failure-report.txt"
 
 ALL=0
 # check <case> <required-lines-file> <forbidden-lines-file>
@@ -20,8 +20,8 @@ run_case() {
   local name=$1 dir out tmp
   dir=$HERE/cases/$name
   tmp=$(mktemp -d)
-  cp "$dir"/* "$tmp"/; MODEL=$(cd "$tmp" && ls *.use | head -1)
-  out=$(cd "$tmp" && java -Djava.awt.headless=true -jar "$JAR" -H=$HOME_USE -nogui -nr $MODEL script.cmd </dev/null 2>&1 | grep -v Picked)
+  cp "$dir"/* "$tmp"/; MODEL=$(cd "$tmp" && printf '%s\n' ./*.use | head -1)
+  out=$(cd "$tmp" && java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$tmp" -Djava.io.tmpdir="$tmp" -jar "$JAR" -H="$HOME_USE" -nogui -nr "$MODEL" script.cmd </dev/null 2>&1 | grep -v Picked)
   local ok=1 line
   while IFS= read -r line; do
     [ -z "$line" ] && continue
@@ -35,6 +35,6 @@ run_case() {
   rm -rf "$tmp"
 }
 
-for c in $(ls "$HERE/cases"); do run_case "$c"; done
+for d in "$HERE"/cases/*/; do run_case "$(basename "$d")"; done
 
 if [ $ALL = 0 ]; then echo "ALL PASS"; else echo "SOME FAIL"; fi

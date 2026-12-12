@@ -27,6 +27,7 @@ import org.tzi.use.parser.SrcPos;
 import org.tzi.use.uml.mm.*;
 import org.tzi.use.uml.ocl.expr.*;
 import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.MapType;
 import org.tzi.use.uml.ocl.type.TupleType;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.type.Type.VoidHandling;
@@ -198,6 +199,12 @@ public class ASTOperationExpression extends ASTExpression {
                 Type type = ctx.varTable().lookup(opname);
                 if (type != null )
                     res = new ExpVariable(opname, type);
+                // (7a) check for model constant
+                if (res == null && fModelQualifier == null && ctx.model() != null) {
+                    Type ct = ctx.model().constantType(opname);
+                    if (ct != null)
+                        res = new ExpConstant(opname, ct);
+                }
             }
 
             // do we have a context expression that is implicitly
@@ -315,7 +322,7 @@ public class ASTOperationExpression extends ASTExpression {
         		try {
 					fArgExprs[0] = new ExpBagLiteral(new Expression[0]);
 				} catch (ExpInvalidException ignored) { }
-        	} else {
+        	} else if (!(fArgExprs[0].type() instanceof MapType)) {
 	            ctx.reportWarning(fOp, "application of `" + opname + 
 	                              "' to a single value should be done with `.' " +
 	                              "instead of `->'.");

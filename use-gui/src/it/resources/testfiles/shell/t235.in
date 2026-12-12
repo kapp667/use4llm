@@ -1,0 +1,7 @@
+# claim 8: refines, map and atomic stay ordinary names
+!create c : Counter
+!c.refines := 1
+!c.map := 2
+?c.atomic()
+*-> 3 : Integer
+exit

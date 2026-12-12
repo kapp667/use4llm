@@ -1,0 +1,1 @@
+import os; exec("if os.environ.get('COVERAGE_PROCESS_START'):\n import coverage; coverage.process_startup()")

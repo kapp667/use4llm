@@ -1,0 +1,54 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> ?Map{1 |-> 'a'}
+-> Map{1 |-> 'a'} : Map(Integer, String)
+commands.cmd> ?Map{2 |-> 'b', 1 |-> 'a'}
+-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+commands.cmd> ?Map{1 |-> 'a'}->put(2, 'b')
+-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+commands.cmd> ?Map{1 |-> 'a'}->put(1, 'z')
+-> Map{1 |-> 'z'} : Map(Integer, String)
+commands.cmd> ?Map{1 |-> 'a'}->get(1)
+-> 'a' : String
+commands.cmd> ?Map{1 |-> 'a'}->get(3)
+-> null : OclVoid
+commands.cmd> ?Map{1 |-> 'a', 2 |-> 'b'}->keys()
+-> Set{1,2} : Set(Integer)
+commands.cmd> ?Map{1 |-> 'a', 2 |-> 'b'} = Map{2 |-> 'b', 1 |-> 'a'}
+-> true : Boolean
+commands.cmd> ?Map{1 |-> 'a'} = Map{1 |-> 'b'}
+-> false : Boolean
+commands.cmd> ?Map{1 |-> 'a', 1 |-> 'b'}
+-> Map{1 |-> 'b'} : Map(Integer, String)
+commands.cmd> ?Map{1 |-> null}
+-> null : OclVoid
+commands.cmd> ?Map{'b' |-> Set{2}, 'a' |-> Set{1}}->get('a')->includes(1)
+-> true : Boolean
+commands.cmd> ?Map{1 |-> 'a'}->get('x')
+<input>:1:16: Undefined operation `Map(Integer, String).get(String)'.
+commands.cmd> ?Map{1 |-> 'a'}->put(1, 2)
+<input>:1:16: Undefined operation `Map(Integer, String).put(Integer, Integer)'.
+commands.cmd> ?Map{}
+<input>:line 1:4 no viable alternative at input '}'
+commands.cmd> ?Set{1, 2}
+-> Set{1,2} : Set(Integer)
+commands.cmd> ?Tuple{a = 1}
+-> Tuple{a=1} : Tuple(a:Integer)
+commands.cmd> !create s : Sys
+commands.cmd> ?s.pc
+-> null : OclVoid
+commands.cmd> !s.pc := Map{1 |-> 'a'}
+commands.cmd> !s.step(2, 'b')
+commands.cmd> !s.step(1, 'z')
+commands.cmd> ?s.pc
+-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+commands.cmd> ?s.pc->get(2)
+-> 'b' : String
+commands.cmd> ?s.pc->keys()->size()
+-> 2 : Integer
+commands.cmd> !s.pc := Map{'x' |-> 'a'}
+<input>:1:0: Type mismatch in assignment expression. Expected type `Map(Integer, String)', found `Map(String, String)'.
+commands.cmd> ?s.pc
+-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+commands.cmd> ?'command file continues'
+-> 'command file continues' : String
+commands.cmd> exit

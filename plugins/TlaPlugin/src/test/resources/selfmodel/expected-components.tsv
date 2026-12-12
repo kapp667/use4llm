@@ -1,0 +1,7 @@
+component	package	ports_used	may_use
+api	org.tzi.use.tla.api		
+core	org.tzi.use.tla.core		
+read	org.tzi.use.tla.read		com.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..
+shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log
+store	org.tzi.use.tla.store		
+tlc	org.tzi.use.tla.tlc		

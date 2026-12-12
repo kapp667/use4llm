@@ -1,0 +1,22 @@
+Owner messages of 2026-12-09, during unit U3, on the guarantees of the plugin's checks.
+
+Approved, to land as one guard unit after U3 and before U4:
+1. check-run.py refuses a unit-close whose hidden check has no public journey in the unit's verification skill.
+2. While a unit is open, its spec and hidden check live on a separate claude/ branch that the checkout of the code under construction does not fetch, so a new session can recover them.
+3. CI on each pull request to TLA+ runs the script layer of every verify-tla-plugin* skill, found by folder name through a per-skill ci.sh, so a new skill runs with no list to update. The formal steps check runs a subset on each pull request and its whole scope when its covered files change.
+4. CI fails a plugin verification skill whose covered files changed after its sync commit.
+5. The component tests read the generated tables instead of copying their values.
+6. The hidden checks of U1 and U2 are checked for a matching public journey.
+7. The generated use-mode rule names, in plain text, the commit that last changed SKILL.md; the rule loader drops HTML comments, so the current header never reaches the context.
+8. The privacy check also runs as a git pre-push hook.
+
+The owner also stated that a verification skill is the main tool for work done with a model, and stays maintained in every unit; CI replays its scripts between units and does not replace it.
+After the guard unit: units U4 and U5 as one wave, then a stop to report the result.
+
+Owner message of 2026-12-09, after U3's gate passed, on the code-to-model direction:
+An architecture study comes first, with pstack architect, by an architect that has not seen the earlier reasoning, before the guard unit and outside U3. Its questions:
+- How detailed must the self-model be? A full model becomes a second code base to maintain. A coarse model misses the state machine the plugin really has, so its verdicts could miss the bugs that come from the code.
+- How does a component prove a property it claims, for example that a pure component is pure, as an instance of the class of such properties?
+- Which Java lint tool, beside ArchUnit, can take rules derived from the self-model, to cover what ArchUnit cannot check?
+- Does the plugin derive from the self-model every ArchUnit rule it could, and use ArchUnit to its full capacity?
+Known holes to weigh in the study: reflection is allowed by the dependency rule, the api component is open to every component with no description in the model, and resources, scripts and test code are not checked against the model.

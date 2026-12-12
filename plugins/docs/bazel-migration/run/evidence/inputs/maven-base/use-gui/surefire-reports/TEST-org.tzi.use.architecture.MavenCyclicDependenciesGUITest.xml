@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.architecture.MavenCyclicDependenciesGUITest" time="11.062" tests="4" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="count_cycles_in_runtime_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesGUITest" time="2.315">
+    
+  </testcase>
+  <testcase name="count_cycles_in_entire_project" classname="org.tzi.use.architecture.MavenCyclicDependenciesGUITest" time="3.179">
+    
+  </testcase>
+  <testcase name="count_cycles_in_shell_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesGUITest" time="2.171">
+    
+  </testcase>
+  <testcase name="count_cycles_in_gui_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesGUITest" time="3.379">
+    
+  </testcase>
+</testsuite>

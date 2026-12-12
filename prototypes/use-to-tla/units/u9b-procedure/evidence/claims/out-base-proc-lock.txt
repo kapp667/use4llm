@@ -1,0 +1,59 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+lock.cmd> -- model: proc.use
+lock.cmd> open setup.cmd
+setup.cmd> !create l : Lock
+setup.cmd> !l.free := true
+setup.cmd> !l.n := 0
+setup.cmd> !create p1, p2 : Inc
+setup.cmd> !p1.l := l
+setup.cmd> !p2.l := l
+setup.cmd> 
+lock.cmd> step
+Process p1 at label Start.
+Process p2 at label Start.
+lock.cmd> step p1
+Process p1 at label Crit.
+lock.cmd> step p1
+Process p1 at label Leave.
+lock.cmd> step p2
+Error: Call `self.l.acquire()' blocked at `await self.free' inside another call or a compound command. Only a call that is a whole shell command can block. The step of p2 is undone.
+lock.cmd> step p2
+Error: Call `self.l.acquire()' blocked at `await self.free' inside another call or a compound command. Only a call that is a whole shell command can block. The step of p2 is undone.
+lock.cmd> step
+Process p1 at label Leave.
+Process p2 at label Start.
+lock.cmd> ?l.n
+-> 1 : Integer
+lock.cmd> step p1
+Process p1 is done.
+lock.cmd> step p1
+Error: Process p1 is done.
+lock.cmd> step p1
+Error: Process p1 is done.
+lock.cmd> step p2
+Process p2 at label Crit.
+lock.cmd> step p1
+Error: Process p1 is done.
+lock.cmd> step p1
+Error: Process p1 is done.
+lock.cmd> step p2
+Process p2 at label Leave.
+lock.cmd> step p2
+Process p2 is done.
+lock.cmd> step p2
+Error: Process p2 is done.
+lock.cmd> step p2
+Error: Process p2 is done.
+lock.cmd> step p2
+Error: Process p2 is done.
+lock.cmd> step p2
+Error: Process p2 is done.
+lock.cmd> step p1
+Error: Process p1 is done.
+lock.cmd> step
+Process p1 is done.
+Process p2 is done.
+lock.cmd> ?l.n
+-> 2 : Integer
+lock.cmd> 
+use> 

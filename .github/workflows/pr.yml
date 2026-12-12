@@ -1,0 +1,377 @@
+name: PR
+
+# Runs every check on each pull request, on every module. The verdict job is the one required
+# status. Called by another workflow, such as full.yml, it runs the same checks, so this file stays
+# the one definition of each check.
+on:
+  pull_request:
+    branches: [develop, 'TLA\+']
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit to check out. Empty: the commit of the calling run.'
+        type: string
+        default: ''
+      every-steps-chunk:
+        description: 'Judge every chunk of the steps check, without its store of passed digests.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# With shell: bash a step runs with -o pipefail, so a failing command fails its tee step.
+defaults:
+  run:
+    shell: bash
+
+# A new push to a pull request cancels its older run. A called run has a group of its own, so no
+# run of another push or schedule is cancelled or dropped.
+concurrency:
+  group: pr-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  light:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        run: bash ci/hygiene.sh "origin/develop..HEAD"
+
+      # A pull request to TLA+, or a called run on anything but develop.
+      - name: Check the role split of each commit
+        if: github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')
+        run: bash ci/check-role-split.sh origin/develop HEAD
+
+      # A pull request to TLA+ checks its commits. A push to TLA+ checks the commits it adds.
+      - name: Check that TLA+ has develop and that units start from TLA+
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bash ci/tla-base-check.sh "$RANGE"
+
+      # Each use-mode file names the pstack files it extends, and the check fails on a broken copy.
+      - name: Check the pstack files use-mode extends
+        run: |
+          python3 ci/pstack-extends.py
+          bash ci/test-pstack-extends.sh
+
+      - name: Test the upstream intake and the role split
+        run: |
+          bash ci/test-upstream-intake.sh
+          bash ci/test-check-role-split.sh
+
+      # Plants a leftover file, the USE preferences, a /tmp leftover and a missing test report.
+      - name: Test the checks of the build's writes and test reports
+        run: bash ci/test-check-build-writes.sh
+
+      # Pinned ruff and shellcheck on ci/. The step fails when git lists no file to lint, so it never
+      # passes on zero files.
+      - name: Lint the CI scripts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          "$RUNNER_TEMP/lint/bin/pip" install -q ruff==0.16.9 shellcheck-py==0.10.0.1 pyyaml==6.0.3
+          mapfile -t py < <(git ls-files 'ci/*.py')
+          mapfile -t sh < <(git ls-files 'ci/*.sh')
+          if [ "${#py[@]}" -eq 0 ] || [ "${#sh[@]}" -eq 0 ]; then
+            echo "lint: git lists ${#py[@]} Python and ${#sh[@]} shell scripts under ci/, expected at least one of each" >&2
+            exit 1
+          fi
+          "$RUNNER_TEMP/lint/bin/ruff" check --no-cache ci
+          "$RUNNER_TEMP/lint/bin/shellcheck" "${sh[@]}"
+
+      # The pinned actionlint runs on every workflow, with the pinned shellcheck on PATH. It fails on an
+      # action too old for the runner, a wrong expression or a shell error in a run step.
+      - name: Lint the workflows
+        run: |
+          archive=actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/$archive"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" actionlint
+          PATH="$RUNNER_TEMP/lint/bin:$PATH" "$RUNNER_TEMP/actionlint" -no-color
+
+      # lychee --offline reads no URL. It checks every relative link of the docs and the README.
+      - name: Check the links of the docs and the README
+        run: |
+          archive=lychee-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.18.1/$archive"
+          echo "0d48569e2dc11c1917fa98321dfd7aa675fba03b79f41e8e74afa3223e30d379  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" lychee
+          "$RUNNER_TEMP/lychee" --offline --no-progress docs/index.html docs/history.html README.md
+
+      # Each action outside Maven has a row in ci/outside-maven.tsv with its reason to stay out. The
+      # test plants an unlisted workflow step, an unlisted gate.sh step and a stale row.
+      - name: Check that every CI action outside Maven is listed
+        run: |
+          "$RUNNER_TEMP/lint/bin/python" ci/check-outside-maven.py
+          PYTHON="$RUNNER_TEMP/lint/bin/python" bash ci/test-check-outside-maven.sh
+
+      - name: Test the hooks
+        run: |
+          for t in .claude/hooks/test-*.sh; do bash "$t"; done
+
+      # A skill is stale when a file it covers changed after its sync commit.
+      - name: Check the verification skills are in sync
+        run: |
+          bash ci/verification-sync.sh
+          bash ci/plugin-skill-sync.sh
+
+      # Every closed unit of the plugin run has its items, and each hidden check names a public journey.
+      - name: Check the plugin run records
+        run: |
+          .claude/skills/verify-prototype-to-production/scripts/selftest.sh
+          python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The key names the wrapper's properties, so a cached distribution was checked by its SHA-256
+      # under the same properties, and a changed checksum or URL downloads and checks it again.
+      - name: Cache the Maven distribution and repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-light-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
+
+      # A module folder that no <modules> list names is never built. The checks profile adds modules.
+      - name: Check that the reactor builds every tracked POM
+        run: |
+          ./mvnw -B -q -P checks org.apache.maven.plugins:maven-help-plugin:3.6.0:effective-pom \
+            -Doutput="$RUNNER_TEMP/effective-pom.xml"
+          bash ci/check-reactor.sh "$RUNNER_TEMP/effective-pom.xml"
+
+      # Each script that reads the reactor's ModelValidator jar refuses when it is absent and builds nothing.
+      - name: Check that the scripts refuse a missing ModelValidator jar
+        run: bash ci/test-check-inputs.sh
+
+  # Every module, the distribution included. The profile oracle runs the ModelValidator oracle on
+  # its corpora.
+  maven:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The key names the wrapper's properties, as in the light job.
+      - name: Cache the Maven distribution and repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: |
+            ~/.m2/wrapper
+            ~/.m2/repository
+          key: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-maven-${{ runner.os }}-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}-
+
+      # The steps check skips a chunk whose digest passed in an earlier run. The store of those digests comes
+      # from the last passing run of this branch, else of the base branch. The post step saves it on success.
+      - name: Restore the steps check's store of passed chunks
+        if: ${{ !inputs.every-steps-chunk }}
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.cache/tla-plugin-steps
+          key: steps-passed-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: steps-passed-
+
+      # A file in /tmp newer than this mark is a leftover of the build.
+      - name: Mark the start of the build
+        run: touch "$RUNNER_TEMP/build-start"
+
+      - name: Build and check every module
+        run: ./mvnw -B -P checks,oracle verify | tee maven.log
+
+      # The verdict job reads the reactor list in maven.log and each module's Failsafe reports. The
+      # Surefire and Failsafe reports and the module jars are also the Maven base that the Bazel
+      # build is compared with.
+      - name: Upload the reactor list, the test reports and the module jars
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: maven-base
+          path: |
+            maven.log
+            **/target/surefire-reports/TEST-*.xml
+            **/target/failsafe-reports/TEST-*.xml
+            **/target/*.jar
+          if-no-files-found: error
+          retention-days: 90
+
+      # A build writes only under target/: no changed or untracked file in the tree, no USE
+      # preferences under ~/.java and no leftover in /tmp. The job itself writes maven.log.
+      - name: Check that the build wrote nothing outside target/
+        run: bash ci/check-build-writes.sh "$RUNNER_TEMP/build-start" ':!maven.log'
+
+      # A test class that the JUnit Platform cannot run writes no report, and Maven says nothing.
+      - name: Check that every test class wrote a report
+        run: python3 ci/check-surefire-reports.py
+
+      # Runs after the writes check, because it builds a scratch copy under /tmp. The build above
+      # filled the Maven repository that its offline builds read.
+      - name: Check that the use-core build skips only unchanged work
+        run: bash .claude/skills/verify-build/scripts/incremental.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/incremental-logs"
+
+      # Fails when the OCL translation gives another value than USE on an expression and state
+      # that expected.tsv does not list. See .claude/skills/verify-ocl-translation/SKILL.md.
+      - name: Upload the translation comparison
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: translation-oracle
+          path: |
+            plugins/ModelValidator/checks/target/translation-oracle/findings.txt
+            plugins/ModelValidator/checks/target/translation-oracle/expected.diff
+            plugins/ModelValidator/checks/target/translation-oracle/expected-not-compared.diff
+            plugins/ModelValidator/checks/target/translation-oracle/answers.tsv
+          if-no-files-found: ignore
+
+  # The checks of the USE to TLA+ prototype: the translator is built from the USE of this checkout,
+  # and its output is parsed by SANY and model-checked by TLC.
+  tla-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      USE_VERSION: 7.5.0
+      # SHA-256 of use-7.5.0-use-bin.zip
+      USE_ZIP_SHA256: 9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10
+      # tla2tools.jar 2.0 2026-11-28 (upstream revision 40a7882), hosted as a release asset of
+      # use4llm-plugins because upstream v1.8.0 is a rolling build.
+      TLA_RELEASE: tla2tools-2.0-2026-11-28
+      TLA_JAR_SHA256: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+    steps:
+      # Full history: run-e1.sh compares the translator with its source at an older commit.
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: m2-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: m2-${{ runner.os }}-
+
+      - name: Restore USE binary release
+        id: use-cache
+        uses: actions/cache@v4.2.3
+        with:
+          path: ${{ runner.temp }}/use
+          key: use-${{ env.USE_VERSION }}-bin
+
+      - name: Download USE binary release
+        if: steps.use-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${USE_VERSION}" --repo useocl/use \
+            --pattern "use-${USE_VERSION}-use-bin.zip" --dir "$RUNNER_TEMP"
+          echo "${USE_ZIP_SHA256}  ${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" | sha256sum --check
+          unzip -q "${RUNNER_TEMP}/use-${USE_VERSION}-use-bin.zip" -d "${RUNNER_TEMP}/use"
+
+      - name: Download tla2tools.jar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tla"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+            -o "$RUNNER_TEMP/tla/tla2tools.jar" \
+            "https://github.com/kapp667/use4llm-plugins/releases/download/${TLA_RELEASE}/tla2tools.jar"
+          echo "${TLA_JAR_SHA256}  ${RUNNER_TEMP}/tla/tla2tools.jar" | sha256sum --check
+
+      # The release zip may or may not have a top folder: USE's home is the folder with lib/use-gui.jar.
+      - name: Run the TLA checks
+        run: |
+          jar="$(find "${RUNNER_TEMP}/use" -path '*/lib/use-gui.jar' | sort | sed -n 1p)"
+          [ -n "$jar" ] || { echo "lib/use-gui.jar not found in the USE release" >&2; exit 1; }
+          USE_RELEASE="$(dirname "$(dirname "$jar")")"
+          export USE_RELEASE USE_FORK="$GITHUB_WORKSPACE" TLA2TOOLS="${RUNNER_TEMP}/tla/tla2tools.jar"
+          prototypes/use-to-tla/ci/tla-ci.sh "${RUNNER_TEMP}/tla-out" | tee "${RUNNER_TEMP}/tla-ci.txt"
+          [ "$(tail -n 1 "${RUNNER_TEMP}/tla-ci.txt")" = "ALL TLA CHECKS PASS" ]
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: tla-out
+          path: ${{ runner.temp }}/tla-out/*.log
+          if-no-files-found: ignore
+
+  # The one required status. A failed or cancelled job fails it. It runs after a failed job, and is
+  # skipped when a newer run of the same group cancels this run, so a superseded commit ends
+  # cancelled, not failed.
+  verdict:
+    needs: [light, maven, tla-prototype]
+    # always(): a skipped required check counts as passed, so verdict runs even in a cancelled run.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # A newer commit cancels this run through the concurrency group, and the newer run decides.
+      # Any other cancel fails. The git refs API needs only contents: read.
+      - name: Fail when a job failed, or was cancelled with no newer commit
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "job results: $RESULTS"
+          cancelled=
+          for r in $RESULTS; do
+            case "$r" in success | skipped) ;; cancelled) cancelled=y ;; *) exit 1 ;; esac
+          done
+          [ -n "$cancelled" ] || exit 0
+          case "$EVENT" in
+            pull_request) ref="pull/$PR/head" ;;
+            push) ref="heads/$BRANCH" ;;
+            *) echo "a job was cancelled, and a $EVENT run has no newer commit"; exit 1 ;;
+          esac
+          head="$(gh api "repos/$REPO/git/ref/$ref" --jq .object.sha)"
+          if [ "$head" = "$RUN_SHA" ]; then
+            echo "a job was cancelled, and $RUN_SHA is still the head of $ref"
+            exit 1
+          fi
+          echo "a job was cancelled by the newer commit $head on $ref"
+
+      - uses: actions/checkout@v4.2.2
+        if: needs.maven.result == 'success'
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v4.1.8
+        if: needs.maven.result == 'success'
+        with:
+          name: maven-base
+
+      # A module with *IT classes that wrote no Failsafe report, or reports of zero tests, fails.
+      - name: Check that each module with integration tests ran them
+        if: needs.maven.result == 'success'
+        run: bash ci/check-failsafe-reports.sh maven.log

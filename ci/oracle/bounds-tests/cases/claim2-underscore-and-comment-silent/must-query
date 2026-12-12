@@ -1,0 +1,1 @@
+?Customer.allInstances()->select(o | o.age.isDefined())->size()

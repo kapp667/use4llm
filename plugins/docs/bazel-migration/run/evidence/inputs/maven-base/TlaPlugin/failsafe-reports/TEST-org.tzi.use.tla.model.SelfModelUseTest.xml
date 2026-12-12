@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.model.SelfModelUseTest" time="19.372" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="afterInitTheModelChecksItsInvariantsWithoutFailureAndHasTheSizesOfItsTables" classname="org.tzi.use.tla.model.SelfModelUseTest" time="3.215"/>
+  <testcase name="aRunThatWritesIsDoneWithSpecFilesAndExitCodeZero" classname="org.tzi.use.tla.model.SelfModelUseTest" time="4.013"/>
+  <testcase name="thePluginRefusesItsOwnModelWithExplicitErrorLinesAndWritesNoFile" classname="org.tzi.use.tla.model.SelfModelUseTest" time="3.494"/>
+  <testcase name="aRunThatCannotWriteIsRefusedWithoutASpecAndExitCodeTwo" classname="org.tzi.use.tla.model.SelfModelUseTest" time="3.118"/>
+  <testcase name="writeOkOnAnUnwritableRunIsRefusedByItsPrecondition" classname="org.tzi.use.tla.model.SelfModelUseTest" time="3.222"/>
+  <testcase name="aForbiddenEdgeFromCoreToTheReaderFailsExactlyTheOnlyShellInvariant" classname="org.tzi.use.tla.model.SelfModelUseTest" time="2.167"/>
+</testsuite>

@@ -1,0 +1,1 @@
+2026-12-08: the owner asked for an independent blind architect check once the architecture is clear, with Boundary Discipline: components encapsulated behind an interface with clear contracts.

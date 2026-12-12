@@ -1,0 +1,49 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})
+-> Set{Map{1 |-> 'a', 2 |-> 'a'},Map{1 |-> 'a', 2 |-> 'b'},Map{1 |-> 'b', 2 |-> 'a'},Map{1 |-> 'b', 2 |-> 'b'}} : Set(Map(Integer, String))
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->size()
+-> 4 : Integer
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f->get(1) <> f->get(2))
+-> true : Boolean
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->keys() = Set{1, 2})
+-> true : Boolean
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f : Map(Integer, String) | f = Map{1 |-> 'a', 2 |-> 'b'})
+-> true : Boolean
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f = Map{1 |-> 'a'})
+-> false : Boolean
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->get(1) = 'a')
+-> false : Boolean
+commands.cmd> ? Set{1}->excluding(1)->functions(Set{'a'})
+-> Set{Map{}} : Set(Map(Integer, String))
+commands.cmd> ? Set{1, 2}->functions(Set{'a'}->excluding('a'))
+-> Set{} : Set(OclVoid)
+commands.cmd> ? Set{1}->excluding(1)->functions(Set{'a'}->excluding('a'))
+-> Set{Map{}} : Set(Map(Integer, String))
+commands.cmd> ? Set{1, 2}->functions(Set{1..256})->size()
+-> 65536 : Integer
+commands.cmd> ? Set{1, 2}->functions(Set{1..257})->size()
+-> Could not evaluate. functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements; the limit is 65536 elements.
+commands.cmd> ? Set{1, null}->functions(Set{'a'})
+-> null : OclVoid
+commands.cmd> ? Set{1}->functions(Set{'a', null})
+-> null : OclVoid
+commands.cmd> ? Set{1}->functions(3)
+<input>:1:8: Undefined operation `Set(Integer)->functions(Integer)'.
+commands.cmd> ? Bag{1}->functions(Set{'a'})
+<input>:1:8: Undefined operation `Bag(Integer)->functions(Set(String))'.
+commands.cmd> ? Set{1}->functions(Sequence{'a'})
+<input>:1:8: Undefined operation `Set(Integer)->functions(Sequence(String))'.
+commands.cmd> ? Set{1, 2}->powerset()->size()
+-> 4 : Integer
+commands.cmd> ? Map{1 |-> 'a'}->get(1)
+-> 'a' : String
+commands.cmd> !create s : Sys
+commands.cmd> !s.pc := Map{1 |-> 'a', 2 |-> 'b'}
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+-> true : Boolean
+commands.cmd> !s.pc := Map{1 |-> 'a'}
+commands.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+-> false : Boolean
+commands.cmd> ?'command file continues'
+-> 'command file continues' : String
+commands.cmd> exit

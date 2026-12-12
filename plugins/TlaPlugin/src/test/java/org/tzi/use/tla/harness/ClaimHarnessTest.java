@@ -1,0 +1,60 @@
+package org.tzi.use.tla.harness;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.support.Env;
+
+/** Claims H8 to H10 and H12. H8, H9 and H12 run the real USE shell with the plugin jar. */
+class ClaimHarnessTest {
+	private static final List<CoverageRow> ROWS = ClaimParser.parse(Env.resource("coverage.tsv"));
+	private static final Set<UnitId> CLOSED = ClaimParser.closedUnits(Env.resource("closed-units.txt"));
+
+	private static CoverageRow row(String id) {
+		return ROWS.stream().filter(r -> r.id().value().equals(id)).findFirst().orElseThrow();
+	}
+
+	@Test
+	void H8_a17HoldsOnThePluginAndItsMutantIsKilled() {
+		LiveClaim claim = new RefusalClaims().apply(row("a-17"));
+		assertTrue(claim.holds(Optional.empty()));
+		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation("DisableNoModel"))));
+	}
+
+	@Test
+	void H9_b7HoldsOnThePluginAndTheGuessedValuesMutantIsKilled() {
+		LiveClaim claim = new RefusalClaims().apply(row("b-7"));
+		assertTrue(claim.holds(Optional.empty()));
+		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation("DisableConstantsUnset"))));
+	}
+
+	@Test
+	void H10_aMutationThatLeavesThePredicateTrueIsCountedAndFailsTheRun() {
+		Summary summary = ClaimHarness.run(List.of(row("a-17")), CLOSED, r -> mutant -> true);
+		assertEquals(1, summary.survivingMutants());
+		assertFalse(summary.ok());
+		assertEquals("claims live=1 pending=0 failed=0 surviving-mutants=1", summary.line());
+	}
+
+	@Test
+	void H10_aClaimThatFailsOnThePluginIsCountedAsFailed() {
+		Summary summary = ClaimHarness.run(List.of(row("a-17")), CLOSED, r -> mutant -> false);
+		assertEquals(1, summary.failed());
+		assertFalse(summary.ok());
+	}
+
+	@Test
+	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+		ClaimHarness.write(summary, Env.work());
+		assertEquals("claims live=14 pending=62 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+		assertTrue(summary.ok());
+	}
+}

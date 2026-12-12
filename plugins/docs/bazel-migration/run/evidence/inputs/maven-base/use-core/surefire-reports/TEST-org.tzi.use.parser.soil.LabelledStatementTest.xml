@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.LabelledStatementTest" time="0.102" tests="15" errors="0" skipped="0" failures="0">
+  <testcase name="testLabelStaysAnIdentifierInAModel" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testLabelInsideTheBodyOfALabelledWhileIsAccepted" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testLabelInTheElseBranchOnly" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.017"/>
+  <testcase name="testLabelWithoutStatementAtTheEndOfTheBodyIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.003"/>
+  <testcase name="testSameNameInTwoOperationsAndTwoClassesLoads" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testSameNameInBothBranchesOfAnIfIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.003"/>
+  <testcase name="testSecondLabelOnTheSameStatementIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testPrintedLabelledModelIsAFixedPointAndRunsLikeTheOriginal" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.017"/>
+  <testcase name="testLabelledOperationEndsInTheStateOfThePlainOne" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.027"/>
+  <testcase name="testLabelBeforeAStatementIsAccepted" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testSameNameInsideAndOutsideAWhileIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testPrintedPlainBodyHasTheLayoutOfTheLabelledBodyWithoutLabelLines" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.016"/>
+  <testcase name="testPrintedLabelledBodyHasEachLabelOnItsOwnLineAtTheIndentOfItsStatement" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testLabelBeforeAnEmptyStatementIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.001"/>
+  <testcase name="testSameNameTwiceInASequenceIsRefused" classname="org.tzi.use.parser.soil.LabelledStatementTest" time="0.007"/>
+</testsuite>

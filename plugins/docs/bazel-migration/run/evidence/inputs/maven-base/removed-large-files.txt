@@ -1,0 +1,2 @@
+use-gui/use-gui.jar.entries  29891 lines  sha256 f883f8711d6929a0c39e75fe60752f8d6d4d70bf58bb75369250b7f88c3ebd22
+effective-pom.xml  5641 lines  sha256 355f0914cfafb66aff2dc3cd4f9cdea49e10ebf0f1fa92687ec68628468e4c64

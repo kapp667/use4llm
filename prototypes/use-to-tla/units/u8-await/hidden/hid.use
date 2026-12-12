@@ -1,0 +1,39 @@
+model Hid
+
+class Q
+attributes
+  n : Integer
+  log : Integer
+operations
+  deep()
+  begin
+    declare k : Integer;
+    k := 0;
+    while k < 2 do
+      if k = 0 then
+        await self.n > 0;
+        self.n := self.n - 1
+      else
+        begin
+          declare m : Integer;
+          m := 2;
+          label X: await self.n > m - 1;
+          self.n := self.n - m
+        end
+      end;
+      k := k + 1
+    end;
+    self.log := self.log + 1
+  end
+  early()
+  begin
+    if self.n > 0 then
+      await self.n > 0;
+      self.log := 5
+    end
+  end
+  put()
+  begin
+    self.n := self.n + 1
+  end
+end

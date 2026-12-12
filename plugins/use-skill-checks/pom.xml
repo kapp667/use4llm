@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs every verification skill check of USE as a Failsafe test, against the use-gui.jar that
+         the reactor built from this checkout, with a USE 7.5.0 release as the USE home. Only the
+         profile checks of plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use-plugins</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>use-skill-checks</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../..</repo>
+        <use.home>${project.build.directory}/use/use-7.5.0</use.home>
+        <use.jar>${repo}/use-gui/target/use-gui.jar</use.jar>
+    </properties>
+
+    <dependencies>
+        <!-- The checks run use-gui/target/use-gui.jar. The dependency puts use-gui before this
+             module in the reactor, and -amd adds this module when use-core or use-gui changes. -->
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-gui</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- The USE 7.5.0 release supplies etc/use.properties and the plugin folder. -->
+                <groupId>com.googlecode.maven-download-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>use-7.5.0</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <url>https://github.com/useocl/use/releases/download/v7.5.0/use-7.5.0-use-bin.zip</url>
+                            <sha256>9b5a49d1d2345e65d1da8518008887e8bc12df388b6eef08228c5a1052618d10</sha256>
+                            <unpack>true</unpack>
+                            <outputDirectory>${project.build.directory}/use</outputDirectory>
+                            <!-- Fetch and check the sha256 on every run, even when the folder exists. -->
+                            <overwrite>true</overwrite>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <repo>${repo}</repo>
+                        <use.home>${use.home}</use.home>
+                        <use.jar>${use.jar}</use.jar>
+                        <evidence>${project.build.directory}/skill-checks</evidence>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

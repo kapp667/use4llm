@@ -1,0 +1,19 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+choice.use:line 16:20 missing 'end' at 'await'
+choice.use:line 16:26 missing ( at 'self'
+choice.use:line 16:30 mismatched input '.' expecting :
+choice.use:line 16:32 mismatched input '.' expecting (
+choice.use:line 16:35 mismatched input '>' expecting (
+choice.use:line 16:44 mismatched input '.' expecting (
+choice.use:line 16:46 mismatched input '.' expecting (
+choice.use:line 16:49 mismatched input ':=' expecting (
+choice.use:line 16:56 mismatched input '.' expecting (
+choice.use:line 16:58 mismatched input '.' expecting (
+choice.use:line 16:61 mismatched input '-' expecting (
+choice.use:line 16:71 mismatched input '.' expecting (
+choice.use:line 16:73 mismatched input '.' expecting (
+choice.use:line 16:76 mismatched input ':=' expecting (
+choice.use:line 16:83 mismatched input '.' expecting (
+choice.use:line 16:85 mismatched input '.' expecting (
+choice.use:line 16:88 mismatched input '+' expecting (
+choice.use:line 16:95 no viable alternative at input ';'

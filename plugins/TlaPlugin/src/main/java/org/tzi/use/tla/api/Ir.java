@@ -1,0 +1,287 @@
+package org.tzi.use.tla.api;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/**
+ * The plugin-owned snapshot of the model: what the spec means, with no USE object and no text.
+ * This is the U3 subset. A construct that no claim of the settings steps needs has no variant yet; the lowering
+ * refuses it with a named code instead.
+ */
+public final class Ir {
+	private Ir() {
+	}
+
+	/** The model's name and every element that the generated module is made of. */
+	public record Model(String useName, List<Constant> constants, List<Assume> assumes, StateShape state,
+			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants) {
+		public Model {
+			constants = List.copyOf(constants);
+			assumes = List.copyOf(assumes);
+			actions = List.copyOf(actions);
+			invariants = List.copyOf(invariants);
+		}
+	}
+
+	/** A model constant, named as in USE, with its type and the value that the session holds. */
+	public record Constant(String name, TypeTag type, Expr value) {
+	}
+
+	/** An assume of the model. */
+	public record Assume(String name, Expr body) {
+	}
+
+	/** The pools, the attributes and the associations: the variables of the spec. */
+	public record StateShape(List<Pool> pools, List<AttrVar> attrs, List<AssocVar> assocs) {
+		public StateShape {
+			pools = List.copyOf(pools);
+			attrs = List.copyOf(attrs);
+			assocs = List.copyOf(assocs);
+		}
+	}
+
+	/** The model values of a class: the class name and the size of its pool. */
+	public record Pool(ClassRef cls, PoolSize size) {
+	}
+
+	/** An attribute of a class. */
+	public record AttrRef(ClassRef cls, String name) {
+		@Override
+		public String toString() {
+			return cls.name() + "::" + name;
+		}
+	}
+
+	/** An attribute variable. Its init is a closed expression; empty means undefined. */
+	public record AttrVar(AttrRef attr, TypeTag type, Optional<Expr> init) {
+	}
+
+	/** One end of an association. */
+	public record End(String role, ClassRef cls, Multiplicity mult) {
+	}
+
+	/** The bounds of an end. An empty upper bound means unbounded. */
+	public record Multiplicity(int lower, OptionalInt upper) {
+	}
+
+	/** A binary association: a set of pairs. */
+	public record AssocVar(String name, End first, End second) {
+	}
+
+	/** The operation that builds the initial state: it creates the first object of its class and runs its body. */
+	public record InitCall(OpRef op, Body body) {
+	}
+
+	/** A step of the environment. */
+	public sealed interface Action permits CreateStep, CallStep {
+	}
+
+	/** The environment creates an object of the class. */
+	public record CreateStep(ClassRef cls) implements Action {
+	}
+
+	/** The environment calls the operation on an object. The preconditions are in declaration order. */
+	public record CallStep(OpRef op, List<Expr> pres, Body body) implements Action {
+		public CallStep {
+			pres = List.copyOf(pres);
+		}
+	}
+
+	/** An invariant of a class. */
+	public record Invariant(String name, ClassRef context, Formula body) {
+	}
+
+	/** What an invariant says. */
+	public sealed interface Formula permits Holds {
+	}
+
+	/** The expression is true. */
+	public record Holds(Expr expr) implements Formula {
+	}
+
+	/** The body of an operation: one step in U3. */
+	public record Body(List<Step> steps) {
+		public Body {
+			steps = List.copyOf(steps);
+		}
+	}
+
+	/** The label of a step. */
+	public record LabelRef(String name) {
+	}
+
+	/** An atomic step: an optional await, then statements. */
+	public record Step(LabelRef label, Optional<Expr> await, List<Stmt> stmts) {
+		public Step {
+			stmts = List.copyOf(stmts);
+		}
+	}
+
+	/** A local variable of a body. */
+	public record LocalRef(String name) {
+	}
+
+	/** The types that a state variable or a constant can have. */
+	public sealed interface TypeTag permits IntT, BoolT, StrT, ObjT, SetT, SeqT {
+	}
+
+	/** Integer. */
+	public record IntT() implements TypeTag {
+	}
+
+	/** Boolean. */
+	public record BoolT() implements TypeTag {
+	}
+
+	/** String. */
+	public record StrT() implements TypeTag {
+	}
+
+	/** An object of a class. */
+	public record ObjT(ClassRef cls) implements TypeTag {
+	}
+
+	/** Set of the element type. */
+	public record SetT(TypeTag elem) implements TypeTag {
+	}
+
+	/** Sequence of the element type. */
+	public record SeqT(TypeTag elem) implements TypeTag {
+	}
+
+	/** A statement of a body. */
+	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert {
+	}
+
+	/** receiver.attr := value. */
+	public record AssignAttr(Expr receiver, AttrRef attr, Expr value) implements Stmt {
+	}
+
+	/** v := value. */
+	public record AssignLocal(LocalRef v, Expr value) implements Stmt {
+	}
+
+	/** if cond then ... else ... end. */
+	public record If(Expr cond, List<Stmt> then, List<Stmt> otherwise) implements Stmt {
+		public If {
+			then = List.copyOf(then);
+			otherwise = List.copyOf(otherwise);
+		}
+	}
+
+	/** assert cond, with the message that TLC prints when it fails. */
+	public record Assert(Expr cond, String message) implements Stmt {
+	}
+
+	/** No change. */
+	public record Skip() implements Stmt {
+	}
+
+	/** target := new cls. */
+	public record Create(LocalRef target, ClassRef cls) implements Stmt {
+	}
+
+	/** insert (first, second) into assoc. */
+	public record LinkInsert(String assoc, Expr first, Expr second) implements Stmt {
+	}
+
+	/** An expression. */
+	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
+			Arith, Compare, BoolOp, IsUndef, SetOp, Quant {
+	}
+
+	/** An Integer literal. */
+	public record IntLit(long value) implements Expr {
+	}
+
+	/** A Boolean literal. */
+	public record BoolLit(boolean value) implements Expr {
+	}
+
+	/** A String literal. */
+	public record StrLit(String value) implements Expr {
+	}
+
+	/** The undefined value. */
+	public record UndefLit() implements Expr {
+	}
+
+	/** A set of literals. */
+	public record SetLit(List<Expr> elements) implements Expr {
+		public SetLit {
+			elements = List.copyOf(elements);
+		}
+	}
+
+	/** A sequence of literals. */
+	public record SeqLit(List<Expr> elements) implements Expr {
+		public SeqLit {
+			elements = List.copyOf(elements);
+		}
+	}
+
+	/** self, a local or an iterator variable. */
+	public record VarRead(String name) implements Expr {
+	}
+
+	/** receiver.attr. */
+	public record AttrRead(Expr receiver, AttrRef attr) implements Expr {
+	}
+
+	/** A model constant. */
+	public record ConstRef(String name) implements Expr {
+	}
+
+	/** The arithmetic operators of Integer. */
+	public enum ArithOp {
+		ADD, SUB, MUL
+	}
+
+	/** a op b on two Integers. */
+	public record Arith(ArithOp op, Expr a, Expr b) implements Expr {
+	}
+
+	/** The comparison operators. */
+	public enum CompareOp {
+		EQ, NE, LT, LE, GT, GE
+	}
+
+	/** a op b. */
+	public record Compare(CompareOp op, Expr a, Expr b) implements Expr {
+	}
+
+	/** The Boolean operators. */
+	public enum BoolKind {
+		AND, OR, NOT
+	}
+
+	/** op over its arguments, in Kleene logic. */
+	public record BoolOp(BoolKind op, List<Expr> args) implements Expr {
+		public BoolOp {
+			args = List.copyOf(args);
+		}
+	}
+
+	/** e.isUndefined(). */
+	public record IsUndef(Expr e) implements Expr {
+	}
+
+	/** The set operators. */
+	public enum SetKind {
+		IN
+	}
+
+	/** x in s. */
+	public record SetOp(SetKind op, Expr x, Expr s) implements Expr {
+	}
+
+	/** The quantifiers. */
+	public enum QuantKind {
+		FORALL
+	}
+
+	/** forall v in s: body. */
+	public record Quant(QuantKind kind, LocalRef v, Expr s, Expr body) implements Expr {
+	}
+}

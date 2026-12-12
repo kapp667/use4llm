@@ -1,0 +1,46 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !c := new C
+commands.cmd> !c.n := 1
+commands.cmd> !c.okStep()
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !c.step()
+Error: Assertion `(self.n > 1000)' is false.
+  label message
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> info opstack
+no active operations.
+commands.cmd> !label S: assert c.n = 2
+commands.cmd> !label T: assert c.n = 9, 'shell label'
+Error: Assertion `(c.n = 9)' is false.
+  shell label
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> ?'command file continues'
+-> 'command file continues' : String
+commands.cmd> info model
+model AssertLabel
+
+
+class C
+attributes
+  n : Integer
+operations
+  step()
+    begin
+      self.n := (self.n + 1);
+      label L:
+      assert (self.n > 1000), 'label message';
+    end
+  okStep()
+    begin
+      self.n := (self.n + 1);
+      label M:
+      assert (self.n > 0);
+    end
+end
+
+constraints
+1 object total in current state.
+commands.cmd> exit

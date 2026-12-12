@@ -284,6 +284,7 @@ public abstract class ASTStatement extends AST {
 		// build symbol table from ...
     	SymbolTable symbolTable = new SymbolTable();
     	symbolTable.storeState(Options.explicitVariableDeclarations);
+    	symbolTable.enterOperationBody();
     	// ... parameters and ...
     	for (VarDecl p : operation.paramList()) {
     		symbolTable.setType(p.name(), p.type());
@@ -299,8 +300,78 @@ public abstract class ASTStatement extends AST {
     	}
     	
     	MStatement result = generateStatement(context, symbolTable);
-    	
+
+    	java.util.Map<String, Boolean> labels = new java.util.HashMap<>();
+    	collectLabels(result instanceof org.tzi.use.uml.sys.soil.MBlockStatement root ? root.getBody() : result, true, labels);
+    	for (ASTGotoStatement g : symbolTable.gotos()) {
+    		Boolean reachable = labels.get(g.getName());
+    		if (reachable == null) {
+    			throw new CompilationFailedException(g,
+    					"Unknown label " + StringUtil.inQuotes(g.getName()) + " in goto");
+    		}
+    		if (!reachable) {
+    			throw new CompilationFailedException(g,
+    					"goto " + StringUtil.inQuotes(g.getName())
+    							+ " cannot jump into a for loop or a nested block with declarations");
+    		}
+    	}
+    	java.util.Set<MStatement> resumable = new java.util.HashSet<>();
+    	collectResumableAwaits(result, resumable);
+    	for (java.util.Map.Entry<org.tzi.use.uml.sys.soil.MAwaitStatement, ASTStatement> a : symbolTable.awaits().entrySet()) {
+    		if (!resumable.contains(a.getKey())) {
+    			throw new CompilationFailedException(a.getValue(),
+    					"await is not allowed inside a for loop; use a while loop");
+    		}
+    	}
+
     	return result;
+	}
+
+	/** Adds to out each await of s that a call can resume: every await outside a for loop. */
+	private static void collectResumableAwaits(MStatement s, java.util.Set<MStatement> out) {
+		if (s instanceof org.tzi.use.uml.sys.soil.MAwaitStatement) {
+			out.add(s);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MEitherStatement e) {
+			// an await in a branch never blocks: a false one disables the step
+			for (MStatement b : e.getBranches()) {
+				collectResumableAwaits(b, out);
+			}
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MWithStatement w) {
+			collectResumableAwaits(w.getBody(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
+			collectResumableAwaits(l.getStatement(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
+			for (MStatement c : q.getStatements()) collectResumableAwaits(c, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MConditionalExecutionStatement c) {
+			collectResumableAwaits(c.getThenStatement(), out);
+			collectResumableAwaits(c.getElseStatement(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MWhileStatement w) {
+			collectResumableAwaits(w.getBody(), out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MBlockStatement b) {
+			collectResumableAwaits(b.getBody(), out);
+		}
+	}
+
+	/**
+	 * Maps each label of s to whether a goto may reach it: not inside a for
+	 * loop or a block with declarations other than the body itself.
+	 */
+	private static void collectLabels(MStatement s, boolean reachable, java.util.Map<String, Boolean> out) {
+		if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
+			out.put(l.getName(), reachable);
+			collectLabels(l.getStatement(), reachable, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
+			for (MStatement c : q.getStatements()) collectLabels(c, reachable, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MConditionalExecutionStatement c) {
+			collectLabels(c.getThenStatement(), reachable, out);
+			collectLabels(c.getElseStatement(), reachable, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MWhileStatement w) {
+			collectLabels(w.getBody(), reachable, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MIterationStatement f) {
+			collectLabels(f.getBody(), false, out);
+		} else if (s instanceof org.tzi.use.uml.sys.soil.MBlockStatement b) {
+			collectLabels(b.getBody(), reachable && b.getVariableDeclarations().isEmpty(), out);
+		}
 	}
 	
 	
@@ -377,6 +448,10 @@ public abstract class ASTStatement extends AST {
 		Symtable newSymtable = new Symtable();
 		for (String name : freeVariables) {
 			if (!symbolTable.contains(name)) {
+				// a model constant is not a variable: OCL compiles it to ExpConstant
+				if (context.model() != null && context.model().constantType(name) != null) {
+					continue;
+				}
 				throw new CompilationFailedException(this, "Variable "
 						+ StringUtil.inQuotes(name) + " in expression "
 						+ StringUtil.inQuotes(expression.getStringRep())

@@ -1,0 +1,15 @@
+model H1
+constants
+  S : String
+  P : Set(Integer)
+  Flag : Boolean
+assume NonEmpty: S.size() > 0
+class Box
+attributes
+  v : Integer
+operations
+  tag() : String = S.concat('!')
+  room() : Integer = if Flag then P->size() else 0 endif
+end
+constraints
+context Box inv inP: P->includes(v)

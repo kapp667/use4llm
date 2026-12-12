@@ -1,0 +1,7 @@
+model H2
+constants
+  N : Integer
+class C
+attributes
+  n : Integer
+end

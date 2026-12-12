@@ -92,6 +92,35 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
         return fOperation.resultType();
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger KEYS = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Not an identifier, so no label can have it: a held process runs on from this call with it. */
+    private final String fKey = "#call" + KEYS.incrementAndGet();
+
+    /** Set by {@link MProcessStep#checkBody}: a label, a goto or the end of a turn or body follows this call. */
+    private boolean fStepEndsAfter;
+
+    void setStepEndsAfter(boolean stepEndsAfter) {
+        fStepEndsAfter = stepEndsAfter;
+    }
+
+    /** @return the label-like key under which a held process runs on inside the procedure this statement called */
+    public String resumeKey() {
+        return fKey;
+    }
+
+    /** Runs on the procedure call that a held process made here, then reports a match so the caller runs on after it. */
+    @Override
+    public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+            throws EvaluationFailedException {
+        if (!fKey.equals(label)) {
+            return false;
+        }
+        java.util.Map.Entry<MOperationCall, String> held = context.getSystem().takeResumingCall();
+        runCall(context, result, held.getKey(), held.getKey().getOperation().getStatement(), held.getValue(), true);
+        return true;
+    }
+
     @Override
     public Value execute(SoilEvaluationContext context, StatementEvaluationResult result) throws EvaluationFailedException {
 
@@ -100,6 +129,28 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
 
         MOperation operation = self.cls().operation(fOperation.name(), true);
         MStatement operationBody = operation.getStatement();
+        if (operation.isProcess()) {
+            throw new EvaluationFailedException("Operation `" + operation.cls().name() + "::" + operation.name()
+                    + "' is the body of a process; run its steps with `step " + self.name() + "'.");
+        }
+        boolean procedure = context.getSystem().inProcessStep() && MProcessStep.isProcedure(operation);
+        if (procedure) {
+            String name = "Procedure `" + operation.cls().name() + "::" + operation.name() + "'";
+            String error = MProcessStep.checkProcedureBody(operationBody);
+            if (error != null) {
+                throw new EvaluationFailedException("In procedure `" + operation.cls().name() + "::" + operation.name() + "': " + error + ".");
+            }
+            if (operation.hasResultType()) {
+                throw new EvaluationFailedException(name + " has a result type; a procedure returns no value.");
+            }
+            if (context.getSystem().isCallOpen(operation)) {
+                throw new EvaluationFailedException(name + " is already open in this process; a procedure cannot call itself.");
+            }
+            if (!fStepEndsAfter) {
+                throw new EvaluationFailedException(name + " is called from `" + shellCommand()
+                        + "', which no label, goto or end of a loop turn or body follows; label the statement after the call.");
+            }
+        }
 
         // evaluate arguments
         Value[] arguments = new Value[fArguments.length];
@@ -120,11 +171,17 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
         } catch (MSystemException e1) {
             throw new EvaluationFailedException(e1);
         }
+        return runCall(context, result, operationCall, operationBody, null, procedure);
+    }
 
+    /** Runs an entered call's body from its start, or from label, to its end, then exits the call unless a procedure step holds it. */
+    private Value runCall(SoilEvaluationContext context, StatementEvaluationResult result, MOperationCall operationCall,
+            MStatement operationBody, String label, boolean procedure) throws EvaluationFailedException {
         Value resultValue = null;
+        boolean blocked = false;
         
         try {
-            operationBody.execute(context, result);
+            MGotoStatement.runBody(operationBody, label, context, result);
 
             if (fOperation.hasResultType()) {
                 resultValue = context.getVarEnv().lookUp("result");
@@ -132,10 +189,26 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             } else {
             	return null;
             }
+        } catch (MProcessStep.Yield y) {
+            blocked = true;
+            throw y;
+        } catch (MAwaitStatement.Blocked b) {
+            if (procedure) {
+                blocked = true;
+                throw b;
+            }
+            if (context.getSystem().blockCall(this, operationCall, operationBody, b.getAwait())) {
+                blocked = true;
+                return null;
+            }
+            operationCall.setExecutionFailed(true);
+            throw new EvaluationFailedException("Call `" + shellCommand() + "' blocked at `" + b.getAwait()
+                    + "' inside another call or a compound command. Only a call that is a whole shell command can block.");
         } catch (EvaluationFailedException e) {
             operationCall.setExecutionFailed(true);
             throw e;
         } finally {
+          if (!blocked) {
             MOperationCall currentOperation = context.getSystem().getCurrentOperation();
 
             if (currentOperation == null) {
@@ -154,6 +227,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             
             result.prependToInverseStatement(
 					new MOperationCallInverseStatement(operationCall));
+          }
         }
     }
 

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs the ModelValidator oracle of ci/oracle. At test, Surefire runs the tests of the bounds
+         check, which need no build input. The profile oracle adds the corpus oracle as Failsafe
+         tests: the ModelValidator end to end on every model of two corpora, with the distribution
+         that use-assembly ships. Only the profile checks of plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use-plugins</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>use-plugin-modelvalidator-oracle</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../../..</repo>
+        <!-- The commit that tag v7.5.0 of useocl/use names. Its test models are the second corpus. -->
+        <use.tests.commit>af444c47534c4ef9254f24034757e5a499edf660</use.tests.commit>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <repo>${repo}</repo>
+                        <evidence>${project.build.directory}</evidence>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>oracle</id>
+            <dependencies>
+                <dependency>
+                    <groupId>org.tzi.use</groupId>
+                    <artifactId>use-assembly</artifactId>
+                    <version>${project.version}</version>
+                    <type>zip</type>
+                    <classifier>use-bin</classifier>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <executions>
+                            <!-- The first corpus is the examples folder of this distribution. -->
+                            <execution>
+                                <id>unpack-distribution</id>
+                                <phase>pre-integration-test</phase>
+                                <goals>
+                                    <goal>unpack-dependencies</goal>
+                                </goals>
+                                <configuration>
+                                    <includeArtifactIds>use-assembly</includeArtifactIds>
+                                    <outputDirectory>${project.build.directory}/use</outputDirectory>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <!-- The second corpus is USE's own test models at v7.5.0: the parser and
+                             evaluator tests of use-core and the shell tests of use-gui. The fork's
+                             history holds that commit, so git archive reads them without a download.
+                             A checkout without the commit fails here. -->
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>archive-use-tests</id>
+                                <phase>pre-integration-test</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>git</executable>
+                                    <workingDirectory>${repo}</workingDirectory>
+                                    <arguments>
+                                        <argument>archive</argument>
+                                        <argument>--format=tar</argument>
+                                        <argument>--prefix=use-tests/</argument>
+                                        <argument>--output=${project.build.directory}/use-tests.tar</argument>
+                                        <argument>${use.tests.commit}</argument>
+                                        <argument>use-core/src/test/resources</argument>
+                                        <argument>use-gui/src/it/resources</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>unpack-use-tests</id>
+                                <phase>pre-integration-test</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>tar</executable>
+                                    <workingDirectory>${project.build.directory}</workingDirectory>
+                                    <arguments>
+                                        <argument>-xf</argument>
+                                        <argument>use-tests.tar</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <repo>${repo}</repo>
+                                <use>${project.build.directory}/use</use>
+                                <use.tests>${project.build.directory}/use-tests</use.tests>
+                                <evidence>${project.build.directory}</evidence>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

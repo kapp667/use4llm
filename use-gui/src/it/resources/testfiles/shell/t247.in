@@ -1,0 +1,7 @@
+!create a : Lamp
+!a.enable()
+?a.enabled
+*-> true : Boolean
+?Lamp.allInstances()->select(enabled)
+*-> Set{a} : Set(Lamp)
+exit

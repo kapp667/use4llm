@@ -1,0 +1,177 @@
+module	plugin	goal	phase	id	bin	reason
+use	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-core	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-core	maven-antrun-plugin	run	generate-sources	merge-grammar-files	R	gpart concat genrule; the six concat lists are data in the antrun XML, so they can be generated
+use-core	antlr3-maven-plugin	antlr	generate-sources	antlr	R	ANTLR 3.5.3 genrule to a srcjar (prototype: 50 lines)
+use-core	build-helper-maven-plugin	add-test-source	process-resources	add-test-source	G	extra source/resource roots become globs of the same target
+use-core	build-helper-maven-plugin	add-source	generate-sources	add-antlr3-generated-source	G	extra source/resource roots become globs of the same target
+use-core	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-core	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-core	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-core	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-core	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-core	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-core	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-core	maven-compiler-plugin	compile	compile	default-compile	R	module-info.java: Bazel compiles on the class path, so the JPMS check needs its own action
+use-core	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-core	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-core	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-core	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-core	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-gui	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-gui	maven-compiler-plugin	compile	compile	default-compile	R	Lombok java_plugin; must run outside Turbine (prototype gap)
+use-gui	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-gui	maven-assembly-plugin	single	package	make-assembly	G	java_binary main_class + deploy_manifest_lines Class-Path ../lib/ gives the jar-with-dependencies
+use-gui	build-helper-maven-plugin	add-test-source	process-resources	add-test-source	G	extra source/resource roots become globs of the same target
+use-gui	build-helper-maven-plugin	add-test-resource	generate-test-sources	add-test-resource	G	extra source/resource roots become globs of the same target
+use-gui	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-gui	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-gui	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-gui	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-gui	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-gui	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-gui	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-gui	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-gui	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-gui	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-gui	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugins	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugins	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugins	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugins	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugins	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugins	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugins	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugin-modelvalidator	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugin-modelvalidator	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugin-modelvalidator	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-plugin-modelvalidator	maven-dependency-plugin	unpack-dependencies	prepare-package	bundle-trunk-lib	R	merge the 7 trunk/lib jars into the plugin jar (java_binary deploy jar of java_import, or a merge rule)
+use-plugin-modelvalidator	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-plugin-modelvalidator	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugin-modelvalidator	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugin-modelvalidator	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugin-modelvalidator	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugin-modelvalidator	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugin-tla	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugin-tla	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugin-tla	maven-compiler-plugin	compile	compile	default-compile	R	Error Prone 2.41.0 pinned: custom java_toolchain (Bazel bundles its own Error Prone)
+use-plugin-tla	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-tla	build-helper-maven-plugin	add-test-source	generate-test-sources	fixtures	G	extra source/resource roots become globs of the same target
+use-plugin-tla	maven-dependency-plugin	copy	generate-test-resources	use-home-lib	R	use_home macro (see resources copy-resources)
+use-plugin-tla	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-plugin-tla	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-plugin-tla	maven-resources-plugin	copy-resources	generate-test-resources	use-home-resources	R	use_home macro: lays out etc/, oclextensions/, lib/ for a USE home (shared with dependency:copy use-home-lib)
+use-plugin-tla	download-maven-plugin	wget	pre-integration-test	tla2tools	G	http_jar / http_archive with url and sha256 copied from the POM
+use-plugin-tla	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-plugin-tla	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-tla	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-tla	maven-checkstyle-plugin	check	verify	checkstyle	R	checkstyle_test of contrib_rules_jvm, or a small rule; config path from the POM
+use-plugin-tla	maven-jar-plugin	jar	package	default-jar	G	java_binary deploy jar with deploy_manifest_lines and deploy_env, as the prototype did
+use-plugin-tla	maven-jar-plugin	test-jar			D	no consumer: no POM depends on type test-jar and no script reads TlaPlugin-tests.jar (git grep)
+use-plugin-tla	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugin-tla	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugin-tla	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugin-tla	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugin-tla	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-assembly	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-assembly	license-maven-plugin	add-third-party	generate-resources	add-third-party	R	THIRD-PARTY.txt from the POM licenses of maven_install artifacts; no rules_jvm_external equivalent found
+use-assembly	maven-dependency-plugin	copy	prepare-package	copy-bundled-plugins	R	part of the pkg_zip assembly
+use-assembly	maven-assembly-plugin	single	package	make-assembly	R	assembly.xml to rules_pkg pkg_zip (10 fileSets/dependencySets)
+use-assembly	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-assembly	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-assembly	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-assembly	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-assembly	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugin-modelvalidator-checks	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugin-modelvalidator-checks	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugin-modelvalidator-checks	maven-dependency-plugin	unpack-dependencies	pre-integration-test	unpack-distribution	R	unpacked distribution tree for ITs: depend on the pkg tree instead of unzip
+use-plugin-modelvalidator-checks	maven-dependency-plugin	copy	pre-integration-test	copy-junit	G	data dep on the maven_install junit and hamcrest jars
+use-plugin-modelvalidator-checks	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-modelvalidator-checks	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-modelvalidator-checks	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugin-modelvalidator-checks	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator-checks	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator-checks	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-plugin-modelvalidator-checks	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator-checks	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator-checks	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-plugin-modelvalidator-checks	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugin-modelvalidator-checks	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugin-modelvalidator-checks	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugin-modelvalidator-checks	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugin-modelvalidator-oracle	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugin-modelvalidator-oracle	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugin-modelvalidator-oracle	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-plugin-modelvalidator-oracle	maven-dependency-plugin	unpack-dependencies	pre-integration-test	unpack-distribution	R	unpacked distribution tree for ITs: depend on the pkg tree instead of unzip
+use-plugin-modelvalidator-oracle	exec-maven-plugin	exec	pre-integration-test	archive-use-tests	G	git archive + tar of upstream commit af444c4 (an ancestor of useocl/use main): http_archive of the GitHub tarball with sha256; the sandbox hides .git, so git archive cannot stay
+use-plugin-modelvalidator-oracle	exec-maven-plugin	exec	pre-integration-test	unpack-use-tests	G	git archive + tar of upstream commit af444c4 (an ancestor of useocl/use main): http_archive of the GitHub tarball with sha256; the sandbox hides .git, so git archive cannot stay
+use-plugin-modelvalidator-oracle	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-modelvalidator-oracle	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-modelvalidator-oracle	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugin-modelvalidator-oracle	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator-oracle	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-plugin-modelvalidator-oracle	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-plugin-modelvalidator-oracle	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator-oracle	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-modelvalidator-oracle	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugin-modelvalidator-oracle	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugin-modelvalidator-oracle	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugin-modelvalidator-oracle	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-plugin-tla-checks	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-plugin-tla-checks	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-plugin-tla-checks	download-maven-plugin	wget	pre-integration-test	tla2tools	G	http_jar / http_archive with url and sha256 copied from the POM
+use-plugin-tla-checks	maven-dependency-plugin	unpack-dependencies	pre-integration-test	unpack-distribution	R	unpacked distribution tree for ITs: depend on the pkg tree instead of unzip
+use-plugin-tla-checks	exec-maven-plugin	exec	integration-test	gate	R	sh_test running gate.sh with declared data
+use-plugin-tla-checks	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-tla-checks	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-plugin-tla-checks	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-plugin-tla-checks	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-plugin-tla-checks	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-plugin-tla-checks	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-plugin-tla-checks	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-tla-checks	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-plugin-tla-checks	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-plugin-tla-checks	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-plugin-tla-checks	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-plugin-tla-checks	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-plugin-tla-checks	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+use-skill-checks	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+use-skill-checks	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+use-skill-checks	download-maven-plugin	wget	pre-integration-test	use-7.5.0	G	http_jar / http_archive with url and sha256 copied from the POM
+use-skill-checks	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-skill-checks	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+use-skill-checks	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+use-skill-checks	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+use-skill-checks	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+use-skill-checks	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+use-skill-checks	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-skill-checks	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+use-skill-checks	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+use-skill-checks	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+use-skill-checks	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+use-skill-checks	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+use-skill-checks	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published
+assembly-checks	maven-enforcer-plugin	enforce	validate	enforce-plugins	D	plugin-version rules have no object once Maven plugins are gone; .bazelversion and MODULE.bazel.lock pin the tools
+assembly-checks	maven-enforcer-plugin	enforce	validate	enforce	D	Maven/JDK version, dynamic versions, repositories, duplicate deps: replaced by .bazelversion, the java toolchain flags and maven_install.json
+assembly-checks	maven-failsafe-plugin	integration-test			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+assembly-checks	maven-failsafe-plugin	verify			R	one IT macro: maps systemPropertyVariables paths to data deps (rlocation); runs against the assembled zip
+assembly-checks	maven-clean-plugin	clean	clean	default-clean	D	Bazel owns its output tree; no target/ to clean
+assembly-checks	maven-resources-plugin	testResources	process-test-resources	default-testResources	G	resources = glob(src/*/resources)
+assembly-checks	maven-resources-plugin	resources	process-resources	default-resources	G	resources = glob(src/*/resources)
+assembly-checks	maven-jar-plugin	jar	package	default-jar	G	java_library output jar
+assembly-checks	maven-compiler-plugin	compile	compile	default-compile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+assembly-checks	maven-compiler-plugin	testCompile	test-compile	default-testCompile	G	java_library / java_test srcs, deps and javacopts from the effective POM
+assembly-checks	maven-surefire-plugin	test	test	default-test	G	java_test (JUnit 4) or java_junit5_test (contrib_rules_jvm); includes/excludes, properties and env from the POM
+assembly-checks	maven-install-plugin	install	install	default-install	D	no local-repository install; Bazel targets depend on targets
+assembly-checks	maven-deploy-plugin	deploy	deploy	default-deploy	D	no publication to a Maven repository (owner, plan item 11)
+assembly-checks	maven-site-plugin	site	site	default-site	D	no Maven site is built or published
+assembly-checks	maven-site-plugin	deploy	site-deploy	default-deploy	D	no Maven site is built or published

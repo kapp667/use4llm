@@ -1,0 +1,21 @@
+!c := new C
+!c.skip()
+?c.n
+*-> 2 : Integer
+!c.n := 7
+!c.count()
+?c.n
+*-> 3 : Integer
+!c.nested()
+?c.n
+*-> 5 : Integer
+!c.intoBranch()
+?c.n
+*-> 14 : Integer
+!c.intoWhile()
+?c.n
+*-> 112 : Integer
+!c.skipVar()
+?c.n
+*-> null : OclVoid
+exit

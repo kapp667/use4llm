@@ -1,0 +1,23 @@
+? Map{1 |-> 'a'}
+*-> Map{1 |-> 'a'} : Map(Integer, String)
+? Map{2 |-> 'b', 1 |-> 'a'}
+*-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+? Map{1 |-> 'a'}->put(2, 'b')
+*-> Map{1 |-> 'a', 2 |-> 'b'} : Map(Integer, String)
+? Map{1 |-> 'a'}->put(1, 'z')
+*-> Map{1 |-> 'z'} : Map(Integer, String)
+? Map{1 |-> 'a'}->get(1)
+*-> 'a' : String
+? Map{1 |-> 'a'}->get(3)
+*-> null : OclVoid
+? Map{1 |-> 'a', 2 |-> 'b'}->keys()
+*-> Set{1,2} : Set(Integer)
+? Map{1 |-> 'a', 2 |-> 'b'} = Map{2 |-> 'b', 1 |-> 'a'}
+*-> true : Boolean
+? Map{1 |-> 'a'} = Map{1 |-> 'b'}
+*-> false : Boolean
+? Map{1 |-> 'a', 1 |-> 'b'}
+*-> Map{1 |-> 'b'} : Map(Integer, String)
+? Map{1 |-> null}
+*-> null : OclVoid
+exit

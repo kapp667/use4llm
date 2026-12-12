@@ -1,0 +1,47 @@
+-- The settings-step operations of probe-soil.use, with the enum Color and the OrderedSet os dropped.
+-- Each operation is a call step of class C, which has a creation step. D has two objects, linked to C by CD.
+model SoilSteps
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  b : Boolean init: true
+  str : String init: 'a'
+  q : Sequence(Integer) init: Sequence{1,2}
+  st : Set(Integer) init: Set{1,2}
+
+operations
+  @tla(step="call")
+  op_assign()
+  begin
+    self.n := 1
+  end
+
+  @tla(step="call")
+  op_if_else()
+  begin
+    if self.b then self.n := 1 else self.n := 2 end
+  end
+
+  @tla(step="call")
+  op_empty_statement()
+  begin
+    self.n := self.n
+  end
+
+  @tla(step="call")
+  op_write_b()
+  begin
+    self.b := false
+  end
+end
+
+@tla(objects="2")
+class D
+end
+
+association CD between
+  C[*] role cs
+  D[*] role ds
+end

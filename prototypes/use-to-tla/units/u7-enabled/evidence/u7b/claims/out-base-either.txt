@@ -1,0 +1,38 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+either.cmd> !create b : Box
+either.cmd> !b.x := 0
+either.cmd> !create fr : FailRun
+either.cmd> !fr.b := b
+either.cmd> !create rf : RunFail
+either.cmd> !rf.b := b
+either.cmd> !create ff : FailFail
+either.cmd> !ff.b := b
+either.cmd> ?fr.oclIsEnabled()
+-> Could not evaluate. oclIsEnabled(): The value of expression `self.b.o' is undefined. The step of fr is undone.
+either.cmd> ?rf.oclIsEnabled()
+-> true : Boolean
+either.cmd> ?ff.oclIsEnabled()
+-> Could not evaluate. oclIsEnabled(): The value of expression `self.b.o' is undefined. The step of ff is undone.
+either.cmd> ?Tuple{fr = fr.oclIsEnabled(), rf = rf.oclIsEnabled(), ff = ff.oclIsEnabled()}
+-> Could not evaluate. oclIsEnabled(): The value of expression `self.b.o' is undefined. The step of fr is undone.
+either.cmd> ?let u : FailRun = oclUndefined(FailRun) in u.oclIsEnabled()
+-> null : OclVoid
+either.cmd> ?b.x
+-> 0 : Integer
+either.cmd> step
+Process ff at label A.
+Process fr at label A.
+Process rf at label A.
+either.cmd> step ff 1
+Error: The value of expression `self.b.o' is undefined. The step of ff is undone.
+either.cmd> step ff 2
+Error: The value of expression `self.b.o' is undefined. The step of ff is undone.
+either.cmd> step fr 1
+Error: The value of expression `self.b.o' is undefined. The step of fr is undone.
+either.cmd> step rf 2
+Error: The value of expression `self.b.o' is undefined. The step of rf is undone.
+either.cmd> step fr 2
+Process fr is done.
+either.cmd> ?b.x
+-> 2 : Integer
+either.cmd> exit

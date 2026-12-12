@@ -1,0 +1,38 @@
+# claim 4: a lock taken by await keeps the second process from reading until the first releases
+!create c : Counter
+!c.n := 0
+!c.free := true
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+step p1
+*Process p1 at label Read.
+step p2
+*Process p2 blocked at await self.c.free.
+step p2
+*Error: Process p2 is still blocked: `self.c.free' is false.
+step p1
+*Process p1 at label Write.
+step p1
+*Process p1 at label Rel.
+step
+*Process p1 at label Rel.
+*Process p2 blocked at await self.c.free.
+step p2
+*Error: Process p2 is still blocked: `self.c.free' is false.
+step p1
+*Process p1 is done.
+step p2
+*Process p2 at label Read.
+step p2
+*Process p2 at label Write.
+step p2
+*Process p2 at label Rel.
+step p2
+*Process p2 is done.
+?c.n
+*-> 2 : Integer
+step
+*Process p1 is done.
+*Process p2 is done.
+exit

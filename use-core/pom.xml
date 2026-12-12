@@ -15,6 +15,8 @@
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- Surefire and Failsafe read this property: USE's preferences go under target/, not ~/.java -->
+        <argLine>-Djava.util.prefs.userRoot=${project.build.directory}</argLine>
     </properties>
 
     <dependencies>
@@ -83,92 +85,80 @@
     <build>
         <plugins>
             <plugin>
-                <groupId>com.bekioui.maven.plugin</groupId>
-                <artifactId>merge-maven-plugin</artifactId>
-                <version>1.2.0</version>
+                <!-- Merges the grammar parts into antlr3-grammars-merged, then copies to antlr3-grammars only
+                     the grammars whose content differs, so a part restored with an older time still
+                     rebuilds its grammar. Each grammar sits at its package path, so antlr3 finds its own
+                     output and skips a grammar that was not copied. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
                 <executions>
                     <execution>
                         <id>merge-grammar-files</id>
                         <phase>generate-sources</phase>
                         <goals>
-                            <goal>merge</goal>
+                            <goal>run</goal>
                         </goals>
                         <configuration>
-                            <merges>
-                                <merge>
-                                    <!-- Merge OCL grammar -->
-                                    <target>${project.build.directory}/grammars/OCL.g</target>
-                                    <sources>
-                                        <source>src/main/resources/grammars/ocl/OCL.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                                <merge>
-                                    <!-- Merge SOIL grammar -->
-                                    <target>${project.build.directory}/grammars/Soil.g</target>
-                                    <sources>
-                                        <source>src/main/resources/grammars/soil/Soil.gpart</source>
-                                        <source>src/main/resources/grammars/base/SoilBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                                <merge>
-                                    <!-- Merge USE grammar -->
-                                    <target>${project.build.directory}/grammars/USE.g</target>
-                                    <sources>
-                                        <source>src/main/resources/grammars/use/USE.gpart</source>
-                                        <source>src/main/resources/grammars/base/USEBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/SoilBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                                <merge>
-                                    <!-- Merge Shell grammar -->
-                                    <target>${project.build.directory}/grammars/ShellCommand.g</target>
-                                    <sources>
-                                        <source>src/main/resources/grammars/shell/ShellCommand.gpart</source>
-                                        <source>
-                                            src/main/resources/grammars/base/ShellCommandBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/SoilBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                                <merge>
-                                    <!-- Merge Generator grammar -->
-                                    <target>${project.build.directory}/grammars/Generator.g</target>
-                                    <sources>
-                                        <source>
-                                            src/main/resources/grammars/generator/Generator.gpart</source>
-                                        <source>src/main/resources/grammars/base/USEBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/SoilBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                                <merge>
-                                    <!-- Merge test suite grammar -->
-                                    <target>${project.build.directory}/grammars/TestSuite.g</target>
-                                    <sources>
-                                        <source>
-                                            src/main/resources/grammars/testsuite/TestSuite.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLBase.gpart</source>
-                                        <source>
-                                            src/main/resources/grammars/base/ShellCommandBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/SoilBase.gpart</source>
-                                        <source>src/main/resources/grammars/base/OCLLexerRules.gpart</source>
-                                    </sources>
-                                    <override>true</override>
-                                </merge>
-                            </merges>
+                            <target>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/ocl/OCL.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/ocl/OCL.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/soil/Soil.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/soil/Soil.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/use/USE.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/use/USE.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/USEBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/shell/ShellCommand.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/shell/ShellCommand.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/ShellCommandBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/generator/Generator.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/generator/Generator.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/USEBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <concat destfile="${project.build.directory}/antlr3-grammars-merged/org/tzi/use/parser/testsuite/TestSuite.g"
+                                        overwrite="true" fixlastline="true">
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/testsuite/TestSuite.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/ShellCommandBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/SoilBase.gpart"/>
+                                    <filelist dir="${project.basedir}" files="src/main/resources/grammars/base/OCLLexerRules.gpart"/>
+                                    <filterchain><fixcrlf eol="lf"/></filterchain>
+                                </concat>
+                                <copy todir="${project.build.directory}/antlr3-grammars" overwrite="true">
+                                    <fileset dir="${project.build.directory}/antlr3-grammars-merged">
+                                        <different targetdir="${project.build.directory}/antlr3-grammars"
+                                                   ignoreFileTimes="true"/>
+                                    </fileset>
+                                </copy>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>
@@ -189,7 +179,7 @@
                     <!-- generate a dot graph of the DFA for each decision in the grammar
                     -->
                     <!-- <dfa>true</dfa> -->
-                    <sourceDirectory>target/grammars</sourceDirectory>
+                    <sourceDirectory>${project.build.directory}/antlr3-grammars</sourceDirectory>
                     <verbose>false</verbose>
                 </configuration>
                 <executions>
@@ -199,86 +189,6 @@
                         <goals>
                             <goal>antlr</goal>
                         </goals>
-                    </execution>
-                </executions>
-            </plugin>
-            <plugin>
-                <groupId>com.coderplus.maven.plugins</groupId>
-                <artifactId>copy-rename-maven-plugin</artifactId>
-                <version>1.0</version>
-                <executions>
-                    <execution>
-                        <id>move-antlr-parser-use</id>
-                        <phase>generate-sources</phase>
-                        <goals>
-                            <goal>rename</goal>
-                        </goals>
-                        <configuration>
-                            <fileSets>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/USELexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/use/USELexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/USEParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/use/USEParser.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/GeneratorLexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorLexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/GeneratorParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/generator/GeneratorParser.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/OCLLexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/ocl/OCLLexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/OCLParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/ocl/OCLParser.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>
-                                        target/generated-sources/antlr3/ShellCommandLexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/shell/ShellCommandLexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>
-                                        target/generated-sources/antlr3/ShellCommandParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/shell/ShellCommandParser.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/SoilLexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/soil/SoilLexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/SoilParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/soil/SoilParser.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/TestSuiteLexer.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/testsuite/TestSuiteLexer.java</destinationFile>
-                                </fileSet>
-                                <fileSet>
-                                    <sourceFile>target/generated-sources/antlr3/TestSuiteParser.java</sourceFile>
-                                    <destinationFile>
-                                        target/generated-sources/antlr3/org/tzi/use/parser/testsuite/TestSuiteParser.java</destinationFile>
-                                </fileSet>
-                            </fileSets>
-                        </configuration>
                     </execution>
                 </executions>
             </plugin>

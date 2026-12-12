@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <!-- Runs the ModelValidator's checks on the distribution that use-assembly ships, as Failsafe
+         tests: the translation oracle and the end-to-end journeys. Only the profile checks of
+         plugins/pom.xml loads this module. -->
+    <parent>
+        <groupId>org.tzi.use</groupId>
+        <artifactId>use-plugins</artifactId>
+        <version>7.5.0</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>use-plugin-modelvalidator-checks</artifactId>
+
+    <properties>
+        <repo>${project.basedir}/../../..</repo>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.tzi.use</groupId>
+            <artifactId>use-assembly</artifactId>
+            <version>${project.version}</version>
+            <type>zip</type>
+            <classifier>use-bin</classifier>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.4</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <!-- setup.sh copies this USE install for the journeys. -->
+                    <execution>
+                        <id>unpack-distribution</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>unpack-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeArtifactIds>use-assembly</includeArtifactIds>
+                            <outputDirectory>${project.build.directory}/use</outputDirectory>
+                        </configuration>
+                    </execution>
+                    <!-- ci/translation-oracle/run.sh compiles the ModelValidator's test sources, which
+                         need JUnit 4. JUnit 4 stays off the test classpath, where Failsafe would ask
+                         for the vintage engine. -->
+                    <execution>
+                        <id>copy-junit</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>junit</groupId>
+                                    <artifactId>junit</artifactId>
+                                    <version>4.13.2</version>
+                                </artifactItem>
+                                <artifactItem>
+                                    <groupId>org.hamcrest</groupId>
+                                    <artifactId>hamcrest-core</artifactId>
+                                    <version>1.3</version>
+                                </artifactItem>
+                            </artifactItems>
+                            <outputDirectory>${project.build.directory}/junit</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Name each report line after the journey, not its index. -->
+                    <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+                        <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+                    </statelessTestsetReporter>
+                    <systemPropertyVariables>
+                        <repo>${repo}</repo>
+                        <use>${project.build.directory}/use</use>
+                        <mv.jar>${repo}/plugins/ModelValidator/target/ModelValidatorPlugin.jar</mv.jar>
+                        <junit>${project.build.directory}/junit</junit>
+                        <evidence>${project.build.directory}</evidence>
+                    </systemPropertyVariables>
+                    <environmentVariables>
+                        <ORACLE_MAX_STATES>400</ORACLE_MAX_STATES>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

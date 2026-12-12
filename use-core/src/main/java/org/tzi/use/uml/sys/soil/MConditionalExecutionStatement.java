@@ -164,4 +164,10 @@ public class MConditionalExecutionStatement extends MStatement {
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
 	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		return fThenStatement.resume(label, context, result) || fElseStatement.resume(label, context, result);
+	}
 }

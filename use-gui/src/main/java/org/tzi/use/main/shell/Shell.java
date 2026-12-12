@@ -367,6 +367,9 @@ public final class Shell implements Runnable, PPCHandler {
 			cmdHelp(line);
 		} else if (line.equals("q") || line.equals("quit") || line.equals("exit")) {
 			cmdExit();
+		} else if (isBlockedByConstants(line)) {
+			Log.error("The model constants " + String.join(", ", fSession.system().model().constants().keySet())
+					+ " have no values. Give them first with the command `constants'.");
 		} else if (line.startsWith("??")) {
 			cmdQuery(line.substring(2).trim(), true);
 		} else if (line.startsWith("?")) {
@@ -377,6 +380,8 @@ public final class Shell implements Runnable, PPCHandler {
 			cmdExec(line.substring(2).trim(), true);
 		} else if (line.startsWith("!")) {
 			cmdExec(line.substring(1).trim(), false);
+		} else if (line.startsWith("constants ")) {
+			cmdConstants(line.substring(10).trim());
 		} else if (line.equals("check") || line.startsWith("check ")) {
 			cmdCheck(line);
 		} else if (line.equals("genvcg")) {
@@ -407,6 +412,10 @@ public final class Shell implements Runnable, PPCHandler {
 			cmdReset();
 		} else if (line.equals("step on")) {
 			cmdStepOn();
+		} else if (line.equals("step") || line.startsWith("step ")) {
+			cmdStep(line.substring("step".length()).trim());
+		} else if (line.equals("resume") || line.startsWith("resume ")) {
+			cmdResume(line.substring("resume".length()).trim());
 		} else if (line.equals("undo")) {
 			cmdUndo();
 		} else if (line.equals("redo")) {
@@ -1334,6 +1343,44 @@ public final class Shell implements Runnable, PPCHandler {
 	/**
 	 * Performs a query.
 	 */
+	/**
+	 * A model with constants evaluates and changes nothing until its
+	 * constants have values (TLA+: no behaviour without CONSTANT values).
+	 */
+	private boolean isBlockedByConstants(String line) {
+		if (!(line.startsWith("?") || line.startsWith("!") || line.startsWith(":")
+				|| line.equals("check") || line.startsWith("check ") || line.startsWith("gen ")))
+			return false;
+		if (!fSession.hasSystem())
+			return false;
+		MSystem system = fSession.system();
+		return !system.model().constants().isEmpty() && !system.hasConstantValues();
+	}
+
+	/**
+	 * Gives the model constants their values: <code>constants N = 3, K = Set{1, 2}</code>.
+	 */
+	private void cmdConstants(String line) throws NoSystemException {
+		MSystem system = system();
+		Expression expr = OCLCompiler.compileExpression(system.model(), system.state(),
+				new ByteArrayInputStream(("Tuple{" + line + "}").getBytes()), "<input>",
+				new PrintWriter(System.err, true), new org.tzi.use.uml.ocl.value.VarBindings());
+		if (expr == null) {
+			return;
+		}
+		try {
+			org.tzi.use.uml.ocl.value.TupleValue tv = (org.tzi.use.uml.ocl.value.TupleValue)
+					new Evaluator().eval(expr, system.state(), new org.tzi.use.uml.ocl.value.VarBindings());
+			java.util.Map<String, Value> values = new java.util.HashMap<>();
+			for (String name : ((org.tzi.use.uml.ocl.type.TupleType) expr.type()).getParts().keySet()) {
+				values.put(name, tv.getElementValue(name));
+			}
+			system.setConstantValues(values);
+		} catch (MSystemException | RuntimeException e) {
+			Log.error(e.getMessage());
+		}
+	}
+
 	private void cmdQuery(String line, boolean verboseEval)
 			throws NoSystemException {
 		Log.trace(this, line);
@@ -1488,6 +1535,51 @@ public final class Shell implements Runnable, PPCHandler {
 	/**
 	 * Undoes the last command.
 	 */
+	/** {@code step} lists the processes; {@code step p} runs one step of process p. */
+	private void cmdStep(String arg) throws NoSystemException {
+		MSystem system = system();
+		if (arg.isEmpty()) {
+			List<String> lines = system.describeProcesses();
+			if (lines.isEmpty()) {
+				Log.println("No processes.");
+			}
+			for (String l : lines) {
+				Log.println(l);
+			}
+			return;
+		}
+		try {
+			system.execute(new org.tzi.use.uml.sys.soil.MProcessStep(arg), true, false, true);
+		} catch (MSystemException e) {
+			Log.error(e.getMessage());
+		}
+	}
+
+	private void cmdResume(String arg) throws NoSystemException {
+		MSystem system = system();
+		if (arg.isEmpty()) {
+			if (system.getBlockedCalls().isEmpty()) {
+				Log.println("No blocked calls.");
+			}
+			for (MSystem.BlockedCall b : system.getBlockedCalls()) {
+				Log.println(b.describe());
+			}
+			return;
+		}
+		int id;
+		try {
+			id = Integer.parseInt(arg);
+		} catch (NumberFormatException e) {
+			Log.error("resume expects the number of a blocked call, found " + StringUtil.inQuotes(arg) + ".");
+			return;
+		}
+		try {
+			system.resumeBlockedCall(id);
+		} catch (MSystemException e) {
+			Log.error(e.getMessage());
+		}
+	}
+
 	private void cmdUndo() throws NoSystemException {
 		try {
 			system().undoLastStatement();

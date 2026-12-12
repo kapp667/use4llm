@@ -112,9 +112,8 @@ fabric.properties
 # End of https://www.toptal.com/developers/gitignore/api/intellij
 
 
-/use-core/target
-/use-gui/target
-/use-assembly/target
+# The build output of every reactor module.
+target/
 
 **/.DS_Store
 
@@ -125,6 +124,31 @@ use-gui/*_results.csv
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+!.claude/agents/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/privacy-guard/
+!.claude/skills/verify-use/
+!.claude/skills/verify-label-transparency/
+!.claude/skills/verify-assert-transparency/
+!.claude/skills/verify-powerset/
+!.claude/skills/verify-map/
+!.claude/skills/verify-constants/
+!.claude/skills/verify-goto/
+!.claude/skills/verify-await/
+!.claude/skills/verify-process/
+!.claude/skills/verify-ocl-translation/
+!.claude/skills/verify-modelvalidator/
+!.claude/skills/tla-reference/
+!.claude/skills/bazel-reference/
+!.claude/skills/use-mode/
+!.claude/skills/debrief/
+!.claude/skills/prototype-to-production/
+!.claude/skills/verify-prototype-to-production/
+!.claude/skills/verify-tla-plugin/
+!.claude/skills/verify-tla-plugin-model/
+!.claude/skills/verify-tla-plugin-pipeline/
+!.claude/skills/verify-tla-plugin-steps/
+!.claude/skills/verify-build/
+.claude/skills/verify-tla-plugin-steps/__pycache__/
+!.claude/skills/verify-tla-plugin/journeys/*/in/out/

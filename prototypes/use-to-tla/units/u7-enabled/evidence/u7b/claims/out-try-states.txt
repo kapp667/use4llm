@@ -1,0 +1,25 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+states.cmd> !create l : Lock
+states.cmd> !l.setup()
+states.cmd> ?Tuple{w1 = W1.oclIsEnabled(), w2 = W2.oclIsEnabled(), n = l.n, free = l.free}
+-> Tuple{w1=true,w2=true,n=0,free=true} : Tuple(w1:Boolean,w2:Boolean,n:Integer,free:Boolean)
+states.cmd> step W1
+Process W1 at label Crit.
+states.cmd> ?Tuple{w1 = W1.oclIsEnabled(), w2 = W2.oclIsEnabled(), n = l.n, free = l.free}
+-> Tuple{w1=true,w2=false,n=0,free=false} : Tuple(w1:Boolean,w2:Boolean,n:Integer,free:Boolean)
+states.cmd> step W1 1 3
+Process W1 at label Rel.
+states.cmd> ?Tuple{w1 = W1.oclIsEnabled(), w2 = W2.oclIsEnabled(), n = l.n, free = l.free}
+-> Tuple{w1=false,w2=false,n=9,free=false} : Tuple(w1:Boolean,w2:Boolean,n:Integer,free:Boolean)
+states.cmd> reset
+states.cmd> !create l : Lock
+states.cmd> !l.setup()
+states.cmd> step W2
+Process W2 at label Crit.
+states.cmd> ?Tuple{w1 = W1.oclIsEnabled(), w2 = W2.oclIsEnabled(), n = l.n, free = l.free}
+-> Tuple{w1=false,w2=true,n=0,free=false} : Tuple(w1:Boolean,w2:Boolean,n:Integer,free:Boolean)
+states.cmd> step W2 1 3
+Process W2 at label Rel.
+states.cmd> ?Tuple{w1 = W1.oclIsEnabled(), w2 = W2.oclIsEnabled(), n = l.n, free = l.free}
+-> Tuple{w1=false,w2=false,n=9,free=false} : Tuple(w1:Boolean,w2:Boolean,n:Integer,free:Boolean)
+states.cmd> exit

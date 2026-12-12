@@ -19,14 +19,16 @@ In several places, USE reported success when the model or the state was wrong. A
 - The `check` summary counts multiplicity violations ([#11](https://github.com/kapp667/use4llm/issues/11)).
 - A `!opexit` whose postcondition is false keeps the operation on the call stack ([#6](https://github.com/kapp667/use4llm/issues/6)).
 - A copied system state computes its derived values from its own data, not from the source state's ([#1](https://github.com/kapp667/use4llm/issues/1)).
-- The distribution ships the ModelValidator plugin built from [use4llm-plugins](https://github.com/kapp667/use4llm-plugins) instead of the prebuilt upstream jar, and the build checks it ([#9](https://github.com/kapp667/use4llm/issues/9)). Each new plugin build triggers a new build of the distribution ([#21](https://github.com/kapp667/use4llm/pull/21)).
+- The distribution ships the ModelValidator and the TLA+ plugin. The same `mvn verify` that builds USE compiles both from `plugins/`, and the build checks the shipped jars. The prebuilt upstream ModelValidator jar is gone ([#9](https://github.com/kapp667/use4llm/issues/9)).
 - The `net` command listens on the loopback address only.
+
+The bundled plugins live under [`plugins/`](plugins/). They came from kapp667/use4llm-plugins, which is frozen and takes no new pull request. The TLA+ work lives on branch `TLA+`, and every pull request of that work targets `TLA+`.
 
 The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. For example, `!opexit` on a postcondition that fails to evaluate still exits the operation ([#18](https://github.com/kapp667/use4llm/issues/18)).
 
 ## Builds
 
-Each green build of the `develop` branch is published as a zip in the [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release. The release notes name the commit it was built from. The `develop` branch regularly merges the `main` branch of useocl/use.
+No build is published. Build the distribution with `./mvnw -B verify` at the repository root. It writes the USE zip to `use-assembly/target/`, with the ModelValidator and the TLA+ plugin built from the same commit. The [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release is no longer updated. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
 
 ## Credits
 

@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+use> Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>
+use> Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>
+use> Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>
+use> 

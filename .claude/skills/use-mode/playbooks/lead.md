@@ -1,0 +1,40 @@
+Extends pstack skills/poteto-mode/SKILL.md.
+
+# Lead a wave of agents
+
+**You own the plan, the briefs and each unit's check. Agents do the work.**
+
+Your tokens are for orchestration. You plan, cut the work into lots, write briefs, read the
+agents' reports, run the gate script, open PRs and merge them. You do not diagnose a bug or
+write a fix yourself. Long logs and whole files go to a script or an agent, per Guard the Context
+Window.
+
+1. Cut the lots. Each lot is one issue, or a few issues in the same files. Separate Before
+   Serializing Shared State: lots that run at the same time touch disjoint files, each in its own
+   worktree.
+2. Size the wave. Every agent prompt carries a `Budget: $N` line, set as `reference/roles.md`
+   says. When the budget left does not cover the wave, tell the user the calculation and ask for
+   the amount. Within an envelope, spend it on the most harmful bugs first, the ones that give a
+   wrong verdict with no ERROR. Before a wave, say what it adds to what is already known. A wave
+   that would only repeat known results is not run.
+3. Brief each agent. An agent knows only its brief. Write the shared rules of each role once, in
+   a brief file, and give each agent a pointer to it plus its issues, its worktree and its
+   evidence folder. The briefs are in `briefs/`. `brief-common.md` defines the variables they
+   use. `brief-spec.md`, `brief-tests.md` and `brief-impl.md` are the ModelValidator role briefs,
+   and the `*-use` briefs are those of a change to USE. Every brief states:
+   - the goal in `SKILL.md`, and what done means for this role;
+   - the inputs it gets, and the files it must not open or change;
+   - the one command that checks its own work, `ci/gate.sh`, and the output that counts as a pass;
+   - the report it returns: each step with its command and exit code, and every bug it found but
+     did not fix, one line each, so you can open an issue.
+4. Sequence Work into Verifiable Units, with one agent per unit. Code that is coupled still goes
+   in small units: coupling decides who writes the code, not where you check it. To restructure a
+   running agent, let it finish its current unit, commit and report.
+5. Before you push an agent's commit, check that its diff has the expected size and that every
+   file kept its line endings.
+6. An agent that stops at its budget follows the rule in `SKILL.md`, "Rules that nothing
+   enforces". Read what it measured and what it left. poteto-mode's "Fresh subagents by default"
+   picks between a top-up with a resume and a fresh agent from where it stopped.
+
+**Reply:** each agent's cost against its budget, what each unit's check showed, what is left and
+what it costs.

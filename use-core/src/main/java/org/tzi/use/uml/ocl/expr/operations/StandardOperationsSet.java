@@ -1,13 +1,20 @@
 package org.tzi.use.uml.ocl.expr.operations;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
 import org.tzi.use.uml.ocl.expr.EvalContext;
 import org.tzi.use.uml.ocl.expr.Expression;
+import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
 import org.tzi.use.uml.ocl.type.BagType;
 import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.MapType;
 import org.tzi.use.uml.ocl.type.SetType;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.type.TypeFactory;
 import org.tzi.use.uml.ocl.value.BagValue;
+import org.tzi.use.uml.ocl.value.MapValue;
 import org.tzi.use.uml.ocl.value.SetValue;
 import org.tzi.use.uml.ocl.value.UndefinedValue;
 import org.tzi.use.uml.ocl.value.Value;
@@ -26,6 +33,8 @@ public class StandardOperationsSet {
 		OpGeneric.registerOperation(new Op_set_including(), opmap);
 		OpGeneric.registerOperation(new Op_set_excluding(), opmap);
 		OpGeneric.registerOperation(new Op_set_symmetricDifference(), opmap);
+		OpGeneric.registerOperation(new Op_set_powerset(), opmap);
+		OpGeneric.registerOperation(new Op_set_functions(), opmap);
 		// the following three are special expressions:
 		// select
 		// reject
@@ -438,5 +447,115 @@ final class Op_set_symmetricDifference extends OpGeneric {
 		}
 
 		return null;
+	}
+}
+
+// --------------------------------------------------------
+
+/* powerset : Set(T) -> Set(Set(T)), the set of all subsets (TLA+ SUBSET) */
+final class Op_set_powerset extends OpGeneric {
+	/** Largest receiver size accepted; the result has 2^n elements. */
+	static final int MAX_SIZE = 16;
+
+	public String name() {
+		return "powerset";
+	}
+
+	public int kind() {
+		return OPERATION;
+	}
+
+	public boolean isInfixOrPrefix() {
+		return false;
+	}
+
+	public Type matches(Type params[]) {
+		if (params.length == 1 && params[0].isTypeOfSet()) {
+			return TypeFactory.mkSet(params[0]);
+		}
+		return null;
+	}
+
+	public Value eval(EvalContext ctx, Value[] args, Type resultType) {
+		SetValue set = (SetValue) args[0];
+		int n = set.size();
+		if (n > MAX_SIZE) {
+			throw new MultiplicityViolationException("powerset() of a set with " + n
+					+ " elements would have 2^" + n + " elements; the limit is " + MAX_SIZE
+					+ " elements.");
+		}
+		Type subsetType = ((SetType) resultType).elemType();
+		Type elemType = ((SetType) subsetType).elemType();
+		Value[] elems = set.collection().toArray(new Value[n]);
+		List<Value> subsets = new ArrayList<>(1 << n);
+		for (int mask = 0; mask < (1 << n); mask++) {
+			List<Value> subset = new ArrayList<>();
+			for (int i = 0; i < n; i++) {
+				if ((mask & (1 << i)) != 0)
+					subset.add(elems[i]);
+			}
+			subsets.add(new SetValue(elemType, subset));
+		}
+		return new SetValue(subsetType, subsets);
+	}
+}
+
+// --------------------------------------------------------
+
+/* functions : Set(K) x Set(V) -> Set(Map(K, V)), every total map from the receiver to the
+ * argument (TLA+ [S -> T]). Undefined if either set holds an undefined element. */
+final class Op_set_functions extends OpGeneric {
+	/** Largest result size accepted. */
+	static final int MAX_FUNCTIONS = 65536;
+
+	public String name() {
+		return "functions";
+	}
+
+	public int kind() {
+		return OPERATION;
+	}
+
+	public boolean isInfixOrPrefix() {
+		return false;
+	}
+
+	public Type matches(Type params[]) {
+		if (params.length == 2 && params[0].isTypeOfSet() && params[1].isTypeOfSet()) {
+			return TypeFactory.mkSet(TypeFactory.mkMap(((SetType) params[0]).elemType(),
+					((SetType) params[1]).elemType()));
+		}
+		return null;
+	}
+
+	public Value eval(EvalContext ctx, Value[] args, Type resultType) {
+		Value[] dom = ((SetValue) args[0]).collection().toArray(new Value[0]);
+		Value[] rng = ((SetValue) args[1]).collection().toArray(new Value[0]);
+		for (Value v : dom)
+			if (v.isUndefined())
+				return UndefinedValue.instance;
+		for (Value v : rng)
+			if (v.isUndefined())
+				return UndefinedValue.instance;
+		long count = 1;
+		for (int i = 0; i < dom.length && count <= MAX_FUNCTIONS; i++)
+			count *= rng.length;
+		if (count > MAX_FUNCTIONS) {
+			throw new MultiplicityViolationException("functions() from a set with " + dom.length
+					+ " elements to a set with " + rng.length + " elements would have " + rng.length
+					+ "^" + dom.length + " elements; the limit is " + MAX_FUNCTIONS + " elements.");
+		}
+		MapType mapType = (MapType) ((SetType) resultType).elemType();
+		List<Value> maps = new ArrayList<>((int) count);
+		int[] digit = new int[dom.length];
+		for (long k = 0; k < count; k++) {
+			HashMap<Value, Value> pairs = new HashMap<>();
+			for (int i = 0; i < dom.length; i++)
+				pairs.put(dom[i], rng[digit[i]]);
+			maps.add(new MapValue(mapType, pairs));
+			for (int i = 0; i < dom.length && ++digit[i] == rng.length; i++)
+				digit[i] = 0;
+		}
+		return new SetValue(mapType, maps);
 	}
 }

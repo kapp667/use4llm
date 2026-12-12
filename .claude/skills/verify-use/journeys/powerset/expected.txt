@@ -1,0 +1,48 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> ?Set{}->powerset()
+-> Set{Set{}} : Set(Set(OclVoid))
+commands.cmd> ?Set{1,2}->powerset()
+-> Set{Set{},Set{1},Set{2},Set{1,2}} : Set(Set(Integer))
+commands.cmd> ?Set{1,2,3}->powerset()->size()
+-> 8 : Integer
+commands.cmd> ?Set{1,2}->powerset()->includes(Set{1})
+-> true : Boolean
+commands.cmd> ?Set{1,2}->powerset()->includes(Set{3})
+-> false : Boolean
+commands.cmd> ?Set{1,2}->powerset()->exists(s | s->size() = 2)
+-> true : Boolean
+commands.cmd> ?Set{1,2}->powerset()->forAll(s | s->includesAll(Set{1}))
+-> false : Boolean
+commands.cmd> ?Set{1,2,3}->powerset()->select(s | s->size() = 2)
+-> Set{Set{1,2},Set{1,3},Set{2,3}} : Set(Set(Integer))
+commands.cmd> ?Bag{1,2}->powerset()
+<input>:1:10: Undefined operation `Bag(Integer)->powerset()'.
+commands.cmd> ?Sequence{1,2}->powerset()
+<input>:1:15: Undefined operation `Sequence(Integer)->powerset()'.
+commands.cmd> ?Bag{1,1,2}->asSet()->powerset()
+-> Set{Set{},Set{1},Set{2},Set{1,2}} : Set(Set(Integer))
+commands.cmd> ?oclUndefined(Set(Integer))->powerset()
+-> null : OclVoid
+commands.cmd> ?Set{1..16}->powerset()->size()
+-> 65536 : Integer
+commands.cmd> ?Set{1..17}->powerset()->size()
+-> Could not evaluate. powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+commands.cmd> !new Item('i1')
+commands.cmd> !new Item('i2')
+commands.cmd> ?Set{i1,i2}->powerset()
+-> Set{Set{},Set{i1},Set{i2},Set{i1,i2}} : Set(Set(Item))
+commands.cmd> ?Item.allInstances()->powerset()->exists(s | s->size() = 2 and s->forAll(x | x.powerset() = 7))
+-> true : Boolean
+commands.cmd> !i1.powerset := 3
+commands.cmd> ?i1.powerset
+-> 3 : Integer
+commands.cmd> ?i1.powerset()
+-> 7 : Integer
+commands.cmd> !i1.powerset := Set{1..17}->powerset()->size()
+Error: Evaluation of expression `Set {1..17}->powerset->size' failed due to following reason:
+  powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+commands.cmd> ?i1.powerset
+-> 3 : Integer
+commands.cmd> ?'command file continues'
+-> 'command file continues' : String
+commands.cmd> exit

@@ -1,0 +1,17 @@
+n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Acq"] free = TRUE
+n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Read"] free = FALSE
+n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Write"] free = FALSE
+n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Read", p2 |-> "Acq"] free = FALSE
+n = 0 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Write", p2 |-> "Acq"] free = FALSE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Done"] free = TRUE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Acq", p2 |-> "Rel"] free = FALSE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Done", p2 |-> "Acq"] free = TRUE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Done", p2 |-> "Read"] free = FALSE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Read", p2 |-> "Done"] free = FALSE
+n = 1 t = [p1 |-> 0, p2 |-> 0] pc = [p1 |-> "Rel", p2 |-> "Acq"] free = FALSE
+n = 1 t = [p1 |-> 0, p2 |-> 1] pc = [p1 |-> "Done", p2 |-> "Write"] free = FALSE
+n = 1 t = [p1 |-> 1, p2 |-> 0] pc = [p1 |-> "Write", p2 |-> "Done"] free = FALSE
+n = 2 t = [p1 |-> 0, p2 |-> 1] pc = [p1 |-> "Done", p2 |-> "Done"] free = TRUE
+n = 2 t = [p1 |-> 0, p2 |-> 1] pc = [p1 |-> "Done", p2 |-> "Rel"] free = FALSE
+n = 2 t = [p1 |-> 1, p2 |-> 0] pc = [p1 |-> "Done", p2 |-> "Done"] free = TRUE
+n = 2 t = [p1 |-> 1, p2 |-> 0] pc = [p1 |-> "Rel", p2 |-> "Done"] free = FALSE

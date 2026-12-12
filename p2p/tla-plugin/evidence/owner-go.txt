@@ -1,0 +1,4 @@
+2026-12-08: the owner invoked /prototype-to-production after the USE to TLA+ prototype closed every roadmap unit.
+Goal source: prototypes/use-to-tla/TLA-PROTOCOL.md, sections "Goal" and "Toward a USE that contains TLA+'s modeling subset":
+a TLA+ spec is generated from a transformed USE model, and each generated verdict agrees with the transformed USE and with a hand-written TLA+ or PlusCal judge.
+Exit criteria proposed by the lead, pending the owner's confirmation.

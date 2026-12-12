@@ -1,0 +1,151 @@
+# Resume the TLA+ work in a fresh container
+
+Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.tsv`. Those files
+hold the plan, the ticked steps and every decision. This file holds what a new session needs
+to run the work again.
+
+## P13 Bazel prototype (2026-12-11), result ready
+
+The plan's section P13 holds the question, the four experiments and the cost to measure. The log rows of 2026-12-11 hold the owner's decisions.
+
+- Every change reaches `TLA+` through a PR whose `verdict` check is green. The ruleset `TLA+ verdict` targets the default branch and `refs/heads/TLA+`, requires `verdict`, blocks deletion and force-push, and has no bypass. A direct push is refused.
+- The prototype runs on the branch `claude/p13-bazel-proto-1796995065`, cut from `TLA+`. It is never merged. Once pushed, it gets a draft PR to `TLA+` titled "do not merge", closed without merge once the P13 result PR merges. The branch stays.
+- The environment "use4llm TLA+" allows `releases.bazel.build`, `bcr.bazel.build`, `mirror.bazel.build` and `repo.gradle.org` for Bazel. A legitimate, safe host that the work needs and the proxy refuses is proposed at once as an addition to the environment. `cdn.azul.com` is not allowed, so the prototype uses the local JDK 21.
+- The prototype is pushed and shown by draft PR #149, marked "do not merge". Each grammar declares its own `.gpart` parts. The plan's section "P13 result" gives the four verdicts, the cost, the recommendation and the proposed gate placement.
+- The owner chose to run the two prototype steps of the recommendation first. They run on `claude/p13-bazel-gap-1796998461` and `claude/p13-bazel-chunks-1796998461`, cut from the prototype branch. Their commits go onto the prototype branch, and their results into the plan's section "P13 result".
+- Both steps passed. Their commits are on the prototype branch, and the plan's section "P13 result" gives their results and the conditions a migration must meet.
+- Owner decision of 2026-12-11: migrate the whole build to Bazel in one wave, with the four conditions as checks. Generate from the Maven model whatever an algorithm can derive.
+- Next: an inventory of the Maven build model and a design of the migration workflow. The migration plan and its PRs follow when the owner decides. Each existing gate keeps its current level. A gate the migration adds and places off the PR level goes to the owner with its measured cost. #149 is closed without merge when the migration starts, and its branch stays.
+
+## P12 CI run (2026-12-11), closed
+
+P12 is closed. No PR to `TLA+` is open, and no CI issue of the fork is open. Each fixed CI bug has a CI check that fails when it comes back.
+
+- Merged: #129 (F3), #131 (F2), #132 (F1), #133 (D3), #134 (D1), #135 (F5), #137 (verify-build skill), #138 (D2), #139 (F6c), #143 (D4), #145 (T119), #146 (records), #142 (F6b), #141 (F6a).
+- #141 added three checks after the Maven build: no file changed outside `target/`, no USE preferences under `~/.java` and no leftover in `/tmp`, and a report for every test class. On its first runs the writes check found three launchers that still wrote `~/.java`: two Python launchers of the TLA+ plugin checks, and `ShellIT` of use-gui, whose child shells did not get the `userRoot` of the Failsafe JVM. #141 fixed all three.
+- Issue #144, which `full.yml` opens when a push run fails, is closed: every push run since deca955a passed.
+- Owner decision of 2026-12-11: P12 takes no more work that belongs to P13. Reusing test results across runs, and new rows in `ci/check-map.tsv` for CI files, are P13 questions.
+- Inputs for P13, measured on the #141 runs: a full PR build takes 24 to 38 minutes. The ModelValidator oracle takes about 9 minutes. The TLA+ plugin checks took 18 minutes on one run and about 2 minutes on others, probably because the store of passed chunks of the steps check was not restored. A CI file that no row of `ci/check-map.tsv` names selects every check, so a CI-only PR runs the whole build.
+- Left for the owner: the seven `system`-scope dependencies of the ModelValidator POM (frozen, not changed); the P12.14 Perf box, to be measured on an idle runner; the old `/tmp/tlc-*` folders of the container.
+- Next: P13, started on 2026-12-11. See the section above.
+
+## Monorepo migration (2026-12-10)
+
+The plan is `plugins/docs/monorepo-migration-plan.md`. Its boxes hold the evidence of each step.
+`plugins/docs/ci-map/p12-ci-runs.tsv` lists each merged P12 PR with the green CI run of its
+head, plus the probe runs. An agent that closes a P12 section ticks from it the boxes of earlier
+sections that waited only on CI.
+
+- P1 to P10 are merged into `TLA+` of kapp667/use4llm.
+- P11 is done: the owner archived kapp667/use4llm-plugins, and everything lives in kapp667/use4llm
+  (log row 2026-12-11T17:00:00Z).
+- P12 merged: P12.0 to P12.6, P12.8, P12.10 and P12.13. `verdict` counts the Failsafe reports of
+  6 modules, the TLA+ plugin's 327 tests included.
+- P12 next, in order: P12.7 after P12.6, P12.9 after P12.8, then P12.11, P12.12 and P12.14.
+  P12.14, set by the owner, makes the TLA+ plugin build incremental and idempotent, and starts
+  with a pstack `architect` analysis. No P12 PR changes the build to suit Maven 4; P13 decides.
+- Each P12 PR follows a common brief: one section of the plan, a worktree from a fresh
+  `origin/TLA+`, local checks with `./mvnw -o`, planted faults, ticked boxes with evidence, and
+  GitHub CI as the gate. The TLA+ plugin units cost the most: P12.5 about $7 and P12.6 about $10.
+- Open issues for the next `pr.yml` PR: #103 (`verdict` fails on a run that a newer run
+  cancelled) and #107 (`maven4-compat` has no Maven cache). For P12.11: #105 (build output
+  under `plugins/` is not git-ignored). Also #102 (`drive.sh` treats a missing USE home as a
+  failed journey) and #94 (two plugins that Maven 4 will not support, for P13).
+- The owner sets `verdict` as the required status of `TLA+` in its branch protection.
+
+## Where the work stands (2026-12-09)
+
+- `python3 -I analysis/tla-inventory/coverage.py` prints how many constructs are complete. Each
+  closed unit has its box in `TLA-PROTOCOL.md` and its records under `units/`.
+- Every unit of `analysis/roadmap.md` is closed. What comes next is the owner's decision.
+- The move from this prototype to the production plugin follows the playbook
+  `.claude/skills/prototype-to-production/playbook.md`. The `verify-prototype-to-production`
+  skill checks the run. The translator's code is throwaway. The changes to USE stay.
+- The run of that playbook on this prototype lives in `p2p/tla-plugin/`. Read its `decisions.tsv`
+  (the run's one decision log), `briefs/common.md` (the shared rules) and
+  `skills-map.md` first. Steps 1 to 5 are closed: the verdict is partial, the owner consented to
+  the proved scope with explicit refusals, 16 changes to USE stay, 114 of 182 judges cross, and
+  the handover holds 74 public claims and an inventory. The hidden claims live only in the lead's
+  scratch folder (issue #232). The production code goes in `plugins/TlaPlugin/`. Production agents work
+  in a sparse worktree without `prototypes/use-to-tla/translator/`, and the lead runs
+  `check-run.py` from a full checkout (issue #237). The production shape is `p2p/tla-plugin/shape.md`; its open points are issues #239, #241 and #242. Step 6 is closed: the unit plan is `p2p/tla-plugin/plan.md`, 13 units, checked by `plan-check.py`. Step 7 has started: unit U1 (scaffold) is closed, with `plugins/TlaPlugin/gate.sh` as the plugin's gate, the skills `verify-tla-plugin` and `verify-tla-plugin-pipeline`, and its records in `prototypes/use-to-tla/units/plugin-U1/`. Unit U2 (self-model) is closed: `plugins/TlaPlugin/model/tla-plugin.use` is the one source of the plugin's structure, with the skill `verify-tla-plugin-model`, and its records are in `prototypes/use-to-tla/units/plugin-U2/`. Unit U3 (settings steps) is closed: the plugin lowers constants, assumes, attributes, SOIL step bodies and invariants, with the skill `verify-tla-plugin-steps`, and its records are in `prototypes/use-to-tla/units/plugin-U3/`. The guard unit is closed: the self-model declares each component's effects and the shell's entries, the build turns them into ArchUnit rules and runs Error Prone and Checkstyle, CI replays each plugin verification skill and fails a skill behind its covered code, and its records are in `prototypes/use-to-tla/units/plugin-Guards/`. use-mode now extends pstack: `SKILL.md` is a router to `playbooks/` and `reference/` (PR 277). `.claude/hooks/pstack-acts.py` refuses four measured agent mistakes, such as an `Agent` call with no `effort` (PR 279); its refusal is checked by `test-pstack-acts.sh` and not yet in a live session. A closed unit publishes only its hidden checks, its Markdown evidence and the evidence files its decision log cites (PR 281). The steps check judges only the chunks whose verdict inputs changed, and starts each TLC JVM with C1 only and a class archive (PRs 283 and 284): the whole scope takes about 15 minutes in CI, and a change that leaves the generated specs equal judges 2 of 14 chunks. Issue #282 is open: the steps check accepts any TLC `Assert` for a USE `error` case. Next: the role briefs (no retry cap, the leaves to read, the tried diff in the `*-use` briefs), then units U4 and U5.
+- The full `ci/tla-ci.sh` run writes about 3.5 GB of step output. In a container with a small
+  disk allowance, delete each step's output folder once it passes.
+- Each unit's close adds its row or line to the root `README.md`, and `ci/readme-units.py`
+  fails while a folder under `units/` has no mention there.
+- The owner reads the work in French. Everything committed is in English.
+
+## Branches
+
+| Repository | Branch | Holds |
+| --- | --- | --- |
+| kapp667/use4llm (the fork) | `TLA+` | USE, the bundled plugins under `plugins/`, the prototype, this protocol and the `use-mode` skill |
+| kapp667/use4llm-plugins | none | nothing new. The repository is archived and read-only. Its older issues and its releases stay readable |
+
+Each unit comes from a branch built on a fresh `origin/TLA+`, such as `feat-model-constants`.
+It is one PR to `TLA+`, even when it changes both USE and a plugin. The branch is merged into
+`TLA+` with `--no-ff`. Never rebase or force-push `TLA+`. Take `develop` into it by a merge.
+`TLA-PROTOCOL.md`, section "Branches", gives every rule on branches and upstream.
+
+## Set up a container
+
+1. Clone kapp667/use4llm at `TLA+`. Set `USE_FORK` to that checkout.
+2. Fetch USE 7.5.0 and the pinned `tla2tools.jar` (release `tla2tools-2.0-2026-11-28` of the
+   archived kapp667/use4llm-plugins, whose releases stay downloadable), and check their sha256, as the steps of
+   the `tla-prototype` job of `.github/workflows/pr.yml` do. Set `USE_RELEASE` to the unpacked `use-7.5.0` folder and
+   `TLA2TOOLS` to the jar.
+3. Build the fork: `mvn -q -o package -DskipTests` in `USE_FORK` (drop `-o` the first time).
+4. Activate the push guard in each checkout, as `TLA-PROTOCOL.md` says under "Push guard".
+
+## Run the checks
+
+- Prototype: `prototypes/use-to-tla/ci/tla-ci.sh <out dir>` prints one line per step and ends
+  with `ALL TLA CHECKS PASS`. It takes about 11 minutes.
+- Fork: `ci/skill-checks.sh` runs the verification skills, and `ci/verification-sync.sh` prints
+  `IN SYNC` or `STALE` per formal skill. `ci/check-role-split.sh` checks that tests and
+  production code are in separate commits.
+
+## Unit records
+
+`units/<unit>/` keeps what each phase 2 unit used, with local paths replaced by `$SCRATCH`,
+`$FORK`, `$PLUGINS` and `$PSTACK`:
+
+- `briefs/`: the briefs given to the spec writer, the translator agent and the verification
+  agent. Copy them for the next unit. The shared rules of a translator unit are in
+  `.claude/skills/use-mode/briefs/brief-tla-translator.md`.
+- `evidence/`: the spec, the fix plan, the tried diff and the measured outputs.
+- `hidden/`: the hidden checks of a closed unit. use-mode says when a hidden check may enter
+  the repository.
+
+`units/phase1/briefs/` keeps the phase 1 briefs.
+
+## Measured cost per unit
+
+The cost of a phase 2 unit covers the spec, the tests, the code, the lead's checks, the
+verification skills and the translator.
+
+| Unit | Cost |
+| --- | --- |
+| U3a `assert` | about $10 |
+| U1 `powerset` | about $7.5 |
+| U2 constants | about $14 (inferred from the budget top-ups), of which $2.6 went to the two final agents (measured) |
+| U7 `oclIsEnabled()` | about $22 (measured agent costs plus lead): U7 USE side $6.3, translator $3.0, blind check $1.1, U7b fix of its finding $6.5 |
+| U5 `Map` | about $16 (measured agent costs plus lead): spec $3.7, tests $0.8, code $0.03, skills $1.8, translator $3.0, blind check $1.1 |
+| U6 `functions` | about $12 (measured agent costs plus lead): spec $2.1, tests $1.05, code $0.05, skills $1.8, translator $2.5, blind check $1.1, fix of its finding $0.5 |
+
+## Open items
+
+List the open issues of both repositories. The archived kapp667/use4llm-plugins still lists older ones, read-only:
+
+```
+for r in use4llm-plugins use4llm; do
+	gh api "repos/kapp667/$r/issues?state=open&per_page=100" --paginate \
+		--jq '.[] | select(.pull_request == null) | "\(.html_url) \(.title)"'
+done
+```
+
+## The owner's local setup
+
+These files live in the owner's `~/.claude`, outside any repository. Restore them in a new
+container if they are gone: `rules/use-mode.md`, `rules/tla-protocol.md` and
+`rules/pstack-models.md`.

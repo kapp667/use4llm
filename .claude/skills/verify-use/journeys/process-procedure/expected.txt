@@ -1,0 +1,64 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create l : Lock
+commands.cmd> !l.free := true
+commands.cmd> !l.n := 0
+commands.cmd> !create p1, p2 : Inc
+commands.cmd> !p1.l := l
+commands.cmd> !p2.l := l
+commands.cmd> !create b : Bad
+commands.cmd> !b.l := l
+commands.cmd> step
+Process b at label Start.
+Process p1 at label Start.
+Process p2 at label Start.
+commands.cmd> step p1
+Process p1 at label Acq in Lock::acquire.
+commands.cmd> step p1
+Process p1 at label Crit.
+commands.cmd> step p2
+Process p2 at label Acq in Lock::acquire.
+commands.cmd> step p2
+Process p2 blocked at await self.free in Lock::acquire.
+commands.cmd> step
+Process b at label Start.
+Process p1 at label Crit.
+Process p2 blocked at await self.free in Lock::acquire.
+commands.cmd> ?Tuple{n = l.n, free = l.free}
+-> Tuple{n=0,free=false} : Tuple(n:Integer,free:Boolean)
+commands.cmd> step p2
+Error: Process p2 is still blocked: `self.free' is false.
+commands.cmd> step p1
+Process p1 at label Read in Lock::add.
+commands.cmd> step p1
+Process p1 at label Write in Lock::add.
+commands.cmd> step p1
+Process p1 at label Leave.
+commands.cmd> step p1
+Process p1 at label Rel in Lock::release.
+commands.cmd> step p1
+Process p1 is done.
+commands.cmd> step p2
+Process p2 at label Crit.
+commands.cmd> step p2
+Process p2 at label Read in Lock::add.
+commands.cmd> step p2
+Process p2 at label Write in Lock::add.
+commands.cmd> step p2
+Process p2 at label Leave.
+commands.cmd> step p2
+Process p2 at label Rel in Lock::release.
+commands.cmd> step p2
+Process p2 is done.
+commands.cmd> step p2
+Error: Process p2 is done.
+commands.cmd> ?Tuple{n = l.n, free = l.free}
+-> Tuple{n=2,free=true} : Tuple(n:Integer,free:Boolean)
+commands.cmd> step b
+Error: In procedure `Lock::late': the body of a procedure must start with a label. The step of b is undone.
+commands.cmd> step
+Process b at label Start.
+Process p1 is done.
+Process p2 is done.
+commands.cmd> ?Tuple{n = l.n, free = l.free}
+-> Tuple{n=2,free=true} : Tuple(n:Integer,free:Boolean)
+commands.cmd> exit

@@ -1,0 +1,19 @@
+model PrePost
+
+class Counter
+attributes
+  n : Integer
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    label A: self.c.n := self.c.n + 1
+  end
+  post up: self.c.n > 0
+end
+
+refines atomic

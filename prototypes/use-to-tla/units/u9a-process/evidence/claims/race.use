@@ -1,0 +1,20 @@
+model Race
+
+class Counter
+attributes
+  n : Integer
+  last : Inc
+end
+
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    self.c.last := self
+  end
+end

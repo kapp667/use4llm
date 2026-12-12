@@ -1,0 +1,14 @@
+!new C('c')
+!c.stepUndef()
+*Error: The value of expression `d' is undefined.
+?c.n
+*-> 0 : Integer
+info opstack
+*no active operations.
+!c.n := 5; c.stepUndef(); c.n := 7
+*Error: The value of expression `d' is undefined.
+?c.n
+*-> 0 : Integer
+?'command file continues'
+*-> 'command file continues' : String
+exit

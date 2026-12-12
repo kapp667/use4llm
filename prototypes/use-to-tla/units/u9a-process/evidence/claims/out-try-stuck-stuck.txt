@@ -1,0 +1,17 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+stuck.cmd> !create l : Lock
+stuck.cmd> !l.free := true
+stuck.cmd> !create p1, p2 : Inc
+stuck.cmd> !p1.l := l
+stuck.cmd> !p2.l := l
+stuck.cmd> step p1
+Process p1 is done.
+stuck.cmd> step p2
+Process p2 blocked at await self.l.free.
+stuck.cmd> step p2
+Error: Process p2 is still blocked: `self.l.free' is false.
+stuck.cmd> step
+Process p1 is done.
+Process p2 blocked at await self.l.free.
+stuck.cmd> 
+use> 
