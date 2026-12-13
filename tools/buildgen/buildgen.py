@@ -1747,6 +1747,17 @@ def is_build_name(name):
             or name.startswith("WORKSPACE"))
 
 
+ARCHIVED = b"kapp667/use4llm-plugins"
+ARCHIVED_DIRS = (".github/", "ci/", "use-assembly/")
+
+
+def in_archived_scope(rel):
+    """E11: the build files that must not name the archived repository."""
+    name = posixpath.basename(rel)
+    return (rel.startswith(ARCHIVED_DIRS) or rel == "build/model.toml" or name == "pom.xml"
+            or is_build_name(name))
+
+
 def audit(tree, M, outputs):
     """Every finding of `check` on the archived tree, as (rule, path, detail)."""
     files = walk_files(tree)
@@ -1768,6 +1779,11 @@ def audit(tree, M, outputs):
             findings.append(("gazelle-file", rel, None))
         if is_build_name(name) and rel not in closed_set:
             findings.append(("unowned-build-file", rel, None))
+    for rel in files:
+        if in_archived_scope(rel):
+            for n, line in enumerate(read_bytes(os.path.join(tree, rel)).splitlines(), 1):
+                if ARCHIVED in line:
+                    findings.append(("archived-repo", rel, f"line {n} names kapp667/use4llm-plugins"))
     owned = owned_paths(tree)
     for rel in files:
         if not rel.endswith((".java", ".py", ".sh")) or rel.startswith("tools/buildgen/fixtures/"):

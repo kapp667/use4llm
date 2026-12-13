@@ -237,6 +237,22 @@ MSG
 status=0
 (cd "$pomfork" && UPSTREAM_URL=file:///nonexistent BUILD_WORKSPACE_DIRECTORY="$pomfork" "${sync_cmd[@]}" "$base..HEAD") > /dev/null 2> "$work/err" || status=$?
 check "sync: the upstream commit is unreadable" "$status $(cat "$work/err")" "2 upstream_pom_sync: cannot fetch file:///nonexistent main to read aaaaaaaaaaaa"
+
+# A pick line that names a fork-local commit (`cherry-pick -x` from a local branch): the commit is in neither the
+# fork nor upstream main, so it is not an upstream pick and is skipped.
+new_pom_fork
+git -C "$pomfork" commit -q --allow-empty -F - <<MSG
+Take a fork commit
+
+(cherry picked from commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
+MSG
+c="$(git -C "$pomfork" rev-parse HEAD)"
+status=0
+(cd "$pomfork" && UPSTREAM_URL="$up" BUILD_WORKSPACE_DIRECTORY="$pomfork" "${sync_cmd[@]}" "$base..HEAD") > "$work/sync.out" 2> "$work/sync.err" || status=$?
+check "sync: a pick line naming a fork commit is skipped" "$status $(cat "$work/sync.out" "$work/sync.err")" \
+	"0 upstream_pom_sync: ${c:0:12} names bbbbbbbbbbbb, which is not a commit of the fork or of upstream main: not an upstream pick, skipped
+UPSTREAM POM SYNC OK (0 POM changes)"
+
 new_pom_fork
 git -C "$pomfork" commit -q --allow-empty -m "A plain commit"
 sync "$base..HEAD"

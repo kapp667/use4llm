@@ -31,6 +31,12 @@ promise before you drive it.
 
 ## Features
 
+These features are checked at the U8 head:
+
+- [The generator audit refuses every hand change to the build](buildgen-audit.md). Six journeys and one scope
+  check. The journey `buildgen-table-bad-blob` is new at U7 and `buildgen-archived-url` is new at U8. The
+  scope check has six faults.
+
 These features are checked at the U7 head:
 
 - [The CI checks are tests and binaries of the build](ci-checks.md). Nine journeys.
@@ -73,14 +79,14 @@ Checked at the U2 head:
 
 Checked at the U1 head:
 
-- [The generator audit refuses every hand change to the build](buildgen-audit.md). Five journeys
-  and one scope check. The journey `buildgen-table-bad-blob` is new at U7.
 - [The dependency locks cannot drift in silence](lock-integrity.md). Four journeys.
 - [Every action runs in the hermetic Linux sandbox](sandbox.md). Four journeys.
 - [The generator runs on the hermetic Python toolchain](toolchains.md). One journey.
 
 U7 adds four journeys: the import of an upstream POM change, the sync check for a dropped change, a Maven call in
 `upstream-intake.yml` and a bad row of the `upstream_pom` table.
+
+U8 adds one journey: the archived URL of `tla2tools.jar` put back in `build/model.toml` and `MODULE.bazel`.
 
 U6 restored the four features that were not checked at the U1 head: writes outside the output tree,
 a rerun that does no work, the listed CI actions, and a failing check that fails `verdict`.

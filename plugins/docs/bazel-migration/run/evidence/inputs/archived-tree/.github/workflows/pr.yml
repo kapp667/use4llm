@@ -1,0 +1,5 @@
+name: pr
+jobs:
+  fetch:
+    steps:
+      - run: curl -fsSLO https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar

@@ -46,6 +46,7 @@ py_library(
         "u3a_generate_test",
         "u4a_generate_test",
         "u5a_generate_test",
+        "u8_generate_test",
     ]
 ]
 
@@ -294,6 +295,22 @@ py_test(
     ],
     env_inherit = ["U1_SOURCE_ROOT"],
     main = "u7b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# U8: the archived-repo audit rule and the tla2tools download (spec 3, R1, R2, R9 to R13, R17, R21).
+py_test(
+    name = "u8_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u8_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u8_tree_test.py",
     tags = [
         "external",
         "gate-pr",

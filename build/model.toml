@@ -167,7 +167,7 @@ licenses = { "com.dlsc.formsfx:formsfx-core:11.3.2" = { license = "The Apache So
 
 [[download]]
 name = "tla2tools"
-url = "https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar"
+url = "https://github.com/kapp667/use4llm/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar"
 sha256 = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"
 kind = "file"
 

@@ -217,8 +217,8 @@ later unit, and the U10 gate requires both rows to pass.
 
 ## U8. Fetch tla2tools.jar outside the archived repository
 
-- [ ] Depends on: U7 merged; owner decision OD2.
-- [ ] Changes: the `tla2tools.jar` `[[download]]` URL, with the same sha256; the audit's E11 row turns on.
+- [x] Depends on: U7 merged; owner decision OD2.
+- [x] Changes: the `tla2tools.jar` `[[download]]` URL, with the same sha256; the audit's E11 row turns on.
 - [ ] Verification: `verdict` green; `archived-repo.sh` reports 0 lines.
 - Inventory checks: `archived-repo.sh`.
 - Predicate points: E11.
@@ -262,14 +262,14 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 | Unit | State | PR |
 | --- | --- | --- |
 | U0 | merged | #158 |
-| U1 | built, CI green; merges with U7 | #161 |
-| U2 | built, CI green; merges with U7 | #166 |
-| U3 | built, CI green; merges with U7 | #168 |
-| U4 | built, CI green; merges with U7 | #172 |
-| U5 | built, CI green; merges with U7 | #176 |
-| U6 | built, CI green; merges with U7 | #178 |
-| U7 | built; merges the U1 to U7 stack | #186 |
-| U8 | planned | |
+| U1 | merged | #161 |
+| U2 | merged | #166 |
+| U3 | merged | #168 |
+| U4 | merged | #172 |
+| U5 | merged | #176 |
+| U6 | merged | #178 |
+| U7 | merged | #186 |
+| U8 | built, CI pending | |
 | U9 | planned | |
 | U10 | planned | |
 

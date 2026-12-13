@@ -39,7 +39,7 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 
 ## Doctor
 
-Run this command. It must print `SCOPE PASS: 32/32 trees give exactly their planted findings` and
+Run this command. It must print `SCOPE PASS: 64/64 trees give exactly their planted findings` and
 exit 0 in a few seconds.
 
 ```sh
@@ -120,6 +120,10 @@ changed since the sync commit.
   `lib-u6.sh`. It adds `plant7 <name>`, which runs one plant of `scripts/u7-plants.py` in the clone and commits it,
   and `X`, the upstream commit that the intake replays. `u7-plants.py edited_pom comment|artifact` prints the
   blob of the `use-core/pom.xml` row of the model, edited as the argument says.
+- The journey of the `tla2tools.jar` release URL (`buildgen-archived-url.sh`) sources `scripts/lib-u8.sh`.
+  `lib-u8.sh` sources `lib-u7.sh` and adds `plant8 <name>`. `plant8` runs one plant of `scripts/u8-plants.py` in
+  the clone and commits it. `u8-plants.py archived_url` puts the archived repository back in the `url` line of
+  `build/model.toml` and `MODULE.bazel`.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -131,12 +135,12 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The upstream POM table and `import-pom`: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated` |
+| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The upstream POM table and `import-pom`: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated`. The `archived-repo` rule: `buildgen-archived-url` and the scope case `archived-repo-named` |
 | `tools/buildgen/fake_bazel.py` | The `bazel query` stand-in of the scope check |
 | `tools/buildgen/fixtures/base` | The fixture of the scope check, with an empty `[upstream_pom]` table |
-| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root`. The `[upstream_pom]` rows: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`, `ci-pom-dropped-by-git-rm` |
+| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root`. The `[upstream_pom]` rows: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`, `ci-pom-dropped-by-git-rm`. The `tla2tools` download url: `buildgen-archived-url` |
 | `.bazelrc` | `probe-*`, `spawn-strategy-removed`, `bootstrap-system-python`, `lock-stale-module-lock`, `shape-bazelrc-flag-removed`, `rerun-stamped-genrule` |
-| `MODULE.bazel` | `lock-*`, `bootstrap-system-python`, `ci-download-sha-digit`: the locked downloads of the CI tools |
+| `MODULE.bazel` | `lock-*`, `bootstrap-system-python`, `ci-download-sha-digit`: the locked downloads of the CI tools. The `tla2tools` download url: `buildgen-archived-url` |
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
@@ -184,14 +188,15 @@ changed since the sync commit.
 | `ci/actionlint.sh` | `ci-actionlint-bad-label` |
 | `ci/links.sh` | `ci-links-dead-link` |
 | `ci/BUILD.bazel` | `ci-*`, `shape-*`, `gate-full-without-row`: the tests and binaries of the CI checks, `//ci:upstream_pom_sync` included |
-| `build/faults/faults.tsv` | `faults-bad-row`. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` |
+| `build/faults/faults.tsv` | `faults-bad-row`. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm`. The row `u8-archived-url.patch` plants the fault of `buildgen-archived-url` in `//build/faults:all` |
 | `build/faults/BUILD.bazel` | `faults-bad-row`: the runner target `//build/faults:all` |
 | `build/faults/planted-fault.sh` | `faults-bad-row`: the runner |
 
-The scope check covers the audit over every combination of five faults on the fixture
+The scope check covers the audit over every combination of six faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
-hand-written `BUILD.bazel` in a new package, a script that no target owns, and an `[[uncovered]]`
-glob that matches nothing. That is 32 trees. For each tree with a fault, `check` prints exactly the
+hand-written `BUILD.bazel` in a new package, a script that no target owns, an `[[uncovered]]`
+glob that matches nothing, and a workflow line that names the archived repository. That is 64 trees.
+For each tree with a fault, `check` prints exactly the
 findings of the planted faults and exits 1. On the clean tree, `check` prints nothing and exits 0.
 
 The scope check rests on these assumptions.
@@ -204,10 +209,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `df051727`. To see what changed since then, run this command.
+Sync commit: `077de77f`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat df051727 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat 077de77f -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -437,3 +442,38 @@ Not run through the skill at U7:
 - `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` in `//build/faults:all`, which runs at the `full` level.
 - `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
 - The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U7 does not touch.
+
+The U8 change touches covered files of earlier journeys: `MODULE.bazel`, `build/model.toml`, `build/faults/faults.tsv` and `tools/buildgen/buildgen.py`. The new journey and 17 journeys of those rows ran in one batch of `run-journeys.sh` from a clean clone of `8638808f`, on one output root. All 18 pass, and the scope check prints `SCOPE PASS: 64/64 trees give exactly their planted findings` in a few seconds. The journey `buildgen-archived-url` puts the archived URL back in both files. It checks three things. The clean tree passes. `check` exits 1 with the `archived-repo` line of each file. The restored tree passes again.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `buildgen-archived-url` | `PASS` | 90s | `8638808f` |
+| `buildgen-hand-edited-build-file` | `PASS` | 68s | `8638808f` |
+| `buildgen-hand-written-java-library` | `PASS` | 61s | `8638808f` |
+| `buildgen-pom-re-added` | `PASS` | 61s | `8638808f` |
+| `buildgen-script-without-target` | `PASS` | 58s | `8638808f` |
+| `buildgen-table-bad-blob` | `PASS` | 32s | `8638808f` |
+| `lock-coordinate-removed` | `PASS` | 14s | `8638808f` |
+| `lock-file-url` | `PASS` | 12s | `8638808f` |
+| `lock-stale-module-lock` | `PASS` | 56s | `8638808f` |
+| `lock-version-edited` | `PASS` | 16s | `8638808f` |
+| `bootstrap-system-python` | `PASS` | 40s | `8638808f` |
+| `ci-download-sha-digit` | `PASS` | 79s | `8638808f` |
+| `tests-it-class-left-out` | `PASS` | 12s | `8638808f` |
+| `tests-skip-not-allowed` | `PASS` | 30s | `8638808f` |
+| `skew-exclusion-removed` | `PASS` | 46s | `8638808f` |
+| `tests-test-only-skew` | `PASS` | 45s | `8638808f` |
+| `entries-layout-outside-root` | `PASS` | 13s | `8638808f` |
+| `entries-third-party-hand-edit` | `PASS` | 46s | `8638808f` |
+
+Not run through the skill at U8:
+
+- `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u8-archived-url.patch` plants the fault of `buildgen-archived-url` in `//build/faults:all`, which runs at the `full` level.
+- `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
+- The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U8 does not touch.
+
+The fix `077de77f` makes `ci/upstream-pom-sync.py` skip a pick line whose commit is in neither the fork nor upstream main. `ci-pom-dropped-by-git-rm` ran with `scripts/run-journeys.sh` from a clean clone of `077de77f`.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `ci-pom-dropped-by-git-rm` | `PASS` | 20s | `077de77f` |

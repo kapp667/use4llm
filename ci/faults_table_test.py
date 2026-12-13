@@ -7,6 +7,9 @@ any letter case. The row of a fault that no patch can express names `ci/noop-bui
 """
 import os
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 TABLE = os.environ.get("FAULTS_TSV", "build/faults/faults.tsv")
@@ -23,6 +26,7 @@ PLAN = [
     ("U5", "chunks.tsv"), ("U5", "reruns"), ("U5", "tla-ci.sh"),
     ("U6", "gate-full"), ("U6", "norun_validations"), ("U6", "tag filter"), ("U6", "python3 ci/foo.py"),
     ("U6", "container line"), ("U6", "/tmp"), ("U6", "second bazel build"),
+    ("U8", "archived URL"),
 ]
 
 
@@ -42,6 +46,20 @@ class FaultsTable(unittest.TestCase):
                 missing.append(f"fault {unit}.{n} ({keyword}) of plan {unit} has no row")
         self.assertEqual(missing, [])
 
+    @unittest.skipIf(os.environ.get("U8_NESTED"), "the nested run is the one this test starts")
+    def test_u8_the_table_test_fails_when_the_row_of_the_archived_url_is_deleted(self):
+        with open(TABLE, encoding="utf-8") as f:
+            lines = f.read().splitlines(keepends=True)
+        kept = [x for x in lines if not re.search(r"\bU8\b.*archived URL", x, re.IGNORECASE)]
+        self.assertLess(len(kept), len(lines), "the table has no row for the archived URL of U8")
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", encoding="utf-8") as t:
+            t.writelines(kept)
+            t.flush()
+            p = subprocess.run([sys.executable, "-I", __file__], capture_output=True, text=True,
+                               env={**os.environ, "FAULTS_TSV": t.name, "U8_NESTED": "1"})
+        self.assertNotEqual(p.returncode, 0, p.stderr)
+        self.assertRegex(p.stderr, r"fault U8\.\d+ \(archived URL\) of plan U8 has no row")
+
     def test_b20_each_row_has_four_fields(self):
         for r in rows():
             self.assertEqual(len(r), 4, r)
@@ -49,7 +67,7 @@ class FaultsTable(unittest.TestCase):
 
     def test_b20_each_row_names_the_plan_unit_of_its_fault(self):
         for r in rows():
-            self.assertRegex(r[3], r"\bU[1-7]\b", r)
+            self.assertRegex(r[3], r"\bU[1-8]\b", r)
 
 
 if __name__ == "__main__":
