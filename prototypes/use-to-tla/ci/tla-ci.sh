@@ -4,6 +4,7 @@
 # Env:   USE_FORK    a checkout of kapp667/use4llm at branch TLA+ (its jars are built if missing)
 #        USE_RELEASE an unpacked USE 7.5.0 release
 #        TLA2TOOLS   the path of tla2tools.jar
+#        TLA_CI_KEEP set to keep each step's folder after it passes (default: delete it; the log stays)
 # Each step writes its log to <out dir>/<step>.log and its own files to <out dir>/<step>/.
 # Prints one PASS or FAIL line per step; the last line is `ALL TLA CHECKS PASS` only if every
 # step exited 0. Any other last line, or a non-zero exit, is a failure.
@@ -16,6 +17,10 @@ mkdir -p "$out"; out="$(cd "$out" && pwd)"
 export USE_FORK USE_RELEASE TLA2TOOLS
 start=$SECONDS
 
+prune() { # <name>: delete a passed step's folder (about 3.5 GB in all) unless TLA_CI_KEEP=1; the log stays
+	[ -n "${TLA_CI_KEEP:-}" ] || rm -rf "${out:?}/${1:?}"
+}
+
 step() { # <name> <command...>: run in the out dir, log to <name>.log
 	local name="$1"; shift
 	local t=$SECONDS rc=0
@@ -23,6 +28,7 @@ step() { # <name> <command...>: run in the out dir, log to <name>.log
 	(cd "$out" && "$@") >"$out/$name.log" 2>&1 || rc=$?
 	if [ "$rc" -eq 0 ]; then
 		echo "PASS $name ($((SECONDS - t)) s)"
+		[ "$name" = probe ] || prune "$name"
 	else
 		echo "FAIL $name (exit $rc, $((SECONDS - t)) s); last lines of $out/$name.log:"
 		tail -20 "$out/$name.log" | sed 's/^/  /'
@@ -44,6 +50,7 @@ step probe "$an/tla-inventory/probe.sh" "$out/probe"
 step coverage python3 -I "$an/coverage.py"
 step probe_check python3 -I "$an/tla-inventory/probe_check.py" "$out/probe" \
 	"$an/tla-inventory/tla-inventory.tsv" "$an/tla-inventory/probes"
+prune probe # probe_check reads it, so the probe step keeps it until here
 for n in 1 2 3 4 5 6; do
 	step "s$n" "$an/phase-s/run-s$n.sh" "$out/s$n"
 done

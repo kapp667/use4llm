@@ -134,7 +134,11 @@ cmp -s use-annotated.txt use-plain.txt && echo "USE: check and info state identi
 
 echo "== 4c. models without init: the translator at 151cc6c and this one write the same files"
 mkdir base-src
-git -C "$(git -C "$here" rev-parse --show-toplevel)" archive 151cc6c "$(git -C "$tr" rev-parse --show-prefix)" | tar -x -C base-src
+if [ -n "${E3_BASE_SRC:-}" ]; then # a folder with the translator of 151cc6c (the build downloads it: no .git needed)
+	mkdir base-src/translator && cp -rL "$E3_BASE_SRC/." base-src/translator/
+else
+	git -C "$(git -C "$here" rev-parse --show-toplevel)" archive 151cc6c "$(git -C "$tr" rev-parse --show-prefix)" | tar -x -C base-src
+fi
 cp -r "$use" base-use
 bt="$(find base-src -type d -name translator | head -1)"
 "$bt/build.sh" base-use >base-build.txt 2>&1

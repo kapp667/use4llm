@@ -1,0 +1,55 @@
+diff --git a/build/m2_core_install.json b/build/m2_core_install.json
+index b4e4b0d9..e74fd13f 100755
+--- a/build/m2_core_install.json
++++ b/build/m2_core_install.json
+@@ -970,42 +970,7 @@
+     ]
+   },
+   "repositories": {
+-    "https://maven-central.storage-download.googleapis.com/maven2/": [
+-      "com.google.errorprone:error_prone_annotations",
+-      "com.google.guava:failureaccess",
+-      "com.google.guava:guava",
+-      "com.google.guava:guava-testlib",
+-      "com.google.guava:listenablefuture",
+-      "com.google.j2objc:j2objc-annotations",
+-      "com.googlecode.combinatoricslib:combinatoricslib",
+-      "com.tngtech.archunit:archunit",
+-      "com.tngtech.archunit:archunit-junit5",
+-      "com.tngtech.archunit:archunit-junit5-api",
+-      "com.tngtech.archunit:archunit-junit5-engine",
+-      "com.tngtech.archunit:archunit-junit5-engine-api",
+-      "com.ximpleware:vtd-xml",
+-      "jline:jline",
+-      "junit:junit",
+-      "org.antlr:ST4",
+-      "org.antlr:antlr",
+-      "org.antlr:antlr-runtime",
+-      "org.apiguardian:apiguardian-api",
+-      "org.eclipse.jdt:org.eclipse.jdt.annotation",
+-      "org.hamcrest:hamcrest-core",
+-      "org.jruby:jruby-core",
+-      "org.jspecify:jspecify",
+-      "org.junit.jupiter:junit-jupiter",
+-      "org.junit.jupiter:junit-jupiter-api",
+-      "org.junit.jupiter:junit-jupiter-engine",
+-      "org.junit.jupiter:junit-jupiter-params",
+-      "org.junit.platform:junit-platform-commons",
+-      "org.junit.platform:junit-platform-console-standalone",
+-      "org.junit.platform:junit-platform-engine",
+-      "org.junit.vintage:junit-vintage-engine",
+-      "org.opentest4j:opentest4j",
+-      "org.slf4j:slf4j-api"
+-    ],
+-    "https://repo1.maven.org/maven2/": [
++    "file:///tmp/m2": [
+       "com.google.errorprone:error_prone_annotations",
+       "com.google.guava:failureaccess",
+       "com.google.guava:guava",
+@@ -1079,4 +1044,4 @@
+     }
+   },
+   "version": "3"
+-}
++}
+\ No newline at end of file

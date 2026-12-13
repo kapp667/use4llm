@@ -33,11 +33,11 @@ The Maven build is the source, not the reference. It says what to keep: the modu
 | rules_java | `9.9.0` | `bazelbuild/rules_java` |
 | rules_jvm_external | `6.10` | `bazel-contrib/rules_jvm_external` |
 | contrib_rules_jvm | `v0.35.0` | `bazel-contrib/rules_jvm` |
-| rules_python | `2.5.2` | `bazel-contrib/rules_python` |
+| rules_python | `2.2.0` | `bazel-contrib/rules_python` |
 
 The versioned Bazel pages are under `/versions/8.4.2/`. A `/versions/8.4.0/` URL answers 404.
 
-`plugins/docs/bazel-migration/shape.md` does not pin rules_python yet. The rules_python row uses 2.5.2, the newest release when the row was written. The change that pins rules_python in the shape updates this row.
+The rules_python row uses 2.2.0. rules_python 2.3.0 and later call `flag_alias` in `MODULE.bazel`, which Bazel 8.4.2 does not define, so 2.5.2 fails to load. See deviation V2 of the U1 spec.
 
 The Java rules ship in rules_java, and Bazel 8.4.2 still documents them on its own pages. The rules_java rows point at source files at the pinned tag for the toolchain and provider details that those pages leave out.
 
@@ -56,7 +56,7 @@ The Java rules ship in rules_java, and Bazel 8.4.2 still documents them on its o
 | Queries: `query`, `cquery`, `aquery` and their output formats, such as `jsonproto` | https://bazel.build/versions/8.4.2/query/guide <br> https://bazel.build/versions/8.4.2/query/language <br> https://bazel.build/versions/8.4.2/query/cquery <br> https://bazel.build/versions/8.4.2/query/aquery |
 | Starlark rules: providers such as `JavaInfo`, depsets, validation actions, aspects, toolchain resolution, `ctx`, analysis tests | https://bazel.build/versions/8.4.2/extending/rules <br> https://bazel.build/versions/8.4.2/extending/depsets <br> https://bazel.build/versions/8.4.2/extending/aspects <br> https://bazel.build/versions/8.4.2/extending/toolchains <br> https://bazel.build/versions/8.4.2/rules/lib/builtins/ctx <br> https://bazel.build/versions/8.4.2/rules/testing <br> https://github.com/bazelbuild/rules_java/blob/9.9.0/java/private/java_info.bzl |
 | rules_jvm_external: `maven.install`, `lock_file`, `exclusions`, `neverlink`, `version_conflict_policy`, `duplicate_version_warning`, `fail_if_repin_required`, `fail_on_missing_checksum`, pinning | https://github.com/bazel-contrib/rules_jvm_external/blob/6.10/README.md <br> https://github.com/bazel-contrib/rules_jvm_external/blob/6.10/docs/bzlmod.md <br> https://github.com/bazel-contrib/rules_jvm_external/blob/6.10/docs/bzlmod-api.md |
-| rules_python: hermetic interpreter toolchains, `bootstrap_impl` | https://github.com/bazel-contrib/rules_python/blob/2.5.2/docs/toolchains.md <br> https://github.com/bazel-contrib/rules_python/blob/2.5.2/docs/api/rules_python/python/config_settings/index.md |
+| rules_python: hermetic interpreter toolchains, `bootstrap_impl` | https://github.com/bazel-contrib/rules_python/blob/2.2.0/docs/toolchains.md <br> https://github.com/bazel-contrib/rules_python/blob/2.2.0/docs/api/rules_python/python/config_settings/index.md |
 | CI: `.bazelrc` configs such as `--config=ci`, flags for scripts, exit codes | https://bazel.build/versions/8.4.2/configure/best-practices <br> https://bazel.build/versions/8.4.2/run/bazelrc <br> https://bazel.build/versions/8.4.2/run/scripts |
 | Any other flag: its meaning, default, and whether it is a no-op | https://bazel.build/versions/8.4.2/reference/command-line-reference |
 

@@ -19,7 +19,7 @@ public class UserPrefsLocationTest {
     @Test
     public void recentFilesAreStoredUnderTarget() throws Exception {
         String marker = "user-prefs-location-" + System.nanoTime();
-        File prefs = new File("target/.java/.userPrefs/org/tzi/use/main/prefs.xml");
+        File prefs = new File(System.getProperty("java.util.prefs.userRoot", "target"), ".java/.userPrefs/org/tzi/use/main/prefs.xml");
 
         Options.getRecentFiles().push(marker);
         try {

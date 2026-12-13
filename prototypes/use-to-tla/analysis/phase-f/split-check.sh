@@ -20,7 +20,9 @@ home() { # <dir> <translator dir>: a USE home with the fork's jars and that tran
 counts() { cut -f4 "$1" | tail -n +2 | sort | uniq -c | tr '\n' ' '; echo; }
 
 echo "== 0. build the fork, a USE home with its jars and the translator, and one with a broken Split"
-(cd "$fork" && { mvn -q -B -o -pl use-core,use-gui -am package -DskipTests || mvn -q -B -pl use-core,use-gui -am package -DskipTests; } >"$out/mvn.txt" 2>&1)
+if [ ! -f "$fork/use-core/target/use-core-7.5.0.jar" ] || [ ! -f "$fork/use-gui/target/use-gui.jar" ]; then
+  (cd "$fork" && { mvn -q -B -o -pl use-core,use-gui -am package -DskipTests || mvn -q -B -pl use-core,use-gui -am package -DskipTests; } >"$out/mvn.txt" 2>&1)
+fi
 mkdir -p "$out/broken-tr"
 cp -r "$tr/plugin" "$tr/build.sh" "$out/broken-tr/"
 python3 -I - "$out/broken-tr/plugin/src/org/tzi/use/plugin/tla/Split.java" <<'PY'

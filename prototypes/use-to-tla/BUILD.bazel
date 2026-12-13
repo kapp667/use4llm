@@ -1,0 +1,25 @@
+# Hand-written. The prototype CI as one test. Its data is every file of this folder (ci/ comes from its generated
+# package), the files of the plan that the steps read, the USE home of the build and the skill of the TLA+ reference.
+# A file whose name no label accepts fails the load of this package, which is the intent (spec B15).
+load("//build:rules/tlc.bzl", "tla_ci_test")
+
+tla_ci_test(
+    name = "tla_ci_test",
+    size = "enormous",
+    data = glob(["**"], exclude = ["BUILD.bazel", "ci/**"]) + [
+        "//.claude:tla_reference",
+        "//p2p:tla-plugin/decisions.tsv",
+        "//p2p:tla-plugin_handover",
+        "//plugins:README.md",
+        "//prototypes/use-to-tla/ci:files",
+        "//use-assembly:use_home",
+    ],
+    tags = ["gate-pr"],
+)
+
+# The unit records and their evidence, which //ci:run_records_test checks (U6, A15).
+filegroup(
+    name = "units",
+    srcs = glob(["units/**"]),
+    visibility = ["//ci:__pkg__"],
+)

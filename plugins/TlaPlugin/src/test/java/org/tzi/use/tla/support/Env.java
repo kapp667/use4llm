@@ -83,7 +83,7 @@ public final class Env {
 	 * JVM keeps them, which the POM puts under target/. A JVM reads neither setting from its parent.
 	 */
 	public static List<String> java(String... args) {
-		List<String> command = new ArrayList<>(List.of("java", "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir")));
+		List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Djava.io.tmpdir=" + System.getProperty("java.io.tmpdir")));
 		String prefs = System.getProperty("java.util.prefs.userRoot");
 		if (prefs != null) {
 			command.add("-Djava.util.prefs.userRoot=" + prefs);

@@ -4,7 +4,10 @@
 # and lets everything else through. A stub `gh` answers the base of the PR to merge.
 # Prints PASS or FAIL per case; exits non-zero on any FAIL. HOOK=<file> tests another copy.
 set -u
-hook="${HOOK:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tla-pr-target.py}"
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
+hook="${HOOK:-$(cd "${HOOKS_DIR:-$(dirname "${BASH_SOURCE[0]}")}" && pwd)/tla-pr-target.py}"
 stub="$(mktemp -d)"; trap 'rm -rf "$stub"' EXIT
 printf '#!/bin/sh\ncase "$*" in *pulls/7*) echo TLA+ ;; *pulls/8*) echo develop ;; *) exit 1 ;; esac\n' >"$stub/gh"
 chmod +x "$stub/gh"

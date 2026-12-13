@@ -1,0 +1,13 @@
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 5e3144bb..2955b4f2 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -4,7 +4,7 @@ module(name = "use4llm")
+ 
+ bazel_dep(name = "rules_java", version = "9.9.0")
+ bazel_dep(name = "rules_jvm_external", version = "6.10")
+-bazel_dep(name = "rules_python", version = "2.2.0")
++bazel_dep(name = "rules_python", version = "2.1.0")
+ bazel_dep(name = "rules_shell", version = "0.6.1")
+ bazel_dep(name = "rules_pkg", version = "1.1.0")
+ 

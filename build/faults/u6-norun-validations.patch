@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/pr.yml b/.github/workflows/pr.yml
+index 713df3df..655c3b69 100644
+--- a/.github/workflows/pr.yml
++++ b/.github/workflows/pr.yml
+@@ -129,7 +129,7 @@ jobs:
+         run: bazel run --config=ci //ci:upstream_pom_sync -- "$RANGE"
+ 
+       - name: Build every target
+-        run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
++        run: bazel build --config=ci --norun_validations //... 2>&1 | tee "$RUNNER_TEMP/build.log"
+ 
+       # The Error Prone check reads the Javac actions of the build as the aquery gives them, with the
+       # param file contents: the plugin argument, the locked processor path and the Vanilla builder.

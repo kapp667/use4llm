@@ -1,0 +1,12 @@
+diff --git a/plugins/TlaPlugin/BUILD.bazel b/plugins/TlaPlugin/BUILD.bazel
+index 79b23604..d21b05d2 100644
+--- a/plugins/TlaPlugin/BUILD.bazel
++++ b/plugins/TlaPlugin/BUILD.bazel
+@@ -40,6 +40,7 @@ java_library(
+         "//build/java:errorprone",
+     ],
+     deps = [
++        "@m2_gui//:org_projectlombok_lombok",
+         ":provided",
+     ],
+     visibility = [

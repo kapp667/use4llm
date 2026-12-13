@@ -4,7 +4,7 @@ This folder is the maintained source for verifying what the USE shell prints. Re
 
 ## Baseline preconditions
 
-- Build `use-gui/target/use-gui.jar` from this checkout, as `SKILL.md` describes in `Launch`.
+- Build `bazel-bin/use-assembly/use_home/lib/use-gui.jar` from this checkout, as `SKILL.md` describes in `Launch`.
 - Set `USE_HOME` to a USE 7.5.0 release, or let `ci/journeys/use-home.sh` fetch one.
 - Run `.claude/skills/verify-use/scripts/doctor.sh` and require `doctor: worth driving`.
 

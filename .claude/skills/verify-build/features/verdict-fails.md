@@ -1,26 +1,12 @@
 # A failing check fails verdict
 
-A failing test or check in any module fails the `maven` job. The `verdict` job then fails,
-and the pull request cannot merge.
+Status: no journey. The promise is checked by `//ci:workflow_shape_test` and by the log of a red pull request.
 
-## Sub-features
+The promise is that any failing check of the `ci` job fails `verdict`, and the pull request cannot
+merge. `.github/workflows/pr.yml` has the jobs `ci` and `verdict`, and `verdict` fails unless `ci`
+succeeded (claim D10). `//ci:workflow_shape_test` fails unless the jobs are exactly `ci` and `verdict`
+and `verdict` has `needs: [ci]`.
 
-- `verdict-maven`: a failing Surefire or Failsafe test fails the `maven` job.
-- `verdict-needs`: `verdict` fails when a job it needs failed, or was cancelled with no newer commit.
-
-## How to get to it (user POV)
-
-- Open a pull request to `TLA+` and read the `verdict` check.
-
-## Driving it with CI
-
-Preconditions: none. Do not drive this promise by hand.
-
-- **Planted fault.** Probe PR #91 planted a failing assertion in `StringUtilTest`. The `maven` job
-  failed on `testNthIndexOf expected:<-2> but was:<-1>`, in run 48637821466 of P12.1.
-- **Proof of the verdict.** Run 48650440417 of P12.4 shows `verdict` reading the results of the
-  jobs it needs.
-
-## Gotchas
-
-- `verdict` has `if: always()`, so it runs and judges even when a job it needs failed or was cancelled.
+No journey plants a failing check to watch `verdict` fail. A planted failing check shows its own
+message in the journeys of [the CI checks](ci-checks.md) and of [the workflow shape](outside-bazel.md),
+and a red pull request shows the `verdict` status.

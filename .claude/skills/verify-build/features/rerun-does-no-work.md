@@ -1,34 +1,21 @@
 # A rerun does no work
 
-A rerun of the build with no change compiles nothing and regenerates no parser. A changed input
-rebuilds what it reaches, and nothing else.
+The promise is that a second build of an unchanged tree runs no action. `ci/noop-build.sh --config=ci` builds `//...` twice and reads the process summary of the second build. It fails with `the no-op build ran actions` when that build ran an action. The workflow runs it after the tests, so the second build also covers their outputs.
+
+Before U6, the U1 CI rerun showed the promise once, and claim D13 recorded it. `ci/noop-build.sh` checks it on every pull request. The row `u6-second-build.patch` of `build/faults/faults.tsv` plants a related fault in `//build/faults:all`.
 
 ## Sub-features
 
-- `rerun-nothing`: a rerun logs `Nothing to compile` for use-core and use-gui, compile and
-  testCompile, and leaves every merged grammar and generated parser with its mtime.
-- `rerun-grammar`: one byte in `OCLBase.gpart` regenerates the six parsers. One byte in `USE.gpart`
-  regenerates only the USE parser.
-- `rerun-merge`: each merged grammar equals its parts in POM order.
+| Anchor | Fault | Expected | Claim | Journey |
+| --- | --- | --- | --- | --- |
+| <a id="stamped-genrule"></a>`stamped-genrule` | A genrule with `stamp = 1` reads `stable-status.txt`, and a `workspace_status_command` prints a new `STABLE_` key at every build | `ci/noop-build.sh` exits 1 with `the no-op build ran actions`. The clean tree builds twice with no action first | B16, F7 | `scripts/rerun-stamped-genrule.sh` |
+
+A genrule with `no-cache` does not work as a plant, because the action cache answers it on the second build (measured).
 
 ## How to get to it (user POV)
 
-- Run `./mvnw -o -B -pl use-core,use-gui -am verify -DskipTests` twice.
+Run `ci/noop-build.sh --config=ci` from the checkout.
 
-## Driving it with incremental.sh
+## Proof
 
-Preconditions: the baseline of [the map](README.md).
-
-- **Pass.** Run `bash .claude/skills/verify-build/scripts/incremental.sh "$PWD"`. Claims C1, C2,
-  C3 and C6 print `PASS`, and the last line is `incremental: ALL PASS`.
-- **Planted fault.** In a scratch worktree, run `git checkout 685ff230^ -- use-core/pom.xml` to
-  restore the POM that merged and copied every grammar on each build. Run the script on that
-  worktree. `C1` prints `FAIL` with a nonzero `compiles=` count, and the script exits 1.
-- **Proof.** The `PASS C1` or `FAIL C1` line, and `c1.log` in the log folder that the last line
-  names.
-
-## Gotchas
-
-- The upstream tests and `assembly:single` of use-gui rerun on every build. No standard Maven
-  means skips them, so they are outside this promise.
-- `touch_part` waits two seconds before each change, because Ant compares mtimes to the second.
+A journey passes when it prints `PASS: <name>` and exits 0. The measured time is in `SKILL.md`, under "Shown to fail".

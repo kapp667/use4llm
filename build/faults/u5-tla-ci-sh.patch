@@ -1,0 +1,13 @@
+diff --git a/build/rules/tlc.bzl b/build/rules/tlc.bzl
+index 71c1135c..ed07bd81 100644
+--- a/build/rules/tlc.bzl
++++ b/build/rules/tlc.bzl
+@@ -62,7 +62,7 @@ def _tla_ci_test_impl(ctx):
+ set -euo pipefail
+ S="$TEST_SRCDIR"
+ # The interpreter and the JDK of the build come first on PATH: the steps call `python3` and `java` by name.
+-export PATH="$S/{py}:$S/{java}/bin:$PATH"
++export PATH="$S/{java}/bin:$PATH"
+ need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
+ core="$S/_main/use-assembly/use_home/lib/use-core-7.5.0.jar"
+ gui="$S/_main/use-assembly/use_home/lib/use-gui.jar"

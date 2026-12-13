@@ -5,6 +5,8 @@ description: Check that the `tla` command of the TLA+ plugin refuses, writes, de
 
 # Verify the tla command's refusal pipeline
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 ## The property
 
 When the `tla` command refuses, every case of the scope below ends in the same three facts.
@@ -76,7 +78,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
 
 1. Build the inputs.
-	`./mvnw -P checks -pl plugins/TlaPlugin/checks -am pre-integration-test -DskipTests`
+	`bazel test //plugins/TlaPlugin/checks:all`
 2. From the repository root, run the check on the shipped distribution. The doctor of `verify-tla-plugin` needs absolute paths.
 	`d="$PWD/plugins/TlaPlugin/checks/target"`
 	`.claude/skills/verify-tla-plugin-pipeline/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`

@@ -1,0 +1,5 @@
+target-version = "py311"
+
+[lint]
+# subprocess.run without check= is deliberate where a check reads the exit status.
+ignore = ["PLW1510"]

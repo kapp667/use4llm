@@ -1,0 +1,47 @@
+diff --git a/build/model.toml b/build/model.toml
+index bffa153..c089c9c 100644
+--- a/build/model.toml
++++ b/build/model.toml
+@@ -250,7 +250,7 @@ files = ["use-core/src/test/resources/**", "use-gui/src/it/resources/**"]
+ 
+ [release]
+ version = "7.5.0"
+-layout = [{ from = "//:COPYING", to = "COPYING" }, { from = "//:ChangeLog", to = "ChangeLog" }, { from = "//:INSTALL", to = "INSTALL" }, { from = "//:NEWS", to = "NEWS" }, { from = "//:README.OCL", to = "README.OCL" }, { from = "//:README.md", to = "README.md" }, { from = "//build:generated/THIRD-PARTY.txt", to = "THIRD-PARTY.txt" }, { from = "//use-gui:src/main/resources/bin/start_use.bat", to = "bin/start_use.bat", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use", to = "bin/use", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use.bat", to = "bin/use.bat", mode = "0755" }]
++layout = [{ "from" = "//use-assembly/stamp:buildtime", "to" = "buildtime.txt" }, { from = "//:COPYING", to = "COPYING" }, { from = "//:ChangeLog", to = "ChangeLog" }, { from = "//:INSTALL", to = "INSTALL" }, { from = "//:NEWS", to = "NEWS" }, { from = "//:README.OCL", to = "README.OCL" }, { from = "//:README.md", to = "README.md" }, { from = "//build:generated/THIRD-PARTY.txt", to = "THIRD-PARTY.txt" }, { from = "//use-gui:src/main/resources/bin/start_use.bat", to = "bin/start_use.bat", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use", to = "bin/use", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use.bat", to = "bin/use.bat", mode = "0755" }]
+ natives = "linux"
+ 
+ [[deferred]]
+diff --git a/use-assembly/BUILD.bazel b/use-assembly/BUILD.bazel
+index 9c2d367..fcdc5a2 100644
+--- a/use-assembly/BUILD.bazel
++++ b/use-assembly/BUILD.bazel
+@@ -74,8 +74,9 @@ pkg_files(
+ 
+ pkg_files(
+     name = "layout_files",
+-    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt"],
++    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt", "//use-assembly/stamp:buildtime"],
+     renames = {
++        "//use-assembly/stamp:buildtime": "buildtime.txt",
+         "//:COPYING": "COPYING",
+         "//:ChangeLog": "ChangeLog",
+         "//:INSTALL": "INSTALL",
+diff --git a/use-assembly/stamp/BUILD.bazel b/use-assembly/stamp/BUILD.bazel
+new file mode 100644
+index 0000000..066ff08
+--- /dev/null
++++ b/use-assembly/stamp/BUILD.bazel
+@@ -0,0 +1,2 @@
++load(":stamp.bzl", "buildtime")
++buildtime(name = "buildtime", visibility = ["//visibility:public"])
+diff --git a/use-assembly/stamp/stamp.bzl b/use-assembly/stamp/stamp.bzl
+new file mode 100644
+index 0000000..d716803
+--- /dev/null
++++ b/use-assembly/stamp/stamp.bzl
+@@ -0,0 +1,5 @@
++def _impl(ctx):
++    out = ctx.actions.declare_file("buildtime.txt")
++    ctx.actions.run_shell(outputs = [out], command = "/bin/date +%s%N > " + out.path, execution_requirements = {"no-cache": "1", "no-remote": "1"})
++    return [DefaultInfo(files = depset([out]))]
++buildtime = rule(implementation = _impl)

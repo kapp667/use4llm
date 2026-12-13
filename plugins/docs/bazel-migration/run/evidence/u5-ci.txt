@@ -1,0 +1,31 @@
+U5 gate evidence (head 50c9170f of claude/bazel-u5-1797098832, PR #176 to TLA+, stacked on U4 PR #172)
+
+Check runs of `gh api repos/kapp667/use4llm/commits/50c9170fdfad523b7dbe857775c1f20026bf42ae/check-runs`, read at 21:37Z:
+  ci       completed success, run 49023508474 (job 150790488406), 20:39:03Z to 21:36:47Z
+  verdict  completed success (job 150809366275)
+  Every step of the ci job succeeded, among them: check that the container has no host Java or
+  Python (20:39:24Z), check the generated build files and the build model (25 s), build every
+  target, check the Error Prone flags, run the gate-pr tests, check that every action ran in the
+  Linux sandbox or came from a cache, run the tests that read the checkout on the host.
+  Log of the ci job:
+    build every target: 20:39:49Z to 21:11:44Z (32 min)
+    gate-pr tests: 133 of 133 pass, 21:11:45Z to 21:36:06Z (24 min); 134 processes: 2698 action cache hit, 166 linux-sandbox
+    tla_ci_test was the last test to finish. Its progress line reads 1450 s at 21:36:06Z, the end of the step
+    host tests: 7 of 7 pass
+
+Journeys of .claude/skills/verify-build/scripts, all eight U5 journeys, each through run-journeys.sh on a clean checkout:
+  PASS steps-chunk-body-dropped (43 s), steps-chunk-body-repeated (19 s), steps-chunks-not-regenerated (38 s),
+       steps-broken-step-semantics (41 s), steps-tlc-reruns-on-plugin-change (40 s), all at 1430e9a7
+  PASS ci-use-home-dropped (1013 s), ci-interpreter-off-path (1066 s), both at 3655310d
+  PASS ci-unlabelable-file (13 s) at 71eea761
+  At 1430e9a7 the two journeys that run tla_ci_test failed their clean-tree control with
+  "du: command not found". The tool folder of lib-u2.sh had no du. Commit 3655310d added the rest
+  of coreutils to CI_TOOLS, and both then passed.
+Journeys of the changed rows at 71eea761, one batch of run-journeys.sh from a clean clone of that commit:
+  PASS 17 of 17: ci-unlabelable-file, the four buildgen-* journeys, the four lock-* journeys,
+       bootstrap-system-python, ep-gate-test-moved-off, tests-it-class-left-out, tests-skip-not-allowed,
+       skew-exclusion-removed, tests-test-only-skew, entries-layout-outside-root,
+       entries-third-party-hand-edit
+  The hidden copies of the eight checks: six passed at 50c9170f. The two that failed had
+  wrong plants. u5-plants.py holds the fixed plants.
+ci/verification-sync.sh: IN SYNC verify-build.

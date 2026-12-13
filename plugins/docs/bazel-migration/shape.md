@@ -47,7 +47,6 @@ Schema (every key required unless marked `?`):
                checkstyle? = "<config path>"
                inputs? = [glob]                                       # files outside the module its tests read; replaces ci/check-map.tsv
                use_home = bool                                        # ITs read the unpacked release tree
-               upstream_pom = "<git blob sha>" | ""                   # upstream pom.xml last imported
                bundle_lib = bool                                      # plugin jar merges its `system` jars (ModelValidator `bundle-trunk-lib`)
                # SUITE = { includes = [glob], excludes = [glob], workdir = "<module-relative path>",
                #           sysprops = { name = "<value> | <label>" }, jvm_args = [str] }
@@ -64,10 +63,10 @@ Upstream intake contract:
 
 | Step | Contract | Refusal |
 | --- | --- | --- |
-| `git cherry-pick -x` meets a commit that touches `<m>/pom.xml` | modify/delete conflict; the job runs `bazel run //tools/buildgen -- import-pom <m> <upstream blob>` | The intake never passes `-X` or an auto-resolve for `**/pom.xml` |
-| `import-pom` | Maps the POM diff onto `[[module]]` keys, sets `upstream_pom`, reruns the generator and the pin | Exit 2 naming each XPath outside its closed mapping list; the intake PR opens red |
-| `//ci:upstream_pom_sync` (`bazel run`, reads git, PR) | For each commit with `(cherry picked from X)` whose upstream diff touches `<m>/pom.xml`, `upstream_pom` of `<m>` equals that POM's blob at X | Fails otherwise; planted fault: resolve with `git rm pom.xml` and drop the change |
-| `upstream-watch` (weekly) | Reports modules whose `upstream_pom` differs from upstream main | none |
+| `git cherry-pick -x` meets a commit that touches an upstream `pom.xml` that the fork deleted | modify/delete conflict; `ci/upstream-intake.sh pick` keeps the file deleted and runs `bazel run --config=ci //tools/buildgen -- import-pom <pom path> <upstream blob>` | The intake never passes `-X` or an auto-resolve for `**/pom.xml` |
+| `import-pom <pom path> <blob>` | Maps the diff between the blob in `[upstream_pom]` and the new blob onto the `scope` and `optional` keys of a dependency the module lists, edits `build/model.toml` in place, sets the table row, reruns the generator. A change of a version or of exclusions needs the pin, so it exits 2 | Exit 2 naming each XPath outside its closed mapping list, with the model unchanged; the intake PR opens red |
+| `//ci:upstream_pom_sync` (`bazel run`, reads git, PR) | For each commit with `(cherry picked from X)` whose upstream diff touches a `pom.xml`, the `[upstream_pom]` row of that path equals its blob at X | Fails otherwise; planted fault: resolve with `git rm pom.xml` and drop the change |
+| `upstream-watch` (weekly) | Prints a section `## Upstream POMs` with one line per `[upstream_pom]` row, `same` or `differs`, against upstream main | none |
 
 ## 2. The generator
 
@@ -75,7 +74,7 @@ Upstream intake contract:
 //tools/buildgen:buildgen   py_binary, hermetic Python, standard library only
   bazel run //tools/buildgen                      -> write every generated file, then the pin of each stale lock and `MODULE.bazel.lock`; exit 0 | 2
   bazel run //tools/buildgen -- check             -> write into a temp tree from `git archive HEAD`, diff, audit; exit 0 | 1, one line per finding
-  bazel run //tools/buildgen -- import-pom <module> <pom path | blob>
+  bazel run //tools/buildgen -- import-pom <pom path> <blob>
 //tools/buildgen:golden_test  py_test   three fixture models, one per module kind
 ```
 
@@ -191,6 +190,7 @@ Five Starlark rules (4.1 to 4.5), no macro, no aspect.
 | `--check_direct_dependencies=error` | common | A `bazel_dep` is a minimum. A dependency that asks for a newer rules_java or RJE fails the build instead of moving the pin (https://bazel.build/versions/8.4.2/external/module) |
 | `--flaky_test_attempts=1` | common | A test marked `flaky` gets three attempts by default. One attempt keeps a flaky failure visible (https://bazel.build/versions/8.4.2/reference/command-line-reference) |
 | `--@rules_python//python/config_settings:bootstrap_impl=script` | common | Host `python3` leaves the graph (C2) |
+| `--repo_env=RULES_PYTHON_PYCACHE_DIR=/dev/null` | common | The interpreter's repository rule links each `__pycache__` to `/dev/null`. Unset, it writes `/tmp/rules_python_pycache`, which `ci/writes-outside.sh` rejects (https://github.com/bazel-contrib/rules_python/blob/2.2.0/python/private/python_repository.bzl#L65-L69) |
 | `--enable_platform_specific_config` | common | Loads `common:linux` |
 | `--experimental_use_hermetic_linux_sandbox`, `--sandbox_add_mount_pair` for `/usr /bin /lib /lib64 /etc /proc` | linux | C4; `java` exits 127 on `libjli.so` without the mounts (read: inventory.md). Each action gets its own empty `/tmp`: `--incompatible_sandbox_hermetic_tmp` defaults to true in 8.4.2 (https://bazel.build/versions/8.4.2/reference/command-line-reference) |
 | `--spawn_strategy=linux-sandbox` | linux | Every action runs in the linux-sandbox or fails. The default list `remote,worker,sandboxed,local` lets a worker read the source tree (read: inventory.md) and falls back to the processwrapper sandbox without an error (https://bazel.build/versions/8.4.2/docs/sandboxing) |

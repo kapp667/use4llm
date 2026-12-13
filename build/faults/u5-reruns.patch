@@ -1,0 +1,34 @@
+diff --git a/build/rules/tlc.bzl b/build/rules/tlc.bzl
+index 71c1135c..820a57de 100644
+--- a/build/rules/tlc.bzl
++++ b/build/rules/tlc.bzl
+@@ -25,7 +25,7 @@ def _tlc_chunk_impl(ctx):
+         arguments = ["tlc", sc.path, java.java_executable_exec_path, ctx.file.tla2tools.path, specs.path, str(ctx.attr.first), str(ctx.attr.last), verdict.path],
+         inputs = depset([sc, ctx.file.tla2tools, specs], transitive = [java.files]),
+         outputs = [verdict],
+-        mnemonic = "TlcChunk",
++        tools = ctx.files._planted_use_home, mnemonic = "TlcChunk",
+         env = {"PYTHONHASHSEED": "0"},
+     )
+     script = ctx.actions.declare_file(ctx.label.name + ".sh")
+@@ -36,6 +36,7 @@ tlc_chunk_test = rule(
+     implementation = _tlc_chunk_impl,
+     test = True,
+     attrs = {
++        "_planted_use_home": attr.label(default = "//use-assembly:use_home", allow_files = True),
+         "first": attr.int(mandatory = True),
+         "last": attr.int(mandatory = True),
+         "use_home": attr.label(default = "//use-assembly:use_home"),
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+index acc1248f..a6ea2eb1 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+@@ -41,4 +41,8 @@ final class Reporter {
+ 			System.out.println("tla: deleted " + file);
+ 		}
+ 	}
++
++	public static int plantedNoop() {
++		return 0;
++	}
+ }

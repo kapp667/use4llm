@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.TestFactory;
  * distribution, so a new skill runs with no list to update. The POM passes each input as a system
  * property, and every ci.sh takes the same four arguments: the USE home, the plugin jar,
  * tla2tools.jar and an empty work folder. Each ci.sh writes its output to a log next to that folder.
+ * The system property "skip" lists skill folders, separated by commas, that the build runs as targets of
+ * their own, so this test leaves them out.
  */
 class TlaPluginSkillsIT {
 	private static final Path REPO = Path.of(System.getProperty("repo")).toAbsolutePath().normalize();
@@ -26,13 +29,15 @@ class TlaPluginSkillsIT {
 	private static final String PLUGIN_JAR = System.getProperty("shipped.jar");
 	private static final String TLA2TOOLS = System.getProperty("tla2tools");
 	private static final Path WORK = Path.of(System.getProperty("work"));
+	private static final Set<String> SKIP = Set.copyOf(List.of(System.getProperty("skip", "").split(",")));
 
 	@TestFactory
 	Stream<DynamicTest> skills() throws IOException {
 		List<Path> skills;
 		try (Stream<Path> folders = Files.list(SKILLS)) {
 			skills = folders.filter(f -> Files.isDirectory(f)
-					&& f.getFileName().toString().startsWith("verify-tla-plugin")).sorted()
+					&& f.getFileName().toString().startsWith("verify-tla-plugin")
+					&& !SKIP.contains(f.getFileName().toString())).sorted()
 					.collect(Collectors.toList());
 		}
 		if (skills.isEmpty()) {

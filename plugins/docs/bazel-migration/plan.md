@@ -16,7 +16,7 @@ conditions C1 to C4.
 | Before | After |
 | --- | --- |
 | 12 POMs, `mvnw`, `.mvn/`; `pr.yml` jobs `changes`, `light`, `maven`, `tla-prototype`, `verdict` | `build/model.toml`, `//tools/buildgen`, five Starlark rules; `pr.yml` jobs `ci`, `verdict` |
-| `full.yml` calls `pr.yml` with every steps chunk | `full.yml` runs `gate-pr,gate-full`, `//build/faults:all`, `reproducible.sh`; the cron run adds `--nocache_test_results` |
+| `full.yml` calls `pr.yml` with every steps chunk | `full.yml` runs `gate-pr,gate-full`, `//build/faults:all` and `reproducible.sh`. The cron run adds `--nocache_test_results`. `TlcChunk` is a build action, so that flag does not rerun it. U6 probes `--noremote_accept_cached` against the disk cache. |
 | `maven4-compat.yml` on push to `TLA+` | Retired, a `retired` row in `[[gate]]` |
 | `release.yml` on `windows-latest` | Linux container, `--config=ci`, Linux JavaFX natives, the version from `[release].version` with no stamping, a `dry_run` input |
 | `upstream-intake.yml` cherry-picks POM changes | `import-pom` maps them onto `build/model.toml`; `//ci:upstream_pom_sync` refuses a dropped change |
@@ -35,9 +35,12 @@ A stack based on another branch would get no CI and could not merge, so every PR
 | Cutover stack | U1 to U7 | Seven PRs, each with base `TLA+`. Branch `U<k>` starts at the tip of branch `U<k-1>`, so the PR of U<k> holds U1 to U<k>. Only the PR of U7 is merged. Its merge commit brings U1 to U6, and GitHub marks their PRs merged (inferred) | The Bazel `pr.yml` at that PR's head. Each unit adds its own steps, so each PR proves its unit and every unit below it |
 | Bazel era | U8, U9, U10 | One PR each to `TLA+`, in order | Bazel `pr.yml` |
 
-Each unit of the stack is green at its own head before the next unit starts. When `TLA+` moves,
-merge `origin/TLA+` into branch U1, then merge each branch into the next. Never rebase or
-force-push a stack branch. The CI job keeps the name `verdict`, because the ruleset names it, and
+Each unit of the stack is green at its own head before the next unit starts. The `verdict` of a
+stack PR runs on GitHub's merge of its head into `TLA+`, so a move of `TLA+` is already in the tree
+that the check builds. Merge `origin/TLA+` into branch U1, then each branch into the next, only when
+GitHub reports a conflict on a stack PR, or when `TLA+` gains a file that a Bazel target or the
+verify-build coverage record reads. A move that touches neither leaves every verdict valid, so the
+stack is not rebuilt for it. Never rebase or force-push a stack branch. The CI job keeps the name `verdict`, because the ruleset names it, and
 `workflow_shape_test` asserts the name.
 
 Maven stops being the build at the U1 commit `build(bazel): import the build model and remove
@@ -204,7 +207,7 @@ later unit, and the U10 gate requires both rows to pass.
 ## U7. Import upstream POM changes into the model
 
 - [ ] Depends on: U6.
-- [ ] Adds: `import-pom` in `upstream-intake.yml` on a modify/delete conflict of `<m>/pom.xml`; `//ci:upstream_pom_sync`; `upstream-watch.yml` reports modules whose `upstream_pom` differs from upstream main.
+- [ ] Adds: `import-pom <pom path> <blob>`, which `ci/upstream-intake.sh pick` runs on a modify/delete conflict of a deleted upstream `pom.xml`; the `[upstream_pom]` table; `//ci:upstream_pom_sync`; `upstream-watch.yml` reports each `[upstream_pom]` row that differs from upstream main.
 - [ ] Result: an upstream POM change reaches `build/model.toml` or fails the intake PR.
 - [ ] Verification: `verdict` green at the U7 head; `ci/test-upstream-intake.sh` replays one upstream commit that touches `use-core/pom.xml`.
 - Predicate points: E1 (no active script calls Maven), E2 (`import-pom` reruns the generator).
@@ -259,13 +262,13 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 | Unit | State | PR |
 | --- | --- | --- |
 | U0 | merged | #158 |
-| U1 | planned | |
-| U2 | planned | |
-| U3 | planned | |
-| U4 | planned | |
-| U5 | planned | |
-| U6 | planned | |
-| U7 | planned | |
+| U1 | built, CI green; merges with U7 | #161 |
+| U2 | built, CI green; merges with U7 | #166 |
+| U3 | built, CI green; merges with U7 | #168 |
+| U4 | built, CI green; merges with U7 | #172 |
+| U5 | built, CI green; merges with U7 | #176 |
+| U6 | built, CI green; merges with U7 | #178 |
+| U7 | built; merges the U1 to U7 stack | #186 |
 | U8 | planned | |
 | U9 | planned | |
 | U10 | planned | |

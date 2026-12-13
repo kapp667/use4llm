@@ -2,6 +2,9 @@
 # Enforce the role split of use-mode: one agent never writes both the tests and the code of a change.
 # For each non-merge commit in <base>..<head>, fail when it changes both
 #   production code (*/src/main/**) and tests (*/src/test/**, */src/it/**).
+# A path with a fixtures/ directory component (generator test data, such as
+#   tools/buildgen/fixtures/<case>/src/main/**) counts as neither; a folder that merely ends in
+#   "fixtures" (not-fixtures/) still counts.
 # A commit may carry the trailer
 #   Role-split-exception: <reason>; expires YYYY-MM-DD; approved-by: <owner login>
 # which is honoured only while today (UTC) is before the expiry date.
@@ -17,10 +20,12 @@
 # Usage: ci/check-role-split.sh [base] [head]   (defaults: origin/develop and HEAD)
 # Prints one PASS or FAIL line per commit, then ROLE SPLIT OK, or exits 1.
 set -uo pipefail
+# A Bazel binary has a runfiles tree next to it (https://bazel.build/versions/8.4.2/extending/rules#runfiles_location); a call by path has none.
+if [ -z "${BUILD_WORKSPACE_DIRECTORY:-}" ] && [ -d "$0.runfiles" ]; then echo "${0##*/}: run me with bazel run" >&2; exit 2; fi
 
-case "${1:-}" in -h|--help) sed -n '2,18p' "$0"; exit 0 ;; esac
+case "${1:-}" in -h|--help) sed -n '2,21p' "$0"; exit 0 ;; esac
 base="${1:-origin/develop}"; head="${2:-HEAD}"
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+cd "${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 2
 git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
 git rev-parse --verify -q "$head^{commit}" >/dev/null || { echo "unknown head: $head" >&2; exit 2; }
 tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"
@@ -28,6 +33,7 @@ tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"
 
 prod_re='(^|/)src/main/'
 test_re='(^|/)src/(test|it)/'
+fixture_re='(^|/)fixtures/'
 today="$(date -u +%F)"
 bad=0
 upstream_url="${UPSTREAM_URL:-https://github.com/useocl/use}"
@@ -63,7 +69,7 @@ is_binary() { [ "$(git cat-file blob "$1" | wc -c)" != "$(git cat-file blob "$1"
 for c in $(git rev-list --reverse --no-merges "$base..$head" ${tip:+"^$tip"}); do
 	short="$(git rev-parse --short "$c")"
 	subject="$(git show -s --format=%s "$c")"
-	files="$(git diff-tree -r --no-commit-id --name-only --root "$c")"
+	files="$(git diff-tree -r --no-commit-id --name-only --root "$c" | grep -vE "$fixture_re" || true)"
 	prod="$(printf '%s\n' "$files" | grep -E "$prod_re" || true)"
 	tests="$(printf '%s\n' "$files" | grep -E "$test_re" || true)"
 	problems=()

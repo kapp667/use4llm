@@ -1,0 +1,40 @@
+patch	regex	command	origin
+u1-edited-by-hand.patch	buildgen check: stale: use-core/BUILD.bazel	bazel run --config=ci //tools/buildgen -- check	U1 one generated BUILD.bazel edited by hand
+u1-pom-xml.patch	buildgen check: maven-file: pom.xml	bazel run --config=ci //tools/buildgen -- check	U1 pom.xml re-added
+u1-hand-written-java-library.patch	buildgen check: unowned-build-file: newpkg/BUILD.bazel	bazel run --config=ci //tools/buildgen -- check	U1 a hand-written java_library in a new package
+u1-ci-foo-sh.patch	buildgen check: uncovered-source: ci/foo.sh	bazel run --config=ci //tools/buildgen -- check	U1 ci/foo.sh with no target
+u1-coordinate-removed.patch	MISSING .*: absent from the lock	bazel test --config=ci --test_output=all //build:lock_complete_test	U1 a coordinate removed from a lock
+u1-file-url.patch	no https repository lists	bazel test --config=ci --test_output=all //build:lock_complete_test	U1 a file:// URL in a lock
+u1-sandbox-flags.patch	missing --experimental_use_hermetic_linux_sandbox	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U1 the sandbox flags removed
+u1-spawn-strategy.patch	missing --spawn_strategy=linux-sandbox	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U1 --spawn_strategy=linux-sandbox removed
+u1-stale-lock.patch	Missing checksum for registry file|not permitted with --lockfile_mode=error	bazel build --config=ci //tools/buildgen:buildgen	U1 MODULE.bazel changed with MODULE.bazel.lock left stale
+u1-probe-declared-file.patch	FAIL	PROBE_SOURCE_ROOT="$PWD" bazel test --config=ci --test_output=all //build/probe:undeclared_read_test	U1 the declared file dropped from the probe
+u1-system-python.patch	python3': No such file or directory	d="$PWD/../nopy"; mkdir -p "$d"; for f in /usr/bin/* /bin/*; do case "${f##*/}" in python*) ;; *) ln -sf "$f" "$d/${f##*/}" ;; esac; done; ln -sf "$(command -v bazel)" "$d/bazel"; PATH="$d:/opt/node22/bin" bazel run --config=ci //tools/buildgen -- check	U1 bootstrap_impl=system_python
+u2-exports.patch	package org.tzi.use.uml.sys is not visible	bazel build --config=ci //use-gui:use-gui	U2 an exports line removed from use-core
+u2-error-prone-source.patch	\[CheckReturnValue\]	bazel build --config=ci //plugins/TlaPlugin:TlaPlugin	U2 a planted Error Prone source
+u2-ep-off.patch	errorprone	bazel test --config=ci --test_output=all //plugins/TlaPlugin:gate_test	U2 a module moved to ep_off
+u2-javabuilder.patch	JavaBuilder_deploy\.jar	bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > "$TMPDIR/javac.json" && bazel run --config=ci //build:ep_aquery -- "$TMPDIR/javac.json"	U2 the default JavaBuilder restored
+u2-raw-type.patch	error: warnings found and -Werror specified	bazel build --config=ci //plugins/TlaPlugin:TlaPlugin	U2 a raw-type warning in TlaPlugin
+u2-checkstyle.patch	cannot be suppressed at this location	bazel build --config=ci //plugins/TlaPlugin:policy	U2 one Checkstyle violation
+u2-lombok.patch	extra on runtime classpath: org.projectlombok:lombok	bazel build --config=ci //plugins/TlaPlugin:policy	U2 Lombok on TlaPlugin's runtime classpath
+u2-junit-jupiter.patch	org.junit.jupiter:junit-jupiter	bazel build --config=ci //use-core:policy	U2 junit-jupiter 5.11.4 on use-core's test classpath
+u2-module-info.patch	use-core-7.5.0.jar: missing module-info.class	bazel test --config=ci --test_output=all //use-assembly:release_entries_test	U2 module-info.class left out of use-core.jar
+u3-empty-test-class.patch	no test found in	bazel test --config=ci --test_output=all //use-core:unit_PlantedEmptyTest	U3 a test class with every test method removed
+u3-it-class-as-unit.patch	tla\.plugin\.jar is not set	bazel test --config=ci --test_output=all //plugins/TlaPlugin:unit_TlaCommandTest	U3 a TlaPlugin it class given a unit target
+u3-skip-not-allowed.patch	skipped and not in allowed_skips	bazel test --config=ci --test_output=all //use-core:unit_PlantedSkipTest	U3 an assumeTrue(false) test not in allowed_skips
+u3-archunit-empty-tree.patch	the shell is in the import	bazel test --config=ci --test_output=all //plugins/TlaPlugin:it_ArchitectureTest	U3 an empty class tree fails the archunit test
+u3-use-home-plugin-jar.patch	NoSuchFileException.*TlaPlugin\.jar	bazel test --config=ci --test_output=all //plugins/TlaPlugin:it_TlaCommandTest	U3 the TLA+ plugin jar left out of use_home
+u4-lombok-in-zip.patch	lombok/	bazel test --config=ci --test_output=all //use-assembly:release_entries_test	U4 Lombok in the zip
+u4-allow-list.patch	extra use-7\.5\.0/extra\.txt	bazel test --config=ci --test_output=all //use-assembly:release_entries_test	U4 a zip entry outside the allow list
+u4-timestamp.patch	differs	ci/reproducible.sh --config=ci	U4 a build timestamp in one zip entry
+u5-chunks-tsv.patch	missing 1	bazel test --config=ci --test_output=all //prototypes/use-to-tla/ci:chunk_coverage_test	U5 one body dropped from build/chunks.tsv
+u5-reruns.patch	TlcChunk lists the plugin jar	bazel aquery --config=ci --output=text 'mnemonic(TlcChunk, //prototypes/use-to-tla/ci:chunk_0)' > "$TMPDIR/tlc.txt"; if grep -q 'TlaPlugin' "$TMPDIR/tlc.txt"; then echo 'TlcChunk lists the plugin jar'; exit 1; fi	U5 a TLC action that lists the plugin jar reruns after a plugin-only change
+u5-tla-ci-sh.patch	FAIL decision_rates	bazel test --config=ci --test_output=all //prototypes/use-to-tla:tla_ci_test	U5 a python3 call left in tla-ci.sh
+u6-gate-full.patch	chunk_0	bazel query --config=ci 'tests(//...)' --output=streamed_jsonproto > "$TMPDIR/tests.json" && bazel run --config=ci //ci:gate_levels -- "$TMPDIR/tests.json"	U6 a test re-tagged gate-full with no decision row
+u6-norun-validations.patch	--norun_validations skips the validation actions	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 --norun_validations in a workflow
+u6-tag-filter.patch	selects no allowed tag filter	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 the tag filter removed from full.yml
+u6-python3-ci-foo-py.patch	not in ci/outside-bazel.tsv	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 run: python3 ci/foo.py
+u6-container-line.patch	outside the pinned ubuntu:24.04 container	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 the container line removed
+u6-tmp-write.patch	/tmp/u6-fault	rm -f /tmp/u6-fault; d="$(mktemp -d)"; ci/writes-outside.sh snap "$d/before" && bazel run --config=ci //ci:hygiene -- HEAD..HEAD; ci/writes-outside.sh snap "$d/after" && ci/writes-outside.sh diff "$d/before" "$d/after"	U6 a //ci git check that writes a file in /tmp
+u6-second-build.patch	the no-op build ran actions	ci/noop-build.sh --config=ci	U6 a second bazel build that runs one action
+u7-pom-dropped.patch	upstream_pom_sync: [0-9a-f]{12} picks 4561feb5a531, which changes use-core/pom.xml to blob e3d02960b94ecc605bdae90e5136333208c34ef2, but build/model.toml at [0-9a-f]{12} records [0-9a-f]{40}: the upstream POM change was dropped	export GIT_AUTHOR_NAME=fault GIT_AUTHOR_EMAIL=fault@example.invalid GIT_COMMITTER_NAME=fault GIT_COMMITTER_EMAIL=fault@example.invalid && git fetch -q --no-tags https://github.com/useocl/use main && for f in ci/test-upstream-intake/*.xml.in; do echo unrelated > "$f"; done && git commit -qam neutralize-fixtures && for p in use-core use-gui; do sed -i "s#^\"$p/pom.xml\" = \".*\"#\"$p/pom.xml\" = \"$(git rev-parse 4561feb5a5318fe3aaf10ef55a685eb962d9bfdd^:$p/pom.xml)\"#" build/model.toml; done && git commit -qam seed-rows && ci/upstream-intake.sh pick 4561feb5a5318fe3aaf10ef55a685eb962d9bfdd && bazel run --config=ci //ci:upstream_pom_sync -- HEAD~1..HEAD	U7 the intake pick drops an upstream pom.xml change

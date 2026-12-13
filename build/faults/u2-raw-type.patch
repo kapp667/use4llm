@@ -1,0 +1,16 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/RawProbe.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/RawProbe.java
+new file mode 100644
+index 00000000..af3ec363
+--- /dev/null
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/RawProbe.java
+@@ -0,0 +1,10 @@
++package org.tzi.use.tla.core;
++
++public final class RawProbe {
++  private RawProbe() {}
++
++  static java.util.List<?> m() {
++    java.util.List l = new java.util.ArrayList<String>();
++    return l;
++  }
++}

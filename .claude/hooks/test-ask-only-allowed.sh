@@ -3,7 +3,10 @@
 # refuses everything else.
 # Prints PASS or FAIL per case; exits non-zero on any FAIL.
 set -u
-hook="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ask-only-allowed.py"
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
+hook="$(cd "${HOOKS_DIR:-$(dirname "${BASH_SOURCE[0]}")}" && pwd)/ask-only-allowed.py"
 fails=0
 
 check() { # <name> <expected exit> <stdin>

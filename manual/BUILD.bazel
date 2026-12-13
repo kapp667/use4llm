@@ -1,0 +1,2 @@
+# Hand-written. The manual page that README.md links, which //ci:links_test checks (U6, A12).
+exports_files(["main.md"], visibility = ["//ci:__pkg__"])

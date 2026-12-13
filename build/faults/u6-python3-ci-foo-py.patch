@@ -1,0 +1,14 @@
+diff --git a/.github/workflows/pr.yml b/.github/workflows/pr.yml
+index 0b99330a..7bed6e53 100644
+--- a/.github/workflows/pr.yml
++++ b/.github/workflows/pr.yml
+@@ -153,6 +153,9 @@ jobs:
+         run: bazel test --config=ci --config=host --test_tag_filters=host //...
+ 
+       # A second build of the whole tree runs no action. It follows the tests, so it also covers their outputs.
++      - name: Run a script outside Bazel
++        run: python3 ci/foo.py
++
+       - name: Check that a second build runs no action
+         run: ci/noop-build.sh --config=ci
+ 

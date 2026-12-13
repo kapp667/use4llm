@@ -1,0 +1,18 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+# Proves that the sandbox stops an undeclared read. The test is tagged external, so a cached PASS
+# never survives a change of the sandbox flags (https://bazel.build/versions/8.4.2/reference/be/common-definitions, tags).
+# PROBE_SOURCE_ROOT names the checkout; CI sets it to $GITHUB_WORKSPACE. env_inherit passes it on
+# (https://bazel.build/versions/8.4.2/reference/be/common-definitions, env_inherit).
+sh_test(
+    name = "undeclared_read_test",
+    srcs = ["read.sh"],
+    data = ["declared.txt"],
+    env_inherit = ["PROBE_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+    ],
+)
+
+exports_files(["undeclared.txt"])

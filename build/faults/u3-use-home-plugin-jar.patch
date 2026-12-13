@@ -1,0 +1,12 @@
+diff --git a/use-assembly/BUILD.bazel b/use-assembly/BUILD.bazel
+index 9c2d367d..87ba27cb 100644
+--- a/use-assembly/BUILD.bazel
++++ b/use-assembly/BUILD.bazel
+@@ -50,7 +50,6 @@ use_home(
+     gui = ":use_gui_bin.jar",
+     named_plugins = {
+         "//plugins/ModelValidator:ModelValidator_plugin": "ModelValidatorPlugin.jar",
+-        "//plugins/TlaPlugin:TlaPlugin_plugin": "TlaPlugin.jar",
+     },
+     named_libs = {"//use-core:use-core": "use-core-7.5.0.jar"},
+     resources = [

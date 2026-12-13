@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Verify a prototype-to-production run
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 `scripts/check-run.py <run dir>` reads `<run dir>/decisions.tsv` and prints one `PASS`, `FAIL`, or `NOTE` line per step and per rule. It exits 1 on any `FAIL`. It needs Python 3. The copy check also needs `npx` with access to the npm registry.
 
     python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py <run dir>

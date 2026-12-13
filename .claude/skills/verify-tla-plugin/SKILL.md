@@ -5,6 +5,8 @@ description: Drive the real USE shell with the TLA+ plugin jar (use-gui.jar -nog
 
 # Verify the TLA+ plugin in the USE shell
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 A user reaches the plugin through USE's shell. A run loads a model, feeds USE a command file, and records what the shell printed, the exit status, and the files under `out/`. Paths are relative to the repository root. `<evidence>` is a folder you choose outside the checkout.
 
 A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a transcript by eye.
@@ -14,7 +16,7 @@ A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a
 USE is a short-lived process here. Launch means build the plugin jar once per source change.
 
 1. Build and test the jar with Maven. It needs Java 21.
-	`./mvnw -pl plugins/TlaPlugin -am verify`
+	`bazel test //plugins/TlaPlugin/...`
 	It compiles with Error Prone, runs `DriftTest`, the JUnit and ArchUnit tests and Checkstyle, and writes `plugins/TlaPlugin/target/TlaPlugin.jar`. Then run the checks that Maven does not run, the planted Error Prone and Checkstyle sources:
 	`plugins/TlaPlugin/gate.sh <USE home> <work dir>`
 	The gate exits 2 with `missing input: .../plugins/TlaPlugin/target/classes` when the Maven build has not run.
@@ -79,7 +81,7 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
 
 1. Build the inputs.
-	`./mvnw -P checks -pl plugins/TlaPlugin/checks -am pre-integration-test -DskipTests`
+	`bazel test //plugins/TlaPlugin/checks:all`
 2. From the repository root, run the check on the shipped distribution. The doctor of `verify-tla-plugin` needs absolute paths.
 	`d="$PWD/plugins/TlaPlugin/checks/target"`
 	`.claude/skills/verify-tla-plugin/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`

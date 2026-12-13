@@ -1,0 +1,331 @@
+org.tzi.use.tla.api.RefusalContractTest	P17_theMessageOfEveryCodeIsItsTemplateWithEachSlotFilledInOrder	pass
+org.tzi.use.tla.api.RefusalContractTest	P18_aRefusalWithTooFewArgumentsIsAPluginError	pass
+org.tzi.use.tla.api.RefusalContractTest	P18b_aRefusalWithTooManyArgumentsIsAPluginError	pass
+org.tzi.use.tla.api.RefusalContractTest	P19_aRefusalHoldsACodeASiteAndArgumentsAndNoMessageComponent	pass
+org.tzi.use.tla.arch.ArchRulesTableTest	archParametersLoadsTheTableForTheArchitectureRules	pass
+org.tzi.use.tla.arch.ArchRulesTableTest	theCommittedTableNamesTheTestPortsTheUseUsersAndTheConstantsHome	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case02_aPortTheTableAllowsGivesNoViolation	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case03_aPublicCoreTypeBehindThePortIsRefused	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case04_aComponentThatUsesNoPortIsRefused	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case05_useInTheCoreIsRefusedByR2AndR5	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case06_aFullyQualifiedNameIsSeenLikeAnImport	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case07_useModelInTheShellIsRefused	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case08_aTestPortInMainCodeIsRefusedByR2AndR4	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case09_aTestPortUsedFromItsOwnPackageIsRefusedByR4	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case10_aPackageThatStartsLikeAnAllowedOneIsRefused	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case11_aWildcardImportFailsOnTheClassTheCodeUses	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case12_aPackageWithNoComponentIsRefusedByR1	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case13a_thePortTypesMayNotUseAComponent	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case13b_aCycleBetweenStoreAndTlcIsRefusedByR3	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case14_anEmptyRuleFailsWithoutAllowEmptyShould	pass
+org.tzi.use.tla.arch.ArchitectureCaseTest	case15_aConstantJavacInlinesIsInvisibleToR2ButR6RefusesItsDeclaration	pass
+org.tzi.use.tla.arch.ArchitectureTest	P29_allCarriesOneR2RulePerRowOfTheTable	pass
+org.tzi.use.tla.arch.ArchitectureTest	everyRowOfTheTableNamesAnExistingPackageOfTheMainClasses	pass
+org.tzi.use.tla.arch.ArchitectureTest	theMainClassesFollowEveryRule	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P10_aPublicNestedClassThatNoSignatureNamesBreaksR8	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P11_thePermittedSubclassesOfAPortsParameterTypeAreAllowed	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P14_theMainClassesHoldR10	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P15_aSecondShellCommandBreaksR10AndR8	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P1_theMainClassesHoldR7aAndR7b	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P21_aPortThatTheRowListsGivesNoR2Violation	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P22_aNestedTypeOfAPortIsNotAllowedByTheRowOfThePort	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P23_theMainClassesHoldR14	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P2_aCoreClassThatWritesAFileBreaksR7a	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P3_aCoreClassThatReadsSystemOutBreaksR7b	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P4_reflectionInTheCoreBreaksR7aAndR7b	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P5_aReadClassThatDeletesAFileBreaksR7a	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P6_aTlcClassThatStartsAThreadBreaksNoRule	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P8_aDestructiveFinalClassInApiBreaksR7a	pass
+org.tzi.use.tla.arch.ClosingRulesTest	P9_theMainClassesHoldR8	pass
+org.tzi.use.tla.arch.ComponentTableTest	aMalformedRowIsRefused	pass
+org.tzi.use.tla.arch.ComponentTableTest	theCommittedRowsAreSortedByComponentName	pass
+org.tzi.use.tla.arch.ComponentTableTest	theCommittedTableHasTheSixComponentsOfTheShape	pass
+org.tzi.use.tla.arch.ComponentTableTest	theTableGeneratedFromTheModelHasTheSameSixRowsAsTheCommittedOne	pass
+org.tzi.use.tla.arch.ModelConformanceTest	P12_theRealPortsAndTheirTableHaveNoExtraRow	pass
+org.tzi.use.tla.arch.ModelConformanceTest	P13_aFieldANestedClassAndAnInheritedMethodAreEachOneExtraRow	pass
+org.tzi.use.tla.arch.ModelConformanceTest	aPublicMethodThatTheTableDoesNotListIsReportedAsExtraWithItsClassName	pass
+org.tzi.use.tla.arch.ModelConformanceTest	aRowForAMethodThatTheClassLacksIsReportedAsMissing	pass
+org.tzi.use.tla.arch.ModelConformanceTest	aSignatureChangedInTheTableIsReportedAsOneMissingAndOneExtraRow	pass
+org.tzi.use.tla.arch.ModelConformanceTest	everyCompiledPortHasExactlyTheMethodsOfTheGeneratedSignatureTable	pass
+org.tzi.use.tla.arch.ModelConformanceTest	everyPortOfTheComponentTableIsDeclaredInTheSignatureTable	pass
+org.tzi.use.tla.arch.ModelConformanceTest	theTableCoversThePortsAndMethodsOfTheSelfModel	pass
+org.tzi.use.tla.core.CoreStubsTest	S5_generateThrowsTheInternalErrorOfTheFirstStage	pass
+org.tzi.use.tla.core.CoreStubsTest	S5_planThrowsToo	pass
+org.tzi.use.tla.core.StepsCoreTest	C10_withModelReplacesTheModelAndKeepsThePlan	pass
+org.tzi.use.tla.core.StepsCoreTest	C1_theProbeConstantsPlanChecksListedAndKeepsDeadlockOffForSettingsSteps	pass
+org.tzi.use.tla.core.StepsCoreTest	C2_aGivenCheckDeadlockTrueIsKept	pass
+org.tzi.use.tla.core.StepsCoreTest	C3_theInitModelChecksItsInvariantThenTheMultiplicityOfTheAssociation	pass
+org.tzi.use.tla.core.StepsCoreTest	C4_anAttributeNamedInitIsRefusedAsReserved	pass
+org.tzi.use.tla.core.StepsCoreTest	C5_twoElementsThatMapToOneIdentifierAreRefusedNamingBoth	pass
+org.tzi.use.tla.core.StepsCoreTest	C6_anAttributeNamedPcIsAccepted	pass
+org.tzi.use.tla.core.StepsCoreTest	C7_aModelNamedIntegersIsRefusedAsAReservedModuleName	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[1]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[2]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[3]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[4]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[5]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[6]	pass
+org.tzi.use.tla.core.StepsCoreTest	C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[7]	pass
+org.tzi.use.tla.core.StepsCoreTest	C9_emitOfPlanEqualsGenerate(String, LoweredModel)[1]	pass
+org.tzi.use.tla.core.StepsCoreTest	C9_emitOfPlanEqualsGenerate(String, LoweredModel)[2]	pass
+org.tzi.use.tla.core.StepsCoreTest	C9_emitOfPlanEqualsGenerate(String, LoweredModel)[3]	pass
+org.tzi.use.tla.core.StepsCoreTest	C9_emitOfPlanEqualsGenerate(String, LoweredModel)[4]	pass
+org.tzi.use.tla.core.StepsCoreTest	E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[1]	pass
+org.tzi.use.tla.core.StepsCoreTest	E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[2]	pass
+org.tzi.use.tla.core.StepsCoreTest	E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[3]	pass
+org.tzi.use.tla.core.StepsCoreTest	E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[4]	pass
+org.tzi.use.tla.core.StepsCoreTest	E13_arithmeticOnTwoLiteralsHasNoUndefinedGuard	pass
+org.tzi.use.tla.core.StepsCoreTest	E14_anEqualityOfAnAttributeAndALiteralHasNoUndefinedGuard	pass
+org.tzi.use.tla.core.StepsCoreTest	E15_aDisjunctionUsesTheThreeValuedOperator	pass
+org.tzi.use.tla.core.StepsCoreTest	E16_aCreateInABodyFailsWithAnAssertWhenThePoolIsFull	pass
+org.tzi.use.tla.core.StepsCoreTest	E1_constantsAndTheirCfgValues	pass
+org.tzi.use.tla.core.StepsCoreTest	E2_everyAssumeIsDefinedByName	pass
+org.tzi.use.tla.core.StepsCoreTest	E3_theCallStepRangesOverTheLiveObjectsWithItsPreconditionAsATruthTest	pass
+org.tzi.use.tla.core.StepsCoreTest	E4_theTickStepLeavesTheObjectSetUnchanged	pass
+org.tzi.use.tla.core.StepsCoreTest	E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[1]	pass
+org.tzi.use.tla.core.StepsCoreTest	E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[2]	pass
+org.tzi.use.tla.core.StepsCoreTest	E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[3]	pass
+org.tzi.use.tla.core.StepsCoreTest	E6_anIfElseTestsTheConditionAndWritesTheAttributeInBothBranches	pass
+org.tzi.use.tla.core.StepsCoreTest	E7_anAssertFailsWithTheOperationAndTheMessage	pass
+org.tzi.use.tla.core.StepsCoreTest	E8_theInitialStateOfTheInitModelIsOneStateWithItsLink	pass
+org.tzi.use.tla.core.StepsCoreTest	E9_theMultiplicityCheckIsDefinedAndListedInTheCfg	pass
+org.tzi.use.tla.harness.ClaimHarnessTest	H10_aClaimThatFailsOnThePluginIsCountedAsFailed	pass
+org.tzi.use.tla.harness.ClaimHarnessTest	H10_aMutationThatLeavesThePredicateTrueIsCountedAndFailsTheRun	pass
+org.tzi.use.tla.harness.ClaimHarnessTest	H12_theRunWritesTheGateLineToTheWorkFolder	pass
+org.tzi.use.tla.harness.ClaimHarnessTest	H8_a17HoldsOnThePluginAndItsMutantIsKilled	pass
+org.tzi.use.tla.harness.ClaimHarnessTest	H9_b7HoldsOnThePluginAndTheGuessedValuesMutantIsKilled	pass
+org.tzi.use.tla.harness.CloneCheckTest	K1_noGeneratedModuleSharesALongRunWithItsJudge	pass
+org.tzi.use.tla.harness.CloneCheckTest	K2_aJudgeAgainstItselfFailsNamingTheTwoFilesAndTheRun	pass
+org.tzi.use.tla.harness.CloneCheckTest	K2_theOperatorsOfAGeneratedModulePastedIntoAJudgeFail	pass
+org.tzi.use.tla.harness.CloneCheckTest	K3_aPlusCalAlgorithmInACommentIsTokenizedNotStripped	pass
+org.tzi.use.tla.harness.CloneCheckTest	K3_anOrdinaryCommentIsStripped	pass
+org.tzi.use.tla.harness.CoverageTest	H11_theTwoNewClaimsArePendingWithTheirUnitsAndPredicates	pass
+org.tzi.use.tla.harness.CoverageTest	H1_theCommittedTableHasThe76ClaimsAndTheUnitsOfThePlan	pass
+org.tzi.use.tla.harness.CoverageTest	H2_fourteenRowsAreLiveAndSixtyTwoArePending	pass
+org.tzi.use.tla.harness.CoverageTest	H3_aChangedIdNamesTheMissingAndTheUnknownClaim	pass
+org.tzi.use.tla.harness.CoverageTest	H4_aDuplicatedIdIsNamed	pass
+org.tzi.use.tla.harness.CoverageTest	H5_aLiveRowWithNoMutationIsNamed	pass
+org.tzi.use.tla.harness.CoverageTest	H6_anUntypedPredicateFailsTheParserNamingTheRow	pass
+org.tzi.use.tla.harness.CoverageTest	H6_everyVariantOfThePredicateParses	pass
+org.tzi.use.tla.harness.CoverageTest	H7_closingU13WithAPendingRowFails	pass
+org.tzi.use.tla.harness.StepClaimsTest	B13_theElseBranchIsReachedFromAStateWhereBIsFalse	pass
+org.tzi.use.tla.harness.StepClaimsTest	D8_aDuplicateInsertAfterAnotherStatementUndoesThatStatementToo	pass
+org.tzi.use.tla.harness.StepClaimsTest	D8_aDuplicateInsertFailsTheCallInUseAndHasNoSuccessorInTla	pass
+org.tzi.use.tla.harness.StepClaimsTest	D8_anAssignmentThroughAnUndefinedReceiverFailsTheCallAndHasNoSuccessor	pass
+org.tzi.use.tla.harness.StepClaimsTest	D8_anInsertWithAnUndefinedEndFailsTheCallAndHasNoSuccessor	pass
+org.tzi.use.tla.harness.StepClaimsTest	H13_everyMutationOfTheTwelveRowsIsATypedMutationClass	pass
+org.tzi.use.tla.harness.StepClaimsTest	T5_theSameModelGivesTheSameDistinctStateCountTwice	pass
+org.tzi.use.tla.harness.StepClaimsTest	T6_theMainModuleOfEveryLiveClaimParsesInSanyWithNoWarning	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[10]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[11]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[12]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[1]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[2]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[3]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[4]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[5]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[6]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[7]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[8]	pass
+org.tzi.use.tla.harness.StepClaimsTest	theClaimHoldsOnThePluginAndItsMutantIsKilled(String)[9]	pass
+org.tzi.use.tla.model.DriftTest	committedFilesMatchTheSelfModel(Path)	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	aHelpTextWithAnAmpersandIsEscapedInThePluginXml	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	aSignatureChangedInTheModelChangesTheRowOfThatMethodOnly	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	aSyntaxErrorInTheModelWritesNothingAndExitsOneWithOneGenerateLine	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	everyGeneratedFileIsLfEndedWithAFinalNewlineAndHasNoCarriageReturn	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theCommittedModelGeneratesExactlyTheSevenFilesAndExitsZero	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theEffectsAndEntriesTablesEqualTheRowsOfTheSpec	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theForbiddenEdgeFromCoreToReadExitsThreeNamingR2AndShowsTheEdgeInTheTable	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theGeneratedEnumFormatsEveryMessageLikeTheEnumOfTheMainClasses	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theGeneratedRefusalCodeIsSortedAndStartsWithTheGeneratedJavadocLine	pass
+org.tzi.use.tla.model.SelfModelGeneratorTest	theThreeTablesEqualTheTextsMeasuredInTheSpec	pass
+org.tzi.use.tla.model.SelfModelUseTest	aForbiddenEdgeFromCoreToTheReaderFailsExactlyTheOnlyShellInvariant	pass
+org.tzi.use.tla.model.SelfModelUseTest	aRunThatCannotWriteIsRefusedWithoutASpecAndExitCodeTwo	pass
+org.tzi.use.tla.model.SelfModelUseTest	aRunThatWritesIsDoneWithSpecFilesAndExitCodeZero	pass
+org.tzi.use.tla.model.SelfModelUseTest	afterInitTheModelChecksItsInvariantsWithoutFailureAndHasTheSizesOfItsTables	pass
+org.tzi.use.tla.model.SelfModelUseTest	thePluginRefusesItsOwnModelWithExplicitErrorLinesAndWritesNoFile	pass
+org.tzi.use.tla.model.SelfModelUseTest	writeOkOnAnUnwritableRunIsRefusedByItsPrecondition	pass
+org.tzi.use.tla.read.AllowListTest	L14_everyCollectionOrMapAccessorOfMModelHasARowOfTheAllowList	pass
+org.tzi.use.tla.read.ModelReaderTest	a17_disablingTheRuleRemovesTheRefusal	pass
+org.tzi.use.tla.read.ModelReaderTest	a17_noModelIsRefusedWithNoElement	pass
+org.tzi.use.tla.read.ModelReaderTest	b7_aCompleteValuationPassesAndTheDisabledRuleLetsAGuessThrough	pass
+org.tzi.use.tla.read.ModelReaderTest	b7_aPartialValuationNamesOnlyTheMissingConstants	pass
+org.tzi.use.tla.read.ModelReaderTest	b7_constantsWithoutValuesAreRefusedNamingThemInOrder	pass
+org.tzi.use.tla.read.ModelReaderTest	lowering_aModelWithNoElementGivesOk	pass
+org.tzi.use.tla.read.ModelReaderTest	lowering_lowersIntegerConstantsAndAClassWithAnInitializedAttribute	pass
+org.tzi.use.tla.read.ModelReaderTest	lowering_refusesEveryElementU3StillRefusesInTableOrder	pass
+org.tzi.use.tla.read.ModelReaderTest	modelReader_readsTheSessionAndNamesTheModelOnlyWhenOneIsLoaded	pass
+org.tzi.use.tla.read.SettingsParserTest	L13_checkDeadlockIsEmptyWhenAbsentAndHoldsTheGivenValueOtherwise	pass
+org.tzi.use.tla.read.SettingsParserTest	P10_theShellPrintsOneLinePerRefusalWithTheTemplateText	pass
+org.tzi.use.tla.read.SettingsParserTest	P10_threeBadKeysGiveThreeRefusalsInOneRefused	pass
+org.tzi.use.tla.read.SettingsParserTest	P11_viewAndActionConstraintNameAQueryAndTheReadAcceptsThem	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_aDomainOfStringsAndAParameterDomainAreTyped	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_aProcessOperationTakesItsFairnessFromTheModelNotFromAnAnnotation	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[10]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[11]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[12]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[13]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[14]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[15]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[16]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[17]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[18]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[19]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[1]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[20]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[21]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[22]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[23]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[24]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[25]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[26]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[2]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[3]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[4]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[5]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[6]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[7]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[8]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[9]	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_lockedGivesConcurrentCallsAQuiescentInvariantAndALeadsTo	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_probeConstantsGivesTypedValues	pass
+org.tzi.use.tla.read.SettingsParserTest	P1_s5GivesTheInitOperationAndFairnessOfEachStep	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[10]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[11]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[12]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[13]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[14]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[15]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[16]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[17]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[18]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[19]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[1]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[20]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[21]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[22]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[23]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[24]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[25]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[26]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[27]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[28]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[29]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[2]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[30]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[31]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[32]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[33]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[34]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[35]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[36]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[37]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[38]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[39]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[3]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[40]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[41]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[42]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[43]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[44]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[45]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[46]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[4]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[5]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[6]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[7]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[8]	pass
+org.tzi.use.tla.read.SettingsParserTest	P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[9]	pass
+org.tzi.use.tla.read.SettingsParserTest	P6_aProcessOperationWithStepCallOrFairHasTwoRoles	pass
+org.tzi.use.tla.read.SettingsParserTest	P8_aMapParameterOfAStepIsRefusedAndNamed	pass
+org.tzi.use.tla.read.StepsIrTest	L10_twoPreconditionsStayInDeclarationOrder	pass
+org.tzi.use.tla.read.StepsIrTest	L11_theFullSoilProbeIsRefusedWithAtLeastTheCodesOfItsRefusedOperations	pass
+org.tzi.use.tla.read.StepsIrTest	L1_probeConstantsLowersWithItsConstantsAssumesPoolAttributeAndActions	pass
+org.tzi.use.tla.read.StepsIrTest	L2_aConstantValuedWithoutTheConstantsCommandHoldsItsValue	pass
+org.tzi.use.tla.read.StepsIrTest	L3_anIfElseLowersToOneIfWithOneAssignmentPerBranch	pass
+org.tzi.use.tla.read.StepsIrTest	L4_aSelfAssignmentIsKeptAsAnAssignmentOfTheAttributeToItself	pass
+org.tzi.use.tla.read.StepsIrTest	L5_anEmptyBodyLowersToOneSkip	pass
+org.tzi.use.tla.read.StepsIrTest	L6_anAssertKeepsItsConditionAndMessage	pass
+org.tzi.use.tla.read.StepsIrTest	L7_anAttributeWithNoInitIsUndefinedAndItsAssertHasTheConditionText	pass
+org.tzi.use.tla.read.StepsIrTest	L8_theInitOperationBecomesTheInitCallWithItsStatementsInOrder	pass
+org.tzi.use.tla.read.StepsIrTest	L9_theClockModelLowersWithItsInvariantAndGuardedTick	pass
+org.tzi.use.tla.read.StepsIrTest	R32_withOutputStatementDisabledOpPrintLowersToOneSkip	pass
+org.tzi.use.tla.read.StepsRefusalTest	R12_anInitThatReadsNothingIsAcceptedBesideOneThatReadsState	pass
+org.tzi.use.tla.read.StepsRefusalTest	R1_anImportedModelIsRefused(Path)	pass
+org.tzi.use.tla.read.StepsRefusalTest	R21_anActiveInvariantIsNotRefused	pass
+org.tzi.use.tla.read.StepsRefusalTest	R21_anInactiveInvariantIsRefused	pass
+org.tzi.use.tla.read.StepsRefusalTest	R22_aNegatedInvariantIsRefused	pass
+org.tzi.use.tla.read.StepsRefusalTest	R29_theMessageNamesTheStatementClass	pass
+org.tzi.use.tla.read.StepsRefusalTest	R30_theMessageNamesTheExpressionClass	pass
+org.tzi.use.tla.read.StepsRefusalTest	R31_theMessageNamesTheOperation	pass
+org.tzi.use.tla.read.StepsRefusalTest	R33_aRefinesClauseIsRefusedNamingTheModelElement	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[10]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[11]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[12]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[13]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[14]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[15]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[16]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[17]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[18]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[19]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[1]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[20]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[21]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[22]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[23]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[24]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[25]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[26]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[2]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[3]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[4]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[5]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[6]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[7]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[8]	pass
+org.tzi.use.tla.read.StepsRefusalTest	eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[9]	pass
+org.tzi.use.tla.shell.StepsShellTest	L12_anInvariantLoadedByConstraintsLoadIsCheckedByTheGeneratedSpec	pass
+org.tzi.use.tla.shell.StepsShellTest	T3_aRefusedModelPrintsItsRefusalAndLeavesNoFileOfTheModel	pass
+org.tzi.use.tla.shell.StepsShellTest	T4_theUndefinedAssertModelFailsTheRunWithTheAssertMessageAndExitCode2	pass
+org.tzi.use.tla.shell.TlaCommandIoFailureTest	F1a_anIoFailureInTheOutputFolderIsOneRefusalLineAndNoStackTrace	pass
+org.tzi.use.tla.shell.TlaCommandIoFailureTest	F1b_anIoFailureInTheOutputFolderChangesNoFile	pass
+org.tzi.use.tla.shell.TlaCommandTest	P20_checkWithNoTlcJarIsRefusedWithTheTemplateOfTlcJarMismatch	pass
+org.tzi.use.tla.shell.TlaCommandTest	S1_constantsUnsetIsOneErrorLineAndExit2AndNoSpec	pass
+org.tzi.use.tla.shell.TlaCommandTest	S2_noModelAfterAFailedOpenGivesParseErrorThenNoModelAndNoSpec	pass
+org.tzi.use.tla.shell.TlaCommandTest	S3_wrongArgumentsGiveTheUsageLine(String)[1]	pass
+org.tzi.use.tla.shell.TlaCommandTest	S3_wrongArgumentsGiveTheUsageLine(String)[2]	pass
+org.tzi.use.tla.shell.TlaCommandTest	S3_wrongArgumentsGiveTheUsageLine(String)[3]	pass
+org.tzi.use.tla.shell.TlaCommandTest	S4_withConstantsSetTheModelGeneratesAndTheConstantsReachTheSpec	pass
+org.tzi.use.tla.shell.TlaCommandTest	S5_aModelWithNoElementReachesTheCoreAndEndsInAnInternalError	pass
+org.tzi.use.tla.shell.TlaCommandTest	S7_aHandWrittenFileIsLeftAloneAndNeverReportedAsDeleted	pass
+org.tzi.use.tla.shell.TlaCommandTest	S8_generatedFilesOfTheModelAreDeletedOneLineEach	pass
+org.tzi.use.tla.store.SpecWriterIoFailureTest	F1c_clearRefusesWhenAGeneratedNameCannotBeRead	pass
+org.tzi.use.tla.store.SpecWriterIoFailureTest	F1c_writeRefusesWhenTheCfgNameIsADirectoryAndKeepsTheOldModule	pass
+org.tzi.use.tla.store.SpecWriterIoFailureTest	F1c_writeRefusesWhenTheModuleNameCannotBeRead	pass
+org.tzi.use.tla.store.SpecWriterIoFailureTest	F1c_writeRefusesWhenTheModuleNameIsADirectory	pass
+org.tzi.use.tla.store.SpecWriterTest	S10_writingTwiceGivesIdenticalFilesWithTheGeneratedHeaderFirst	pass
+org.tzi.use.tla.store.SpecWriterTest	S6_anOutputPathThatIsAFileIsRefusedAsUnwritable	pass
+org.tzi.use.tla.store.SpecWriterTest	S9_anExistingHandWrittenFileIsRefusedAndUnchanged	pass
+org.tzi.use.tla.store.SpecWriterTest	clear_deletesTheGeneratedFilesOfTheModelAndKeepsHandWrittenOnes	pass
+org.tzi.use.tla.store.SpecWriterTest	clear_inAMissingDirectoryDeletesNothing	pass
+org.tzi.use.tla.tlc.TlcRunnerStepsTest	T1_aFalseAssumeGivesTheNameOfTheAssumeOnTheLineTlcReports	pass
+org.tzi.use.tla.tlc.TlcRunnerStepsTest	T2_aFailingAssertGivesTheMessageOfItsSecondArgument	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S11_anEmptyInitialStateSetIsRefusedAsVacuous	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S12_aOneStateSpecEndsWithNoErrorAndNoWarning	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S13_aViolatedInvariantGivesItsNameAndTheOneStateTrace	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S14_aMissingJarAndAChangedJarAreBothRefused	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S15_filesWithTwoDigestsAreRefusedAsMixed	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S16_aKnownSuccessTranscriptParsesAndAnUnknownCodeIsRefused	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S16_aLevelThreeMessageOfAKnownCodeIsAWarningRefusal	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S17_theCommandLineHoldsTheFixedFlagsAndNeverDeadlock	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S18_aRunLeavesNoTlcFolderInTheDefaultTemporaryFolder	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S19_aRunWithTheGraphDumpLeavesNoTlcFolderInTheDefaultTemporaryFolder	pass
+org.tzi.use.tla.tlc.TlcRunnerTest	S20_aRunLeavesNothingInThisJvmsTemporaryFolder	pass

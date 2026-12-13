@@ -1,0 +1,12 @@
+workflow	job	step	command	reason	measured
+pr.yml	ci	Trust the checkout for git in the container	git config --global --add safe.directory "$GITHUB_WORKSPACE"	git reads the checkout, which belongs to the runner user, as root	new
+pr.yml	ci	Snapshot the files outside Bazel's output tree	ci/writes-outside.sh snap "$RUNNER_TEMP/writes-before.txt"	lists what the runner holds outside Bazel before the first Bazel command	new
+pr.yml	ci	Check that a second build runs no action	ci/noop-build.sh --config=ci	drives Bazel twice and reads the second summary, which no Bazel target can do	new
+pr.yml	ci	Snapshot the files outside Bazel's output tree again	ci/writes-outside.sh snap "$RUNNER_TEMP/writes-after.txt"	lists what the runner holds outside Bazel after the last Bazel command	new
+pr.yml	ci	Fail on a file that the job left outside Bazel's output tree	ci/writes-outside.sh diff "$RUNNER_TEMP/writes-before.txt" "$RUNNER_TEMP/writes-after.txt"	compares the two lists of files outside Bazel	new
+pr.yml	ci	Check that every action ran in the Linux sandbox or came from a cache	ci/check-runners.sh "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"	reads the logs of the Bazel commands that the earlier steps wrote	new
+pr.yml	ci	Check the size of the Bazel caches	ci/check-cache-size.sh	measures the cache folders that the cache steps save	new
+full.yml	full	Trust the checkout for git in the container	git config --global --add safe.directory "$GITHUB_WORKSPACE"	git reads the checkout, which belongs to the runner user, as root	new
+full.yml	full	Check that the release zip is reproducible	ci/reproducible.sh --config=ci	builds two exports of HEAD with separate output roots, which one Bazel server cannot do	new
+upstream-intake.yml	pick	Trust the checkout for git in the container	git config --global --add safe.directory "$GITHUB_WORKSPACE"	git reads the checkout, which belongs to the runner user, as root	new
+upstream-intake.yml	pick	Push the branch	git push origin "HEAD:refs/heads/$BRANCH"	pushes the branch that the pick step cut, which no Bazel target does	new

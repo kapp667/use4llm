@@ -1,0 +1,6 @@
+# Hand-written. The site pages, whose relative links //ci:links_test checks (U6, A12).
+filegroup(
+    name = "files",
+    srcs = glob(["**"]),
+    visibility = ["//ci:__pkg__"],
+)

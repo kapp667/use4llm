@@ -75,7 +75,11 @@ grep -qiE 'error|failed|FAILED' use-annotated.txt && echo "  USE reports an erro
 
 echo "== 6b. models without the new annotations: the translator at 472836e and this one write the same files"
 mkdir base-src
-git -C "$(git -C "$here" rev-parse --show-toplevel)" archive 472836e "$(git -C "$tr" rev-parse --show-prefix)" | tar -x -C base-src
+if [ -n "${E1_BASE_SRC:-}" ]; then # a folder with the translator of 472836e (the build downloads it: no .git needed)
+	mkdir base-src/translator && cp -rL "$E1_BASE_SRC/." base-src/translator/
+else
+	git -C "$(git -C "$here" rev-parse --show-toplevel)" archive 472836e "$(git -C "$tr" rev-parse --show-prefix)" | tar -x -C base-src
+fi
 cp -r "$use" base-use
 bt="$(find base-src -type d -name translator | head -1)"
 "$bt/build.sh" base-use >base-build.txt 2>&1

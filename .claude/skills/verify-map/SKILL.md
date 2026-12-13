@@ -30,10 +30,10 @@ No verifier runs on the USE Java code, so the check tests the real jar with gene
 1. Build the jar from the repository root.
 
 	```sh
-	./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests
+	bazel build //use-assembly:use_home
 	```
 
-	If the offline build fails, run it again without `-o`. The jar is `use-gui/target/use-gui.jar`.
+	If the build fails, check the target again. The jar is `bazel-bin/use-assembly/use_home/lib/use-gui.jar`.
 
 2. Set `USE_HOME` to a USE 7.5.0 release (the folder with `etc/use.properties`). `ci/journeys/use-home.sh` downloads and checks one when `USE_HOME` is unset. Source it, or pass `--use-home`.
 

@@ -5,6 +5,8 @@ description: Drive the real ModelValidator plugin (mv -validate, mv ?, mv -vc an
 
 # Verify the ModelValidator plugin in USE
 
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
+
 The surface is the USE shell, a command line. The plugin adds `mv` commands to it. A run loads a model, feeds
 USE a command file and reads what the shell printed. All paths below are relative to the repo root unless
 they start with `<`; `<work>` and `<evidence>` are folders you choose outside the checkout.
@@ -19,11 +21,11 @@ USE and a build are needed once per checkout state; there is no server to keep a
 
 1. Build the distribution of this checkout and unpack it into a new folder `<use>` (needs Java 21). CI
    checks the plugins on the same distribution. Repeat this step after a change to `use-core` or `use-gui`.
-   `./mvnw -B -DskipTests package`
+   `bazel build //plugins/ModelValidator:ModelValidator_plugin`
    `unzip -q use-assembly/target/use-7.5.0-use-bin.zip -d <use>`
 2. Build the jar with Maven, then make a private USE copy that loads it.
-   `./mvnw -pl plugins/ModelValidator -am package -DskipTests`
-   `.claude/skills/verify-modelvalidator/scripts/setup.sh <use> plugins/ModelValidator/target/ModelValidatorPlugin.jar <work>`
+   `bazel build //plugins/ModelValidator:ModelValidator_plugin`
+   `.claude/skills/verify-modelvalidator/scripts/setup.sh <use> bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar <work>`
    `setup.sh` builds nothing. It exits 2 with `missing input: <path>` when the jar is absent. It copies
    USE's `lib`, `etc` and `oclextensions` to `<work>/use` and swaps the bundled ModelValidator jar for
    the built one, as `ci/oracle/run.sh` does. After every source change, rerun both commands.
@@ -66,7 +68,7 @@ Then judge it:
 CI runs every journey of `ci/journeys` that has a `judge.args` file, one Failsafe test each, in
 `ModelValidatorChecksIT` of `plugins/ModelValidator/checks`. The test runs `setup.sh` once, then
 `drive.sh` and `judge.sh` with the options of `judge.args`, read as `xargs` reads them. To run the
-same tests, use `./mvnw -B -P checks -pl plugins/ModelValidator/checks -am verify`.
+same tests, use `bazel test //plugins/ModelValidator/checks:it_ModelValidatorChecksIT`.
 
 The feature files in `.claude/skills/verify-modelvalidator/features/` hold the command file and the judge
 options for each feature. Read the index first: `.claude/skills/verify-modelvalidator/features/README.md`.
@@ -109,7 +111,7 @@ the `ModelValidatorPlugin.jar` of its plugin jar dir or the corpus dir is absent
 the distribution's examples and USE's test models at v7.5.0, one Failsafe test each in `OracleIT` of
 `plugins/ModelValidator/oracle`. Each test then runs `ci/oracle/compare.sh` against
 `ci/oracle/expected/<corpus>.tsv`. To run the same tests, use
-`./mvnw -B -P checks,oracle -pl plugins/ModelValidator/oracle -am verify`. Without `oracle`, the module runs
+`bazel test //plugins/ModelValidator/oracle:it_OracleIT`. Without `oracle`, the module runs
 only the tests of the bounds check, `ci/oracle/bounds-tests/run.sh`, which need no build.
 
 ## Isolation

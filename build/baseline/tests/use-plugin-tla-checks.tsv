@@ -1,0 +1,4 @@
+org.tzi.use.tlachecks.TlaPluginSkillsIT	skills() verify-tla-plugin	pass
+org.tzi.use.tlachecks.TlaPluginSkillsIT	skills() verify-tla-plugin-model	pass
+org.tzi.use.tlachecks.TlaPluginSkillsIT	skills() verify-tla-plugin-pipeline	pass
+org.tzi.use.tlachecks.TlaPluginSkillsIT	skills() verify-tla-plugin-steps	pass

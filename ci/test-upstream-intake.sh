@@ -6,9 +6,16 @@
 # is the tip, and refuse a mark that is not an ancestor of the tip. Its pick mode must take an
 # upstream commit S by `git cherry-pick -x` and strip the session trailer and the session links
 # from its message, keeping the rest, so that ci/hygiene.sh passes on the pick.
+# An upstream commit that changes a pom.xml the fork deleted (the real change of upstream 4561feb5 to
+# use-core/pom.xml) must reach the upstream_pom row of build/model.toml through `import-pom`. When import-pom
+# refuses, the POM stays deleted and upstream-pom-sync reports it. When a resolution drops the change,
+# upstream-pom-sync reports that. Any other conflict stops the pick with exit 1.
 # Usage: ci/test-upstream-intake.sh [<script>]   (default: ci/upstream-intake.sh)
 # Prints one PASS or FAIL line per case, then UPSTREAM INTAKE TEST OK, or exits 1.
 set -euo pipefail
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
 
 script="$(realpath "${1:-$(dirname "${BASH_SOURCE[0]}")/upstream-intake.sh}")"
 work="$(mktemp -d)"
@@ -93,6 +100,147 @@ check "pick: subject, body and cherry-picked line kept" \
 status=0
 out="$(bash "$fork/ci/hygiene.sh" "$mark..HEAD" 2>&1)" || status=$?
 check "pick: hygiene passes" "$status $(grep -c '^HYGIENE:' <<< "$out" || true)" "0 0"
+
+# Upstream POM changes. The fixtures are the use-core/pom.xml blobs before and after upstream 4561feb5.
+fx="$(dirname "$script")/test-upstream-intake"
+pom=use-core/pom.xml
+v1="$(git hash-object "$fx/use-core.before.xml.in")"
+v2="$(git hash-object "$fx/use-core.after.xml.in")"
+sync_cmd=(python3 "$(dirname "$script")/upstream-pom-sync.py")
+
+# A fork whose main has no use-core/pom.xml, and an upstream branch `up` (parent P, then U) that changes it.
+# Sets pomfork, P, U and base (the head of the fork before any pick).
+new_pom_fork() {
+	pomfork="$(mktemp -d -p "$work")"
+	git init -q -b main "$pomfork"
+	mkdir -p "$pomfork/ci" "$pomfork/build" "$pomfork/use-core"
+	cp "$script" "$pomfork/ci/upstream-intake.sh"
+	echo base > "$pomfork/use-core/F.java"
+	git -C "$pomfork" add -A
+	git -C "$pomfork" commit -q -m "fork base"
+	git -C "$pomfork" checkout -q -b up
+	cp "$fx/use-core.before.xml.in" "$pomfork/$pom"
+	git -C "$pomfork" add -A
+	git -C "$pomfork" commit -q -m "P"
+	P="$(git -C "$pomfork" rev-parse HEAD)"
+	cp "$fx/use-core.after.xml.in" "$pomfork/$pom"
+	echo upstream >> "$pomfork/use-core/F.java"
+	git -C "$pomfork" commit -q -am "Do not ship the EPL-2.0 JDT null annotations"
+	U="$(git -C "$pomfork" rev-parse HEAD)"
+	git -C "$pomfork" checkout -q main
+	printf '[upstream_pom]\n"%s" = "%s"\n' "$pom" "$v1" > "$pomfork/build/model.toml"
+	git -C "$pomfork" add -A
+	git -C "$pomfork" commit -q -m "model row"
+	base="$(git -C "$pomfork" rev-parse HEAD)"
+}
+# pick_in_pomfork <buildgen> <commit>: runs the pick in pomfork and sets status and err.
+pick_in_pomfork() {
+	status=0
+	BUILDGEN="$1" bash "$pomfork/ci/upstream-intake.sh" pick "$2" > /dev/null 2> "$work/err" || status=$?
+	err="$(cat "$work/err")"
+}
+head_has() { git -C "$pomfork" cat-file -e "HEAD:$1" 2> /dev/null && echo yes || echo no; }
+row() { git -C "$pomfork" show HEAD:build/model.toml | sed -n "s|^\"$pom\" = \"\(.*\)\"\$|\1|p"; }
+# sync <range> sets status, out and err.
+sync() {
+	status=0
+	(cd "$pomfork" && BUILD_WORKSPACE_DIRECTORY="$pomfork" "${sync_cmd[@]}" "$1") > "$work/sync.out" 2> "$work/sync.err" || status=$?
+	out="$(cat "$work/sync.out")"
+	err="$(cat "$work/sync.err")"
+}
+
+cat > "$work/buildgen-ok" <<'STUB'
+#!/usr/bin/env bash
+# Stands for `buildgen import-pom <pom path> <blob>`: records its arguments and moves the row of the table.
+echo "$*" >> "$ARGS"
+sed -i "s|^\"$2\" = .*|\"$2\" = \"$3\"|" build/model.toml
+git add -A
+STUB
+cat > "$work/buildgen-refuse" <<'STUB'
+#!/usr/bin/env bash
+echo "buildgen: refused: $2 /project/build[1]/plugins[1]/plugin[5]/version[1]: outside the closed mapping list" >&2
+exit 2
+STUB
+chmod +x "$work/buildgen-ok" "$work/buildgen-refuse"
+export ARGS="$work/args"
+
+# The replay of the real change: the POM stays deleted, the model row moves, the rest of the commit is taken.
+new_pom_fork
+: > "$ARGS"
+pick_in_pomfork "$work/buildgen-ok" "$U"
+check "pom pick: exit status" "$status" 0
+check "pom pick: import-pom got the POM path and the new blob" "$(cat "$ARGS")" "import-pom $pom $v2"
+check "pom pick: the POM stays deleted, the source change is taken" \
+	"$(head_has "$pom") $(git -C "$pomfork" show HEAD:use-core/F.java | grep -c '^upstream$')" "no 1"
+check "pom pick: the cherry-picked line is kept" \
+	"$(git -C "$pomfork" show -s --format=%B HEAD | grep -cx "(cherry picked from commit $U)")" 1
+check "pom pick: the row moved to the new blob" "$(row)" "$v2"
+check "pom pick: nothing is left unmerged or uncommitted" "$(git -C "$pomfork" status --porcelain | wc -l)" 0
+sync "$base..HEAD"
+check "sync: a pick whose row holds the new blob passes" "$status $out" "0 UPSTREAM POM SYNC OK (1 POM changes)"
+
+# import-pom refuses: the pick still ends, the POM stays deleted, the row is as it was, and the message names the commit.
+new_pom_fork
+pick_in_pomfork "$work/buildgen-refuse" "$U"
+check "refused import: exit status" "$status" 0
+check "refused import: message" \
+	"$(grep -cxF "upstream-intake: import-pom refused the upstream change to $pom in $U; upstream_pom_sync fails until the model maps it" <<< "$err")" 1
+check "refused import: POM deleted, row unchanged" "$(head_has "$pom") $(row)" "no $v1"
+sync "$base..HEAD"
+check "refused import: upstream_pom_sync fails" "$status" 1
+
+# The planted fault: the conflict resolved with `git rm` and the change dropped.
+new_pom_fork
+git -C "$pomfork" cherry-pick -x "$U" > /dev/null 2>&1 || true
+git -C "$pomfork" rm -q "$pom"
+git -C "$pomfork" -c core.editor=true cherry-pick --continue > /dev/null 2>&1
+c="$(git -C "$pomfork" rev-parse HEAD)"
+sync "$base..HEAD"
+check "planted git rm: exit status" "$status" 1
+check "planted git rm: the dropped change is named" "$err$out" \
+	"upstream_pom_sync: ${c:0:12} picks ${U:0:12}, which changes $pom to blob $v2, but build/model.toml at ${c:0:12} records $v1: the upstream POM change was dropped"
+
+# A conflict in a source file stops the pick.
+new_pom_fork
+git -C "$pomfork" checkout -q -b up2 "$P"
+echo upstream2 >> "$pomfork/use-core/F.java"
+git -C "$pomfork" commit -q -am "V: edit a source"
+V="$(git -C "$pomfork" rev-parse HEAD)"
+git -C "$pomfork" checkout -q main
+echo fork >> "$pomfork/use-core/F.java"
+git -C "$pomfork" commit -q -am "fork edits the source"
+pick_in_pomfork "$work/buildgen-ok" "$V"
+check "conflict in a source file: exit status" "$status" 1
+git -C "$pomfork" cherry-pick --abort 2> /dev/null || true
+
+# The fork modified the POM and upstream deleted it: the script does not resolve that.
+new_pom_fork
+git -C "$pomfork" checkout -q -b up3 "$P"
+git -C "$pomfork" rm -q "$pom"
+git -C "$pomfork" commit -q -m "D: delete the pom"
+D="$(git -C "$pomfork" rev-parse HEAD)"
+git -C "$pomfork" checkout -q main
+echo fork-owned > "$pomfork/$pom"
+git -C "$pomfork" add -A
+git -C "$pomfork" commit -q -m "fork adds a pom"
+pick_in_pomfork "$work/buildgen-ok" "$D"
+check "modify/delete the other way: exit status" "$status" 1
+git -C "$pomfork" cherry-pick --abort 2> /dev/null || true
+
+# upstream_pom_sync when upstream must be read, and on a range with no pick.
+new_pom_fork
+git -C "$pomfork" commit -q --allow-empty -F - <<MSG
+Take an upstream change
+
+(cherry picked from commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa)
+MSG
+status=0
+(cd "$pomfork" && UPSTREAM_URL=file:///nonexistent BUILD_WORKSPACE_DIRECTORY="$pomfork" "${sync_cmd[@]}" "$base..HEAD") > /dev/null 2> "$work/err" || status=$?
+check "sync: the upstream commit is unreadable" "$status $(cat "$work/err")" "2 upstream_pom_sync: cannot fetch file:///nonexistent main to read aaaaaaaaaaaa"
+new_pom_fork
+git -C "$pomfork" commit -q --allow-empty -m "A plain commit"
+sync "$base..HEAD"
+check "sync: a range with no pick" "$status $out" "0 UPSTREAM POM SYNC OK (0 POM changes)"
 
 [ "$bad" -eq 0 ] || exit 1
 echo "UPSTREAM INTAKE TEST OK"

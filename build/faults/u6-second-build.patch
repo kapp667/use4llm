@@ -1,0 +1,29 @@
+diff --git a/.bazelrc b/.bazelrc
+index 7dc173fc..adb2fb71 100644
+--- a/.bazelrc
++++ b/.bazelrc
+@@ -42,3 +42,4 @@ common:ci --repository_cache=/var/cache/bazel/repo
+ common:ci --experimental_disk_cache_gc_max_size=3G
+ # Runs the actions on the host, not in a sandbox, for the one test that reads the checkout through git (tools/buildgen:u1_tree_test). The sandbox hides the checkout, and the ci job's runner check rejects a host action, so this config belongs to that one step (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+ common:host --spawn_strategy=local
++common --workspace_status_command=build/probe/stamped/status.sh
+diff --git a/build/probe/stamped/BUILD.bazel b/build/probe/stamped/BUILD.bazel
+new file mode 100644
+index 00000000..0c222fae
+--- /dev/null
++++ b/build/probe/stamped/BUILD.bazel
+@@ -0,0 +1,6 @@
++genrule(
++    name = "stamped",
++    outs = ["stamped.txt"],
++    cmd = "printf stamped > $@",
++    stamp = 1,
++)
+diff --git a/build/probe/stamped/status.sh b/build/probe/stamped/status.sh
+new file mode 100755
+index 00000000..a8a04a89
+--- /dev/null
++++ b/build/probe/stamped/status.sh
+@@ -0,0 +1,2 @@
++#!/usr/bin/env bash
++echo "STABLE_PROBE $(date +%s%N)"

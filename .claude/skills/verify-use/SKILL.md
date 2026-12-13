@@ -13,9 +13,9 @@ A run counts only after `drive.sh` printed `PASS` for it. `drive.sh` compares th
 
 USE here is a short-lived process. Launch means build the jar once per source change. No server stays up.
 
-1. Build the jar. It needs Java 21 and Maven on `PATH`.
-	`./mvnw -q -B -o -pl use-core,use-gui -am package -DskipTests`
-	If the offline build fails for a missing dependency, run it once without `-o`. The result is `use-gui/target/use-gui.jar`.
+1. Build the jar. It needs Bazel on `PATH`.
+	`bazel build //use-assembly:use_home`
+	If the offline build fails for a missing dependency, run it once without `-o`. The result is `bazel-bin/use-assembly/use_home/lib/use-gui.jar`.
 2. Point `USE_HOME` at a USE 7.5.0 release, the folder that holds `etc/use.properties`.
 	`export USE_HOME=<USE 7.5.0 folder>`
 	If `USE_HOME` is not set, `ci/journeys/use-home.sh` downloads the release from `github.com/useocl/use`, checks its SHA-256 and caches it in `$HOME/.cache/use4llm-gate`. That is the cache that `ci/lead-gate.sh` also uses.
@@ -40,7 +40,7 @@ Run one journey:
 
 `.claude/skills/verify-use/scripts/drive.sh .claude/skills/verify-use/journeys/<journey> <evidence>/<name>`
 
-`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar use-gui/target/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
+`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
 
 To write a new journey, write `model.use` and `commands.cmd`, then run `drive.sh` with an empty `expected.txt`. The run fails. Read `<evidence>/<name>/transcript.txt` line by line and check every value and every message against the model by hand. Only then copy the transcript to `expected.txt`. A copied transcript that nobody checked proves only that USE prints the same thing twice.
 
