@@ -49,7 +49,7 @@ class FaultsTable(unittest.TestCase):
 
     def test_b20_each_row_names_the_plan_unit_of_its_fault(self):
         for r in rows():
-            self.assertRegex(r[3], r"\bU[1-6]\b", r)
+            self.assertRegex(r[3], r"\bU[1-7]\b", r)
 
 
 if __name__ == "__main__":
