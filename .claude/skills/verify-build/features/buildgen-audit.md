@@ -32,7 +32,8 @@ The script fault uses `tools/foo.sh`, not `ci/foo.sh`. The model defers `ci/**` 
 `scripts/buildgen_audit_scope.py <checkout>` checks the audit on every combination of six
 faults on the fixture `tools/buildgen/fixtures/base`. The faults are a generated file edited, a
 `pom.xml` re-added, a hand-written `BUILD.bazel`, a script that no target owns, an
-`[[uncovered]]` glob that matches nothing, and a workflow line that names the archived repository. That is 64 trees. For each tree, `check` must print
+`[[uncovered]]` glob that matches nothing, and a workflow line that names the archived repository. That is
+64 trees. For each tree, `check` must print
 exactly the findings of the planted faults and exit 1. On the clean tree it must print nothing and
 exit 0. The coverage record in [the skill](../SKILL.md#coverage-record) holds the scope, its
 assumptions and the broken variant that fails it.

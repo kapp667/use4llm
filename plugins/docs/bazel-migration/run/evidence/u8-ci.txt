@@ -1,1 +1,1 @@
-PR not yet opened; CI runs are added when it is
+The PR is not opened yet. CI runs are added when it is.

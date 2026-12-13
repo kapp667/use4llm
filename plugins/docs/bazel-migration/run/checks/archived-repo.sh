@@ -3,11 +3,13 @@
 #   archived repository kapp667/use4llm-plugins.
 # Usage: archived-repo.sh [tree]   (default: the repository in the current folder)
 # Runs on: the files `git ls-files` lists in a git tree, or every file of a plain folder.
-# Pass predicate: no file under `.github/`, `ci/` or `use-assembly/`, no `pom.xml`, and no Bazel
-#   file (`MODULE.bazel`, `BUILD.bazel`, `BUILD`, `*.bzl`, `.bazelrc`, `maven_install*.json`)
-#   contains the string `kapp667/use4llm-plugins`. Exit 0 on pass, 1 on fail with each hit.
-# Broken variant: the repository today. The tla2tools.jar URL of two POMs and of `pr.yml` names
-#   the archived repository.
+# Pass predicate: no file under `.github/`, `ci/` or `use-assembly/`, no `pom.xml`, no
+#   `build/model.toml`, and no Bazel file (`MODULE.bazel`, `MODULE.bazel.lock`, `BUILD.bazel`, `BUILD`,
+#   `*.bzl`, `.bazelrc`, `.bazelversion`, `WORKSPACE*`, `*_install.json`) contains the string
+#   `kapp667/use4llm-plugins`. Exit 0 on pass, 1 on fail with each hit.
+#   `buildgen.py` applies the same scope in its `archived-repo` audit rule.
+# Broken variant: the tree `run/evidence/inputs/archived-tree`, whose `pr.yml` fetches
+#   `tla2tools.jar` from the archived repository.
 set -u
 tree=${1:-.}
 cd "$tree" || exit 2

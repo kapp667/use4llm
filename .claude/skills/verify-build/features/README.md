@@ -34,7 +34,7 @@ promise before you drive it.
 These features are checked at the U8 head:
 
 - [The generator audit refuses every hand change to the build](buildgen-audit.md). Six journeys and one scope
-  check. The journey `buildgen-table-bad-blob` is new at U7, `buildgen-archived-url` is new at U8, and the
+  check. The journey `buildgen-table-bad-blob` is new at U7 and `buildgen-archived-url` is new at U8. The
   scope check has six faults.
 
 These features are checked at the U7 head:

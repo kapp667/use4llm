@@ -120,9 +120,9 @@ changed since the sync commit.
   `lib-u6.sh`. It adds `plant7 <name>`, which runs one plant of `scripts/u7-plants.py` in the clone and commits it,
   and `X`, the upstream commit that the intake replays. `u7-plants.py edited_pom comment|artifact` prints the
   blob of the `use-core/pom.xml` row of the model, edited as the argument says.
-- The journey of the `tla2tools.jar` release URL (`buildgen-archived-url.sh`) sources `scripts/lib-u8.sh`. That
-  file sources `lib-u7.sh`. It adds `plant8 <name>`, which runs one plant of `scripts/u8-plants.py` in the clone
-  and commits it. `u8-plants.py archived_url` puts the archived repository back in the `url` line of
+- The journey of the `tla2tools.jar` release URL (`buildgen-archived-url.sh`) sources `scripts/lib-u8.sh`.
+  `lib-u8.sh` sources `lib-u7.sh` and adds `plant8 <name>`. `plant8` runs one plant of `scripts/u8-plants.py` in
+  the clone and commits it. `u8-plants.py archived_url` puts the archived repository back in the `url` line of
   `build/model.toml` and `MODULE.bazel`.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
@@ -195,7 +195,8 @@ changed since the sync commit.
 The scope check covers the audit over every combination of six faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
 hand-written `BUILD.bazel` in a new package, a script that no target owns, an `[[uncovered]]`
-glob that matches nothing, and a workflow line that names the archived repository. That is 64 trees. For each tree with a fault, `check` prints exactly the
+glob that matches nothing, and a workflow line that names the archived repository. That is 64 trees.
+For each tree with a fault, `check` prints exactly the
 findings of the planted faults and exits 1. On the clean tree, `check` prints nothing and exits 0.
 
 The scope check rests on these assumptions.
@@ -442,7 +443,7 @@ Not run through the skill at U7:
 - `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
 - The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U7 does not touch.
 
-The U8 change touches covered files of earlier journeys: `MODULE.bazel`, `build/model.toml`, `build/faults/faults.tsv` and `tools/buildgen/buildgen.py`. The new journey and 17 journeys of those rows ran in one batch of `run-journeys.sh` from a clean clone of `8638808f`, on one output root. All 18 pass, and the scope check prints `SCOPE PASS: 64/64 trees give exactly their planted findings` in a few seconds. `buildgen-archived-url` puts the archived URL back in both files. It checks that the clean tree passes, that `check` exits 1 with the `archived-repo` line of each file, and that the restored tree passes again.
+The U8 change touches covered files of earlier journeys: `MODULE.bazel`, `build/model.toml`, `build/faults/faults.tsv` and `tools/buildgen/buildgen.py`. The new journey and 17 journeys of those rows ran in one batch of `run-journeys.sh` from a clean clone of `8638808f`, on one output root. All 18 pass, and the scope check prints `SCOPE PASS: 64/64 trees give exactly their planted findings` in a few seconds. The journey `buildgen-archived-url` puts the archived URL back in both files. It checks three things. The clean tree passes. `check` exits 1 with the `archived-repo` line of each file. The restored tree passes again.
 
 | Journey | Result | Time | Commit |
 | --- | --- | --- | --- |
