@@ -235,3 +235,51 @@ py_test(
         "host",
     ],
 )
+
+# Lot A of U7: the `[upstream_pom]` table and `import-pom <pom path> <blob>`.
+py_test(
+    name = "u7a_generate_test",
+    size = "medium",
+    srcs = ["u7a_generate_test.py"],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U7: `ci/upstream-intake.sh pick` through the real generator, on the POM blobs of upstream 4561feb5.
+py_test(
+    name = "u7a_intake_test",
+    size = "medium",
+    srcs = [
+        "u7a_generate_test.py",
+        "u7a_intake_test.py",
+    ],
+    data = [
+        ":buildgen",
+        "//ci:test_upstream_intake_fixtures",
+        "//ci:upstream-intake.sh",
+    ] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    main = "u7a_intake_test.py",
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U7: the committed tree (model table, sync binary and step, fault row, verify-build script).
+py_test(
+    name = "u7a_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u6_tree_test.py",
+        "u6b_tree_test.py",
+        "u7a_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u7a_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)

@@ -216,9 +216,6 @@ class Refusal(unittest.TestCase):
         self.refuse(lambda m, t: mod(m, "alpha")["javac"].update(processors=["org.other:proc"]),
                     "module[alpha].javac.processors")
 
-    def test_upstream_pom_not_a_blob_id(self):
-        self.refuse(lambda m, t: mod(m, "alpha").update(upstream_pom="not-a-sha"), "module[alpha].upstream_pom")
-
     def test_allowed_skips_malformed(self):
         self.refuse(lambda m, t: mod(m, "alpha").update(allowed_skips=["NoMethodSeparator"]),
                     "module[alpha].allowed_skips")

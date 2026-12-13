@@ -10,7 +10,7 @@ plant_test_class PlantedSkipTest "    @Test void skipped() { Assumptions.assumeT
 regen; commit_fault
 test_fails //use-core:unit_PlantedSkipTest "junit5_test: skipped and not in allowed_skips: \[org\.tzi\.use\.planted\.PlantedSkipTest#skipped\]"
 ok "refused naming class and method"
-sed -i "0,/^upstream_pom = .*/s//&\nallowed_skips = [\"org.tzi.use.planted.PlantedSkipTest#skipped\"]/" "$TREE/build/model.toml"
+sed -i "0,/^bundle_lib = .*/s//&\nallowed_skips = [\"org.tzi.use.planted.PlantedSkipTest#skipped\"]/" "$TREE/build/model.toml"
 changed; regen
 test_ok //use-core:unit_PlantedSkipTest
 echo "PASS: tests-skip-not-allowed"

@@ -71,9 +71,28 @@ sh_test(
     name = "upstream_intake_test",
     size = "small",
     srcs = ["test-upstream-intake.sh"],
-    data = [":tools", "hygiene.sh", "leak.pattern", "upstream-intake.sh", "upstream-intake-mark", "//build/junit:tool_path.sh"],
+    data = [
+        ":tools",
+        "hygiene.sh",
+        "leak.pattern",
+        "upstream-intake.sh",
+        "upstream-intake-mark",
+        "//build/junit:tool_path.sh",
+    ] + glob(["upstream-pom-sync.py"], allow_empty = True) + glob(["test-upstream-intake/*"]),
     env = TOOLS_ENV,
     tags = ["gate-pr"],
+)
+
+# U7: the pick of an upstream commit, run by //tools/buildgen:u7a_intake_test, and the POM blobs it replays.
+exports_files(
+    ["upstream-intake.sh"],
+    visibility = ["//tools/buildgen:__pkg__"],
+)
+
+filegroup(
+    name = "test_upstream_intake_fixtures",
+    srcs = glob(["test-upstream-intake/*"]),
+    visibility = ["//tools/buildgen:__pkg__"],
 )
 
 sh_test(

@@ -36,7 +36,6 @@ tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" 
 jpms = false
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 inputs = ["data/*.txt"]
 
 [[module]]
@@ -51,7 +50,6 @@ tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" 
 jpms = false
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 
 [[gate]]
 name = "unit-tests"
@@ -63,3 +61,5 @@ decision = ""
 version = "1.0.0"
 layout = []
 natives = "linux"
+
+[upstream_pom]

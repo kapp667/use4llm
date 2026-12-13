@@ -54,7 +54,7 @@ def dumps(model):
     for key, val in model.items():
         if isinstance(val, dict):
             out.append(f"[{key}]")
-            out += [f"{k} = {_v(v)}" for k, v in val.items()]
+            out += [f"{k if re.fullmatch(r'[A-Za-z0-9_-]+', k) else json.dumps(k)} = {_v(v)}" for k, v in val.items()]
             out.append("")
         else:
             for item in val:

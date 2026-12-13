@@ -36,9 +36,10 @@ tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" 
 jpms = false
 use_home = false
 bundle_lib = true
-upstream_pom = ""
 
 [release]
 version = "1.0.0"
 layout = []
 natives = "linux"
+
+[upstream_pom]

@@ -253,7 +253,7 @@ class Faults(unittest.TestCase):
     def test_b20_a_row_has_its_patch_or_names_a_script_that_plants_the_fault(self):
         for patch, _, command, _ in tsv("build/faults/faults.tsv")[1:]:
             if not exists(f"build/faults/{patch}"):
-                self.assertRegex(command, r"noop-build\.sh|writes-outside\.sh|reproducible\.sh", patch)
+                self.assertRegex(command, r"noop-build\.sh|writes-outside\.sh|reproducible\.sh|upstream_pom_sync", patch)
 
     def test_b21_the_runner_is_a_binary_of_the_faults_package(self):
         text = read("build/faults/BUILD.bazel")
