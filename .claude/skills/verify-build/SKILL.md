@@ -208,10 +208,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `df051727`. To see what changed since then, run this command.
+Sync commit: `8638808f`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat df051727 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat 8638808f -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -441,3 +441,32 @@ Not run through the skill at U7:
 - `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` in `//build/faults:all`, which runs at the `full` level.
 - `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
 - The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U7 does not touch.
+
+The U8 change touches covered files of earlier journeys: `MODULE.bazel`, `build/model.toml`, `build/faults/faults.tsv` and `tools/buildgen/buildgen.py`. The new journey and 17 journeys of those rows ran in one batch of `run-journeys.sh` from a clean clone of `8638808f`, on one output root. All 18 pass, and the scope check prints `SCOPE PASS: 64/64 trees give exactly their planted findings` in a few seconds. `buildgen-archived-url` puts the archived URL back in both files. It checks that the clean tree passes, that `check` exits 1 with the `archived-repo` line of each file, and that the restored tree passes again.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `buildgen-archived-url` | `PASS` | 90s | `8638808f` |
+| `buildgen-hand-edited-build-file` | `PASS` | 68s | `8638808f` |
+| `buildgen-hand-written-java-library` | `PASS` | 61s | `8638808f` |
+| `buildgen-pom-re-added` | `PASS` | 61s | `8638808f` |
+| `buildgen-script-without-target` | `PASS` | 58s | `8638808f` |
+| `buildgen-table-bad-blob` | `PASS` | 32s | `8638808f` |
+| `lock-coordinate-removed` | `PASS` | 14s | `8638808f` |
+| `lock-file-url` | `PASS` | 12s | `8638808f` |
+| `lock-stale-module-lock` | `PASS` | 56s | `8638808f` |
+| `lock-version-edited` | `PASS` | 16s | `8638808f` |
+| `bootstrap-system-python` | `PASS` | 40s | `8638808f` |
+| `ci-download-sha-digit` | `PASS` | 79s | `8638808f` |
+| `tests-it-class-left-out` | `PASS` | 12s | `8638808f` |
+| `tests-skip-not-allowed` | `PASS` | 30s | `8638808f` |
+| `skew-exclusion-removed` | `PASS` | 46s | `8638808f` |
+| `tests-test-only-skew` | `PASS` | 45s | `8638808f` |
+| `entries-layout-outside-root` | `PASS` | 13s | `8638808f` |
+| `entries-third-party-hand-edit` | `PASS` | 46s | `8638808f` |
+
+Not run through the skill at U8:
+
+- `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u8-archived-url.patch` plants the fault of `buildgen-archived-url` in `//build/faults:all`, which runs at the `full` level.
+- `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
+- The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U8 does not touch.
