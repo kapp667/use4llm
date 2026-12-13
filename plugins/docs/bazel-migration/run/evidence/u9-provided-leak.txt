@@ -35,3 +35,34 @@ exit 0
 $ provided-in-release check on the Bazel release zip (the release zip holds neither Lombok nor org.eclipse.jdt.annotation)
 PASS
 exit 0
+
+# Planted sources: does the build refuse a plugin source file that uses a provided dependency without declaring it?
+# Export of HEAD (git archive), then planted under plugins/TlaPlugin/src/main/java/org/tzi/use/tla/plant/. The deps of //plugins/TlaPlugin:TlaPlugin are unchanged (:provided only).
+# Build: bazel build --config=ci //plugins/TlaPlugin:TlaPlugin (own output base, own disk and repository caches), Bazel 8.4.2, PATH=/usr/local/bin:/usr/bin:/bin:/opt/node22/bin, BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1.
+# The Javac action of the target carries "--strict_java_deps ERROR" and "--direct_dependencies" use-core-ijar.jar, use-gui-ijar.jar only (bazel aquery 'mnemonic(Javac, //plugins/TlaPlugin:TlaPlugin)').
+
+$ plant 1: LombokPlant.java, "@lombok.Getter private int value;" read by a method; plant 2: JdtPlant.java, "import org.eclipse.jdt.annotation.NonNull; @NonNull private final String value"
+Build completed successfully, 3 total actions
+exit 0
+libTlaPlugin.jar holds org/tzi/use/tla/plant/LombokPlant.class and org/tzi/use/tla/plant/JdtPlant.class
+
+$ plant 3: LombokClass.java, "lombok.Lombok.sneakyThrow(new RuntimeException());" (a class, not an annotation)
+Build completed successfully, 3 total actions
+exit 0
+
+$ control: CtrlGuava.java, "com.google.common.base.Strings.nullToEmpty(null)" (Guava is a non-provided transitive dependency of use-core, not in the plugin's direct deps); also with --strict_java_deps=error given on the command line
+Build completed successfully, 3 total actions
+exit 0
+
+# Reading: the strict-deps flag reaches the Javac action and is not enforced. Not even a plain transitive dependency (Guava) is refused, so the build keeps no Maven guarantee for provided dependencies.
+# A first run of plant 1 with a field that nothing reads stopped on Error Prone UnusedVariable ("The field 'value' is never read"), not on a missing dependency; the symbol lombok.Getter had resolved.
+# Cause: build/java/BUILD.bazel builds the toolchain from VANILLA_TOOLCHAIN_CONFIGURATION (VanillaJavaBuilder).
+#   rules_java 9.9.0 toolchains/default_java_toolchain.bzl lines 108 to 114: the vanilla toolchain "does not provide ... Strict Java Deps".
+#   bazel 8.4.2 src/java_tools/buildjar/java/com/google/devtools/build/buildjar/VanillaJavaBuilder.java lines 62 to 66: "Does not support: ... strict Java deps".
+#   rules_java 9.9.0 java/private/java_info.bzl lines 485 to 489: neverlink empties transitive_runtime_jars only, so the compile jars of Lombok and org.eclipse.jdt.annotation stay on the compile classpath of every dependent.
+# Runtime side (what neverlink does govern): the provided-in-release check above passes on both release zips, and the downstream classpaths listed above are compile classpaths.
+
+# Probe of the fix that the documentation names: the default toolchain configuration (DEFAULT_TOOLCHAIN_CONFIGURATION) in place of the vanilla one, which runs the real JavaBuilder with strict deps.
+$ bazel build --config=ci //plugins/TlaPlugin:TlaPlugin, with DEFAULT_TOOLCHAIN_CONFIGURATION in build/java/BUILD.bazel
+exit 1
+java.lang.reflect.InaccessibleObjectException from ImplicitDependencyExtractor.getJarPath (StrictJavaDepsPlugin.finish): module jdk.compiler does not "opens com.sun.tools.javac.file" to the builder, so the jvm_opts of the toolchain need an --add-opens for it. The probe stops there; it shows that the fix is not a one-word change.
