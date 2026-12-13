@@ -11,7 +11,9 @@ run() { want=$1; name=$2; shift 2
 	out=$("$@" 2>&1); got=$?
 	[ "$got" = "$want" ] && s=ok || { s=WRONG; bad=1; }
 	printf '%s\t%s\texit %s (want %s)\t%s\n' "$s" "$name" "$got" "$want" "$(tail -1 <<<"$out")"; }
-run 1 "no-maven: repository today" $C/no-maven.sh
+run 0 "no-maven: repository" $C/no-maven.sh
+run 1 "no-maven: one mvn call in a prototype script" $C/no-maven.sh $I/prototype-mvn-tree
+run 0 "no-maven: mvn named only in the run record" $C/no-maven.sh $I/record-tree
 run 0 "no-maven: tree with no Maven" $C/no-maven.sh $I/clean-tree
 run 0 "archived-repo: repository" $C/archived-repo.sh
 run 1 "archived-repo: tree with the archived URL" $C/archived-repo.sh $I/archived-tree
