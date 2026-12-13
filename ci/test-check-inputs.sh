@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Check that each script reading a jar that the reactor builds, the ModelValidator jar or
 # use-gui.jar, refuses when the jar is absent: it exits 2, prints a line that names the jar, writes
-# nothing and calls no build tool. Each script runs in an empty folder, with stubs of mvn, mvnw,
-# javac and jar first on PATH that log any call.
+# nothing and calls no build tool. Each script runs in an empty folder, with stubs of javac and jar
+# first on PATH that log any call.
 # Usage: ci/test-check-inputs.sh
 # Exits 1 when a script does otherwise, or when no script was checked.
 set -uo pipefail
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/bin" "$tmp/dir"
-for t in mvn mvnw javac jar; do
+for t in javac jar; do
 	printf '#!/bin/sh\necho "%s $*" >>"%s/calls"\nexit 1\n' "$t" "$tmp" >"$tmp/bin/$t"
 	chmod +x "$tmp/bin/$t"
 done
@@ -45,9 +48,9 @@ check() { # name, expected line, command...
 check translation-oracle "missing input: $jar" "$root/ci/translation-oracle/run.sh" "$d" "$jar" "$d" out
 check gate "missing input: $jar" "$root/ci/gate.sh" "$d" "$jar" "$d" "$d" out
 check setup "missing input: $jar" "$root/.claude/skills/verify-modelvalidator/scripts/setup.sh" "$d" "$jar" work
-check verify-tla-plugin-model "missing input: $tmp/repo/plugins/ModelValidator/target/ModelValidatorPlugin.jar" \
+check verify-tla-plugin-model "missing input: $tmp/repo/bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar" \
 	"$fake/ci.sh" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
-check tla-gate "missing input: $tmp/repo/plugins/TlaPlugin/target/classes" \
+check tla-gate "gate: missing input: GATE_EXPECTED" \
 	"$tmp/repo/plugins/TlaPlugin/gate.sh" "$d" work
 # Every other ci.sh of a verify-tla-plugin* skill refuses a missing plugin jar. The glob checks a new
 # skill with no list to update.
@@ -56,7 +59,7 @@ for ci in "$root"/.claude/skills/verify-tla-plugin*/ci.sh; do
 	[ "$s" = verify-tla-plugin-model ] && continue
 	check "$s" "missing input: $d/TlaPlugin.jar" "$ci" "$d" "$d/TlaPlugin.jar" "$d/tla2tools.jar" work
 done
-gui="$tmp/repo/use-gui/target/use-gui.jar"
+gui="$tmp/repo/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 check drive "no $gui; build first (see SKILL.md, Launch)" \
 	env USE_HOME="$tmp/home" "$use/scripts/drive.sh" "$use/journeys/label" "$tmp/evidence/drive"
 check prove "no $gui; build first (see SKILL.md, Launch)" \
@@ -106,7 +109,7 @@ while IFS= read -r f; do
 		u=$((u + 1)); code="$(sed -n "${r}p" "$root/$f" | grep -vm1 '^#')"
 		[ -z "$code" ] || { echo "FAIL usage of $f: lines $r include $code"; fail=1; }
 	done < <(grep -oE "$usage" "$root/$f" | grep -oE '[0-9]+,[0-9]+')
-done < <(git -C "$root" grep -lE "$usage" -- '*.sh')
+done < <(cd "$root" && grep -rlE "$usage" --include='*.sh' --exclude-dir=.git .  | sed 's|^\./||')
 [ "$u" -gt 0 ] || { echo "FAIL no usage text checked"; fail=1; }
 # The drive.sh and judge.sh of verify-modelvalidator: no private USE, and an unknown judge option.
 mkdir -p "$tmp/mv-evidence"; echo 0 >"$tmp/mv-evidence/status"; touch "$tmp/mv-evidence/transcript.txt"

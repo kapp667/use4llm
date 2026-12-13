@@ -1,7 +1,10 @@
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build:rules/junit.bzl", "test_tools")
 
-# Hand-written. The folders of ci that the model's test inputs name (spec B6). The scripts of ci stay uncovered
-# by any target until U6.
+# Hand-written. The folders of ci that the model's test inputs name (spec B6), and the targets that own every script
+# of ci (U6, A4): the checks of the `light` job as tests, the git checks as binaries.
 filegroup(
     name = "oracle",
     srcs = glob(["oracle/**"]),
@@ -44,5 +47,227 @@ py_test(
     srcs = ["faults_table_test.py"],
     data = ["//build/faults:faults.tsv"],
     env = {"FAULTS_TSV": "$(rootpath //build/faults:faults.tsv)"},
+    tags = ["gate-pr"],
+)
+
+# U6 lot A (A7 to A16): the checks of the `light` job that read files. The JDK and Python folders of the build come
+# first on the PATH of each script (build/junit/tool_path.sh): the CI container has neither.
+test_tools(name = "tools")
+
+SKILLS = ["//.claude:skills"]
+
+TOOLS_ENV = {"JUNIT_TOOLS": "$(rlocationpath :tools)"}
+
+sh_test(
+    name = "pstack_extends_test",
+    size = "small",
+    srcs = ["test-pstack-extends.sh"],
+    data = [":tools", "pstack-extends.py", "//build/junit:tool_path.sh"] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "upstream_intake_test",
+    size = "small",
+    srcs = ["test-upstream-intake.sh"],
+    data = [":tools", "hygiene.sh", "leak.pattern", "upstream-intake.sh", "upstream-intake-mark", "//build/junit:tool_path.sh"],
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "role_split_test",
+    size = "small",
+    srcs = ["test-check-role-split.sh"],
+    data = [":tools", "check-role-split.sh", "//build/junit:tool_path.sh"],
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "check_inputs_test",
+    size = "small",
+    srcs = ["test-check-inputs.sh"],
+    data = [
+        ":tools",
+        "gate.sh",
+        "hygiene.sh",
+        "journeys",
+        "oracle",
+        "translation-oracle",
+        "//build/junit:tool_path.sh",
+        "//plugins/TlaPlugin:gate.sh",
+        "//use-assembly:check-plugins.sh",
+        "//use-assembly:use_home",
+    ] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "lint_test",
+    size = "small",
+    srcs = ["lint.sh"],
+    data = glob(["**/*.sh", "**/*.py"]) + ["ruff.toml"] + ["@shellcheck//:files", "@ruff//:files"],
+    env = {
+        "RUFF": "$(rlocationpath @ruff//:files)",
+        "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "actionlint_test",
+    size = "small",
+    srcs = ["actionlint.sh"],
+    data = ["@actionlint//:files", "@shellcheck//:files", "//.github/workflows:files"],
+    env = {
+        "ACTIONLINT": "$(rlocationpath @actionlint//:files)",
+        "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "links_test",
+    size = "small",
+    srcs = ["links.sh"],
+    data = ["@lychee//:files", "//:INSTALL", "//:README.md", "//docs:files", "//manual:main.md", "//plugins:README.md"],
+    env = {"LYCHEE": "$(rlocationpath @lychee//:files)"},
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "run_records_test",
+    size = "small",
+    srcs = ["run-records.sh"],
+    data = [":tools", "//build/junit:tool_path.sh", "//p2p:tla-plugin", "//prototypes/use-to-tla:units"] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+# U6 lot A (A14, A17 to A19): the git checks run from the checkout, with `bazel run`, which names it in
+# BUILD_WORKSPACE_DIRECTORY (https://bazel.build/versions/8.4.2/docs/user-manual#run). The scripts keep their paths:
+# the hooks call them by path.
+sh_binary(
+    name = "hygiene",
+    srcs = ["hygiene.sh"],
+    data = ["leak.pattern"],
+)
+
+sh_binary(
+    name = "role_split",
+    srcs = ["check-role-split.sh"],
+)
+
+sh_binary(
+    name = "tla_base",
+    srcs = ["tla-base-check.sh"],
+)
+
+sh_binary(
+    name = "skill_sync",
+    srcs = ["skill-sync.sh"],
+    data = ["plugin-skill-sync.sh", "verification-sync.sh"],
+)
+
+# The other scripts of ci own a binary each, so that every script is the source of a target (A4). The hooks and the
+# lead call them by path. The upstream routines (U7) and the lead tools (U10) keep their scripts as they are.
+sh_binary(
+    name = "gate",
+    srcs = ["gate.sh"],
+)
+
+sh_binary(
+    name = "lead_gate",
+    srcs = ["lead-gate.sh"],
+)
+
+sh_binary(
+    name = "plugin_skill_sync",
+    srcs = ["plugin-skill-sync.sh"],
+)
+
+sh_binary(
+    name = "verification_sync",
+    srcs = ["verification-sync.sh"],
+)
+
+sh_binary(
+    name = "upstream_intake",
+    srcs = ["upstream-intake.sh"],
+)
+
+sh_binary(
+    name = "upstream_watch",
+    srcs = ["upstream-watch.sh"],
+)
+
+sh_binary(
+    name = "writes_outside",
+    srcs = ["writes-outside.sh"],
+)
+
+sh_binary(
+    name = "noop_build",
+    srcs = ["noop-build.sh"],
+)
+
+sh_binary(
+    name = "check_runners",
+    srcs = ["check-runners.sh"],
+)
+
+sh_binary(
+    name = "check_cache_size",
+    srcs = ["check-cache-size.sh"],
+)
+
+sh_binary(
+    name = "reproducible",
+    srcs = ["reproducible.sh"],
+)
+
+py_binary(
+    name = "pstack_extends",
+    srcs = ["pstack-extends.py"],
+)
+
+py_binary(
+    name = "replay_pstack_acts",
+    srcs = ["replay-pstack-acts.py"],
+)
+
+py_binary(
+    name = "rewrite_plugin_paths",
+    srcs = ["rewrite-plugin-paths.py"],
+)
+
+# U6 lot A (A21): the gate levels of every test, on a dump of `bazel query 'tests(//...)'`.
+py_binary(
+    name = "gate_levels",
+    srcs = ["gate_levels.py"],
+)
+
+exports_files(["leak.pattern", "outside-bazel.tsv"], visibility = ["//visibility:public"])
+
+# U6 lot B (B1 to B8): the shape of the workflows.
+py_test(
+    name = "workflow_shape_test",
+    size = "small",
+    srcs = ["workflow_shape_test.py"],
+    args = [
+        "$(rootpaths //.github/workflows:files)",
+        "--bazelrc",
+        "$(rootpath //:.bazelrc)",
+        "--outside",
+        "$(rootpath :outside-bazel.tsv)",
+    ],
+    data = [
+        ":outside-bazel.tsv",
+        "//:.bazelrc",
+        "//.github/workflows:files",
+    ],
     tags = ["gate-pr"],
 )

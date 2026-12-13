@@ -43,6 +43,9 @@ _test_tools = rule(
     ],
 )
 
+# The same rule serves the shell checks of //ci and //.claude: build/junit/tool_path.sh reads the file it writes.
+test_tools = _test_tools
+
 def junit5_test(
         name,
         test_lib,

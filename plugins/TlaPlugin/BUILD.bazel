@@ -1438,3 +1438,5 @@ java_single_jar(
         "Main-Class: org.tzi.use.tla.shell.TlaPlugin",
     ],
 )
+
+exports_files(["gate.sh"], visibility = ["//visibility:public"])

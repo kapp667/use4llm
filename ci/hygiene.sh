@@ -25,7 +25,7 @@ while [ "$#" -gt 0 ]; do
 		*) range="$1"; shift ;;
 	esac
 done
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+cd "${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 1
 bad=0
 say() { echo "HYGIENE: $*"; bad=1; }
 

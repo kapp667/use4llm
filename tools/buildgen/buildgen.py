@@ -45,7 +45,7 @@ LAYOUT_MODES = ("0644", "0755")
 # A label of a layout row's `from`: an optional repository, a package and a target, such as //:COPYING.
 LABEL = re.compile(r"(@[\w.\-~+]*)?//[\w./+\-~]*:[\w./+\-~]+")
 LEVELS = ("pr", "full", "weekly", "release")
-REASONS = ("not-in-reactor", "skill-script", "carried-by-U2", "carried-by-U5", "carried-by-U6")
+REASONS = ("not-in-reactor", "skill-script", "carried-by-U2", "carried-by-U5")
 TOP_KEYS = ("bazel", "java", "resolution", "download", "module", "gate", "release", "uncovered", "deferred")
 DEFERRED_UNITS = ("U2", "U3", "U4", "U5", "U6", "U7", "none")
 BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "rules_shell", "rules_pkg")
@@ -113,6 +113,7 @@ CLOSED_FIXED = (
     "build/rules/use_home.bzl", "build/rules/file_tree.bzl", "build/rules/fat_jar.bzl", "build/rules/tlc.bzl", "build/java/BUILD.bazel",
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
     "build/junit/BUILD.bazel", "prototypes/use-to-tla/BUILD.bazel", "plugins/BUILD.bazel",
+    "docs/BUILD.bazel", "manual/BUILD.bazel", ".github/workflows/BUILD.bazel", "build/faults/BUILD.bazel",
 )
 
 
@@ -336,7 +337,7 @@ def parse(root, raw):
     check_gui_licenses(module_list, resolutions)
     return {
         "bazel": bazel, "java": java, "resolutions": resolutions, "downloads": downloads,
-        "modules": modules, "gates": parse_gates(raw.get("gate", [])), "release": rel,
+        "modules": modules, "gates": parse_gates(root, raw.get("gate", [])), "release": rel,
         "uncovered": parse_uncovered(raw.get("uncovered", [])),
         "deferred": parse_deferred(raw.get("deferred", [])),
         "chunks": parse_chunks(root),
@@ -681,7 +682,7 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     return mod
 
 
-def parse_gates(rows):
+def parse_gates(root, rows):
     out, carriers = [], set()
     for i, g in enumerate(rows):
         key = natural(i, g, "name", "gate")
@@ -692,11 +693,17 @@ def parse_gates(rows):
             refuse(f"{key}.carrier", f"{carrier} has a second gate row")
         carriers.add(carrier)
         level = req(g, key, "level", str)
-        if level not in LEVELS:
+        retired = opt(g, key, "retired", bool, False)
+        if level == "none":
+            # A retired gate keeps its row as the record of the decision that removed its carrier.
+            if not retired:
+                refuse(f"{key}.level", "none needs retired = true")
+            if os.path.exists(os.path.join(root, carrier)):
+                refuse(f"{key}.carrier", f"retired carrier {carrier} still exists")
+        elif level not in LEVELS:
             refuse(f"{key}.level", "expected pr, full, weekly or release")
         if req(g, key, "decision", str) == "" and level != "pr":
             refuse(f"{key}.decision", f"level {level} needs the protocol-log ts of its decision")
-        opt(g, key, "retired", bool, False)
         out.append(g)
     return out
 
@@ -1510,7 +1517,8 @@ def layout_labels(M):
 def render_root_build(M):
     """The root package's BUILD.bazel: the root files the release zip takes from it (A14)."""
     files, _ = layout_labels(M)
-    return "\n".join([HEADER, "exports_files(" + json.dumps(files) + ', visibility = ["//visibility:public"])', ""])
+    # .bazelrc is read by //ci:workflow_shape_test (U6, B6).
+    return "\n".join([HEADER, "exports_files(" + json.dumps(files + [".bazelrc"]) + ', visibility = ["//visibility:public"])', ""])
 
 
 def render_release_block(existing, M):
@@ -1580,6 +1588,8 @@ def plan(M, root, omit=()):
         # A file that the release layout takes from this package is exported to every package (spec A14).
         layout_files = sorted(r["from"].split(":", 1)[1] for r in M["release"]["layout"]
                               if r["from"].startswith("//" + m["path"] + ":"))
+        # The gate script of a module is read by //ci:check_inputs_test, so it is exported too (U6, A16).
+        layout_files = sorted(set(layout_files) | ({m["gate"]} if m["gate"] else set()))
         if layout_files:
             text += "\n" + "exports_files(" + json.dumps(layout_files) + ', visibility = ["//visibility:public"])\n'
         out[f"{m['path']}/BUILD.bazel"] = text
@@ -1587,6 +1597,8 @@ def plan(M, root, omit=()):
         values_of[m["path"]] = (mapped, m["inputs"])
     for g in M["gates"]:
         carrier = g["carrier"]
+        if g.get("retired"):
+            continue
         if carrier.startswith("gate-"):
             continue
         if carrier.startswith("//"):

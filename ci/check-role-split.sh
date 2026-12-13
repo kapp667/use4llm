@@ -23,7 +23,7 @@ set -uo pipefail
 
 case "${1:-}" in -h|--help) sed -n '2,21p' "$0"; exit 0 ;; esac
 base="${1:-origin/develop}"; head="${2:-HEAD}"
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+cd "${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 2
 git rev-parse --verify -q "$base^{commit}" >/dev/null || { echo "unknown base: $base" >&2; exit 2; }
 git rev-parse --verify -q "$head^{commit}" >/dev/null || { echo "unknown head: $head" >&2; exit 2; }
 tip="$(tr -d '[:space:]' < ci/imported-plugins-tip 2>/dev/null || true)"

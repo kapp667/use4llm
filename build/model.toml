@@ -211,6 +211,36 @@ sha256 = "bbcdb8f2a30c1d10715a4ed5a45ae2a5d2d049b7002f70292ed0906ba4f2309e"
 kind = "file"
 
 [[download]]
+name = "shellcheck"
+url = "https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz"
+sha256 = "6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87"
+kind = "archive"
+strip_prefix = "shellcheck-v0.10.0"
+files = ["shellcheck"]
+
+[[download]]
+name = "ruff"
+url = "https://github.com/astral-sh/ruff/releases/download/0.16.9/ruff-x86_64-unknown-linux-gnu.tar.gz"
+sha256 = "1bfbb819b5d4f9af501748862276b60e412d336034d99387691a4d4bce7a6f13"
+kind = "archive"
+strip_prefix = "ruff-x86_64-unknown-linux-gnu"
+files = ["ruff"]
+
+[[download]]
+name = "actionlint"
+url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+sha256 = "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+kind = "archive"
+files = ["actionlint"]
+
+[[download]]
+name = "lychee"
+url = "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.18.1/lychee-x86_64-unknown-linux-gnu.tar.gz"
+sha256 = "0d48569e2dc11c1917fa98321dfd7aa675fba03b79f41e8e74afa3223e30d379"
+kind = "archive"
+files = ["lychee"]
+
+[[download]]
 name = "use4llm_historic"
 url = "https://github.com/kapp667/use4llm/archive/af444c47534c4ef9254f24034757e5a499edf660.tar.gz"
 sha256 = "1a058deab9c8aea4269b0d849ab1f38c1ce8ded0f1d9b1b33923fc7d2f1fbfe2"
@@ -316,32 +346,9 @@ glob = "plugins/docs/**"
 reason = "skill-script"
 until = "U10"
 
-[[uncovered]]
-glob = ".claude/hooks/*.py"
-reason = "skill-script"
-until = "U10"
-
-[[uncovered]]
-glob = ".claude/hooks/*.sh"
-reason = "skill-script"
-until = "U10"
-
-[[uncovered]]
-glob = "ci/*.sh"
-reason = "carried-by-U6"
-until = "U6"
-
-[[uncovered]]
-glob = "p2p/tla-plugin/**/*.py"
-reason = "carried-by-U6"
-until = "U6"
-
-
-
-[[uncovered]]
-glob = "ci/*.py"
-reason = "carried-by-U6"
-until = "U6"
-
-
-
+[[gate]]
+name = "maven4-compat"
+carrier = ".github/workflows/maven4-compat.yml"
+level = "none"
+decision = "2026-12-11T18:10:00Z"
+retired = true

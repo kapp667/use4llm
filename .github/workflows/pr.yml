@@ -1,8 +1,8 @@
 name: PR
 
 # Builds and tests the whole tree with Bazel on each pull request, in one pinned container. The
-# verdict job is the one required status. Called by another workflow, such as full.yml, it runs the
-# same build, so this file stays the one definition of the check.
+# verdict job is the one required status. Every check of the pull request level runs in job ci:
+# the git checks, the build, the tests tagged gate-pr, and the shell gates around Bazel.
 on:
   pull_request:
     branches: [develop, 'TLA\+']
@@ -12,10 +12,6 @@ on:
         description: 'The branch, tag or commit to check out. Empty: the commit of the calling run.'
         type: string
         default: ''
-      every-steps-chunk:
-        description: 'Judge every chunk of the steps check, without its store of passed digests.'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -52,9 +48,11 @@ jobs:
           apt-get update -qq
           apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
 
+      # The git checks read the history, so the checkout fetches all of it.
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
 
       # actions/checkout v4.2.2 writes its safe.directory entry under a temporary HOME (the log of the
       # checkout step says so), so a later step does not inherit it. The container runs as root, but the
@@ -95,8 +93,33 @@ jobs:
             exit 1
           fi
 
+      # Lists what the runner holds outside Bazel's output tree now. The diff step below reports what the
+      # job added, so a script or an action that writes into /tmp, ~/.java or the checkout fails the job.
+      - name: Snapshot the files outside Bazel's output tree
+        run: ci/writes-outside.sh snap "$RUNNER_TEMP/writes-before.txt"
+
       - name: Check the generated build files and the build model
         run: bazel run //tools/buildgen -- check
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        run: bazel run --config=ci //ci:hygiene -- origin/develop..HEAD
+
+      # A pull request to TLA+, or a called run on anything but develop.
+      - name: Check the role split of each commit
+        if: github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')
+        run: bazel run --config=ci //ci:role_split -- origin/develop HEAD
+
+      # A pull request to TLA+ checks its commits. A push to TLA+ checks the commits it adds.
+      - name: Check that TLA+ has develop and that units start from TLA+
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bazel run --config=ci //ci:tla_base -- "$RANGE"
+
+      # Each verification skill still describes the code it covers, without running it.
+      - name: Check that the verification skills are in sync
+        run: bazel run --config=ci //ci:skill_sync
 
       - name: Build every target
         run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
@@ -108,65 +131,54 @@ jobs:
           bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > "$RUNNER_TEMP/javac.json"
           bazel run --config=ci //build:ep_aquery -- "$RUNNER_TEMP/javac.json"
 
-      # The probe reads the checkout by absolute path, so the variable names the checkout. U1 tests only
-      # the packages it builds; the module test suites join at U3, which widens this to //....
+      # A test cannot list //..., so the query runs outside and the binary reads its dump. Each test has
+      # exactly one gate tag, and each gate level other than pr has a row and a logged decision.
+      - name: Check the gate level of every test
+        run: |
+          bazel query --config=ci 'tests(//...)' --output=streamed_jsonproto > "$RUNNER_TEMP/tests.json"
+          bazel run --config=ci //ci:gate_levels -- "$RUNNER_TEMP/tests.json"
+
+      # The probe reads the checkout by absolute path, so the variable names the checkout. The tests that
+      # read the checkout run on the host, in the next step, and are tagged host.
       - name: Run the tests tagged gate-pr
-        run: PROBE_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //... 2>&1 | tee "$RUNNER_TEMP/test.log"
+        env:
+          PROBE_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --test_tag_filters=gate-pr,-host //... 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # A test that reads the checkout runs on the host, not in the sandbox, and carries the host tag. A new
+      # one needs no edit here. Its config is in .bazelrc, and the runner check below never sees its log.
+      - name: Run the tests that read the checkout on the host
+        env:
+          U1_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --config=host --test_tag_filters=host //...
+
+      # A second build of the whole tree runs no action. It follows the tests, so it also covers their outputs.
+      - name: Check that a second build runs no action
+        run: ci/noop-build.sh --config=ci
+
+      - name: Snapshot the files outside Bazel's output tree again
+        run: ci/writes-outside.sh snap "$RUNNER_TEMP/writes-after.txt"
+
+      - name: Fail on a file that the job left outside Bazel's output tree
+        run: ci/writes-outside.sh diff "$RUNNER_TEMP/writes-before.txt" "$RUNNER_TEMP/writes-after.txt"
 
       # Each process summary line of the build and test logs names the runner of every action. A
-      # runner other than the Linux sandbox, or a cache hit, fails the job. Javac runs as a worker
-      # under the default list, so a worker here shows a sandbox flag that was removed.
+      # runner other than the Linux sandbox, or a cache hit, fails the job.
       - name: Check that every action ran in the Linux sandbox or came from a cache
-        run: |
-          check_runners() {
-            local log=$1 line names bad
-            # Bazel writes "1 process:" for one action and "N processes:" for more.
-            line=$(grep -E '^INFO: .*process(es)?: ' "$log" | tail -n 1)
-            if [ -z "$line" ]; then
-              # A run with no action at all prints no summary line.
-              if grep -Eq 'Build completed.*, 0 total actions' "$log"; then return 0; fi
-              echo "$log: no process summary line" >&2
-              return 1
-            fi
-            names=$(sed -E -e 's/.*process(es)?: //' -e 's/\.$//' -e 's/([0-9]),([0-9])/\1\2/g' <<<"$line" \
-              | tr ',' '\n' | sed -E -e 's/^ *[0-9]+ //' -e 's/ *$//')
-            bad=$(grep -Evx 'linux-sandbox|internal|disk cache hit|action cache hit' <<<"$names" || true)
-            if [ -n "$bad" ]; then
-              echo "$log: actions ran outside the Linux sandbox: $bad" >&2
-              return 1
-            fi
-          }
-          status=0
-          for log in "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"; do
-            check_runners "$log" || status=1
-          done
-          exit $status
+        run: ci/check-runners.sh "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"
 
       # GitHub limits a repository's caches to 10 GB. The disk cache is kept under 3 GiB by its own
-      # garbage collection (.bazelrc), and this step fails the job if the caches are still larger. It
-      # prints the size of each folder, and it fails with the folder's name when a folder is missing.
+      # garbage collection (.bazelrc), and this check fails the job if the caches are still larger.
       - name: Check the size of the Bazel caches
-        run: |
-          total=0
-          status=0
-          for dir in /var/cache/bazel/disk /var/cache/bazel/repo; do
-            if [ ! -d "$dir" ]; then
-              echo "the Bazel cache folder $dir is missing" >&2
-              status=1
-              continue
-            fi
-            kb=$(du -sk "$dir" | cut -f1) || { echo "cannot measure $dir" >&2; exit 1; }
-            echo "$dir: ${kb} KiB"
-            total=$((total + kb))
-          done
-          [ "$status" -eq 0 ] || exit 1
-          echo "Bazel caches: ${total} KiB, limit 3145728 KiB (3 GiB)"
-          [ "$total" -le 3145728 ] || { echo "the Bazel caches exceed 3 GiB" >&2; exit 1; }
+        run: ci/check-cache-size.sh
 
-      # The test that reads the checkout runs on the host, not in the sandbox, so it is not in the
-      # gate-pr run above. Its config is in .bazelrc, and the runner check above never sees its log.
-      - name: Run the tests that read the checkout on the host
-        run: U1_SOURCE_ROOT=$GITHUB_WORKSPACE bazel test --config=ci --config=host //tools/buildgen:u1_tree_test //tools/buildgen:u2_tree_test //tools/buildgen:u3_tree_test //tools/buildgen:u4_tree_test //tools/buildgen:u4b_tree_test //tools/buildgen:u5_tree_test //tools/buildgen:u5b_tree_test
+      - name: Upload the test logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: testlogs
+          path: bazel-testlogs/
+          if-no-files-found: ignore
 
       - name: Save the Bazel disk and repository caches
         uses: actions/cache/save@v4.2.3

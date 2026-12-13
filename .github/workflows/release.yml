@@ -59,7 +59,9 @@ jobs:
 
       # Two cold builds of the zip, each with its own output base and caches, give the same bytes (spec B4).
       - name: Check that the release zip is reproducible
-        run: plugins/docs/bazel-migration/run/checks/reproducible.sh bazel-bin/use-assembly/use-7.5.0-use-bin.zip -- bash -c 'bazel --output_user_root="$(mktemp -d)" build --config=ci --disk_cache="$(mktemp -d)" --repository_cache="$(mktemp -d)" //use-assembly:release_zip'
+        run: |
+          # shellcheck disable=SC2016
+          plugins/docs/bazel-migration/run/checks/reproducible.sh bazel-bin/use-assembly/use-7.5.0-use-bin.zip -- bash -c 'bazel --output_user_root="$(mktemp -d)" build --config=ci --disk_cache="$(mktemp -d)" --repository_cache="$(mktemp -d)" //use-assembly:release_zip'
 
       - name: Create release
         if: ${{ !inputs.dry_run }}

@@ -9,6 +9,8 @@
 # Needs origin/develop and enough history; it does not use the network.
 set -euo pipefail
 
+# bazel run starts in the runfiles: BUILD_WORKSPACE_DIRECTORY names the checkout (https://bazel.build/versions/8.4.2/docs/user-manual#run).
+cd "${BUILD_WORKSPACE_DIRECTORY:-.}" || exit 2
 range="${1:?usage: tla-base-check.sh <range>}"
 dev=origin/develop
 end="${range##*..}"

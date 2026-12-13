@@ -5,6 +5,9 @@
 # the check passes on the clean copy, then exits non-zero on the broken copy and
 # names both faults.
 set -euo pipefail
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 tmp="$(mktemp -d)"

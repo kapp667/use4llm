@@ -11,6 +11,9 @@
 # Usage: ci/test-check-role-split.sh [<script>]   (default: ci/check-role-split.sh)
 # Prints one PASS or FAIL line per case, then ROLE SPLIT TEST OK, or exits 1.
 set -euo pipefail
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
 
 script="$(realpath "${1:-$(dirname "${BASH_SOURCE[0]}")/check-role-split.sh}")"
 work="$(mktemp -d)"

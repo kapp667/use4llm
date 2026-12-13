@@ -9,6 +9,9 @@
 # Usage: ci/test-upstream-intake.sh [<script>]   (default: ci/upstream-intake.sh)
 # Prints one PASS or FAIL line per case, then UPSTREAM INTAKE TEST OK, or exits 1.
 set -euo pipefail
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
 
 script="$(realpath "${1:-$(dirname "${BASH_SOURCE[0]}")/upstream-intake.sh}")"
 work="$(mktemp -d)"

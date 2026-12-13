@@ -16,3 +16,10 @@ tla_ci_test(
     ],
     tags = ["gate-pr"],
 )
+
+# The unit records and their evidence, which //ci:run_records_test checks (U6, A15).
+filegroup(
+    name = "units",
+    srcs = glob(["units/**"]),
+    visibility = ["//ci:__pkg__"],
+)

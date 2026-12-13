@@ -1,3 +1,6 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build:rules/junit.bzl", "test_tools")
+
 # Hand-written. The shipped skills, which the checks of the TLA+ plugin and of use-skill-checks read by path
 # from the repository root (spec B2). The model names them as //.claude:skills.
 filegroup(
@@ -12,4 +15,61 @@ filegroup(
     name = "tla_reference",
     srcs = glob(["skills/tla-reference/**"]),
     visibility = ["//visibility:public"],
+)
+
+# U6 lot A (A5, A13): the hook scripts and the four shell checks of the hooks. Each check puts the Python of the build
+# first on its PATH (build/junit/tool_path.sh).
+filegroup(
+    name = "hooks",
+    srcs = glob(["hooks/*"]),
+)
+
+test_tools(name = "tools")
+
+sh_test(
+    name = "hook_ask_only_allowed_test",
+    size = "small",
+    srcs = ["hooks/test-ask-only-allowed.sh"],
+    data = [":hooks", ":tools", "//build/junit:tool_path.sh", "//ci:leak.pattern"],
+    env = {
+        "HOOKS_DIR": ".claude/hooks",
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "hook_privacy_gate_test",
+    size = "small",
+    srcs = ["hooks/test-privacy-gate.sh"],
+    data = [":hooks", ":tools", "//build/junit:tool_path.sh", "//ci:leak.pattern"],
+    env = {
+        "HOOKS_DIR": ".claude/hooks",
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "hook_pstack_acts_test",
+    size = "small",
+    srcs = ["hooks/test-pstack-acts.sh"],
+    data = [":hooks", ":tools", "//build/junit:tool_path.sh", "//ci:leak.pattern"],
+    env = {
+        "HOOKS_DIR": ".claude/hooks",
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "hook_tla_pr_target_test",
+    size = "small",
+    srcs = ["hooks/test-tla-pr-target.sh"],
+    data = [":hooks", ":tools", "//build/junit:tool_path.sh", "//ci:leak.pattern"],
+    env = {
+        "HOOKS_DIR": ".claude/hooks",
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+    },
+    tags = ["gate-pr"],
 )

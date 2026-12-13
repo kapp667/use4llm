@@ -12,7 +12,7 @@
 set -uo pipefail
 
 [ "$#" -le 1 ] || { sed -n '2,3p' "$0" >&2; exit 2; }
-cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+cd "${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 2
 head="${1:-HEAD}"
 git rev-parse --verify --quiet "$head^{commit}" >/dev/null || { echo "ERROR: no commit $head" >&2; exit 2; }
 

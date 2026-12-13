@@ -6,7 +6,10 @@
 # A stub `claude` stands in for the model, says PASS, and records each call.
 # Prints PASS or FAIL per case; exits non-zero on any FAIL. HOOK=<file> tests another copy.
 set -u
-hook="${HOOK:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/privacy-gate.sh}"
+# Under Bazel the JDK and Python of the build come first on PATH (build/junit/tool_path.sh).
+# shellcheck source=/dev/null
+[ -z "${JUNIT_TOOLS:-}" ] || . "$TEST_SRCDIR/_main/build/junit/tool_path.sh"
+hook="${HOOK:-$(cd "${HOOKS_DIR:-$(dirname "${BASH_SOURCE[0]}")}" && pwd)/privacy-gate.sh}"
 dir="$(mktemp -d)"; trap 'rm -rf "$dir"' EXIT
 mkdir "$dir/bin"
 printf '#!/bin/sh\ncat >/dev/null; touch "%s/model-ran"; echo PASS\n' "$dir" >"$dir/bin/claude"

@@ -26,7 +26,7 @@ java_library(
     deps = ["@m2_tla//:org_junit_platform_junit_platform_console_standalone"],
 )
 
-exports_files(["in_workdir.sh"])
+exports_files(["in_workdir.sh", "tool_path.sh"])
 
 # The folder that the verify-modelvalidator and translation-oracle checks read for their JUnit 4 jars (spec B6).
 file_tree(

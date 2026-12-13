@@ -7,3 +7,9 @@ filegroup(
     srcs = glob(["tla-plugin/handover/**"]),
     visibility = ["//visibility:public"],
 )
+
+filegroup(
+    name = "tla-plugin",
+    srcs = glob(["tla-plugin/**"]),
+    visibility = ["//visibility:public"],
+)
