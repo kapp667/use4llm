@@ -271,3 +271,91 @@ py_test(
     ],
     tags = ["gate-pr"],
 )
+
+# The scripts of the subfolders: the journeys, the ModelValidator oracle and the translation oracle. Each is the
+# source of a binary of its own (A4); the filegroups above carry them as data to the checks that run them.
+
+sh_binary(
+    name = "journeys_1_6_copied_state_and_opexit_run",
+    srcs = ["journeys/1-6-copied-state-and-opexit/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_12_15_exit_codes_and_gen_flags_run",
+    srcs = ["journeys/12-15-exit-codes-and-gen-flags/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_18_2_test_suite_exit_run",
+    srcs = ["journeys/18-2-test-suite-exit/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_9_ship_fork_plugin_run",
+    srcs = ["journeys/9-ship-fork-plugin/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_run_all",
+    srcs = ["journeys/run-all.sh"],
+)
+
+sh_binary(
+    name = "oracle_bounds_tests_run",
+    srcs = ["oracle/bounds-tests/run.sh"],
+)
+
+sh_binary(
+    name = "oracle_bounds",
+    srcs = ["oracle/bounds.sh"],
+)
+
+sh_binary(
+    name = "oracle_compare",
+    srcs = ["oracle/compare.sh"],
+)
+
+sh_binary(
+    name = "oracle_metrics",
+    srcs = ["oracle/metrics.sh"],
+)
+
+sh_binary(
+    name = "oracle_parse",
+    srcs = ["oracle/parse.sh"],
+)
+
+sh_binary(
+    name = "oracle_run",
+    srcs = ["oracle/run.sh"],
+)
+
+sh_binary(
+    name = "oracle_state",
+    srcs = ["oracle/state.sh"],
+)
+
+sh_binary(
+    name = "oracle_widen",
+    srcs = ["oracle/widen.sh"],
+)
+
+sh_binary(
+    name = "oracle_witness",
+    srcs = ["oracle/witness.sh"],
+)
+
+py_binary(
+    name = "translation_oracle_expressions",
+    srcs = ["translation-oracle/expressions.py"],
+)
+
+sh_binary(
+    name = "translation_oracle_run",
+    srcs = ["translation-oracle/run.sh"],
+)
+
+py_binary(
+    name = "translation_oracle_summarize",
+    srcs = ["translation-oracle/summarize.py"],
+)
