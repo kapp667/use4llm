@@ -31,12 +31,16 @@ promise before you drive it.
 
 ## Features
 
+These features are checked at the U7 head:
+
+- [The CI checks are tests and binaries of the build](ci-checks.md). Nine journeys.
+  Actionlint, the download checksum, the role split, commit hygiene, links, shellcheck, ruff, the import of an
+  upstream POM change and the sync check for a dropped one.
+- [Every CI action outside Bazel is listed, and the workflows keep their shape](outside-bazel.md).
+  Eight journeys on `//ci:workflow_shape_test`.
+
 These features are checked at the U6 head:
 
-- [The CI checks are tests and binaries of the build](ci-checks.md). Seven journeys.
-  Actionlint, the download checksum, the role split, commit hygiene, links, shellcheck and ruff.
-- [Every CI action outside Bazel is listed, and the workflows keep their shape](outside-bazel.md).
-  Seven journeys on `//ci:workflow_shape_test`.
 - [Every test has one gate level](gate-levels.md). One journey.
 - [Every planted fault is caught, and the release zip is reproducible](faults.md). Two journeys.
 - [A rerun does no work](rerun-does-no-work.md). One journey.
@@ -69,11 +73,14 @@ Checked at the U2 head:
 
 Checked at the U1 head:
 
-- [The generator audit refuses every hand change to the build](buildgen-audit.md). Four journeys
-  and one scope check.
+- [The generator audit refuses every hand change to the build](buildgen-audit.md). Five journeys
+  and one scope check. The journey `buildgen-table-bad-blob` is new at U7.
 - [The dependency locks cannot drift in silence](lock-integrity.md). Four journeys.
 - [Every action runs in the hermetic Linux sandbox](sandbox.md). Four journeys.
 - [The generator runs on the hermetic Python toolchain](toolchains.md). One journey.
+
+U7 adds four journeys: the import of an upstream POM change, the sync check for a dropped change, a Maven call in
+`upstream-intake.yml` and a bad row of the `upstream_pom` table.
 
 U6 restored the four features that were not checked at the U1 head: writes outside the output tree,
 a rerun that does no work, the listed CI actions, and a failing check that fails `verdict`.

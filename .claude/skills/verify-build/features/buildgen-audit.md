@@ -15,6 +15,7 @@ exit code and the finding line. It then restores the tree and checks that `check
 | <a id="pom-re-added"></a>`pom-re-added` | `pom.xml` at the root | exit 1, `maven-file: pom.xml` | B22 | `scripts/buildgen-pom-re-added.sh` |
 | <a id="hand-written-java-library"></a>`hand-written-java-library` | A `BUILD.bazel` with a `java_library` in a new package | exit 1, `unowned-build-file` | B23 | `scripts/buildgen-hand-written-java-library.sh` |
 | <a id="script-without-target"></a>`script-without-target` | `tools/foo.sh`, which no target and no `[[uncovered]]` row owns | exit 1, `uncovered-source` | B24 | `scripts/buildgen-script-without-target.sh` |
+| <a id="upstream-pom-row"></a>`upstream-pom-row` | The row `"use-gui/pom.xml"` of the `[upstream_pom]` table in `build/model.toml` gets the value `zz` | exit 2, `buildgen: refused: upstream_pom[use-gui/pom.xml]: expected a git blob sha`. The clean tree passes first | U7 A3 | `scripts/buildgen-table-bad-blob.sh` |
 
 The script fault uses `tools/foo.sh`, not `ci/foo.sh`. The model defers `ci/**` to U6 with an
 `[[uncovered]]` row, so `ci/foo.sh` is owned.

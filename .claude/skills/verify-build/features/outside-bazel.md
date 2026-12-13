@@ -8,6 +8,7 @@ The promise is that `ci/outside-bazel.tsv` names every `run:` command of `pr.yml
 | --- | --- | --- | --- | --- |
 | <a id="unlisted-run-line"></a>`unlisted-run-line` | A new step `run: python3 ci/foo.py` in `pr.yml` | `bazel test --config=ci //ci:workflow_shape_test` exits 3 with `not in ci/outside-bazel.tsv`. The clean tree passes first | B5, F4 | `scripts/shape-unlisted-run-line.sh` |
 | <a id="maven-call"></a>`maven-call` | A new step `run: ./mvnw -q verify` in `pr.yml` | The test exits 3 with `pr.yml:<line>: calls Maven` | B8, E1 | `scripts/shape-mvn-readded.sh` |
+| <a id="upstream-maven-call"></a>`upstream-maven-call` | A line `./mvnw -B verify` after the `pick` line of `upstream-intake.yml` | The test exits 3 with `upstream-intake.yml:<line>: calls Maven` | U7 B6 | `scripts/shape-upstream-maven.sh` |
 | <a id="norun-validations"></a>`norun-validations` | `--norun_validations` added to the build step of `pr.yml` | The test exits 3 with `pr.yml: --norun_validations skips the validation actions` | B3, F2 | `scripts/shape-norun-validations.sh` |
 | <a id="container-removed"></a>`container-removed` | The `image: ubuntu:24.04@sha256:...` line removed from `pr.yml` | The test exits 3 with `job ci runs bazel outside the pinned ubuntu:24.04 container` | B2, F5 | `scripts/shape-container-removed.sh` |
 | <a id="filter-removed"></a>`filter-removed` | `--test_tag_filters=gate-pr,gate-full,-host` removed from the `bazel test` lines of `full.yml` | The test exits 3 with `selects no allowed tag filter` | B4, F3 | `scripts/shape-full-filter-removed.sh` |

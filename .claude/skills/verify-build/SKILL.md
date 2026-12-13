@@ -1,6 +1,6 @@
 ---
 name: verify-build
-description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Every Maven test suite runs under Bazel at its gate level with the same cases. Suite selection follows Surefire and Failsafe. A skipped or empty test is refused. Test paths map to the test temp folder or to runfiles. The USE home holds the plugin jars. Tests run with the build's own JDK and Python. The release zip holds the entries of the Maven zip with the right modes, no provided dependency, and the same bytes in two cold builds. The steps check runs in 14 cached chunks that cover every body once, and a plugin change that leaves the generated spec alone does not rerun TLC. The prototype CI runs as one test with the USE home as input and the toolchain interpreter on its PATH. The workflows keep their shape, and every CI action outside Bazel is listed. Every test has one gate level. A rerun does no work. The job writes nothing outside Bazel's output tree. Every planted fault is caught, and the release zip is reproducible. The git, lint, link, actionlint and checksum checks of CI fail on their faults. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
+description: Check the promises of the Bazel build and the CI workflow of this repository. The generator audit refuses every hand change to the build. The dependency locks cannot drift. Every action runs in the hermetic Linux sandbox. The generator runs on the hermetic Python toolchain. The build keeps Error Prone, lint, JPMS descriptors and Checkstyle. The jar entries match the Maven base. Provided jars stay off the runtime classpath. The pinned versions hold. Every Maven test suite runs under Bazel at its gate level with the same cases. Suite selection follows Surefire and Failsafe. A skipped or empty test is refused. Test paths map to the test temp folder or to runfiles. The USE home holds the plugin jars. Tests run with the build's own JDK and Python. The release zip holds the entries of the Maven zip with the right modes, no provided dependency, and the same bytes in two cold builds. The steps check runs in 14 cached chunks that cover every body once, and a plugin change that leaves the generated spec alone does not rerun TLC. The prototype CI runs as one test with the USE home as input and the toolchain interpreter on its PATH. The workflows keep their shape, and every CI action outside Bazel is listed. Every test has one gate level. A rerun does no work. The job writes nothing outside Bazel's output tree. Every planted fault is caught, and the release zip is reproducible. The git, lint, link, actionlint and checksum checks of CI fail on their faults. An upstream POM change reaches the model or fails the intake. Use when ci/verification-sync.sh marks verify-build STALE, and then only for the promises whose covered files changed.
 ---
 
 # Verify the build
@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 78 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 82 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -115,6 +115,11 @@ changed since the sync commit.
   the clone and commits it, `shape_ok` and `shape_fails <regex>...` for `//ci:workflow_shape_test`, and
   `gate_levels_run`, which dumps the tests of the clone and runs `//ci:gate_levels` on the dump. A journey
   on `//build/faults:all` or on `ci/reproducible.sh` runs more than 15 minutes cold.
+- The journeys of the upstream POM sync (`ci-import-pom-unmapped.sh`, `ci-pom-dropped-by-git-rm.sh`,
+  `shape-upstream-maven.sh` and `buildgen-table-bad-blob.sh`) source `scripts/lib-u7.sh`. That file sources
+  `lib-u6.sh`. It adds `plant7 <name>`, which runs one plant of `scripts/u7-plants.py` in the clone and commits it,
+  and `X`, the upstream commit that the intake replays. `u7-plants.py edited_pom comment|artifact` prints the
+  blob of the `use-core/pom.xml` row of the model, edited as the argument says.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
@@ -126,15 +131,15 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated` |
+| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The upstream POM table and `import-pom`: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated` |
 | `tools/buildgen/fake_bazel.py` | The `bazel query` stand-in of the scope check |
-| `tools/buildgen/fixtures/base` | The fixture of the scope check |
-| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root` |
+| `tools/buildgen/fixtures/base` | The fixture of the scope check, with an empty `[upstream_pom]` table |
+| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root`. The `[upstream_pom]` rows: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`, `ci-pom-dropped-by-git-rm` |
 | `.bazelrc` | `probe-*`, `spawn-strategy-removed`, `bootstrap-system-python`, `lock-stale-module-lock`, `shape-bazelrc-flag-removed`, `rerun-stamped-genrule` |
 | `MODULE.bazel` | `lock-*`, `bootstrap-system-python`, `ci-download-sha-digit`: the locked downloads of the CI tools |
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
-| `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads |
+| `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
 | `build/java/BUILD.bazel` | `ep-jvm-opts-empty`, `ep-aquery-default-builder`: the Error Prone plugin target, the builder and `jvm_opts` |
 | `build/ep_aquery.py` | `ep-aquery-*`: the check of the Javac actions |
 | `build/rules/policy.bzl` | `jpms-*`, `checkstyle-*`, `provided-lombok-runtime`, `skew-junit-jupiter`: the module, Checkstyle and classpath checks |
@@ -164,8 +169,10 @@ changed since the sync commit.
 | `prototypes/use-to-tla/BUILD.bazel` | `ci-use-home-dropped`, `ci-unlabelable-file`: the `data` of `tla_ci_test` |
 | `.claude/skills/verify-tla-plugin-steps/steps_check.py` | `steps-chunk-body-dropped`: the count of 279 bodies |
 | `.github/workflows/full.yml` | `shape-full-filter-removed`, `shape-bazelisk-sha-differs`: the `full` job |
-| `ci/workflow_shape_test.py` | `shape-*`: the test that reads both workflows and `.bazelrc` |
-| `ci/outside-bazel.tsv` | `shape-unlisted-run-line` |
+| `ci/workflow_shape_test.py` | `shape-*`: the test that reads every workflow and `.bazelrc` |
+| `.github/workflows/upstream-intake.yml` | `shape-upstream-maven`: the `pick` job |
+| `ci/upstream-pom-sync.py` | `ci-pom-dropped-by-git-rm` |
+| `ci/outside-bazel.tsv` | `shape-unlisted-run-line`, `shape-upstream-maven` |
 | `ci/gate_levels.py` | `gate-full-without-row` |
 | `ci/noop-build.sh` | `rerun-stamped-genrule` |
 | `ci/writes-outside.sh` | `writes-hygiene-touch` |
@@ -176,8 +183,8 @@ changed since the sync commit.
 | `ci/lint.sh` | `ci-lint-unquoted-arg`, `ci-lint-unused-import` |
 | `ci/actionlint.sh` | `ci-actionlint-bad-label` |
 | `ci/links.sh` | `ci-links-dead-link` |
-| `ci/BUILD.bazel` | `ci-*`, `shape-*`, `gate-full-without-row`: the tests and binaries of the CI checks |
-| `build/faults/faults.tsv` | `faults-bad-row` |
+| `ci/BUILD.bazel` | `ci-*`, `shape-*`, `gate-full-without-row`: the tests and binaries of the CI checks, `//ci:upstream_pom_sync` included |
+| `build/faults/faults.tsv` | `faults-bad-row`. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` |
 | `build/faults/BUILD.bazel` | `faults-bad-row`: the runner target `//build/faults:all` |
 | `build/faults/planted-fault.sh` | `faults-bad-row`: the runner |
 
@@ -200,7 +207,7 @@ The scope check rests on these assumptions.
 Sync commit: `81fa6453`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 81fa6453 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh
+	git diff --stat 81fa6453 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
