@@ -35,7 +35,13 @@ if [ "${1:-}" = pick ]; then
 					echo "upstream-intake: import-pom refused the upstream change to $p in $c; upstream_pom_sync fails until the model maps it" >&2
 			done
 			git add -A
-			git -c core.editor=true cherry-pick --continue 2> /dev/null || git -c core.editor=true commit -q --allow-empty -C "$c" --no-edit
+			# A pick that is empty once the POMs stay deleted cannot continue. Commit it with the -x line that git adds.
+			git -c core.editor=true cherry-pick --continue 2> /dev/null || {
+				git -c core.editor=true commit -q --allow-empty -C "$c" --no-edit
+				git commit -q --amend --allow-empty -F - <<< "$(git show -s --format=%B HEAD)
+
+(cherry picked from commit $c)"
+			}
 		fi
 		message="$(git show -s --format=%B HEAD)"
 		stripped="$(sed -E '/^claude-session:/Id; s#(https?://)?claude\.ai/code/session_[A-Za-z0-9]+##Ig' <<< "$message")"
