@@ -11,9 +11,9 @@ Your prompt names one issue, a worktree at `TLA+`, and an evidence folder. Read 
 You are the spec writer. Your spec is the only input of the next agent, a test writer who knows nothing else. You write no code and change nothing in the worktree.
 
 Build and run, from the worktree:
-- `mvn -q -B -o -pl use-core,use-gui -am package -DskipTests` builds `use-gui/target/use-gui.jar` (drop `-o` if offline fails).
-- Run USE with `java -jar use-gui/target/use-gui.jar -H=<home> -nogui -nr model.use script.cmd` (`bin/use` has CRLF endings and fails). A home with `etc/` is the USE 7.5.0 release at $MV_CACHE/use/use-7.5.0.
-- use-core unit tests: `mvn -q -B -o -pl use-core test`. Shell end-to-end tests: `mvn -B -pl use-core,use-gui verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ShellIT -DfailIfNoTests=false` (needs network), with pairs `use-gui/src/it/resources/**/testfiles/shell/tNNN.use` + `tNNN.in`.
+- `bazel build //use-assembly:use_home` builds the USE home at `bazel-bin/use-assembly/use_home`, with `lib/use-gui.jar`.
+- Run USE with `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=<home> -nogui -nr model.use script.cmd` (`bin/use` has CRLF endings and fails). A home with `etc/` is the USE 7.5.0 release at $MV_CACHE/use/use-7.5.0.
+- use-core unit tests: `bazel test //use-core:unit`. Shell end-to-end tests: `bazel test //use-gui:it_ShellIT`, with pairs `use-gui/src/it/resources/**/testfiles/shell/tNNN.use` + `tNNN.in`.
 
 Done means one file `<evidence>/spec-<n>.md` with these sections:
 1. **Behavior today.** A minimal model and script that reproduce the bug on `TLA+`, with the output you measured. Files next to the spec.

@@ -32,7 +32,7 @@ step() { # <name> <command...>: run in the out dir, log to <name>.log
 	else
 		echo "FAIL $name (exit $rc, $((SECONDS - t)) s); last lines of $out/$name.log:"
 		tail -20 "$out/$name.log" | sed 's/^/  /'
-		# Scripts send tool output (maven, the translator build, TLC) to files of their own.
+		# Scripts send tool output (the Bazel build, the translator build, TLC) to files of their own.
 		find "$out" -name '*.txt' -newer "$out/.step-start" -print | while read -r f; do
 			echo "  -- last lines of ${f#"$out"/}:"; tail -15 "$f" | sed 's/^/    /'
 		done

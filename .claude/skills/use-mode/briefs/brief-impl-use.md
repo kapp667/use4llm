@@ -17,8 +17,8 @@ Rules
 - If a hook refuses a long shell command, write it into a script in the evidence folder and run it with `bash`.
 
 Done means, from the worktree:
-1. `mvn -q -B -o -pl use-core test` exits 0.
-2. `mvn -B -pl use-core,use-gui verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ShellIT -DfailIfNoTests=false` exits 0 (needs network).
+1. `bazel test //use-core:unit` exits 0.
+2. `bazel test //use-gui:it_ShellIT` exits 0.
 3. `git status --short` is empty.
 
 Report, at most 120 words: per issue the change and commit hash; each command with its exit code; anything you could not make pass, with the output.

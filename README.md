@@ -8,7 +8,7 @@ use4llm is still a complete, general-purpose USE. LLM agents are the users it is
 
 ## Why a fork
 
-In several places, USE reported success when the model or the state was wrong. A person at the prompt notices that. A pipeline does not. This fork fixes those cases one at a time, each with a test that fails first. Java packages, jar names and Maven modules keep their upstream names, so that each fix can still be proposed upstream.
+In several places, USE reported success when the model or the state was wrong. A person at the prompt notices that. A pipeline does not. This fork fixes those cases one at a time, each with a test that fails first. Java packages, jar names and module names keep their upstream names, so that each fix can still be proposed upstream.
 
 ## What this fork changes
 
@@ -19,7 +19,7 @@ In several places, USE reported success when the model or the state was wrong. A
 - The `check` summary counts multiplicity violations ([#11](https://github.com/kapp667/use4llm/issues/11)).
 - A `!opexit` whose postcondition is false keeps the operation on the call stack ([#6](https://github.com/kapp667/use4llm/issues/6)).
 - A copied system state computes its derived values from its own data, not from the source state's ([#1](https://github.com/kapp667/use4llm/issues/1)).
-- The distribution ships the ModelValidator and the TLA+ plugin. The same `mvn verify` that builds USE compiles both from `plugins/`, and the build checks the shipped jars. The prebuilt upstream ModelValidator jar is gone ([#9](https://github.com/kapp667/use4llm/issues/9)).
+- The distribution ships the ModelValidator and the TLA+ plugin. The same Bazel build that builds USE compiles both from `plugins/`, and `//plugins/assembly-checks:it` checks the shipped jars. The prebuilt upstream ModelValidator jar is gone ([#9](https://github.com/kapp667/use4llm/issues/9)).
 - The `net` command listens on the loopback address only.
 
 The bundled plugins live under [`plugins/`](plugins/). They came from kapp667/use4llm-plugins, which is frozen and takes no new pull request. The TLA+ work lives on branch `TLA+`, and every pull request of that work targets `TLA+`.
@@ -28,7 +28,7 @@ The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. 
 
 ## Builds
 
-No build is published. Build the distribution with `./mvnw -B verify` at the repository root. It writes the USE zip to `use-assembly/target/`, with the ModelValidator and the TLA+ plugin built from the same commit. The [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release is no longer updated. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
+No build is published. Build the distribution with `bazel build //use-assembly:release_zip` at the repository root. It writes the USE zip to `bazel-bin/use-assembly/use-7.5.0-use-bin.zip`, with the ModelValidator and the TLA+ plugin built from the same commit. The [latest-develop](https://github.com/kapp667/use4llm/releases/tag/latest-develop) release is no longer updated. use4llm is a hard fork of useocl/use. A relevant upstream commit arrives by `git cherry-pick -x` in a pull request, and upstream is never merged.
 
 ## Credits
 

@@ -57,4 +57,4 @@ Even declaring it as a module allows creating a build-artifact configuration to 
 ### Register Plugins to USE
 - place a valid Plugin JAR
   - `use-core/target/lib/plugins/`when working in the IDE and running org.tzi.use.main.Main
-  - `use-assembly/src/main/resources/plugins/` and build (mvn clean package) to create a USE JAR with plugins 
+  - `use-assembly/src/main/resources/plugins/`, add it to the `resources` of `use_home` in `use-assembly/BUILD.bazel`, and build (`bazel build //use-assembly:use_home`) to create a USE home with plugins 
