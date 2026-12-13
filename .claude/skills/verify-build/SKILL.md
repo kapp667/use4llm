@@ -120,6 +120,10 @@ changed since the sync commit.
   `lib-u6.sh`. It adds `plant7 <name>`, which runs one plant of `scripts/u7-plants.py` in the clone and commits it,
   and `X`, the upstream commit that the intake replays. `u7-plants.py edited_pom comment|artifact` prints the
   blob of the `use-core/pom.xml` row of the model, edited as the argument says.
+- The journey of the `tla2tools.jar` release URL (`buildgen-archived-url.sh`) sources `scripts/lib-u8.sh`. That
+  file sources `lib-u7.sh`. It adds `plant8 <name>`, which runs one plant of `scripts/u8-plants.py` in the clone
+  and commits it. `u8-plants.py archived_url` puts the archived repository back in the `url` line of
+  `build/model.toml` and `MODULE.bazel`.
 - `scripts/run-journeys.sh <log dir> [journey.sh ...]` runs journeys one after the other on one
   output root. It exits 0 on `ALL PASS` and 1 on `SOME FAIL`.
 - `scripts/buildgen_audit_scope.py <checkout> [--buildgen <buildgen.py>]` runs the scope check.
