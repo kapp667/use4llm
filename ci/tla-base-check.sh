@@ -8,6 +8,8 @@
 #      fork point with the first parent is in develop (the unit was cut from develop).
 # Needs origin/develop and enough history; it does not use the network.
 set -euo pipefail
+# A Bazel binary has a runfiles tree next to it (https://bazel.build/versions/8.4.2/extending/rules#runfiles_location); a call by path has none.
+if [ -z "${BUILD_WORKSPACE_DIRECTORY:-}" ] && [ -d "$0.runfiles" ]; then echo "${0##*/}: run me with bazel run" >&2; exit 2; fi
 
 # bazel run starts in the runfiles: BUILD_WORKSPACE_DIRECTORY names the checkout (https://bazel.build/versions/8.4.2/docs/user-manual#run).
 cd "${BUILD_WORKSPACE_DIRECTORY:-.}" || exit 2

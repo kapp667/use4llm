@@ -16,6 +16,8 @@
 # Usage: ci/hygiene.sh [<range>] [--journeys <dir>]   (range defaults to origin/develop..HEAD)
 # Exits 0 only when nothing was found.
 set -uo pipefail
+# A Bazel binary has a runfiles tree next to it (https://bazel.build/versions/8.4.2/extending/rules#runfiles_location); a call by path has none.
+if [ -z "${BUILD_WORKSPACE_DIRECTORY:-}" ] && [ -d "$0.runfiles" ]; then echo "${0##*/}: run me with bazel run" >&2; exit 2; fi
 
 range=origin/develop..HEAD; journeys=
 while [ "$#" -gt 0 ]; do
