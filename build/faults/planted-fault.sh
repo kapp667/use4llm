@@ -20,6 +20,7 @@ export_head() { # <name>
 	local dir="$work/$1"
 	mkdir -p "$dir/tree" "$dir/bin"
 	git -C "$ws" archive HEAD | tar -x -C "$dir/tree"
+	# shellcheck disable=SC2016
 	printf '#!/usr/bin/env bash\ncmd="$1"; shift\nexec "%s" --output_user_root="%s/root" "$cmd" %s "$@"\n' \
 		"$real_bazel" "$dir" "${FAULT_BAZEL_FLAGS:-}" >"$dir/bin/bazel"
 	chmod +x "$dir/bin/bazel"
