@@ -31,7 +31,19 @@ promise before you drive it.
 
 ## Features
 
-These features are checked at the U5 head:
+These features are checked at the U6 head:
+
+- [The CI checks outside Bazel are tests and binaries of the build](ci-checks.md). Seven journeys.
+  Actionlint, the download checksum, the role split, commit hygiene, links, shellcheck and ruff.
+- [Every CI action outside Bazel is listed, and the workflows keep their shape](outside-bazel.md).
+  Seven journeys on `//ci:workflow_shape_test`.
+- [Every test has one gate level](gate-levels.md). One journey.
+- [Every planted fault is caught, and the release zip is reproducible](faults.md). Two journeys.
+- [A rerun does no work](rerun-does-no-work.md). One journey.
+- [The job writes nothing outside Bazel's output tree](writes-outside.md). One journey.
+- [A failing check fails verdict](verdict-fails.md). No journey. The shape test reads the job.
+
+Checked at the U5 head:
 
 - [The steps check runs in cached chunks](steps-chunks.md). Five journeys. They cover the chunk
   ranges, the generated chunk targets, the cache key of the TLC action and the failure of a broken
@@ -63,9 +75,5 @@ Checked at the U1 head:
 - [Every action runs in the hermetic Linux sandbox](sandbox.md). Four journeys.
 - [The generator runs on the hermetic Python toolchain](toolchains.md). One journey.
 
-Not checked at the U1 head:
-
-- [Writes stay inside the build's output](writes-under-target.md). U6 restores it.
-- [A rerun does no work](rerun-does-no-work.md). U6 restores it.
-- [A failing check fails verdict](verdict-fails.md). U6 restores it.
-- [Every CI action outside the build is listed](outside-maven.md). U6 restores it.
+U6 restored the four features that were not checked at the U1 head: writes outside the output tree,
+a rerun that does no work, the listed CI actions, and a failing check that fails `verdict`.
