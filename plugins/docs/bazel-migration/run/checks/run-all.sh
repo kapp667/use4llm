@@ -13,7 +13,8 @@ run() { want=$1; name=$2; shift 2
 	printf '%s\t%s\texit %s (want %s)\t%s\n' "$s" "$name" "$got" "$want" "$(tail -1 <<<"$out")"; }
 run 1 "no-maven: repository today" $C/no-maven.sh
 run 0 "no-maven: tree with no Maven" $C/no-maven.sh $I/clean-tree
-run 1 "archived-repo: repository today" $C/archived-repo.sh
+run 0 "archived-repo: repository" $C/archived-repo.sh
+run 1 "archived-repo: tree with the archived URL" $C/archived-repo.sh $I/archived-tree
 run 0 "archived-repo: tree with no archived URL" $C/archived-repo.sh $I/clean-tree
 run 0 "lock-complete: coursier lock" python3 $C/lock-complete.py $I/lock-coursier-complete.json $I/requested-javafx-win.txt
 run 1 "lock-complete: maven-resolver lock under HTTP 429" python3 $C/lock-complete.py $I/lock-maven-resolver-incomplete.json $I/requested-javafx-win.txt
