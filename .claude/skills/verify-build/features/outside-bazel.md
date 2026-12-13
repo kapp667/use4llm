@@ -1,6 +1,6 @@
 # Every CI action outside Bazel is listed, and the workflows keep their shape
 
-The promise is that `ci/outside-bazel.tsv` names every `run:` command of `pr.yml` job `ci` and `full.yml` job `full` that does not start with `bazel `, with its reason and a measured time. The promise also covers the shape that the build relies on. `//ci:workflow_shape_test` reads both workflows and `.bazelrc`. It fails on a new command outside Bazel, a Maven call, a skipped validation, a removed container or flag, and a setup that differs between the workflows.
+The promise is that `ci/outside-bazel.tsv` names every `run:` command of `pr.yml` job `ci`, `full.yml` job `full` and `upstream-intake.yml` job `pick` that does not start with `bazel `, with its reason and a measured time. The promise also covers the shape that the build relies on. `//ci:workflow_shape_test` reads every workflow and `.bazelrc`. It fails on a new command outside Bazel, a Maven call in any workflow, a skipped validation, a removed container or flag, and a setup that differs between `pr.yml` and `full.yml`.
 
 ## Sub-features
 
