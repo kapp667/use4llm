@@ -50,7 +50,7 @@ class FaultsTable(unittest.TestCase):
     def test_u8_the_table_test_fails_when_the_row_of_the_archived_url_is_deleted(self):
         with open(TABLE, encoding="utf-8") as f:
             lines = f.read().splitlines(keepends=True)
-        kept = [x for x in lines if not re.search(r"\bU8\b.*archived URL", x, re.I)]
+        kept = [x for x in lines if not re.search(r"\bU8\b.*archived URL", x, re.IGNORECASE)]
         self.assertLess(len(kept), len(lines), "the table has no row for the archived URL of U8")
         with tempfile.NamedTemporaryFile("w", suffix=".tsv", encoding="utf-8") as t:
             t.writelines(kept)
