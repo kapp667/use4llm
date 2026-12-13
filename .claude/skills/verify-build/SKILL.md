@@ -209,10 +209,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `8638808f`. To see what changed since then, run this command.
+Sync commit: `077de77f`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 8638808f -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat 077de77f -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -471,3 +471,9 @@ Not run through the skill at U8:
 - `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u8-archived-url.patch` plants the fault of `buildgen-archived-url` in `//build/faults:all`, which runs at the `full` level.
 - `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
 - The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U8 does not touch.
+
+The fix `077de77f` makes `ci/upstream-pom-sync.py` skip a pick line whose commit is in neither the fork nor upstream main. `ci-pom-dropped-by-git-rm` ran with `scripts/run-journeys.sh` from a clean clone of `077de77f`.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `ci-pom-dropped-by-git-rm` | `PASS` | 20s | `077de77f` |
