@@ -1,0 +1,38 @@
+U6 gate evidence (pushed head 9d246f83 of claude/bazel-u6-1797119148, draft PR #178 to TLA+, stacked on U5 PR #176)
+
+Check runs of `gh api repos/kapp667/use4llm/commits/9d246f83615b0b826357e270e3ca31de38f7096c/check-runs`, read at 08:58Z:
+  ci       completed failure, run 49086083548 (job 150991715352), 08:15:37Z to 08:17:05Z
+  verdict  completed failure (job 150992130455), because ci failed
+  full     in_progress, workflow_dispatch run 49086077316 (job 150991700503), started 08:15:34Z
+  The ci job failed at step 14, "Check that the verification skills are in sync" (bazel run --config=ci //ci:skill_sync),
+  which printed `STALE verify-build`: U6 changed nine files that the coverage record of verify-build covers.
+  Steps 15 to 26 (build every target, the Error Prone check, the gate levels, the gate-pr tests, the host tests,
+  the no-op build, the writes diff, the runner check, the cache size and the cache save) were skipped.
+  Steps 1 to 13 succeeded. The gate-pr tests did not run on this head, so this head has no CI result for them.
+  Fix: the close commits after 9d246f83 (journeys, drift fixes, features, sync commit, results). After them
+  ci/verification-sync.sh and `bazel run --config=ci //ci:skill_sync` print `IN SYNC verify-build` (measured locally).
+
+Runs of `gh api "repos/kapp667/use4llm/actions/runs?branch=claude/bazel-u6-1797119148"`, newest first:
+  49086083548 PR   pull_request      completed failure     9d246f83  (the run above)
+  49086077316 Full workflow_dispatch in_progress           9d246f83  (the run above)
+  49085643864 PR   pull_request      completed failure     327c248e
+  49081453862 PR   pull_request      completed failure     68890731
+  49077043911 PR   pull_request      completed failure     5069fd32
+  49075896542 Full workflow_dispatch completed failure     4e5ea321
+  49075868068 PR   pull_request      completed failure     4e5ea321
+
+Full dispatch 49086077316 at 08:58Z, 43 minutes after its start:
+  steps 1 to 8 succeeded: set up, containers, tools, checkout, git trust, cache restore, Bazelisk, no host Java or Python
+  step 9, "Run the tests tagged gate-pr and gate-full", in progress since 08:15:54Z
+  steps 10 to 13 pending: the same run without a cache, the host tests, "Check that every planted fault is caught",
+  "Check that the release zip is reproducible"
+  No result yet. The previous dispatch, run 49075896542 at 4e5ea321, failed.
+
+Journeys of .claude/skills/verify-build/scripts, from clean clones with run-journeys.sh:
+  9d246f83: 22 journeys of the covered files that U6 changed pass in one batch (the 17 of U5 and five more of the test rule).
+            tests-plugin-jar-left-out failed: U4 changed use_home and the journey edited the old line. Fixed in a8341728.
+            spawn-strategy-removed was stopped after 19 minutes with no verdict.
+  f682dfcc and 4cf43210: 17 of the 19 journeys of U6 pass. ci-git-session-link and writes-hygiene-touch passed at 4cf43210
+            after the planted link was built at run time. faults-bad-row and faults-reproducible-timestamp did not run.
+  The production gaps that these journeys found are fixed by 68890731, cb3b8958 and 9d246f83 (see decisions.tsv).
+ci/verification-sync.sh: IN SYNC verify-build.
