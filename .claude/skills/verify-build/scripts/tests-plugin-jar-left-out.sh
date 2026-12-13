@@ -7,8 +7,8 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 setup
 
 test_ok //plugins/TlaPlugin:it_TlaCommandTest
-sed -i 's|plugins = \["//plugins/TlaPlugin:TlaPlugin_plugin"\],|plugins = [],|' "$TREE/use-assembly/BUILD.bazel"
+sed -i '\#plugins/TlaPlugin:TlaPlugin_plugin": "TlaPlugin.jar",#d' "$TREE/use-assembly/BUILD.bazel"
 changed; commit_fault
-test_fails //plugins/TlaPlugin:it_TlaCommandTest "NoSuchFileException.*TlaPlugin_plugin\.jar"
+test_fails //plugins/TlaPlugin:it_TlaCommandTest "NoSuchFileException.*TlaPlugin\.jar"
 ok "refused"
 echo "PASS: tests-plugin-jar-left-out"

@@ -3,8 +3,8 @@
 `--config=ci` runs every action under `linux-sandbox` with the hermetic sandbox. The probe
 `//build/probe:undeclared_read_test` reads one declared file and one undeclared file of the source
 tree. It passes only when the undeclared read fails with `No such file`, and exits 3 otherwise.
-The CI job `ci` also reads the process summary of its logs. It fails when a runner other than
-`linux-sandbox` ran an action.
+The CI job `ci` also runs `ci/check-runners.sh`, which reads the process summary of its logs. It fails
+when a runner other than `linux-sandbox` ran an action.
 
 ## Sub-features
 
@@ -16,7 +16,8 @@ The CI job `ci` also reads the process summary of its logs. It fails when a runn
 | <a id="spawn-strategy-removed"></a>`spawn-strategy-removed` | `--spawn_strategy=linux-sandbox` removed from `.bazelrc` | The runner check of `pr.yml` fails and names `worker` | D7 | `scripts/spawn-strategy-removed.sh` |
 
 `spawn-strategy-removed` extracts the build step and the runner check from
-`.github/workflows/pr.yml` and runs them as written. A `bazel` script on `PATH` stands in for the
+`.github/workflows/pr.yml` and runs them as written. The runner check is the step that calls
+`ci/check-runners.sh` on `build.log` and `test.log`. A `bazel` script on `PATH` stands in for the
 workflow's Bazelisk and gives each phase a cold disk cache. It is the slowest journey, because it
 builds `//...` twice.
 

@@ -9,7 +9,8 @@ holds the USE jar and the plugin jars that the integration tests start. Tests ru
 own JDK and Python.
 
 `bazel test //... --config=ci` runs every target. The CI `ci` job runs it with
-`--test_tag_filters=gate-pr`.
+`--test_tag_filters=gate-pr,-host`. A second step runs the tests tagged `host` with `--config=host`
+and `U1_SOURCE_ROOT` set to the checkout.
 
 ## Sub-features
 
@@ -34,12 +35,13 @@ restores it.
 - The count of cases per module is compared with the frozen Maven reports by
   `plugins/docs/bazel-migration/run/checks/test-parity.py`. This skill does not run it.
 - The `gate-*` tag of every test target is asserted by `//tools/buildgen:u3_tree_test`. The host
-  step of `.github/workflows/pr.yml` (line 169) runs it with `u1_tree_test` and `u2_tree_test`.
+  step of `.github/workflows/pr.yml` ("Run the tests that read the checkout on the host") runs it with
+  `u1_tree_test` and `u2_tree_test`. All three carry the `gate-pr` and `host` tags.
 
 ## How to get to it (user POV)
 
 Run `bazel test --config=ci //use-core:unit //plugins/TlaPlugin:it`. Add
-`--test_tag_filters=gate-pr` to run the gate of a pull request.
+`--test_tag_filters=gate-pr,-host` to run the gate of a pull request.
 
 ## Proof
 

@@ -16,7 +16,7 @@ The plant of `broken-step-semantics` is the default variant of `.claude/skills/v
 
 ## Not driven by a journey
 
-- The CI run of `bazel test --config=ci --test_tag_filters=gate-pr //...` asserts the ranges themselves (A1), the clean passes of `chunk_0` and of the other 13 chunks (A8, A9), and the inputs of the two actions (A10).
+- The CI run of `bazel test --config=ci --test_tag_filters=gate-pr,-host //...` asserts the ranges themselves (A1), the clean passes of `chunk_0` and of the other 13 chunks (A8, A9), and the inputs of the two actions (A10).
 - `//tools/buildgen:refusal_test` asserts the generator refusals for a bad `chunks.tsv` (A4).
 - The skills IT no longer runs the steps skill (A14), and no CI path names the store (A15). Both claims are checked by reading the tree.
 - The nightly run of every chunk without a cache is not part of the build yet. `--nocache_test_results` does not rerun `TlcChunk`, because `TlcChunk` is a build action. U6 probes `--noremote_accept_cached` against the disk cache.
