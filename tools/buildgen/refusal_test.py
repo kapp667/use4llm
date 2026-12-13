@@ -187,6 +187,12 @@ class Refusal(unittest.TestCase):
     def test_download_other_kind(self):
         self.refuse(lambda m, t: m["download"][0].update(kind="zip"), "download[tla2tools].kind")
 
+    def test_download_executable_false(self):
+        self.refuse(lambda m, t: m["download"][0].update(executable=False), "download[tla2tools].executable")
+
+    def test_download_executable_on_an_archive(self):
+        self.refuse(lambda m, t: m["download"][0].update(kind="archive", executable=True), "download[tla2tools].executable")
+
     def test_release_natives_other_than_linux(self):
         self.refuse(lambda m, t: m["release"].update(natives="windows"), "release.natives")
 

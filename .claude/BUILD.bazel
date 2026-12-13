@@ -24,7 +24,11 @@ filegroup(
     srcs = glob(["hooks/*"]),
 )
 
-test_tools(name = "tools")
+# jq is the locked download of build/model.toml: the hooks and their checks start it by name, and the CI container has none.
+test_tools(
+    name = "tools",
+    tools = ["@jq//file"],
+)
 
 sh_test(
     name = "hook_ask_only_allowed_test",

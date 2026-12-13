@@ -308,6 +308,13 @@ http_archive(
     strip_prefix = "shellcheck-v0.10.0",
     build_file_content = "filegroup(name = \"files\", srcs = glob([\"shellcheck\"]), visibility = [\"//visibility:public\"])\n",
 )
+http_file(
+    name = "jq",
+    url = "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64",
+    sha256 = "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+    downloaded_file_path = "jq",
+    executable = True,
+)
 http_archive(
     name = "ruff",
     url = "https://github.com/astral-sh/ruff/releases/download/0.16.9/ruff-x86_64-unknown-linux-gnu.tar.gz",

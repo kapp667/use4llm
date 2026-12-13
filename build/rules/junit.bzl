@@ -28,15 +28,19 @@ def _test_tools_impl(ctx):
     if not py or not py.interpreter:
         fail("%s: the Python toolchain has no interpreter file" % ctx.label)
     out = ctx.actions.declare_file(ctx.label.name + ".txt")
-    ctx.actions.write(out, "\n".join([
+    # Each file of `tools` is a locked download that a check starts by name (jq). Its folder goes on the PATH too.
+    extra = [f for t in ctx.attr.tools for f in t.files.to_list()]
+    lines = [
         _runfiles_path(java.java_home_runfiles_path) + "/bin",
         _runfiles_path(py.interpreter.short_path).rsplit("/", 1)[0],
-    ]) + "\n")
-    files = depset([py.interpreter], transitive = [py.files, java.files])
+    ] + [_runfiles_path(f.short_path).rsplit("/", 1)[0] for f in extra]
+    ctx.actions.write(out, "\n".join(lines) + "\n")
+    files = depset(extra + [py.interpreter], transitive = [py.files, java.files])
     return [DefaultInfo(files = depset([out]), runfiles = ctx.runfiles(files = [out], transitive_files = files))]
 
 _test_tools = rule(
     implementation = _test_tools_impl,
+    attrs = {"tools": attr.label_list(allow_files = True)},
     toolchains = [
         "@bazel_tools//tools/jdk:runtime_toolchain_type",
         "@rules_python//python:toolchain_type",

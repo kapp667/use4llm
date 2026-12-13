@@ -466,7 +466,7 @@ def parse_downloads(rows):
     out = []
     for i, d in enumerate(rows):
         key = natural(i, d, "name", "download")
-        closed(d, key, ("name", "url", "sha256", "kind", "strip_prefix", "files"))
+        closed(d, key, ("name", "url", "sha256", "kind", "strip_prefix", "files", "executable"))
         req(d, key, "name", str)
         req(d, key, "url", str)
         sha = req(d, key, "sha256", str)
@@ -476,6 +476,8 @@ def parse_downloads(rows):
             refuse(f"{key}.kind", "expected file or archive")
         if d["kind"] == "file" and ("strip_prefix" in d or "files" in d):
             refuse(key, "strip_prefix and files belong to an archive")
+        if "executable" in d and (req(d, key, "executable", bool) is not True or d["kind"] != "file"):
+            refuse(f"{key}.executable", "expected true, on a file download")
         if "strip_prefix" in d:
             req(d, key, "strip_prefix", str)
         if "files" in d:
@@ -1405,6 +1407,9 @@ def render_module_bazel(M, omit=()):
             # The archive has no BUILD file: one filegroup, //:files, names the files that a target reads.
             args.append(("build_file_content", 'filegroup(name = "files", srcs = glob(' + json.dumps(d["files"]) +
                          '), visibility = ["//visibility:public"])\n'))
+        if d.get("executable"):
+            # A bare binary keeps the name of its download and gets the executable bit (attributes of http_file).
+            args += [("downloaded_file_path", d["name"]), ("executable", True)]
         lines.append(call(rule, args))
     return HEADER + "\n" + "\n".join(lines) + "\n"
 
