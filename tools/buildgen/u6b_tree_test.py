@@ -121,9 +121,9 @@ class Workflows(unittest.TestCase):
         self.assertGreaterEqual(len(pr), 6)
         self.assertEqual(full, pr, "setup steps of full.yml:full differ from pr.yml:ci")
 
-    def test_b8_no_workflow_but_the_upstream_ones_calls_maven(self):
+    def test_b8_no_workflow_calls_maven(self):
         for f in sorted(os.listdir(os.path.join(ROOT, WORKFLOWS))):
-            if f.endswith(".yml") and not f.startswith("upstream-"):
+            if f.endswith(".yml"):
                 for n, line in enumerate(read(f"{WORKFLOWS}/{f}").splitlines(), 1):
                     if not line.lstrip().startswith("#"):
                         self.assertIsNone(re.search(r"(^|[\s/'\"])mvnw?(\s|$|')", line), f"{f}:{n}: calls Maven")

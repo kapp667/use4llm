@@ -283,3 +283,20 @@ py_test(
         "host",
     ],
 )
+
+# Lot B of U7: the intake workflow, the shape test without its upstream exemption, the records.
+py_test(
+    name = "u7b_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u6b_tree_test.py",
+        "u7b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u7b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)

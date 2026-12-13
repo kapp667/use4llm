@@ -83,6 +83,21 @@ sh_test(
     tags = ["gate-pr"],
 )
 
+# U7: the POM section of the watch report. jq is the locked download of build/model.toml.
+test_tools(
+    name = "jq_tools",
+    tools = ["@jq//file"],
+)
+
+sh_test(
+    name = "upstream_watch_test",
+    size = "small",
+    srcs = ["test-upstream-watch.sh"],
+    data = [":jq_tools", "upstream-watch.sh", "//build/junit:tool_path.sh"],
+    env = {"JUNIT_TOOLS": "$(rlocationpath :jq_tools)"},
+    tags = ["gate-pr"],
+)
+
 # U7: the pick of an upstream commit, run by //tools/buildgen:u7a_intake_test, and the POM blobs it replays.
 exports_files(
     ["upstream-intake.sh"],
