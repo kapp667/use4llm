@@ -26,9 +26,15 @@ export_head() { # <name>
 	chmod +x "$dir/bin/bazel"
 }
 
+# The export is a git repository of its own, so that the commands that read or archive HEAD run on it.
+commit_tree() { # <name>
+	(cd "$work/$1/tree" && git init -q && git add -A &&
+		git -c user.name=fault -c user.email=fault@example.invalid -c core.hooksPath=/dev/null commit -qm export)
+}
+
 run_command() { # <name> <command> -> status, log at $work/<name>/log
 	local dir="$work/$1"
-	(cd "$dir/tree" && PATH="$dir/bin:$PATH" BUILD_WORKSPACE_DIRECTORY="$dir/tree" bash -c "$2") >"$dir/log" 2>&1
+	(cd "$dir/tree" && PATH="$dir/bin:$PATH" TMPDIR="$dir" BUILD_WORKSPACE_DIRECTORY="$dir/tree" bash -c "$2") >"$dir/log" 2>&1
 }
 
 # Stops the Bazel server of an export, so that its output root can go.
@@ -51,6 +57,7 @@ while IFS=$'\t' read -r patch regex command origin; do
 	n=$((n + 1))
 	if [ -z "${clean_done[$command]:-}" ]; then
 		export_head clean
+		commit_tree clean
 		if run_command clean "$command"; then
 			clean_done[$command]=1
 		else
@@ -66,6 +73,7 @@ while IFS=$'\t' read -r patch regex command origin; do
 	if [ -f "$ws/build/faults/$patch" ]; then
 		(cd "$work/row/tree" && git apply "$ws/build/faults/$patch") || { echo "FAIL $patch: the patch does not apply"; failed+=("$patch"); stop_server row; rm -rf "$work/row"; continue; }
 	fi
+	commit_tree row
 	if run_command row "$command"; then
 		echo "FAIL $patch ($origin): the command exits 0 on the faulty export"
 		failed+=("$patch")
