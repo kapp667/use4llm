@@ -324,4 +324,60 @@ All eight U5 journeys pass through `scripts/run-journeys.sh`, each from a clean 
 
 At `1430e9a7`, `ci-use-home-dropped` and `ci-interpreter-off-path` failed their clean-tree control with `du: command not found`. The tool folder that `lib-u2.sh` builds from `CI_TOOLS` had no `du`. Commit `3655310d` added the rest of coreutils to `CI_TOOLS`, and both journeys then passed.
 
-`build/model.toml` covers every journey, and `.github/workflows/pr.yml` covers `spawn-strategy-removed`. Neither was rerun at U5. Report both as not checked.
+The U6 change touches covered files of earlier journeys: `build/model.toml`, `MODULE.bazel`, `build/junit`, `build/rules/junit.bzl`, `plugins/TlaPlugin/BUILD.bazel`, `prototypes/use-to-tla/BUILD.bazel`, `tools/buildgen/buildgen.py` and `.github/workflows/pr.yml`. The 22 journeys below ran in one batch of `run-journeys.sh` from a clean clone of the U6 head `9d246f83`, on one output root. They are the 17 journeys of the U5 batch and five more journeys of the test rule.
+
+| Journey | Result | Time |
+| --- | --- | --- |
+| `ci-unlabelable-file` | `PASS` | 12 s |
+| `buildgen-hand-edited-build-file` | `PASS` | 65 s |
+| `buildgen-hand-written-java-library` | `PASS` | 50 s |
+| `buildgen-pom-re-added` | `PASS` | 48 s |
+| `buildgen-script-without-target` | `PASS` | 48 s |
+| `lock-coordinate-removed` | `PASS` | 11 s |
+| `lock-file-url` | `PASS` | 10 s |
+| `lock-stale-module-lock` | `PASS` | 50 s |
+| `lock-version-edited` | `PASS` | 14 s |
+| `bootstrap-system-python` | `PASS` | 38 s |
+| `ep-gate-test-moved-off` | `PASS` | 13 s |
+| `tests-it-class-left-out` | `PASS` | 10 s |
+| `tests-skip-not-allowed` | `PASS` | 37 s |
+| `skew-exclusion-removed` | `PASS` | 67 s |
+| `tests-test-only-skew` | `PASS` | 75 s |
+| `entries-layout-outside-root` | `PASS` | 13 s |
+| `entries-third-party-hand-edit` | `PASS` | 40 s |
+| `tests-empty-test-class` | `PASS` | 22 s |
+| `tests-foreign-launcher` | `PASS` | 11 s |
+| `tests-tmpdir-unmapped` | `PASS` | 13 s |
+| `tests-archunit-empty-tree` | `PASS` | 14 s |
+| `tests-it-class-as-unit` | `PASS` | 12 s |
+
+In the same batch, `tests-plugin-jar-left-out` failed with `the fault changed nothing`. U4 replaced the `plugins = [...]` line of `use_home` with `named_plugins`, and the journey still edited the old line. It has not passed since U4. It now deletes the TlaPlugin row of `named_plugins` and passes.
+
+Seventeen of the 19 journeys of U6 ran from clean clones with `run-journeys.sh`, and all 17 pass at `f682dfcc` or `4cf43210`. `ci-git-session-link` and `writes-hygiene-touch` failed at `f682dfcc`. `//ci:hygiene` refuses a tracked file that holds a session link, and the journey held one as a literal. It builds the link at run time since `4cf43210`, and both passed there.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `tests-plugin-jar-left-out` | `PASS` | 20 s | `f682dfcc` |
+| `shape-mvn-readded` | `PASS` | 12 s | `f682dfcc` |
+| `shape-norun-validations` | `PASS` | 10 s | `f682dfcc` |
+| `shape-unlisted-run-line` | `PASS` | 17 s | `f682dfcc` |
+| `shape-container-removed` | `PASS` | 10 s | `f682dfcc` |
+| `shape-full-filter-removed` | `PASS` | 11 s | `f682dfcc` |
+| `shape-bazelrc-flag-removed` | `PASS` | 11 s | `f682dfcc` |
+| `shape-bazelisk-sha-differs` | `PASS` | 10 s | `f682dfcc` |
+| `ci-actionlint-bad-label` | `PASS` | 9 s | `f682dfcc` |
+| `ci-lint-unquoted-arg` | `PASS` | 12 s | `f682dfcc` |
+| `ci-lint-unused-import` | `PASS` | 12 s | `f682dfcc` |
+| `ci-links-dead-link` | `PASS` | 9 s | `f682dfcc` |
+| `ci-git-role-split` | `PASS` | 9 s | `f682dfcc` |
+| `ci-git-session-link` | `PASS` | 13 s | `4cf43210` |
+| `writes-hygiene-touch` | `PASS` | 12 s | `4cf43210` |
+| `gate-full-without-row` | `PASS` | 13 s | `f682dfcc` |
+| `rerun-stamped-genrule` | `PASS` | 73 s | `f682dfcc` |
+| `ci-download-sha-digit` | `PASS` | 54 s | `f682dfcc` |
+
+Not run through the skill at U6:
+
+- `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes.
+- `spawn-strategy-removed`. It builds `//...` twice from a cold cache, and `//...` now holds the 14 `TlcChunk` actions. It ran 19 minutes in a batch of the U6 head and was stopped before it finished, so it has no verdict. A direct run of its two extracted steps on `pr.yml` shows that the runner check, now `ci/check-runners.sh`, exits 1 and names `worker` for a summary with a worker and exits 0 for a sandbox-only summary.
+- The other journeys of `build/model.toml`, `MODULE.bazel` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U6 does not touch.
