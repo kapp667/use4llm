@@ -1,15 +1,34 @@
-$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //use-gui:use-gui>   (0 coordinates; external jars not mapped to a coordinate: 62)
-upstream provided: 2; downstream classpath: 0; leaks: 0
+# provided-leak.py: the provided coordinates of the upstream module on the Maven base 02a25fac against the --classpath of the Javac action of each downstream target on 93880db8.
+# Maven side: mvnw -o -P checks,oracle dependency:list (deps-list.txt of use-core, use-gui, TlaPlugin and ModelValidator).
+# Bazel side: bazel aquery --output=jsonproto 'mnemonic(Javac, <target>)'; each jar is mapped to its coordinate from its path
+# (external/rules_jvm_external++maven+<repo>/<group>/<artifact>/<version>/[header_]<artifact>-<version>[-<classifier>].jar).
+# A target whose classpath leaves a jar unmapped, or maps none, is not checked. The seven vendored jars of ModelValidator/trunk/lib are not Maven coordinates.
+# The previous run of this check mapped no jar (downstream classpath: 0) and its pass was void.
+
+$ provided-leak.py <deps-list of use-core> <Javac classpath of //use-gui:use-gui> <deps-list of the downstream module>
+upstream provided: 0; downstream classpath: 55; leaks: 0
 PASS
 exit 0
-$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //plugins/TlaPlugin:TlaPlugin>   (0 coordinates; external jars not mapped to a coordinate: 62)
-upstream provided: 2; downstream classpath: 0; leaks: 0
-PASS
-exit 0
-$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //plugins/ModelValidator:ModelValidator>   (0 coordinates; external jars not mapped to a coordinate: 62)
-upstream provided: 2; downstream classpath: 0; leaks: 0
-PASS
-exit 0
+
+$ provided-leak.py <deps-list of use-core+use-gui> <Javac classpath of //plugins/TlaPlugin:TlaPlugin> <deps-list of the downstream module>
+LEAK org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600
+LEAK org.projectlombok:lombok:1.18.42
+upstream provided: 2; downstream classpath: 56; leaks: 2
+FAIL
+exit 1
+
+$ provided-leak.py <deps-list of use-core+use-gui> <Javac classpath of //plugins/ModelValidator:ModelValidator> <deps-list of the downstream module>
+LEAK org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600
+LEAK org.projectlombok:lombok:1.18.42
+upstream provided: 2; downstream classpath: 56; leaks: 2
+FAIL
+exit 1
+
+# The Javac action of //plugins/TlaPlugin:TlaPlugin lists m2_gui/org/projectlombok/lombok/1.18.42/header_lombok-1.18.42.jar and the jdt annotation header jar on --classpath,
+# while --direct_dependencies holds only the use-core and use-gui interface jars.
+# Source: rules_java 9.9.0 java/private/java_info.bzl lines 485-489 empty transitive_runtime_jars when neverlink is set; the compile jars still reach dependents.
+
+# provided-in-release check on both release zips (the release zip holds neither Lombok nor org.eclipse.jdt.annotation):
 $ provided-in-release check on the Maven base zip (the release zip holds neither Lombok nor org.eclipse.jdt.annotation)
 PASS
 exit 0

@@ -23,3 +23,12 @@ Executed 1 out of 1 test: 1 test passes.
 There were tests whose specified size is too big. Use the --test_verbose_timeout_warnings command line option to see which ones these are.
 PASS: built and tested with no host java or python3
 exit 0
+
+# C2 in CI. The local broken variant above is not rejected, because the sandbox mounts /usr and /usr/bin holds java and python3.
+# The ci job of pr.yml and the full job of full.yml run in a container with no java and no python3, and a step fails the job
+# when either is found: step "Check that the container has no host Java or Python" (command -v java || command -v python3 -> exit 1).
+$ gh api repos/kapp667/use4llm/actions/runs/49140519835/jobs   (full.yml at 4de45e83)
+full: step "Check that the container has no host Java or Python": completed, success
+$ gh api repos/kapp667/use4llm/actions/runs/49140526573/jobs   (pr.yml at 4de45e83)
+ci: step "Check that the container has no host Java or Python": completed, success
+# The step prints nothing on success; its conclusion is the evidence. The same tree is 93880db8.

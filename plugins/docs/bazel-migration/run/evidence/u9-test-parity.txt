@@ -1,35 +1,58 @@
-# test-parity.py, Maven base 02a25fac (mvnw -o -P checks,oracle verify: [INFO] BUILD SUCCESS) against Bazel 93880db8
-# Bazel side: the test.xml files of the toolchains-only.sh run (u9-toolchains-only.txt), one module at a time.
+# test-parity.py, Maven base 02a25fac against Bazel 93880db8.
+# Key rule of the check now: a dynamic or templated case (name[N], name()[N] or name() <display name>) counts under
+# (class, name[*]) and the two sides compare the number of cases per verdict. A Bazel testcase with no class is a
+# shell test with no Maven case: it is skipped. A Maven case listed in inputs/parity-moved.txt is skipped.
+# Reason: Failsafe numbers a dynamic case where the Bazel runner writes its display name, for example
+# ShellIT evaluateExpressionFiles[100] against evaluateExpressionFiles() t100.in. Both sides ran the same 269 cases;
+# the previous key rule compared the two spellings and printed 538 differences, one per case and side.
 
+## Measured with the key rule above
+# Maven side: mvnw -o -B -P checks,oracle verify -Dit.test=ShellIT,UseSkillChecksIT,TlaPluginSkillsIT,AllowListTest
+#   on 02a25fac (BUILD SUCCESS, exit 0); the Failsafe reports of the three classes.
+# Bazel side: toolchains-only.sh --test_output=errors //use-gui:it_ShellIT //plugins/use-skill-checks:it_UseSkillChecksIT
+#   //plugins/TlaPlugin/checks:it_TlaPluginSkillsIT //plugins/TlaPlugin:gate_test (exit 0, 4 of 4 tests pass); their test.xml.
+
+$ test-parity.py <maven use-gui ShellIT reports> <bazel it_ShellIT test.xml>
+maven: 269 cases; bazel: 269 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven plugins/TlaPlugin/checks reports> <bazel it_TlaPluginSkillsIT test.xml> inputs/parity-moved.txt
+maven: 3 cases; bazel: 3 cases; 0 differences
+PASS
+exit 0
+# Without the moved file the fourth Maven case, skills() verify-tla-plugin-steps, is the only difference:
+#   org.tzi.use.tlachecks.TlaPluginSkillsIT#skills[*] (pass): maven 4, bazel 3
+# That case runs in Bazel as the 14 chunk_<k> tests of //prototypes/use-to-tla/ci (the TLA+ skills test skips it with
+# its "skip" property). All 14 and chunk_coverage_test passed in the toolchains-only.sh run of u9-toolchains-only.txt.
+
+$ test-parity.py <maven use-skill-checks UseSkillChecksIT reports> <bazel it_UseSkillChecksIT test.xml>
+maven: 36 cases; bazel: 36 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven base plugins/TlaPlugin reports> <bazel plugins/TlaPlugin test.xml>   (previous key rule)
+only in Bazel: #plugins/TlaPlugin/gate_test
+maven: 331 cases; bazel: 332 cases; 1 differences
+FAIL
+exit 1
+# gate_test is an sh_test that runs gate.sh of the TLA+ plugin (expected-json, planted-errorprone and planted-checkstyle,
+# all ok). It has no class, so the key rule above skips it. The 331 JUnit cases matched one to one.
+
+## Broken variants of the key rule (Maven use-gui side against an edited Bazel test.xml)
+# one case of evaluateExpressionFiles removed from the Bazel XML:
+#   org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[*] (pass): maven 240, bazel 239
+#   maven: 269 cases; bazel: 268 cases; 1 differences / FAIL / exit 1
+# one case marked as a failure in the Bazel XML:
+#   org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[*] (failure): maven 0, bazel 1
+#   maven: 269 cases; bazel: 269 cases; 2 differences / FAIL / exit 1
+# run-all.sh: test-parity "Maven base against itself" exit 0 (want 0) and "two ported packages only" exit 1 (want 1).
+
+## Measured with the previous key rule, modules with equal case sets (an equal set stays equal under the new rule)
 $ test-parity.py <maven base use-core reports> <bazel use-core test.xml>
 maven: 451 cases; bazel: 451 cases; 0 differences
 PASS
 exit 0
-
-$ test-parity.py <maven base use-gui reports> <bazel use-gui test.xml>
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[100]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[101]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[102]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[103]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[104]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[105]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[106]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[107]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[108]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[109]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[10]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[110]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[111]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[112]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[113]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[114]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[115]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[116]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[117]
-only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[118]
-maven: 288 cases; bazel: 288 cases; 538 differences
-FAIL
-exit 1
 
 $ test-parity.py <maven base plugins/ModelValidator reports> <bazel plugins/ModelValidator test.xml>
 maven: 4078 cases; bazel: 4078 cases; 0 differences
@@ -46,45 +69,7 @@ maven: 3 cases; bazel: 3 cases; 0 differences
 PASS
 exit 0
 
-$ test-parity.py <maven base plugins/TlaPlugin reports> <bazel plugins/TlaPlugin test.xml>
-only in Bazel: #plugins/TlaPlugin/gate_test
-maven: 331 cases; bazel: 332 cases; 1 differences
-FAIL
-exit 1
-
-$ test-parity.py <maven base plugins/TlaPlugin/checks reports> <bazel plugins/TlaPlugin/checks test.xml>
-only in Maven: org.tzi.use.tlachecks.TlaPluginSkillsIT#skills() verify-tla-plugin-steps
-maven: 4 cases; bazel: 3 cases; 1 differences
-FAIL
-exit 1
-
-$ test-parity.py <maven base plugins/use-skill-checks reports> <bazel plugins/use-skill-checks test.xml>
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[10]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[11]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[12]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[13]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[14]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[15]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[16]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[17]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[18]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[19]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[1]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[20]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[21]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[22]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[23]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[24]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[25]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[26]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[27]
-only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[2]
-maven: 44 cases; bazel: 44 cases; 70 differences
-FAIL
-exit 1
-
 $ test-parity.py <maven base plugins/assembly-checks reports> <bazel plugins/assembly-checks test.xml>
 maven: 2 cases; bazel: 2 cases; 0 differences
 PASS
 exit 0
-
