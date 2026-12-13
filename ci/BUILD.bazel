@@ -36,3 +36,13 @@ py_test(
     env = {"GATE_LEVELS": "$(rootpath :gate_levels)"},
     tags = ["gate-pr"],
 )
+
+# U6 lot B (B20, B22): every planted fault of the plan has a row of the fault table.
+py_test(
+    name = "faults_table_test",
+    size = "small",
+    srcs = ["faults_table_test.py"],
+    data = ["//build/faults:faults.tsv"],
+    env = {"FAULTS_TSV": "$(rootpath //build/faults:faults.tsv)"},
+    tags = ["gate-pr"],
+)

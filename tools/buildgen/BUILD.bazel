@@ -212,3 +212,19 @@ py_test(
         "host",
     ],
 )
+
+# Lot B of U6: the workflows, the outside-Bazel list, the fault table, the verify-build features and the shell gates.
+py_test(
+    name = "u6b_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u6b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u6b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
