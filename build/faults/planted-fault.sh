@@ -20,9 +20,15 @@ export_head() { # <name>
 	local dir="$work/$1"
 	mkdir -p "$dir/tree" "$dir/bin"
 	git -C "$ws" archive HEAD | tar -x -C "$dir/tree"
-	# shellcheck disable=SC2016
-	printf '#!/usr/bin/env bash\ncmd="$1"; shift\nexec "%s" --output_user_root="%s/root" "$cmd" %s "$@"\n' \
-		"$real_bazel" "$dir" "${FAULT_BAZEL_FLAGS:-}" >"$dir/bin/bazel"
+	# The shared flags are for the commands that run actions. A query takes none of them.
+	cat >"$dir/bin/bazel" <<WRAPPER
+#!/usr/bin/env bash
+cmd="\$1"; shift
+flags=""
+case "\$cmd" in build|test|run|aquery|cquery|coverage) flags="${FAULT_BAZEL_FLAGS:-}" ;; esac
+# shellcheck disable=SC2086
+exec "$real_bazel" --output_user_root="$dir/root" "\$cmd" \$flags "\$@"
+WRAPPER
 	chmod +x "$dir/bin/bazel"
 }
 
