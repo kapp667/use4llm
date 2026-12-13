@@ -197,10 +197,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `1c27a477`. To see what changed since then, run this command.
+Sync commit: `81c84dbe`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 1c27a477 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh
+	git diff --stat 81c84dbe -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -353,28 +353,28 @@ The U6 change touches covered files of earlier journeys: `build/model.toml`, `MO
 
 In the same batch, `tests-plugin-jar-left-out` failed with `the fault changed nothing`. U4 replaced the `plugins = [...]` line of `use_home` with `named_plugins`, and the journey still edited the old line. It has not passed since U4. It now deletes the TlaPlugin row of `named_plugins` and passes.
 
-Seventeen of the 19 journeys of U6 ran from clean clones with `run-journeys.sh`, and all 17 pass at `f682dfcc` or `4cf43210`. `ci-git-session-link` and `writes-hygiene-touch` failed at `f682dfcc`. `//ci:hygiene` refuses a tracked file that holds a session link, and the journey held one as a literal. It builds the link at run time since `4cf43210`, and both passed there.
+Seventeen of the 19 journeys of U6 ran from clean clones with `run-journeys.sh`, and all 17 pass at `1e672a60` or `f928f519`. `ci-git-session-link` and `writes-hygiene-touch` failed at `1e672a60`. `//ci:hygiene` refuses a tracked file that holds a session link, and the journey held one as a literal. It builds the link at run time since `f928f519`, and both passed there.
 
 | Journey | Result | Time | Commit |
 | --- | --- | --- | --- |
-| `tests-plugin-jar-left-out` | `PASS` | 20 s | `f682dfcc` |
-| `shape-mvn-readded` | `PASS` | 12 s | `f682dfcc` |
-| `shape-norun-validations` | `PASS` | 10 s | `f682dfcc` |
-| `shape-unlisted-run-line` | `PASS` | 17 s | `f682dfcc` |
-| `shape-container-removed` | `PASS` | 10 s | `f682dfcc` |
-| `shape-full-filter-removed` | `PASS` | 11 s | `f682dfcc` |
-| `shape-bazelrc-flag-removed` | `PASS` | 11 s | `f682dfcc` |
-| `shape-bazelisk-sha-differs` | `PASS` | 10 s | `f682dfcc` |
-| `ci-actionlint-bad-label` | `PASS` | 9 s | `f682dfcc` |
-| `ci-lint-unquoted-arg` | `PASS` | 12 s | `f682dfcc` |
-| `ci-lint-unused-import` | `PASS` | 12 s | `f682dfcc` |
-| `ci-links-dead-link` | `PASS` | 9 s | `f682dfcc` |
-| `ci-git-role-split` | `PASS` | 9 s | `f682dfcc` |
-| `ci-git-session-link` | `PASS` | 13 s | `4cf43210` |
-| `writes-hygiene-touch` | `PASS` | 12 s | `4cf43210` |
-| `gate-full-without-row` | `PASS` | 13 s | `f682dfcc` |
-| `rerun-stamped-genrule` | `PASS` | 73 s | `f682dfcc` |
-| `ci-download-sha-digit` | `PASS` | 54 s | `f682dfcc` |
+| `tests-plugin-jar-left-out` | `PASS` | 20 s | `1e672a60` |
+| `shape-mvn-readded` | `PASS` | 12 s | `1e672a60` |
+| `shape-norun-validations` | `PASS` | 10 s | `1e672a60` |
+| `shape-unlisted-run-line` | `PASS` | 17 s | `1e672a60` |
+| `shape-container-removed` | `PASS` | 10 s | `1e672a60` |
+| `shape-full-filter-removed` | `PASS` | 11 s | `1e672a60` |
+| `shape-bazelrc-flag-removed` | `PASS` | 11 s | `1e672a60` |
+| `shape-bazelisk-sha-differs` | `PASS` | 10 s | `1e672a60` |
+| `ci-actionlint-bad-label` | `PASS` | 9 s | `1e672a60` |
+| `ci-lint-unquoted-arg` | `PASS` | 12 s | `1e672a60` |
+| `ci-lint-unused-import` | `PASS` | 12 s | `1e672a60` |
+| `ci-links-dead-link` | `PASS` | 9 s | `1e672a60` |
+| `ci-git-role-split` | `PASS` | 9 s | `1e672a60` |
+| `ci-git-session-link` | `PASS` | 13 s | `f928f519` |
+| `writes-hygiene-touch` | `PASS` | 12 s | `f928f519` |
+| `gate-full-without-row` | `PASS` | 13 s | `1e672a60` |
+| `rerun-stamped-genrule` | `PASS` | 73 s | `1e672a60` |
+| `ci-download-sha-digit` | `PASS` | 54 s | `1e672a60` |
 
 Not run through the skill at U6:
 
