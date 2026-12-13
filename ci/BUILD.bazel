@@ -232,16 +232,19 @@ sh_binary(
 py_binary(
     name = "pstack_extends",
     srcs = ["pstack-extends.py"],
+    main = "pstack-extends.py",
 )
 
 py_binary(
     name = "replay_pstack_acts",
     srcs = ["replay-pstack-acts.py"],
+    main = "replay-pstack-acts.py",
 )
 
 py_binary(
     name = "rewrite_plugin_paths",
     srcs = ["rewrite-plugin-paths.py"],
+    main = "rewrite-plugin-paths.py",
 )
 
 # U6 lot A (A21): the gate levels of every test, on a dump of `bazel query 'tests(//...)'`.
@@ -348,6 +351,7 @@ sh_binary(
 py_binary(
     name = "translation_oracle_expressions",
     srcs = ["translation-oracle/expressions.py"],
+    main = "translation-oracle/expressions.py",
 )
 
 sh_binary(
@@ -358,6 +362,7 @@ sh_binary(
 py_binary(
     name = "translation_oracle_summarize",
     srcs = ["translation-oracle/summarize.py"],
+    main = "translation-oracle/summarize.py",
 )
 
 sh_binary(
