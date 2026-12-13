@@ -1,0 +1,26 @@
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 8f35f90b..13065e16 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -271,7 +271,7 @@ use_repo(maven, "m2_tla", "m2_core", "m2_gui")
+ http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+ http_file(
+     name = "tla2tools",
+-    url = "https://github.com/kapp667/use4llm/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar",
++    url = "https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar",
+     sha256 = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469",
+ )
+ http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+diff --git a/build/model.toml b/build/model.toml
+index 6f72a5be..4386af29 100644
+--- a/build/model.toml
++++ b/build/model.toml
+@@ -167,7 +167,7 @@ licenses = { "com.dlsc.formsfx:formsfx-core:11.3.2" = { license = "The Apache So
+ 
+ [[download]]
+ name = "tla2tools"
+-url = "https://github.com/kapp667/use4llm/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar"
++url = "https://github.com/kapp667/use4llm-plugins/releases/download/tla2tools-2.0-2026-11-28/tla2tools.jar"
+ sha256 = "df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"
+ kind = "file"
+ 

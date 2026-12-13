@@ -12,7 +12,7 @@ set -u
 tree=${1:-.}
 cd "$tree" || exit 2
 if [ -e .git ]; then files=$(git ls-files); else files=$(find . -type f | sed 's|^\./||'); fi
-build=$(grep -E '^(\.github|ci|use-assembly)/|(^|/)(pom\.xml|MODULE\.bazel|BUILD\.bazel|BUILD|[^/]*\.bzl|\.bazelrc|maven_install[^/]*\.json)$' <<<"$files")
+build=$(grep -E '^(\.github|ci|use-assembly)/|(^|/)(pom\.xml|MODULE\.bazel(\.lock)?|BUILD\.bazel|BUILD|\.bazelrc|\.bazelversion|WORKSPACE[^/]*|[^/]*\.bzl|[^/]*_install\.json)$|^build/model\.toml$' <<<"$files")
 hits=$(cd . && printf '%s\n' "$build" | grep -v '^$' | tr '\n' '\0' | xargs -0 -r grep -nF 'kapp667/use4llm-plugins' --)
 [ -z "$hits" ] && { echo "PASS: no build file names kapp667/use4llm-plugins"; exit 0; }
 printf '%s\n' "$hits"; echo "FAIL: $(wc -l <<<"$hits") lines"; exit 1

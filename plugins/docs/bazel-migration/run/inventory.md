@@ -23,7 +23,7 @@ repository and are run at W7.
 | C2. `java` and `python3` come from toolchains | `toolchains-only.sh` | Needs the production build | W7 |
 | C3. The steps chunks cover every body | `chunk-coverage.py` | One body dropped; 4 chunks of 20 | W6 |
 | C4. The hermetic sandbox runs on Linux CI | `ci-runs.sh` on the read-probe run | Needs the CI job | W7 |
-| E11. No build file names `kapp667/use4llm-plugins` | `archived-repo.sh` | The repository: 3 lines | W6, when the downloads are rewritten |
+| E11. No build file names `kapp667/use4llm-plugins` | `archived-repo.sh` | The repository: 0 lines | W6, when the downloads are rewritten |
 
 ## Decisions
 
