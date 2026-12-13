@@ -114,7 +114,10 @@ sh_test(
         "RUFF": "$(rlocationpath @ruff//:files)",
         "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
     },
-    tags = ["gate-pr"],
+    tags = [
+        "gate-pr",
+        "lint-only",
+    ],
 )
 
 sh_test(

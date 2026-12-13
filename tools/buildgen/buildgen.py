@@ -1719,7 +1719,11 @@ def archive_head(root, dest):
 
 
 def owned_paths(tree):
-    proc = subprocess.run([bazel_exe(), "query", 'kind("source file", deps(//...))'],
+    # A test tagged `lint-only` reads files without building them, so its data does not own them: a script that is the
+    # source of no binary or test stays uncovered even though the lint test globs it.
+    lint_only = 'kind("source file", labels(data, attr(tags, "lint-only", //...)))'
+    query = f'kind("source file", deps(//...)) except ({lint_only} except kind("source file", labels(srcs, //...)))'
+    proc = subprocess.run([bazel_exe(), "query", query],
                           cwd=tree, capture_output=True, text=True)
     if proc.returncode:
         refuse("bazel query", proc.stderr.strip()[:200])
