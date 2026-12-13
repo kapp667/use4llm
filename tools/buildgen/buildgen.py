@@ -46,15 +46,15 @@ LAYOUT_MODES = ("0644", "0755")
 LABEL = re.compile(r"(@[\w.\-~+]*)?//[\w./+\-~]*:[\w./+\-~]+")
 LEVELS = ("pr", "full", "weekly", "release")
 REASONS = ("not-in-reactor", "skill-script", "carried-by-U2", "carried-by-U5")
-TOP_KEYS = ("bazel", "java", "resolution", "download", "module", "gate", "release", "uncovered", "deferred")
+TOP_KEYS = ("bazel", "java", "resolution", "download", "module", "gate", "release", "uncovered", "deferred", "upstream_pom")
 DEFERRED_UNITS = ("U2", "U3", "U4", "U5", "U6", "U7", "none")
 BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "rules_shell", "rules_pkg")
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
-    "use_home", "bundle_lib", "upstream_pom", "allowed_skips", "checkstyle", "inputs", "gate",
+    "use_home", "bundle_lib", "allowed_skips", "checkstyle", "inputs", "gate",
     "runtime_extra", "exports", "resource_root", "plugin_class", "plugin_manifest",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "plugin_manifest", "upstream_pom", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
+KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "plugin_manifest", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -328,6 +328,11 @@ def parse(root, raw):
     deferred_items = {(d.get("module"), d.get("item")) for d in raw.get("deferred", [])}
     modules = [parse_module(root, i, m, resolutions, module_paths, ga_of_module, java["errorprone"], deferred_items)
                for i, m in enumerate(module_list)]
+    for pom, blob in req(raw, "", "upstream_pom", dict).items():
+        if not re.fullmatch(r"([a-z0-9-]+/)*pom\.xml", pom):
+            refuse(f"upstream_pom[{pom}]", "expected the path of an upstream pom.xml")
+        if not isinstance(blob, str) or not re.fullmatch(r"[0-9a-f]{40}", blob):
+            refuse(f"upstream_pom[{pom}]", "expected a git blob sha")
     rel = req(raw, "", "release", dict)
     closed(rel, "release", ("version", "layout", "natives"))
     req(rel, "release", "version", str)
@@ -639,9 +644,6 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     for i, line in enumerate(mod["plugin_manifest"]):
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*: .+", line):
             refuse(f"{key}.plugin_manifest[{i}]", "expected Key: value")
-    upstream = req(m, key, "upstream_pom", str)
-    if upstream and not re.fullmatch(r"[0-9a-f]{40}", upstream):
-        refuse(f"{key}.upstream_pom", "expected a git blob sha or the empty string")
     mod["checkstyle"] = opt(m, key, "checkstyle", str, None)
     if mod["checkstyle"] is not None and not os.path.isfile(os.path.join(base, mod["checkstyle"])):
         refuse(f"{key}.checkstyle", f"{mod['checkstyle']} names no file")
@@ -2052,7 +2054,7 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
         "classpath": cp, "javac": javac, "sources": sources,
         "tests": {"unit": suite("maven-surefire-plugin", UNIT_DEFAULTS),
                   "it": suite("maven-failsafe-plugin", IT_DEFAULTS)},
-        "jpms": jpms, "use_home": False, "bundle_lib": False, "upstream_pom": "",
+        "jpms": jpms, "use_home": False, "bundle_lib": False,
         "deferred": [{"module": path, "item": i, "unit": u, "reason": r} for i, u, r in deferred],
     }
     # Checkstyle: the configLocation of the plugin level or of one execution.
@@ -2101,6 +2103,99 @@ def import_pom(root, path, pom_file, cp_dir):
     return 0
 
 
+
+# ---------------------------------------------------------------- import-pom of an upstream POM blob
+# Data: the model's `upstream_pom` table maps each upstream POM path to the blob last imported. The diff of that
+# blob and the new one maps onto model keys through one closed list; anything else is refused, naming its XPath.
+
+def pom_facts(xml_bytes):
+    """(deps, rest): deps maps g:a to its (version, scope, optional, exclusions); rest maps every other element's
+    indexed XPath to its stripped text."""
+    import xml.etree.ElementTree as ET
+    tree = ET.fromstring(xml_bytes)
+    tag = lambda e: e.tag.split("}")[-1]
+    text = lambda e, name: next(((c.text or "").strip() for c in e if tag(c) == name), "")
+    deps, rest = {}, {}
+    for d in (x for c in tree if tag(c) == "dependencies" for x in c if tag(x) == "dependency"):
+        excl = sorted(f"{text(x, 'groupId')}:{text(x, 'artifactId')}" for c in d if tag(c) == "exclusions" for x in c)
+        deps[f"{text(d, 'groupId')}:{text(d, 'artifactId')}"] = (
+            text(d, "version"), text(d, "scope") or "compile", text(d, "optional") == "true", excl)
+
+    def walk(e, path):
+        kids = [c for c in e if isinstance(c.tag, str)]
+        if not kids:
+            rest[path] = (e.text or "").strip()
+        seen = {}
+        for c in kids:
+            if path == "/project" and tag(c) == "dependencies":
+                continue
+            seen[tag(c)] = seen.get(tag(c), 0) + 1
+            walk(c, f"{path}/{tag(c)}[{seen[tag(c)]}]")
+    walk(tree, "/project")
+    return deps, rest
+
+
+def import_upstream_pom(root, pom, blob):
+    raw = load_raw(root)
+    table = raw.get("upstream_pom", {})
+    if pom not in table:
+        refuse(f"upstream_pom[{pom}]", "no row: the model does not track this upstream POM")
+
+    def cat(sha):
+        r = subprocess.run(["git", "-C", root, "cat-file", "blob", sha], capture_output=True)
+        if r.returncode:
+            refuse(f"upstream_pom[{pom}]", f"{sha} is no blob of this repository")
+        return r.stdout
+    old_deps, old_rest = pom_facts(cat(table[pom]))
+    new_deps, new_rest = pom_facts(cat(blob))
+    problems = [(x, "outside the closed mapping list") for x in sorted(set(old_rest) | set(new_rest))
+                if old_rest.get(x) != new_rest.get(x)]
+    module = next((m for m in raw["module"] if f"{m['path']}/pom.xml" == pom), None)
+    edits = []
+    for ga in sorted(set(old_deps) | set(new_deps)):
+        where = f"/project/dependencies/dependency[{ga}]"
+        o, n = old_deps.get(ga), new_deps.get(ga)
+        if o == n:
+            continue
+        entry = next((d for d in module["deps"] if d["dep"] == ga), None) if module else None
+        if entry is None:
+            problems.append((where, "added, removed or changed for a dependency the model does not list"))
+        elif o is not None and n is not None and (o[0], o[3]) != (n[0], n[3]):
+            problems.append((where, "version or exclusions changed: edit the model and its pin by hand"))
+        elif o is None and (entry["scope"], entry.get("optional", False)) != (n[1], n[2]):
+            problems.append((where, "added with a scope or optional flag the model does not hold"))
+        elif n is None:
+            problems.append((where, "removed: edit the model by hand"))
+        else:
+            before = tv(entry)
+            entry["scope"] = n[1]
+            entry.pop("optional", None)
+            if n[2]:
+                entry["optional"] = True
+            edits.append((before, tv(entry)))
+    if problems:
+        for where, reason in problems:
+            print(f"buildgen: refused: {pom} {where}: {reason}", file=sys.stderr)
+        return 2
+    # The model is edited in place, not re-dumped: its inline tables mix quoted and bare keys, and a re-dump would
+    # rewrite lines the upstream change never touched.
+    text = read_bytes(os.path.join(root, "build", "model.toml")).decode()
+    if edits:
+        start = text.index("\ndeps = ", text.index(f'path = "{module["path"]}"\n')) + 1
+        end = text.index("\n", start)
+        line = text[start:end]
+        for before, after in edits:
+            if line.count(before) != 1:
+                refuse(f"module[{module['path']}].deps", f"cannot find {before} on one line of build/model.toml")
+            line = line.replace(before, after)
+        text = text[:start] + line + text[end:]
+    row = f'"{pom}" = "{table[pom]}"'
+    if text.count(row) != 1:
+        refuse(f"upstream_pom[{pom}]", "cannot find its row in build/model.toml")
+    write_files(root, {"build/model.toml": text.replace(row, f'"{pom}" = "{blob}"')})
+    return generate(root)
+
+
 # ---------------------------------------------------------------- main
 
 USAGE = "usage: buildgen [check | import-pom <module> <effective-pom.xml> <classpath dir>]"
@@ -2113,6 +2208,8 @@ def main(argv):
             return generate(root)
         if argv == ["check"]:
             return check(root)
+        if len(argv) == 3 and argv[0] == "import-pom":
+            return import_upstream_pom(root, argv[1], argv[2])
         if len(argv) == 4 and argv[0] == "import-pom":
             return import_pom(root, argv[1], argv[2], argv[3])
         print(USAGE, file=sys.stderr)

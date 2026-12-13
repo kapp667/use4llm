@@ -22,7 +22,21 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 if [ "${1:-}" = pick ]; then
 	shift
 	for c in "$@"; do
-		git cherry-pick -x "$c"
+		if ! git cherry-pick -x "$c"; then
+			# Only modify/delete conflicts of a pom.xml the fork deleted are resolved here: the POM change goes
+			# into build/model.toml through import-pom, and the POM stays deleted. Any other conflict stops the pick.
+			unmerged="$(git diff --name-only --diff-filter=U)"
+			! grep -qvE '(^|/)pom\.xml$' <<< "$unmerged" || exit 1
+			for p in $unmerged; do
+				[ -z "$(git ls-files -u -- "$p" | awk '$3 == 2')" ] || exit 1
+				theirs="$(git ls-files -u -- "$p" | awk '$3 == 3 { print $2 }')"
+				git rm -q -- "$p"
+				${BUILDGEN:-bazel run --config=ci //tools/buildgen --} import-pom "$p" "$theirs" ||
+					echo "upstream-intake: import-pom refused the upstream change to $p in $c; upstream_pom_sync fails until the model maps it" >&2
+			done
+			git add -A
+			git -c core.editor=true cherry-pick --continue 2> /dev/null || git -c core.editor=true commit -q --allow-empty -C "$c" --no-edit
+		fi
 		message="$(git show -s --format=%B HEAD)"
 		stripped="$(sed -E '/^claude-session:/Id; s#(https?://)?claude\.ai/code/session_[A-Za-z0-9]+##Ig' <<< "$message")"
 		[ "$stripped" = "$message" ] || git commit -q --amend -F - <<< "$stripped"

@@ -1,0 +1,14 @@
+diff --git a/ci/upstream-intake.sh b/ci/upstream-intake.sh
+index dd75b0f3..baced970 100755
+--- a/ci/upstream-intake.sh
++++ b/ci/upstream-intake.sh
+@@ -31,8 +31,7 @@ if [ "${1:-}" = pick ]; then
+ 				[ -z "$(git ls-files -u -- "$p" | awk '$3 == 2')" ] || exit 1
+ 				theirs="$(git ls-files -u -- "$p" | awk '$3 == 3 { print $2 }')"
+ 				git rm -q -- "$p"
+-				${BUILDGEN:-bazel run --config=ci //tools/buildgen --} import-pom "$p" "$theirs" ||
+-					echo "upstream-intake: import-pom refused the upstream change to $p in $c; upstream_pom_sync fails until the model maps it" >&2
++				true "$theirs"
+ 			done
+ 			git add -A
+ 			git -c core.editor=true cherry-pick --continue 2> /dev/null || git -c core.editor=true commit -q --allow-empty -C "$c" --no-edit

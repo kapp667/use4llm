@@ -121,6 +121,13 @@ jobs:
       - name: Check that the verification skills are in sync
         run: bazel run --config=ci //ci:skill_sync
 
+      # A cherry-picked upstream commit that changes a pom.xml must carry the change into build/model.toml.
+      - name: Check that each upstream POM change reached the model
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bazel run --config=ci //ci:upstream_pom_sync -- "$RANGE"
+
       - name: Build every target
         run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
 

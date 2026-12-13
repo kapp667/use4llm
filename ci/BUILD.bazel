@@ -407,3 +407,9 @@ sh_binary(
     srcs = ["journeys/use-home.sh"],
     visibility = ["//visibility:public"],
 )
+
+py_binary(
+    name = "upstream_pom_sync",
+    srcs = ["upstream-pom-sync.py"],
+    main = "upstream-pom-sync.py",
+)

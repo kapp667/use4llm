@@ -12,7 +12,6 @@ jpms = true
 exports = ["src/main/resources/etc/**", "src/main/resources/examples/**", "src/main/resources/oclextensions/**"]
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "use-gui"
@@ -27,7 +26,6 @@ jpms = true
 runtime_extra = ["org.eclipse.jdt:org.eclipse.jdt.annotation:2.2.600"]
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "plugins/ModelValidator"
@@ -46,7 +44,6 @@ use_home = false
 bundle_lib = true
 plugin_class = "org.tzi.use.kodkod.plugin.KodkodPlugin"
 plugin_manifest = ["Plugin-Name: KodkodPlugin", "Plugin-Version: 0.1", "Plugin-Publisher: Hendrik Reitmann"]
-upstream_pom = ""
 
 [[module]]
 path = "plugins/TlaPlugin"
@@ -65,7 +62,6 @@ exports = ["model/**", "src/**", "useplugin.xml"]
 use_home = true
 bundle_lib = true
 plugin_class = "org.tzi.use.tla.shell.TlaPlugin"
-upstream_pom = ""
 
 [[module]]
 path = "plugins/ModelValidator/checks"
@@ -80,7 +76,6 @@ tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.
 jpms = false
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "plugins/ModelValidator/oracle"
@@ -95,7 +90,6 @@ jpms = false
 inputs = ["ci/oracle/**"]
 use_home = true
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "plugins/TlaPlugin/checks"
@@ -110,7 +104,6 @@ jpms = false
 inputs = [".claude/skills/**", "plugins/TlaPlugin/model/**", "plugins/TlaPlugin/src/**", "plugins/TlaPlugin/useplugin.xml", "p2p/tla-plugin/handover/**"]
 use_home = true
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "plugins/use-skill-checks"
@@ -125,7 +118,6 @@ jpms = false
 inputs = [".claude/skills/**", "ci/journeys/use-home.sh"]
 use_home = true
 bundle_lib = false
-upstream_pom = ""
 
 [[module]]
 path = "plugins/assembly-checks"
@@ -140,7 +132,6 @@ tests = { "unit" = { "includes" = ["**/Test*.java", "**/*Test.java", "**/*Tests.
 jpms = false
 use_home = false
 bundle_lib = false
-upstream_pom = ""
 
 [bazel]
 version = "8.4.2"
@@ -359,3 +350,9 @@ carrier = ".github/workflows/maven4-compat.yml"
 level = "none"
 decision = "2026-12-11T18:10:00Z"
 retired = true
+
+[upstream_pom]
+"pom.xml" = "c7f4526323feefb7f8d2d0205e9c75d827e0b1ef"
+"use-assembly/pom.xml" = "b47fc1fe38481161401f5b2aeab0440ee78fb52b"
+"use-core/pom.xml" = "50d104b862f2ac8732ad11a7d4f6ac3b15e4348a"
+"use-gui/pom.xml" = "1333e5fcbf17ef6ee8826056ae627da4364fb906"
