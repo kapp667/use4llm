@@ -1,5 +1,5 @@
 diff --git a/ci/upstream-intake.sh b/ci/upstream-intake.sh
-index dd75b0f3..baced970 100755
+index 2b450aa0..b5b12263 100755
 --- a/ci/upstream-intake.sh
 +++ b/ci/upstream-intake.sh
 @@ -31,8 +31,7 @@ if [ "${1:-}" = pick ]; then
@@ -11,4 +11,4 @@ index dd75b0f3..baced970 100755
 +				true "$theirs"
  			done
  			git add -A
- 			git -c core.editor=true cherry-pick --continue 2> /dev/null || git -c core.editor=true commit -q --allow-empty -C "$c" --no-edit
+ 			# A pick that is empty once the POMs stay deleted cannot continue. Commit it with the -x line that git adds.
