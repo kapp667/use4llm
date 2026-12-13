@@ -184,3 +184,31 @@ py_test(
         "host",
     ],
 )
+
+# Lot A of U6: the retired gate rows, the `[[uncovered]]` reasons and the linter downloads.
+py_test(
+    name = "u6a_generate_test",
+    size = "medium",
+    srcs = ["u6a_generate_test.py"],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U6: the committed tree (linters, gate row, ci coverage, targets, deleted files, hooks, tags).
+# It carries gate-pr and host: the ci job runs every host test with `--test_tag_filters=host`.
+py_test(
+    name = "u6_tree_test",
+    srcs = [
+        "u4_tree_test.py",
+        "u6_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u6_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)

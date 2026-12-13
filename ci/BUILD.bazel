@@ -1,3 +1,5 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
 # Hand-written. The folders of ci that the model's test inputs name (spec B6). The scripts of ci stay uncovered
 # by any target until U6.
 filegroup(
@@ -23,4 +25,14 @@ filegroup(
     name = "translation-oracle",
     srcs = glob(["translation-oracle/**"]),
     visibility = ["//visibility:public"],
+)
+
+# U6 lot A (A21 to A24): the gate-level binary on fixture dumps.
+py_test(
+    name = "gate_levels_test",
+    size = "small",
+    srcs = ["gate_levels_test.py"],
+    data = [":gate_levels"],
+    env = {"GATE_LEVELS": "$(rootpath :gate_levels)"},
+    tags = ["gate-pr"],
 )
