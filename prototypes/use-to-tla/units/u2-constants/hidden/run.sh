@@ -8,9 +8,9 @@ H=$SCRATCH/interrogate/adv-3/dl/use/use-7.5.0
 T=$(mktemp -d)
 FAILED=0
 
-(cd "$WT" && mvn -q -B -o -pl use-core,use-gui -am package -DskipTests > "$T/build.log" 2>&1)
+(cd "$WT" && bazel build //use-assembly:use_home > "$T/build.log" 2>&1)
 rm -f "$WT/docs/archunit-results/cycles-current-failure-report.txt"
-JAR=$WT/use-gui/target/use-gui.jar
+JAR=$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 if [ ! -f "$JAR" ]; then echo "FAIL build (no $JAR, see $T/build.log)"; echo "SOME FAIL"; exit 1; fi
 
 # run <model> <cmd> <out>: transcript of the real shell, stdin closed, stable flags

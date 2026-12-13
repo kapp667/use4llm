@@ -4,7 +4,7 @@
 # if given, end-to-end journeys judged in the USE shell. The reactor runs the JUnit suite.
 # Usage: ci/gate.sh <USE install dir> <ModelValidator jar> <JUnit jar dir> <tests corpus dir> <out dir> [<journeys dir>]
 #   USE install dir: the unpacked USE 7.5.0 binary release; its examples/ folder is one corpus
-#   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, which the reactor builds;
+#   ModelValidator jar: bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar, built by `bazel build //use-assembly:use_home`;
 #                    exits 2 with "missing input: <path>" when it is absent
 #   JUnit jar dir:   holds junit-4.13.2.jar and hamcrest-core-1.3.jar
 #   journeys dir:    one folder per journey with model.use, journey.cmd and judge.args (the

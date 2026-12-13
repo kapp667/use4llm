@@ -8,12 +8,12 @@ H=$SCRATCH/interrogate/adv-3/dl/use/use-7.5.0
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 
-(cd "$W" && mvn -q -B -o -pl use-core,use-gui -am package -DskipTests) > "$T/build.log" 2>&1 \
+(cd "$W" && bazel build //use-assembly:use_home) > "$T/build.log" 2>&1 \
   || { echo "BUILD FAILED"; tail -20 "$T/build.log"; echo "SOME FAIL"; exit 1; }
 
 # run <model> <script>: output into $T/out, exit code into $T/code
 run() {
-  java -jar "$W/use-gui/target/use-gui.jar" -H="$H" -nogui -nr "$1" "$2" 2>&1 \
+  java -jar "$W/bazel-bin/use-assembly/use_home/lib/use-gui.jar" -H="$H" -nogui -nr "$1" "$2" 2>&1 \
     | grep -v "_JAVA_OPTIONS\|JAVA_TOOL_OPTIONS" > "$T/out"
   echo "${PIPESTATUS[0]}" > "$T/code"
 }

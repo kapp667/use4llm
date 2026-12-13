@@ -6,8 +6,8 @@ WT=$(cd "$1" && pwd) || exit 2
 HOME_USE=${USE_HOME:-$SCRATCH/interrogate/adv-3/dl/use/use-7.5.0}
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-(cd "$WT" && mvn -q -B -o -DskipTests package >"$T/build.log" 2>&1) || { echo "FAIL build"; tail -20 "$T/build.log"; echo "SOME FAIL"; exit 1; }
-JAR="$WT/use-gui/target/use-gui.jar"
+(cd "$WT" && bazel build //use-assembly:use_home >"$T/build.log" 2>&1) || { echo "FAIL build"; tail -20 "$T/build.log"; echo "SOME FAIL"; exit 1; }
+JAR="$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 rm -f "$WT/docs/archunit-results/cycles-current-failure-report.txt"
 fail=0
 

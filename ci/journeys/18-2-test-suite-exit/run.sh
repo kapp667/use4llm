@@ -5,8 +5,8 @@ W=$(cd "$1" && pwd) || exit 1
 . "$(dirname "$0")/../use-home.sh"
 H=$USE_HOME
 T=$(mktemp -d)
-(cd "$W" && mvn -q -B -o -DskipTests package > "$T/build.log" 2>&1) || { echo "FAIL build (see $T/build.log)"; echo "SOME FAIL"; exit 1; }
-J="$W/use-gui/target/use-gui.jar"
+(cd "$W" && bazel build //use-assembly:use_home > "$T/build.log" 2>&1) || { echo "FAIL build (see $T/build.log)"; echo "SOME FAIL"; exit 1; }
+J="$W/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 
 cat > "$T/Shop.use" <<'EOF'
 model Shop

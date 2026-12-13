@@ -26,11 +26,11 @@ fail() { echo "FAIL: $*"; exit 1; }
 proj() { python3 -I "$here/u9c/project.py" "$@"; }
 
 echo "== 1. build: the fork's USE home, the translator and the mutants"
-if [ ! -f "$fork/use-core/target/use-core-7.5.0.jar" ] || [ ! -f "$fork/use-gui/target/use-gui.jar" ]; then
-  (cd "$fork" && { mvn -q -B -o -pl use-core,use-gui -am package -DskipTests || mvn -q -B -pl use-core,use-gui -am package -DskipTests; } >"$out/mvn.txt" 2>&1)
+if [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" ] || [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" ]; then
+  (cd "$fork" && bazel build //use-assembly:use_home >"$out/bazel.txt" 2>&1)
 fi
 use="$out/use"; cp -r "$USE_RELEASE" "$use"
-cp "$fork/use-core/target/use-core-7.5.0.jar" "$use/lib/"; cp "$fork/use-gui/target/use-gui.jar" "$use/lib/use-gui.jar"
+cp "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" "$use/lib/"; cp "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" "$use/lib/use-gui.jar"
 rm -f "$use/lib/plugins"/ModelValidatorPlugin*.jar "$use/lib/plugins"/use2tla*.jar
 "$tr/build.sh" "$use" >"$out/build.txt" 2>&1 || { tail "$out/build.txt"; fail "the translator does not build"; }
 cp "$tr/build/use2tla.jar" "$use/lib/plugins/"

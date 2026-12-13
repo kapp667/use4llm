@@ -7,9 +7,9 @@ H=${MV_HOME:-$SCRATCH/interrogate/adv-3/dl/use/use-7.5.0}
 HERE=$(cd "$(dirname "$0")" && pwd)
 TMP=$(mktemp -d)
 if [ -z "$JAR" ]; then
-  (cd "$WT" && mvn -q -B -o -DskipTests -pl use-core,use-gui -am package >"$TMP/build.log" 2>&1) \
+  (cd "$WT" && bazel build //use-assembly:use_home >"$TMP/build.log" 2>&1) \
     || { echo "BUILD FAILED, see $TMP/build.log"; echo "SOME FAIL"; exit 1; }
-  JAR="$WT/use-gui/target/use-gui.jar"
+  JAR="$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 fi
 [ -f "$JAR" ] || { echo "no jar at $JAR"; echo "SOME FAIL"; exit 1; }
 

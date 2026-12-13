@@ -6,8 +6,8 @@ source $SCRATCH/s3env.sh
 HOME_USE="${USE_RELEASE:?USE_RELEASE not set}"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
-(cd "$WT" && mvn -q -B -o -DskipTests -pl use-core,use-gui package >"$T/build.log" 2>&1) || { echo "BUILD FAILED"; tail -20 "$T/build.log"; echo "SOME FAIL"; exit 1; }
-JAR="$WT/use-gui/target/use-gui.jar"
+(cd "$WT" && bazel build //use-assembly:use_home >"$T/build.log" 2>&1) || { echo "BUILD FAILED"; tail -20 "$T/build.log"; echo "SOME FAIL"; exit 1; }
+JAR="$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 rm -f "$WT/docs/archunit-results/cycles-current-failure-report.txt"
 
 run() { # model cmd -> transcript in $T/<name>.out
