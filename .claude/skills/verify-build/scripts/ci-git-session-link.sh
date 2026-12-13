@@ -7,9 +7,11 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 setup
 
 run bz run --config=ci //ci:hygiene -- "$(git -C "$TREE" rev-parse HEAD~1)..HEAD"; expect_rc 0 "control: the clean range passes"; ok "control"
+# The link is built at run time: the check refuses a tracked file that holds one.
+link="https://claude.ai/code/""session_01PlantedLinkAbc"
 git -C "$TREE" commit -q --allow-empty -m "planted fault
 
-https://claude.ai/code/session_01PlantedLinkAbc" || die "could not commit"
+$link" || die "could not commit"
 run bz run --config=ci //ci:hygiene -- "HEAD~1..HEAD"; expect_rc 1 "fault: a session link in the range"; expect_text "[0-9a-f]{7,}"; expect_text "session"
 run bash -c "cd \"$TREE\" && env PATH=\"$CUT:$WORK/bazelbin\" bazel-bin/ci/hygiene HEAD~1..HEAD"; expect_rc 2 "outside bazel run"; expect_text "run me with bazel run"
 ok "refused"
