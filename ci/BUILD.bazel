@@ -153,12 +153,23 @@ sh_test(
 # U6 lot A (A14, A17 to A19): the git checks run from the checkout, with `bazel run`, which names it in
 # BUILD_WORKSPACE_DIRECTORY (https://bazel.build/versions/8.4.2/docs/user-manual#run). The scripts keep their paths:
 # the hooks call them by path.
+# The scripts are the srcs of this filegroup, not only the data of the binaries, so that buildgen check counts them as
+# owned: a binary's data does not own a script that a lint-only test also reads (tools/buildgen owned_paths).
+filegroup(
+    name = "git_checks",
+    srcs = [
+        "check-role-split.sh",
+        "hygiene.sh",
+        "tla-base-check.sh",
+    ],
+)
+
 sh_binary(
     name = "hygiene",
     srcs = ["bazel-run-only.sh"],
     args = ["hygiene.sh"],
     data = [
-        "hygiene.sh",
+        ":git_checks",
         "leak.pattern",
     ],
 )
@@ -167,14 +178,14 @@ sh_binary(
     name = "role_split",
     srcs = ["bazel-run-only.sh"],
     args = ["check-role-split.sh"],
-    data = ["check-role-split.sh"],
+    data = [":git_checks"],
 )
 
 sh_binary(
     name = "tla_base",
     srcs = ["bazel-run-only.sh"],
     args = ["tla-base-check.sh"],
-    data = ["tla-base-check.sh"],
+    data = [":git_checks"],
 )
 
 sh_binary(
