@@ -7,6 +7,7 @@ The checkout comes from $U1_SOURCE_ROOT (inherited like PROBE_SOURCE_ROOT, spec 
 import os
 import re
 import subprocess
+import tempfile
 import tomllib
 import unittest
 
@@ -226,16 +227,15 @@ class PrWorkflow(unittest.TestCase):
         self.assertRegex(self.text, r"image:\s*ubuntu:24\.04@sha256:[0-9a-f]{64}\b")
         self.assertRegex(self.text, r"options:\s*--privileged\b")
 
-    def test_d10_steps_in_order(self):
+    def test_d10_steps_in_order_b4_b9(self):
         steps = [r"actions/checkout", r"actions/cache/restore", r"sha256sum|shasum", r"command -v java",
                  r"//tools/buildgen -- check", r"bazel build --config=ci //\.\.\.",
-                 # U3 widens the PR test step to every target at the PR gate level (spec claim C11).
-                 r"PROBE_SOURCE_ROOT=\$GITHUB_WORKSPACE bazel test --config=ci --test_tag_filters=gate-pr //\.\.\.",
-                 r"\bdu\b", r"actions/cache/save"]
+                 r"PROBE_SOURCE_ROOT:\s*\$\{\{\s*github\.workspace\s*\}\}(?s:.*?)bazel test --config=ci --test_tag_filters=gate-pr,-host //\.\.\.",
+                 r"ci/check-cache-size\.sh", r"actions/cache/save"]
         pos = 0
         for pattern in steps:
             m = re.compile(pattern).search(self.text, pos)
-            self.assertIsNotNone(m, f"step {pattern!r} missing or out of order")
+            self.assertIsNotNone(m, f"B4/B9: step {pattern!r} missing or out of order")
             pos = m.end()
 
     def test_d10_verdict_needs_ci_and_fails_unless_it_succeeded(self):
@@ -252,9 +252,28 @@ class PrWorkflow(unittest.TestCase):
         self.assertIn("hashFiles(", restore)
         self.assertNotIn("run_id", restore)
 
-    def test_d12_cache_size_step_fails_above_3_gb(self):
-        self.assertRegex(self.text, r"\bdu\b")
-        self.assertRegex(self.text, r"3221225472|3145728|3072|3 ?GB|3 \* 1024")
+    def test_d12_cache_size_step_runs_the_script_and_the_script_fails_above_3_gb_b9(self):
+        self.assertRegex(self.text, re.compile(r"run:\s*ci/check-cache-size\.sh\s*$", re.M))
+        script = os.path.join(ROOT, "ci", "check-cache-size.sh")
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, "cache")
+            bin_dir = os.path.join(tmp, "bin")
+            os.mkdir(cache)
+            os.mkdir(bin_dir)
+            du = os.path.join(bin_dir, "du")
+            with open(du, "w") as f:
+                f.write('#!/bin/sh\nprintf "%s\\t%s\\n" "$DU_KB" "$2"\n')
+            os.chmod(du, 0o755)
+
+            def run(kb):
+                env = {**os.environ, "PATH": bin_dir + os.pathsep + os.environ["PATH"], "DU_KB": str(kb)}
+                return subprocess.run(["bash", script, cache], env=env, capture_output=True, text=True)
+
+            at_limit = run(3 * 1024 * 1024)
+            self.assertEqual(at_limit.returncode, 0, at_limit.stderr)
+            over = run(3 * 1024 * 1024 + 1)
+            self.assertEqual(over.returncode, 1)
+            self.assertIn("exceed 3 GiB", over.stderr)
 
     def test_no_maven_in_the_workflow(self):
         self.assertNotRegex(self.text, r"\bmvn\b|\./mvnw")
