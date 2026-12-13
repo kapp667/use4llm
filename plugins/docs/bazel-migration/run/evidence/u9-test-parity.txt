@@ -1,0 +1,90 @@
+# test-parity.py, Maven base 02a25fac (mvnw -o -P checks,oracle verify: [INFO] BUILD SUCCESS) against Bazel 93880db8
+# Bazel side: the test.xml files of the toolchains-only.sh run (u9-toolchains-only.txt), one module at a time.
+
+$ test-parity.py <maven base use-core reports> <bazel use-core test.xml>
+maven: 451 cases; bazel: 451 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven base use-gui reports> <bazel use-gui test.xml>
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[100]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[101]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[102]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[103]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[104]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[105]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[106]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[107]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[108]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[109]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[10]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[110]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[111]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[112]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[113]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[114]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[115]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[116]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[117]
+only in Maven: org.tzi.use.main.shell.ShellIT#evaluateExpressionFiles[118]
+maven: 288 cases; bazel: 288 cases; 538 differences
+FAIL
+exit 1
+
+$ test-parity.py <maven base plugins/ModelValidator reports> <bazel plugins/ModelValidator test.xml>
+maven: 4078 cases; bazel: 4078 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven base plugins/ModelValidator/checks reports> <bazel plugins/ModelValidator/checks test.xml>
+maven: 62 cases; bazel: 62 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven base plugins/ModelValidator/oracle reports> <bazel plugins/ModelValidator/oracle test.xml>
+maven: 3 cases; bazel: 3 cases; 0 differences
+PASS
+exit 0
+
+$ test-parity.py <maven base plugins/TlaPlugin reports> <bazel plugins/TlaPlugin test.xml>
+only in Bazel: #plugins/TlaPlugin/gate_test
+maven: 331 cases; bazel: 332 cases; 1 differences
+FAIL
+exit 1
+
+$ test-parity.py <maven base plugins/TlaPlugin/checks reports> <bazel plugins/TlaPlugin/checks test.xml>
+only in Maven: org.tzi.use.tlachecks.TlaPluginSkillsIT#skills() verify-tla-plugin-steps
+maven: 4 cases; bazel: 3 cases; 1 differences
+FAIL
+exit 1
+
+$ test-parity.py <maven base plugins/use-skill-checks reports> <bazel plugins/use-skill-checks test.xml>
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[10]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[11]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[12]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[13]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[14]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[15]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[16]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[17]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[18]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[19]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[1]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[20]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[21]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[22]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[23]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[24]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[25]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[26]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[27]
+only in Maven: org.tzi.use.skillchecks.UseSkillChecksIT#journeys()[2]
+maven: 44 cases; bazel: 44 cases; 70 differences
+FAIL
+exit 1
+
+$ test-parity.py <maven base plugins/assembly-checks reports> <bazel plugins/assembly-checks test.xml>
+maven: 2 cases; bazel: 2 cases; 0 differences
+PASS
+exit 0
+

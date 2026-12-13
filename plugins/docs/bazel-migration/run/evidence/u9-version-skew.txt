@@ -1,0 +1,5 @@
+$ version-skew.py <deps-list.txt of every module of the Maven base 02a25fac> build/m2_core_install.json build/m2_gui_install.json build/m2_tla_install.json
+modules: plugins plugins_ModelValidator plugins_TlaPlugin plugins_docs_bazel-migration_run_evidence_inputs_maven-base-tla-only_TlaPlugin plugins_docs_bazel-migration_run_evidence_inputs_maven-base_TlaPlugin plugins_docs_bazel-migration_run_evidence_inputs_maven-base_use-core plugins_docs_bazel-migration_run_evidence_inputs_maven-base_use-gui root use-core use-gui 
+coordinates: 446; held by no lock: 0
+PASS
+exit 0

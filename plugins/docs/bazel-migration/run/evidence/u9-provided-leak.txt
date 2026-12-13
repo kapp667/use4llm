@@ -1,0 +1,18 @@
+$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //use-gui:use-gui>   (0 coordinates; external jars not mapped to a coordinate: 62)
+upstream provided: 2; downstream classpath: 0; leaks: 0
+PASS
+exit 0
+$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //plugins/TlaPlugin:TlaPlugin>   (0 coordinates; external jars not mapped to a coordinate: 62)
+upstream provided: 2; downstream classpath: 0; leaks: 0
+PASS
+exit 0
+$ provided-leak.py <use-core and use-gui deps-list of the Maven base> <Bazel Javac classpath of //plugins/ModelValidator:ModelValidator>   (0 coordinates; external jars not mapped to a coordinate: 62)
+upstream provided: 2; downstream classpath: 0; leaks: 0
+PASS
+exit 0
+$ provided-in-release check on the Maven base zip (the release zip holds neither Lombok nor org.eclipse.jdt.annotation)
+PASS
+exit 0
+$ provided-in-release check on the Bazel release zip (the release zip holds neither Lombok nor org.eclipse.jdt.annotation)
+PASS
+exit 0

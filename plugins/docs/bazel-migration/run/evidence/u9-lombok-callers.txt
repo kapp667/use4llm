@@ -1,0 +1,4 @@
+# lombok-callers.sh with the F3 caller patch on a git archive export of 93880db8.
+$ plugins/docs/bazel-migration/run/checks/lombok-callers.sh F3-lombok-caller.patch -- bazel build --disk_cache=<work>/dc //plugins/TlaPlugin/...
+PASS: the Lombok caller compiles
+exit 0 wall 54
