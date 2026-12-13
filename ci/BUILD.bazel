@@ -155,18 +155,26 @@ sh_test(
 # the hooks call them by path.
 sh_binary(
     name = "hygiene",
-    srcs = ["hygiene.sh"],
-    data = ["leak.pattern"],
+    srcs = ["bazel-run-only.sh"],
+    args = ["hygiene.sh"],
+    data = [
+        "hygiene.sh",
+        "leak.pattern",
+    ],
 )
 
 sh_binary(
     name = "role_split",
-    srcs = ["check-role-split.sh"],
+    srcs = ["bazel-run-only.sh"],
+    args = ["check-role-split.sh"],
+    data = ["check-role-split.sh"],
 )
 
 sh_binary(
     name = "tla_base",
-    srcs = ["tla-base-check.sh"],
+    srcs = ["bazel-run-only.sh"],
+    args = ["tla-base-check.sh"],
+    data = ["tla-base-check.sh"],
 )
 
 sh_binary(
