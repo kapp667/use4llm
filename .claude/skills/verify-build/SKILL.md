@@ -204,10 +204,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `81fa6453`. To see what changed since then, run this command.
+Sync commit: `df051727`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 81fa6453 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat df051727 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -388,3 +388,52 @@ Not run through the skill at U6:
 - `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes.
 - `spawn-strategy-removed`. It builds `//...` twice from a cold cache, and `//...` now holds the 14 `TlcChunk` actions. It ran 19 minutes in a batch of the U6 head and was stopped before it finished, so it has no verdict. A direct run of its two extracted steps on `pr.yml` shows that the runner check, now `ci/check-runners.sh`, exits 1 and names `worker` for a summary with a worker and exits 0 for a sandbox-only summary.
 - The other journeys of `build/model.toml`, `MODULE.bazel` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U6 does not touch.
+
+The U7 change touches covered files of earlier journeys: `build/model.toml`, `.github/workflows/pr.yml`, `ci/BUILD.bazel`, `ci/outside-bazel.tsv`, `ci/workflow_shape_test.py`, `tools/buildgen/buildgen.py`, `tools/buildgen/fixtures/base` and `build/faults/faults.tsv`. The 30 journeys of those rows ran in one batch of `run-journeys.sh` from a clean clone of the U7 head `95e5f216`, on one output root. All 30 pass, and the scope check prints `SCOPE PASS: 32/32 trees give exactly their planted findings`. No journey drifted. The drift of U7 was in two prose lines of `features/outside-bazel.md`, which still named two workflows, and in the helper list of `scripts/run-journeys.sh`, which did not exclude `lib-u6.sh`.
+
+The four U7 journeys ran in one batch of `run-journeys.sh` from a clean clone of `df051727`, on one output root. All four pass. `ci-pom-dropped-by-git-rm` runs `//ci:upstream_pom_sync` on the pick of `4561feb5`, so it needs the commit in the history of the checkout. It is an ancestor of the U7 head.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `ci-import-pom-unmapped` | `PASS` | 52s | `df051727` |
+| `ci-pom-dropped-by-git-rm` | `PASS` | 16s | `df051727` |
+| `shape-upstream-maven` | `PASS` | 18s | `df051727` |
+| `buildgen-table-bad-blob` | `PASS` | 42s | `df051727` |
+| `shape-mvn-readded` | `PASS` | 19s | `95e5f216` |
+| `shape-norun-validations` | `PASS` | 21s | `95e5f216` |
+| `shape-unlisted-run-line` | `PASS` | 13s | `95e5f216` |
+| `shape-container-removed` | `PASS` | 13s | `95e5f216` |
+| `shape-full-filter-removed` | `PASS` | 13s | `95e5f216` |
+| `shape-bazelrc-flag-removed` | `PASS` | 13s | `95e5f216` |
+| `shape-bazelisk-sha-differs` | `PASS` | 14s | `95e5f216` |
+| `ci-actionlint-bad-label` | `PASS` | 12s | `95e5f216` |
+| `ci-lint-unquoted-arg` | `PASS` | 14s | `95e5f216` |
+| `ci-lint-unused-import` | `PASS` | 14s | `95e5f216` |
+| `ci-links-dead-link` | `PASS` | 11s | `95e5f216` |
+| `ci-git-role-split` | `PASS` | 10s | `95e5f216` |
+| `ci-git-session-link` | `PASS` | 10s | `95e5f216` |
+| `ci-download-sha-digit` | `PASS` | 71s | `95e5f216` |
+| `gate-full-without-row` | `PASS` | 14s | `95e5f216` |
+| `buildgen-hand-edited-build-file` | `PASS` | 60s | `95e5f216` |
+| `buildgen-hand-written-java-library` | `PASS` | 53s | `95e5f216` |
+| `buildgen-pom-re-added` | `PASS` | 51s | `95e5f216` |
+| `buildgen-script-without-target` | `PASS` | 63s | `95e5f216` |
+| `lock-coordinate-removed` | `PASS` | 17s | `95e5f216` |
+| `lock-file-url` | `PASS` | 16s | `95e5f216` |
+| `lock-stale-module-lock` | `PASS` | 68s | `95e5f216` |
+| `lock-version-edited` | `PASS` | 13s | `95e5f216` |
+| `bootstrap-system-python` | `PASS` | 37s | `95e5f216` |
+| `tests-it-class-left-out` | `PASS` | 10s | `95e5f216` |
+| `tests-skip-not-allowed` | `PASS` | 23s | `95e5f216` |
+| `skew-exclusion-removed` | `PASS` | 36s | `95e5f216` |
+| `tests-test-only-skew` | `PASS` | 36s | `95e5f216` |
+| `entries-layout-outside-root` | `PASS` | 11s | `95e5f216` |
+| `entries-third-party-hand-edit` | `PASS` | 37s | `95e5f216` |
+
+`0e56caef` reworded the origin cell of the row `u7-pom-dropped.patch` in `build/faults/faults.tsv` after the batch of `95e5f216`. The cell is not read by `faults-bad-row`, which copies the first row.
+
+Not run through the skill at U7:
+
+- `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` in `//build/faults:all`, which runs at the `full` level.
+- `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
+- The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `ep-*`, `jpms-*`, `checkstyle-*`, `entries-*` and `steps-*` journeys that U7 does not touch.
