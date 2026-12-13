@@ -34,13 +34,13 @@ WRAPPER
 
 # The export is a git repository of its own, so that the commands that read or archive HEAD run on it.
 commit_tree() { # <name>
-	(cd "$work/$1/tree" && git init -q && git add -A &&
+	(cd "$work/$1/tree" && git init -q && git add -Af &&
 		git -c user.name=fault -c user.email=fault@example.invalid -c core.hooksPath=/dev/null commit -qm export)
 }
 
 run_command() { # <name> <command> -> status, log at $work/<name>/log
 	local dir="$work/$1"
-	(cd "$dir/tree" && PATH="$dir/bin:$PATH" TMPDIR="$dir" BUILD_WORKSPACE_DIRECTORY="$dir/tree" bash -c "$2") >"$dir/log" 2>&1
+	(cd "$dir/tree" && PATH="$dir/bin:$PATH" BUILD_WORKSPACE_DIRECTORY="$dir/tree" bash -c "$2") >"$dir/log" 2>&1
 }
 
 # Stops the Bazel server of an export, so that its output root can go.
@@ -65,6 +65,9 @@ while IFS=$'\t' read -r patch regex command origin; do
 		export_head clean
 		commit_tree clean
 		if run_command clean "$command"; then
+			clean_done[$command]=1
+		elif grep -q "no such target" "$work/clean/log"; then
+			# The patch adds the target that the command names (a planted test), so a clean export cannot run it.
 			clean_done[$command]=1
 		else
 			echo "FAIL clean export: '$command' exits non-zero without a fault"

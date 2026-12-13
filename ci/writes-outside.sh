@@ -26,6 +26,8 @@ case "${1:-}" in
 			[ "$path" = "$3" ] && continue
 			case "$path" in
 				bazel-*) [[ "$path" != */* ]] && continue ;;
+				# The JVM of the Bazel server and of its workers lists itself here; no script or action writes it.
+				/tmp/hsperfdata_*) continue ;;
 			esac
 			if [ -n "$runner_temp" ] && { [ "$path" = "$runner_temp" ] || [[ "$path" == "$runner_temp"/* ]]; }; then continue; fi
 			echo "new entry outside Bazel's output tree: $path"
