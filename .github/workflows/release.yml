@@ -52,7 +52,13 @@ jobs:
           install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
 
       - name: Test the whole tree
-        run: bazel test --config=ci //...
+        run: bazel test --config=ci --test_tag_filters=-host //...
+
+      # A test that reads the checkout runs on the host, not in the sandbox, and carries the host tag.
+      - name: Run the tests that read the checkout on the host
+        env:
+          U1_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --config=host --test_tag_filters=host //...
 
       - name: Build the release zip
         run: bazel build --config=ci //use-assembly:release_zip
