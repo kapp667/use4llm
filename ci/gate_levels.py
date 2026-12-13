@@ -67,7 +67,9 @@ def main(argv):
         if g["level"] != "pr" and g["decision"] not in log_ts:
             problems.append(f"gate[{g['name']}]: decision {g['decision']} is not a row of tla-protocol-log.tsv")
     for m in model.get("module", []):
-        if m.get("sources", {}).get("it") and f"//{m['path']}:it" not in tests:
+        # `tests(//...)` expands the test_suite //<module>:it into its tests, which are named it_<Class>.
+        has_it = f"//{m['path']}:it" in tests or any(t.startswith(f"//{m['path']}:it_") for t in tests)
+        if m.get("sources", {}).get("it") and not has_it:
             problems.append(f"{m['path']}: sources.it but no //{m['path']}:it target")
     for p in problems:
         print(p)
