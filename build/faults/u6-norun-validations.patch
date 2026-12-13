@@ -1,9 +1,9 @@
 diff --git a/.github/workflows/pr.yml b/.github/workflows/pr.yml
-index 0b99330a..523cdb9f 100644
+index 713df3df..655c3b69 100644
 --- a/.github/workflows/pr.yml
 +++ b/.github/workflows/pr.yml
-@@ -122,7 +122,7 @@ jobs:
-         run: bazel run --config=ci //ci:skill_sync
+@@ -129,7 +129,7 @@ jobs:
+         run: bazel run --config=ci //ci:upstream_pom_sync -- "$RANGE"
  
        - name: Build every target
 -        run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"

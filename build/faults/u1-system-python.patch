@@ -1,5 +1,5 @@
 diff --git a/.bazelrc b/.bazelrc
-index 7dc173fc..612f068f 100644
+index 59c863ef..2bb72c41 100644
 --- a/.bazelrc
 +++ b/.bazelrc
 @@ -13,7 +13,7 @@ common --flaky_test_attempts=1
@@ -8,6 +8,6 @@ index 7dc173fc..612f068f 100644
  # The hermetic interpreter starts no host python3 (https://github.com/bazel-contrib/rules_python/blob/2.2.0/docs/api/rules_python/python/config_settings/index.md).
 -common --@rules_python//python/config_settings:bootstrap_impl=script
 +common --@rules_python//python/config_settings:bootstrap_impl=system_python
+ # The hermetic interpreter's repository rule links each __pycache__ to /dev/null. Unset, it creates a folder under /tmp/rules_python_pycache, outside Bazel's trees (https://github.com/bazel-contrib/rules_python/blob/2.2.0/python/private/python_repository.bzl#L65-L69).
+ common --repo_env=RULES_PYTHON_PYCACHE_DIR=/dev/null
  # Loads the common:linux configuration (https://bazel.build/versions/8.4.2/reference/command-line-reference).
- common --enable_platform_specific_config
- # Every action runs in the hermetic linux sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
