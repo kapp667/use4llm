@@ -265,7 +265,7 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 | U4 | built, CI green; merges with U7 | #172 |
 | U5 | built, CI green; merges with U7 | #176 |
 | U6 | built, CI green; merges with U7 | #178 |
-| U7 | planned | |
+| U7 | built; merges the U1 to U7 stack | #186 |
 | U8 | planned | |
 | U9 | planned | |
 | U10 | planned | |

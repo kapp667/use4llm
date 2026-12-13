@@ -1,0 +1,27 @@
+U7 gate evidence (pushed head 95e5f216 of claude/bazel-u7-1797154289, draft PR #186 to TLA+, stacked on U6 PR #178)
+
+Check runs of `gh api repos/kapp667/use4llm/commits/95e5f216c90bbc94b7562b72219f03c953873995/check-runs`, read at 11:05Z:
+  ci       completed failure, run 49100991467 (job 151038830705), 10:56:56Z to 10:58:44Z
+  verdict  completed failure (job 151039342016), because ci failed
+  The ci job failed at step 14, "Check that the verification skills are in sync" (bazel run --config=ci //ci:skill_sync),
+  which printed `STALE verify-build`: U7 changed eight files that the coverage record of verify-build covers
+  (pr.yml, faults.tsv, model.toml, ci/BUILD.bazel, outside-bazel.tsv, workflow_shape_test.py, buildgen.py and the
+  buildgen fixture model). Step 15, "Check that each upstream POM change reached the model", and steps 16 to 25
+  (build every target, the Error Prone check, the gate levels, the gate-pr tests, the host tests, the no-op build,
+  the writes diff, the runner check and the cache size) were skipped.
+  Steps 1 to 13 succeeded: the container, the tools, the checkout, the caches, Bazelisk, the no-host-Java check,
+  the output-tree snapshot, the generated-build check, hygiene, the role split and the TLA+ base check.
+  The gate-pr tests did not run on this head, so this head has no CI result for them.
+  Fix: the close commits after 95e5f216 (journeys, drift fixes, features, sync commit, results). After them
+  ci/verification-sync.sh and `bazel run --config=ci //ci:skill_sync` print `IN SYNC verify-build` (measured locally).
+
+Runs of `gh api "repos/kapp667/use4llm/actions/runs?branch=claude/bazel-u7-1797154289"`:
+  49100991467 PR   pull_request      completed failure     95e5f216  (the run above)
+  No `full.yml` run exists on this branch. The latest `full.yml` run of the stack is the U6 dispatch
+  49086077316 at 9d246f83 of claude/bazel-u6-1797119148: completed success, 08:15:31Z to 10:08:58Z.
+
+Check runs of the U6 close head c9a27316 (`gh api repos/kapp667/use4llm/commits/c9a2731696dbaa15d3f96635d3054a639657be03/check-runs`),
+read at 11:05Z: one run, `ci` (job 151029313657), in_progress since 10:24:02Z. The U6 gate row stays pending.
+
+Journeys of .claude/skills/verify-build/scripts, from clean clones with run-journeys.sh: see the results in SKILL.md.
+ci/verification-sync.sh: IN SYNC verify-build; bazel run --config=ci //ci:skill_sync: IN SYNC verify-build.
