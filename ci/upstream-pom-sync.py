@@ -23,11 +23,16 @@ def main(argv):
     fetched, bad, seen = False, 0, 0
     for c in git("rev-list", "--reverse", argv[0]).stdout.split():
         for x in re.findall(r"^\(cherry picked from commit ([0-9a-f]{40})\)$", git("show", "-s", "--format=%B", c).stdout, re.MULTILINE):
-            if git("cat-file", "-e", f"{x}^{{commit}}", check=False).returncode and not fetched:
-                fetched = True
-                if git("fetch", "-q", "--no-tags", url, "main", check=False).returncode:
-                    print(f"upstream_pom_sync: cannot fetch {url} main to read {x[:12]}", file=sys.stderr)
-                    return 2
+            if git("cat-file", "-e", f"{x}^{{commit}}", check=False).returncode:
+                if not fetched:
+                    fetched = True
+                    if git("fetch", "-q", "--no-tags", url, "main", check=False).returncode:
+                        print(f"upstream_pom_sync: cannot fetch {url} main to read {x[:12]}", file=sys.stderr)
+                        return 2
+                if git("cat-file", "-e", f"{x}^{{commit}}", check=False).returncode:
+                    print(f"upstream_pom_sync: {c[:12]} names {x[:12]}, which is not a commit of the fork or of upstream main: "
+                          "not an upstream pick, skipped")
+                    continue
             changed = [p for p in git("diff-tree", "-r", "--no-commit-id", "--name-only", x).stdout.split() if POM.fullmatch(p)]
             if not changed:
                 continue
