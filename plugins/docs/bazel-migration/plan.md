@@ -204,7 +204,7 @@ later unit, and the U10 gate requires both rows to pass.
 ## U7. Import upstream POM changes into the model
 
 - [ ] Depends on: U6.
-- [ ] Adds: `import-pom` in `upstream-intake.yml` on a modify/delete conflict of `<m>/pom.xml`; `//ci:upstream_pom_sync`; `upstream-watch.yml` reports modules whose `upstream_pom` differs from upstream main.
+- [ ] Adds: `import-pom <pom path> <blob>`, which `ci/upstream-intake.sh pick` runs on a modify/delete conflict of a deleted upstream `pom.xml`; the `[upstream_pom]` table; `//ci:upstream_pom_sync`; `upstream-watch.yml` reports each `[upstream_pom]` row that differs from upstream main.
 - [ ] Result: an upstream POM change reaches `build/model.toml` or fails the intake PR.
 - [ ] Verification: `verdict` green at the U7 head; `ci/test-upstream-intake.sh` replays one upstream commit that touches `use-core/pom.xml`.
 - Predicate points: E1 (no active script calls Maven), E2 (`import-pom` reruns the generator).

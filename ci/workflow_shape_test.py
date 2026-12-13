@@ -60,7 +60,7 @@ def check_workflow(path, text, errors, outside_rows):
     if "--norun_validations" in text:
         errors.append(f"{name}: --norun_validations skips the validation actions")
     for n, line in enumerate(text.splitlines(), 1):
-        if not name.startswith("upstream-") and not line.lstrip().startswith("#") and MAVEN.search(line):
+        if not line.lstrip().startswith("#") and MAVEN.search(line):
             errors.append(f"{name}:{n}: calls Maven")
     for job, body in jobs(text).items():
         if not BAZEL.search(body):
@@ -80,7 +80,7 @@ def check_workflow(path, text, errors, outside_rows):
                     errors.append(f"{name}: job {job}: '{line.strip()}' selects a tag filter")
             elif allowed is not None and (not f or f.group(1) not in allowed):
                 errors.append(f"{name}: job {job}: '{line.strip()}' selects no allowed tag filter")
-        if name in ("pr.yml", "full.yml"):
+        if name in ("pr.yml", "full.yml", "upstream-intake.yml"):
             for step in steps(body):
                 for cmd in run_lines(step):
                     if not cmd.startswith("bazel ") and (name, job, step_name(step), cmd) not in outside_rows:

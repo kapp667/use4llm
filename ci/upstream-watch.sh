@@ -7,7 +7,8 @@ usage() {
 Usage: ci/upstream-watch.sh YYYY-MM-DD
 Prints, as Markdown, what changed in the official USE repositories and the public projects that
 carry the model validator since 00:00 UTC on that day. Prints nothing and exits 1 rather than
-print a partial list. Needs git, GNU date, jq and a logged-in gh on PATH.
+print a partial list. The Upstream POMs section compares build/model.toml with the fetched useocl/use.
+Needs git, GNU date, jq and a logged-in gh on PATH.
 USAGE
   exit 2
 }
@@ -83,6 +84,20 @@ or_none() {
   git -C "$work/useocl/use" cat-file -e "FETCH_HEAD:$plugins" 2>/dev/null ||
     { echo "useocl/use has no folder $plugins" >&2; exit 1; }
   git -C "$work/useocl/use" ls-tree --name-only FETCH_HEAD "$plugins/" | sed -n 's|.*/\(.*\.jar\)$|- \1|p' | or_none
+
+  # A pom.xml that the fork deleted reaches build/model.toml through upstream_pom. A row that differs from
+  # upstream's blob names a change that the model has not imported.
+  echo
+  echo "## Upstream POMs"
+  model="${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}/build/model.toml"
+  rows="$(sed -n '/^\[upstream_pom\]$/,/^\[/s/^"\([^"]*\)" = "\([0-9a-f]*\)"$/\1 \2/p' "$model")"
+  [ -n "$rows" ] || { echo "$model has no upstream_pom rows" >&2; exit 1; }
+  while read -r pom blob; do
+    upstream="$(git -C "$work/useocl/use" rev-parse -q --verify "FETCH_HEAD:$pom" || true)"
+    state=differs
+    [ "$upstream" != "$blob" ] || state=same
+    echo "$state $pom model=${blob:0:12} upstream=${upstream:0:12}" | sed 's/upstream=$/upstream=absent/'
+  done <<<"$rows"
 
   echo
   echo "## Public repositories with a file named KodkodModelValidatorConfiguration.java, pushed since $since"
