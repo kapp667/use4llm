@@ -35,9 +35,12 @@ A stack based on another branch would get no CI and could not merge, so every PR
 | Cutover stack | U1 to U7 | Seven PRs, each with base `TLA+`. Branch `U<k>` starts at the tip of branch `U<k-1>`, so the PR of U<k> holds U1 to U<k>. Only the PR of U7 is merged. Its merge commit brings U1 to U6, and GitHub marks their PRs merged (inferred) | The Bazel `pr.yml` at that PR's head. Each unit adds its own steps, so each PR proves its unit and every unit below it |
 | Bazel era | U8, U9, U10 | One PR each to `TLA+`, in order | Bazel `pr.yml` |
 
-Each unit of the stack is green at its own head before the next unit starts. When `TLA+` moves,
-merge `origin/TLA+` into branch U1, then merge each branch into the next. Never rebase or
-force-push a stack branch. The CI job keeps the name `verdict`, because the ruleset names it, and
+Each unit of the stack is green at its own head before the next unit starts. The `verdict` of a
+stack PR runs on GitHub's merge of its head into `TLA+`, so a move of `TLA+` is already in the tree
+that the check builds. Merge `origin/TLA+` into branch U1, then each branch into the next, only when
+GitHub reports a conflict on a stack PR, or when `TLA+` gains a file that a Bazel target or the
+verify-build coverage record reads. A move that touches neither leaves every verdict valid, so the
+stack is not rebuilt for it. Never rebase or force-push a stack branch. The CI job keeps the name `verdict`, because the ruleset names it, and
 `workflow_shape_test` asserts the name.
 
 Maven stops being the build at the U1 commit `build(bazel): import the build model and remove
