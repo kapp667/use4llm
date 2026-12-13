@@ -1,4 +1,4 @@
-# The checks that CI ran outside Bazel are tests and binaries of the build
+# The CI checks are tests and binaries of the build
 
 The promise is that each check of the old `light` job and each git check fails the build for its fault, under the PATH of the CI container. `//ci:lint_test`, `//ci:actionlint_test` and `//ci:links_test` are `gate-pr` tests. Each runs a tool that the build downloads with a locked checksum: `shellcheck`, `ruff`, `actionlint`, `lychee` or `jq`. `//ci:hygiene` and `//ci:role_split` read the git history, so the job starts them with `bazel run`. Started outside `bazel run`, they exit 2 with `run me with bazel run`.
 

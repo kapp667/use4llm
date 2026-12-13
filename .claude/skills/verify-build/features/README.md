@@ -33,7 +33,7 @@ promise before you drive it.
 
 These features are checked at the U6 head:
 
-- [The CI checks outside Bazel are tests and binaries of the build](ci-checks.md). Seven journeys.
+- [The CI checks are tests and binaries of the build](ci-checks.md). Seven journeys.
   Actionlint, the download checksum, the role split, commit hygiene, links, shellcheck and ruff.
 - [Every CI action outside Bazel is listed, and the workflows keep their shape](outside-bazel.md).
   Seven journeys on `//ci:workflow_shape_test`.

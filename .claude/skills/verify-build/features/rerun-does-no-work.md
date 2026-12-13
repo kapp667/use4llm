@@ -10,7 +10,7 @@ Before U6, the U1 CI rerun showed the promise once, and claim D13 recorded it. `
 | --- | --- | --- | --- | --- |
 | <a id="stamped-genrule"></a>`stamped-genrule` | A genrule with `stamp = 1` reads `stable-status.txt`, and a `workspace_status_command` prints a new `STABLE_` key at every build | `ci/noop-build.sh` exits 1 with `the no-op build ran actions`. The clean tree builds twice with no action first | B16, F7 | `scripts/rerun-stamped-genrule.sh` |
 
-A genrule with `no-cache` is not a valid plant, because the action cache answers it on the second build (measured).
+A genrule with `no-cache` does not work as a plant, because the action cache answers it on the second build (measured).
 
 ## How to get to it (user POV)
 

@@ -353,7 +353,7 @@ The U6 change touches covered files of earlier journeys: `build/model.toml`, `MO
 
 In the same batch, `tests-plugin-jar-left-out` failed with `the fault changed nothing`. U4 replaced the `plugins = [...]` line of `use_home` with `named_plugins`, and the journey still edited the old line. It has not passed since U4. It now deletes the TlaPlugin row of `named_plugins` and passes.
 
-Seventeen of the 19 journeys of U6 ran from clean clones with `run-journeys.sh`, and all 17 pass at `1e672a60` or `f928f519`. `ci-git-session-link` and `writes-hygiene-touch` failed at `1e672a60`. `//ci:hygiene` refuses a tracked file that holds a session link, and the journey held one as a literal. It builds the link at run time since `f928f519`, and both passed there.
+Seventeen of the 19 journeys of U6 ran from clean clones with `run-journeys.sh`, and all 17 pass at `1e672a60` or `f928f519`. `ci-git-session-link` and `writes-hygiene-touch` failed at `1e672a60`. `//ci:hygiene` refuses a tracked file that holds a session link, and the journey held one as a literal. Since `f928f519` the journey builds the link at run time, and both journeys passed there.
 
 | Journey | Result | Time | Commit |
 | --- | --- | --- | --- |
