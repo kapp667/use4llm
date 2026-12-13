@@ -359,3 +359,9 @@ py_binary(
     name = "translation_oracle_summarize",
     srcs = ["translation-oracle/summarize.py"],
 )
+
+sh_binary(
+    name = "journeys_use_home",
+    srcs = ["journeys/use-home.sh"],
+    visibility = ["//visibility:public"],
+)
