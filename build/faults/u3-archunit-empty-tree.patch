@@ -1,0 +1,17 @@
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java
+index cac31977..19663029 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java
+@@ -19,10 +19,10 @@ class ArchitectureTest {
+ 	private static JavaClasses mainClasses() throws IOException, URISyntaxException {
+ 		Path root = Path.of(Outcome.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+ 		if (Files.isDirectory(root)) {
+-			return new ClassFileImporter().importPath(root);
++			return new ClassFileImporter().importPath(java.nio.file.Files.createTempDirectory("empty"));
+ 		}
+ 		try (JarFile jar = new JarFile(root.toFile())) {
+-			return new ClassFileImporter().importJar(jar);
++			return new ClassFileImporter().importPath(java.nio.file.Files.createTempDirectory("empty"));
+ 		}
+ 	}
+ 

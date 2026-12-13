@@ -31,6 +31,11 @@ run_command() { # <name> <command> -> status, log at $work/<name>/log
 	(cd "$dir/tree" && PATH="$dir/bin:$PATH" BUILD_WORKSPACE_DIRECTORY="$dir/tree" bash -c "$2") >"$dir/log" 2>&1
 }
 
+# Stops the Bazel server of an export, so that its output root can go.
+stop_server() { # <name>
+	"$real_bazel" --output_user_root="$work/$1/root" shutdown >/dev/null 2>&1 || true
+}
+
 selected() { # <patch>
 	[ "${#want[@]}" -eq 0 ] && return 0
 	local w
@@ -54,11 +59,12 @@ while IFS=$'\t' read -r patch regex command origin; do
 			failed+=("clean:$command")
 			clean_done[$command]=0
 		fi
-		rm -rf "$work/clean/tree"
+		stop_server clean
+		rm -rf "$work/clean"
 	fi
 	export_head row
 	if [ -f "$ws/build/faults/$patch" ]; then
-		(cd "$work/row/tree" && git apply "$ws/build/faults/$patch") || { echo "FAIL $patch: the patch does not apply"; failed+=("$patch"); rm -rf "$work/row"; continue; }
+		(cd "$work/row/tree" && git apply "$ws/build/faults/$patch") || { echo "FAIL $patch: the patch does not apply"; failed+=("$patch"); stop_server row; rm -rf "$work/row"; continue; }
 	fi
 	if run_command row "$command"; then
 		echo "FAIL $patch ($origin): the command exits 0 on the faulty export"
@@ -70,6 +76,7 @@ while IFS=$'\t' read -r patch regex command origin; do
 	else
 		echo "PASS $patch ($origin)"
 	fi
+	stop_server row
 	rm -rf "$work/row"
 done <"$table"
 

@@ -1,0 +1,14 @@
+diff --git a/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java b/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java
+new file mode 100644
+index 00000000..fd4b6e27
+--- /dev/null
++++ b/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java
+@@ -0,0 +1,8 @@
++package org.tzi.use.planted;
++
++import org.junit.jupiter.api.Assumptions;
++import org.junit.jupiter.api.Test;
++
++public class PlantedSkipTest {
++    @Test void skipped() { Assumptions.assumeTrue(false); }
++}

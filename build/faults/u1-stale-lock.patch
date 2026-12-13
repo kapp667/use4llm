@@ -1,0 +1,13 @@
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 5e3144bb..1c805436 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -19,7 +19,7 @@ single_version_override(
+ register_toolchains("//build/java:toolchain_definition")
+ 
+ python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+-python.toolchain(is_default = True, python_version = "3.12")
++python.toolchain(is_default = True, python_version = "3.11")
+ 
+ maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+ maven.install(

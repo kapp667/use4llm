@@ -1,0 +1,12 @@
+diff --git a/plugins/TlaPlugin/BUILD.bazel b/plugins/TlaPlugin/BUILD.bazel
+index 79b23604..bd2eeb1d 100644
+--- a/plugins/TlaPlugin/BUILD.bazel
++++ b/plugins/TlaPlugin/BUILD.bazel
+@@ -1429,6 +1429,7 @@ filegroup(
+ java_single_jar(
+     name = "TlaPlugin_plugin",
+     deps = [
++        "@m2_gui//:org_projectlombok_lombok",
+         ":TlaPlugin",
+     ],
+     visibility = [

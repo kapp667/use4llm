@@ -1,0 +1,7 @@
+diff --git a/ci/foo.sh b/ci/foo.sh
+index e69de29b..41bb0bec 100644
+--- a/ci/foo.sh
++++ b/ci/foo.sh
+@@ -0,0 +1,2 @@
++#!/usr/bin/env bash
++echo foo

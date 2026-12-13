@@ -1,0 +1,13 @@
+diff --git a/build/probe/BUILD.bazel b/build/probe/BUILD.bazel
+index 3edafb2e..fc5d9b8d 100644
+--- a/build/probe/BUILD.bazel
++++ b/build/probe/BUILD.bazel
+@@ -7,7 +7,7 @@ load("@rules_shell//shell:sh_test.bzl", "sh_test")
+ sh_test(
+     name = "undeclared_read_test",
+     srcs = ["read.sh"],
+-    data = ["declared.txt"],
++    data = [],
+     env_inherit = ["PROBE_SOURCE_ROOT"],
+     tags = [
+         "external",

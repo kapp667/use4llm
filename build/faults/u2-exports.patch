@@ -1,0 +1,12 @@
+diff --git a/use-core/src/main/java/module-info.java b/use-core/src/main/java/module-info.java
+index 7aca16c0..afff1969 100644
+--- a/use-core/src/main/java/module-info.java
++++ b/use-core/src/main/java/module-info.java
+@@ -14,7 +14,6 @@ module use.core {
+     exports org.tzi.use.main.runtime;
+     exports org.tzi.use.uml.mm;
+     exports org.tzi.use.uml.ocl.extension;
+-    exports org.tzi.use.uml.sys;
+     exports org.tzi.use.uml.mm.statemachines;
+     exports org.tzi.use.util;
+     exports org.tzi.use.util.uml.sorting;

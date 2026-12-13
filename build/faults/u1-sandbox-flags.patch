@@ -1,0 +1,12 @@
+diff --git a/.bazelrc b/.bazelrc
+index 7dc173fc..57a17f42 100644
+--- a/.bazelrc
++++ b/.bazelrc
+@@ -17,7 +17,6 @@ common --@rules_python//python/config_settings:bootstrap_impl=script
+ # Loads the common:linux configuration (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+ common --enable_platform_specific_config
+ # Every action runs in the hermetic linux sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+-common:linux --experimental_use_hermetic_linux_sandbox
+ # The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+ common:linux --sandbox_add_mount_pair=/usr
+ # The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).

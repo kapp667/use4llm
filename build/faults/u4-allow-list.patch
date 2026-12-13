@@ -1,0 +1,13 @@
+diff --git a/build/model.toml b/build/model.toml
+index bffa1535..757ea44c 100644
+--- a/build/model.toml
++++ b/build/model.toml
+@@ -250,7 +250,7 @@ files = ["use-core/src/test/resources/**", "use-gui/src/it/resources/**"]
+ 
+ [release]
+ version = "7.5.0"
+-layout = [{ from = "//:COPYING", to = "COPYING" }, { from = "//:ChangeLog", to = "ChangeLog" }, { from = "//:INSTALL", to = "INSTALL" }, { from = "//:NEWS", to = "NEWS" }, { from = "//:README.OCL", to = "README.OCL" }, { from = "//:README.md", to = "README.md" }, { from = "//build:generated/THIRD-PARTY.txt", to = "THIRD-PARTY.txt" }, { from = "//use-gui:src/main/resources/bin/start_use.bat", to = "bin/start_use.bat", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use", to = "bin/use", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use.bat", to = "bin/use.bat", mode = "0755" }]
++layout = [{ "from" = "//use-assembly:check-plugins.sh", "to" = "extra.txt" }, { from = "//:COPYING", to = "COPYING" }, { from = "//:ChangeLog", to = "ChangeLog" }, { from = "//:INSTALL", to = "INSTALL" }, { from = "//:NEWS", to = "NEWS" }, { from = "//:README.OCL", to = "README.OCL" }, { from = "//:README.md", to = "README.md" }, { from = "//build:generated/THIRD-PARTY.txt", to = "THIRD-PARTY.txt" }, { from = "//use-gui:src/main/resources/bin/start_use.bat", to = "bin/start_use.bat", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use", to = "bin/use", mode = "0755" }, { from = "//use-gui:src/main/resources/bin/use.bat", to = "bin/use.bat", mode = "0755" }]
+ natives = "linux"
+ 
+ [[deferred]]
