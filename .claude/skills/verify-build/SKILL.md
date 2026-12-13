@@ -135,12 +135,12 @@ changed since the sync commit.
 
 | File | Covered part |
 | --- | --- |
-| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The upstream POM table and `import-pom`: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated` |
+| `tools/buildgen/buildgen.py` | The audit of `check`: the scope check and the `buildgen-*` journeys. The upstream POM table and `import-pom`: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`. The test refusals: `tests-it-class-left-out`, `tests-skip-not-allowed`, `skew-exclusion-removed`, `tests-test-only-skew`. The release refusals: `entries-layout-outside-root`, `entries-third-party-hand-edit`. The chunk refusal: `steps-chunks-not-regenerated`. The `archived-repo` rule: `buildgen-archived-url` and the scope case `archived-repo-named` |
 | `tools/buildgen/fake_bazel.py` | The `bazel query` stand-in of the scope check |
 | `tools/buildgen/fixtures/base` | The fixture of the scope check, with an empty `[upstream_pom]` table |
-| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root`. The `[upstream_pom]` rows: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`, `ci-pom-dropped-by-git-rm` |
+| `build/model.toml` | Every journey: the generated `BUILD.bazel` files, `MODULE.bazel` and the `[[uncovered]]` rows. The `[release].layout` rows and the `optional` flag: `entries-extra-zip-entry`, `entries-bin-use-mode`, `entries-optional-dep-leaks`, `entries-timestamp-in-zip`, `entries-layout-outside-root`. The `[upstream_pom]` rows: `buildgen-table-bad-blob`, `ci-import-pom-unmapped`, `ci-pom-dropped-by-git-rm`. The `tla2tools` download url: `buildgen-archived-url` |
 | `.bazelrc` | `probe-*`, `spawn-strategy-removed`, `bootstrap-system-python`, `lock-stale-module-lock`, `shape-bazelrc-flag-removed`, `rerun-stamped-genrule` |
-| `MODULE.bazel` | `lock-*`, `bootstrap-system-python`, `ci-download-sha-digit`: the locked downloads of the CI tools |
+| `MODULE.bazel` | `lock-*`, `bootstrap-system-python`, `ci-download-sha-digit`: the locked downloads of the CI tools. The `tla2tools` download url: `buildgen-archived-url` |
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
@@ -188,7 +188,7 @@ changed since the sync commit.
 | `ci/actionlint.sh` | `ci-actionlint-bad-label` |
 | `ci/links.sh` | `ci-links-dead-link` |
 | `ci/BUILD.bazel` | `ci-*`, `shape-*`, `gate-full-without-row`: the tests and binaries of the CI checks, `//ci:upstream_pom_sync` included |
-| `build/faults/faults.tsv` | `faults-bad-row`. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm` |
+| `build/faults/faults.tsv` | `faults-bad-row`. The row `u7-pom-dropped.patch` plants the fault of `ci-pom-dropped-by-git-rm`. The row `u8-archived-url.patch` plants the fault of `buildgen-archived-url` in `//build/faults:all` |
 | `build/faults/BUILD.bazel` | `faults-bad-row`: the runner target `//build/faults:all` |
 | `build/faults/planted-fault.sh` | `faults-bad-row`: the runner |
 
