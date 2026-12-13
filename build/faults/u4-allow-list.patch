@@ -1,5 +1,5 @@
 diff --git a/build/model.toml b/build/model.toml
-index bffa1535..757ea44c 100644
+index bffa153..757ea44 100644
 --- a/build/model.toml
 +++ b/build/model.toml
 @@ -250,7 +250,7 @@ files = ["use-core/src/test/resources/**", "use-gui/src/it/resources/**"]
@@ -11,3 +11,18 @@ index bffa1535..757ea44c 100644
  natives = "linux"
  
  [[deferred]]
+diff --git a/use-assembly/BUILD.bazel b/use-assembly/BUILD.bazel
+index 9c2d367..bc43ed3 100644
+--- a/use-assembly/BUILD.bazel
++++ b/use-assembly/BUILD.bazel
+@@ -74,8 +74,9 @@ pkg_files(
+ 
+ pkg_files(
+     name = "layout_files",
+-    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt"],
++    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt", "//use-assembly:check-plugins.sh"],
+     renames = {
++        "//use-assembly:check-plugins.sh": "extra.txt",
+         "//:COPYING": "COPYING",
+         "//:ChangeLog": "ChangeLog",
+         "//:INSTALL": "INSTALL",

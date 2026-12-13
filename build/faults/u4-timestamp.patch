@@ -1,5 +1,5 @@
 diff --git a/build/model.toml b/build/model.toml
-index bffa1535..c089c9ca 100644
+index bffa153..c089c9c 100644
 --- a/build/model.toml
 +++ b/build/model.toml
 @@ -250,7 +250,7 @@ files = ["use-core/src/test/resources/**", "use-gui/src/it/resources/**"]
@@ -11,9 +11,24 @@ index bffa1535..c089c9ca 100644
  natives = "linux"
  
  [[deferred]]
+diff --git a/use-assembly/BUILD.bazel b/use-assembly/BUILD.bazel
+index 9c2d367..fcdc5a2 100644
+--- a/use-assembly/BUILD.bazel
++++ b/use-assembly/BUILD.bazel
+@@ -74,8 +74,9 @@ pkg_files(
+ 
+ pkg_files(
+     name = "layout_files",
+-    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt"],
++    srcs = ["//:COPYING", "//:ChangeLog", "//:INSTALL", "//:NEWS", "//:README.OCL", "//:README.md", "//build:generated/THIRD-PARTY.txt", "//use-assembly/stamp:buildtime"],
+     renames = {
++        "//use-assembly/stamp:buildtime": "buildtime.txt",
+         "//:COPYING": "COPYING",
+         "//:ChangeLog": "ChangeLog",
+         "//:INSTALL": "INSTALL",
 diff --git a/use-assembly/stamp/BUILD.bazel b/use-assembly/stamp/BUILD.bazel
 new file mode 100644
-index 00000000..066ff088
+index 0000000..066ff08
 --- /dev/null
 +++ b/use-assembly/stamp/BUILD.bazel
 @@ -0,0 +1,2 @@
@@ -21,7 +36,7 @@ index 00000000..066ff088
 +buildtime(name = "buildtime", visibility = ["//visibility:public"])
 diff --git a/use-assembly/stamp/stamp.bzl b/use-assembly/stamp/stamp.bzl
 new file mode 100644
-index 00000000..d716803a
+index 0000000..d716803
 --- /dev/null
 +++ b/use-assembly/stamp/stamp.bzl
 @@ -0,0 +1,5 @@

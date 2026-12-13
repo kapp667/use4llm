@@ -1,6 +1,46 @@
+diff --git a/use-core/BUILD.bazel b/use-core/BUILD.bazel
+index b3c9eb5..68c3481 100644
+--- a/use-core/BUILD.bazel
++++ b/use-core/BUILD.bazel
+@@ -613,6 +613,27 @@ junit5_test(
+     ],
+ )
+ 
++junit5_test(
++    name = "unit_PlantedSkipTest",
++    test_lib = ":test_lib",
++    test_class = "org.tzi.use.planted.PlantedSkipTest",
++    console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
++    sysprops = {
++        "java.io.tmpdir": "$TEST_TMPDIR",
++        "java.util.prefs.userRoot": "$TEST_TMPDIR",
++        "use.test.resources": "$TEST_SRCDIR/_main/use-core/src/test/resources/org/tzi/use/parser",
++        "use.examples": "$TEST_SRCDIR/_main/use-core/src/main/resources/examples",
++    },
++    inputs = glob([
++        "src/test/resources/org/tzi/use/parser/**",
++        "src/main/resources/examples/**",
++    ]),
++    workdir = "use-core",
++    tags = [
++        "gate-pr",
++    ],
++)
++
+ junit5_test(
+     name = "unit_MAssociationClassTest",
+     test_lib = ":test_lib",
+@@ -1348,6 +1369,7 @@ test_suite(
+         ":unit_ProcessOperationTest",
+         ":unit_RefinementTest",
+         ":unit_org_tzi_use_parser_soil_StatementGenerationTest",
++        ":unit_PlantedSkipTest",
+         ":unit_MAssociationClassTest",
+         ":unit_MImportedModelTest",
+         ":unit_MMultiplicityTest",
 diff --git a/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java b/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java
 new file mode 100644
-index 00000000..fd4b6e27
+index 0000000..fd4b6e2
 --- /dev/null
 +++ b/use-core/src/test/java/org/tzi/use/planted/PlantedSkipTest.java
 @@ -0,0 +1,8 @@
