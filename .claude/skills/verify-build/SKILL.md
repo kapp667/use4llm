@@ -39,7 +39,7 @@ of a run uses that one path, so all journeys of a run share one Bazel output bas
 
 ## Doctor
 
-Run this command. It must print `SCOPE PASS: 32/32 trees give exactly their planted findings` and
+Run this command. It must print `SCOPE PASS: 64/64 trees give exactly their planted findings` and
 exit 0 in a few seconds.
 
 ```sh
@@ -188,10 +188,10 @@ changed since the sync commit.
 | `build/faults/BUILD.bazel` | `faults-bad-row`: the runner target `//build/faults:all` |
 | `build/faults/planted-fault.sh` | `faults-bad-row`: the runner |
 
-The scope check covers the audit over every combination of five faults on the fixture
+The scope check covers the audit over every combination of six faults on the fixture
 `tools/buildgen/fixtures/base`: a generated `BUILD.bazel` edited, `pom.xml` re-added, a
-hand-written `BUILD.bazel` in a new package, a script that no target owns, and an `[[uncovered]]`
-glob that matches nothing. That is 32 trees. For each tree with a fault, `check` prints exactly the
+hand-written `BUILD.bazel` in a new package, a script that no target owns, an `[[uncovered]]`
+glob that matches nothing, and a workflow line that names the archived repository. That is 64 trees. For each tree with a fault, `check` prints exactly the
 findings of the planted faults and exits 1. On the clean tree, `check` prints nothing and exits 0.
 
 The scope check rests on these assumptions.
