@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 82 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 80 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -144,7 +144,7 @@ changed since the sync commit.
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
-| `build/java/BUILD.bazel` | `ep-jvm-opts-empty`, `ep-aquery-default-builder`: the Error Prone plugin target, the builder and `jvm_opts` |
+| `build/java/BUILD.bazel` | No journey. The toolchain (the full JavaBuilder, strict Java deps, Error Prone) is proved in CI by the rows `u2-javabuilder`, `sd-strict-lombok`, `sd-strict-guava`, `sd-error-prone-core-on-path` and `u2-error-prone-source` of `build/faults/faults.tsv` |
 | `build/ep_aquery.py` | `ep-aquery-*`: the check of the Javac actions |
 | `build/rules/policy.bzl` | `jpms-*`, `checkstyle-*`, `provided-lombok-runtime`, `skew-junit-jupiter`: the module, Checkstyle and classpath checks |
 | `build/generated/expected.json` | `ep-gate-test-moved-off` |
@@ -247,12 +247,10 @@ Each journey of the U1 and U2 table ran once with `scripts/run-journeys.sh` on `
 | `checkstyle-planted-violation` | `PASS` | 110 s |
 | `entries-extra-package-info` | `PASS` | 22 s |
 | `entries-module-info-left-out` | `PASS` | 37 s |
-| `ep-aquery-default-builder` | `PASS` | 33 s |
 | `ep-aquery-no-param-files` | `PASS` | 49 s |
 | `ep-aquery-no-plugin` | `PASS` | 51 s |
 | `ep-dropped-result` | `PASS` | 56 s |
 | `ep-gate-test-moved-off` | `PASS` | 18 s |
-| `ep-jvm-opts-empty` | `PASS` | 66 s |
 | `ep-lint-raw-type` | `PASS` | 50 s |
 | `ep-test-sources-clean` | `PASS` | 14 s |
 | `ep-unquoted-plugin` | `PASS` | 53 s |

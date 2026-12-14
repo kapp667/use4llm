@@ -1,0 +1,34 @@
+diff --git a/build/faults/plant_ep/BUILD.bazel b/build/faults/plant_ep/BUILD.bazel
+new file mode 100644
+index 0000000..74242c6
+--- /dev/null
++++ b/build/faults/plant_ep/BUILD.bazel
+@@ -0,0 +1,16 @@
++# Planted fault (sd-error-prone-core-on-path): a hand-written library that puts error_prone_core on its processor path.
++load("@rules_java//java:defs.bzl", "java_library", "java_plugin")
++
++java_plugin(
++    name = "ep",
++    deps = [
++        "@m2_tla//:com_google_errorprone_error_prone_core",
++        "@m2_tla//:io_github_eisop_dataflow_errorprone",
++    ],
++)
++
++java_library(
++    name = "PlantEp",
++    srcs = ["PlantEp.java"],
++    plugins = [":ep"],
++)
+diff --git a/build/faults/plant_ep/PlantEp.java b/build/faults/plant_ep/PlantEp.java
+new file mode 100644
+index 0000000..ddceeda
+--- /dev/null
++++ b/build/faults/plant_ep/PlantEp.java
+@@ -0,0 +1,6 @@
++package plant.ep;
++
++public final class PlantEp {
++	private PlantEp() {
++	}
++}

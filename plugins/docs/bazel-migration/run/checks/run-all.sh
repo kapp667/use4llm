@@ -27,6 +27,20 @@ run 0 "entry-lists: use-core jar against itself" python3 $C/entry-lists.py $M/us
 run 1 "entry-lists: use-core jar without module-info.class" python3 $C/entry-lists.py $M/use-core/use-core-7.5.0.jar.entries $I/use-core-entries-without-module-info.txt $I/entries-allow.txt
 run 0 "provided-leak: Maven classpath of the TLA+ plugin" python3 $C/provided-leak.py $M/use-gui/deps-list.txt $M/TlaPlugin/deps-list.txt
 run 1 "provided-leak: generated Bazel classpath of the TLA+ plugin" python3 $C/provided-leak.py $M/use-gui/deps-list.txt $I/bazel-tla-compile-classpath.txt
+AQ=tools/buildgen/fixtures/aquery/tla-javac.json
+LEAK_DUMP=$(mktemp --suffix=.json); trap 'rm -f "$LEAK_DUMP"' EXIT
+python3 - "$AQ" "$LEAK_DUMP" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+labels = {t["id"]: t["label"] for t in d["targets"]}
+for a in d["actions"]:
+    if labels[a["targetId"]] == "//plugins/TlaPlugin:TlaPlugin" and "--direct_dependencies" in a["arguments"]:
+        a["arguments"].insert(a["arguments"].index("--direct_dependencies") + 1,
+            "bazel-out/k8-fastbuild/bin/external/rules_jvm_external++maven+m2_gui/org/projectlombok/lombok/1.18.42/header_lombok-1.18.42.jar")
+json.dump(d, open(sys.argv[2], "w"))
+PY
+run 0 "provided-leak: direct dependencies of the TLA+ plugin Javac action" python3 $C/provided-leak.py $M/use-gui/deps-list.txt $AQ //plugins/TlaPlugin:TlaPlugin
+run 1 "provided-leak: Lombok planted among the direct dependencies" python3 $C/provided-leak.py $M/use-gui/deps-list.txt "$LEAK_DUMP" //plugins/TlaPlugin:TlaPlugin
 run 0 "version-skew: TLA+ plugin against the single lock" python3 $C/version-skew.py $I/maven-base-tla-only $I/lock-single-version.json
 run 1 "version-skew: every module against the single lock" python3 $C/version-skew.py $M $I/lock-single-version.json
 if [ "${1:-}" = --maven ]; then

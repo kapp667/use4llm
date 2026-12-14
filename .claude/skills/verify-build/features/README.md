@@ -70,7 +70,7 @@ Checked at the U4 head:
 
 Checked at the U2 head:
 
-- [The build keeps Error Prone and lint](error-prone.md). Ten journeys.
+- [The build keeps Error Prone and lint](error-prone.md). Eight journeys.
 - [The build keeps JPMS descriptors](jpms.md). Four journeys.
 - [The build keeps Checkstyle](checkstyle.md). Two journeys.
 - [Provided jars stay off the runtime classpath](provided-scope.md). One journey.
