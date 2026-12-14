@@ -36,11 +36,28 @@ final class CheckPlanner {
 		if (!refusals.isEmpty()) {
 			return refused(refusals);
 		}
-		Program program = new Program(new CheckedModel(m, named.names()), new CheckPlan(safety(in)), Prelude.STANDARD);
+		Program program = new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD);
 		if (emitChecked(program) instanceof Refused<GeneratedSpec> clash) {
 			return new Refused<>(clash.refusals());
 		}
 		return new Ok<>(program);
+	}
+
+	private static CheckPlan plan(LoweredModel in) {
+		java.util.Map<org.tzi.use.tla.api.OpRef, org.tzi.use.tla.api.Fairness> fairness = new java.util.LinkedHashMap<>();
+		List<PropertyCheck> properties = new ArrayList<>();
+		in.settings().properties().forEach(p -> properties.add(new PropertyCheck.Temporal(p)));
+		for (Ir.Action a : in.model().actions()) {
+			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
+				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+					fairness.put(c.op(), s.fair());
+				}
+				if (s.angle()) {
+					properties.add(new PropertyCheck.Angle(c.op()));
+				}
+			}
+		}
+		return new CheckPlan(fairness, safety(in), properties);
 	}
 
 	/** The given value of checkDeadlock, or, when absent, false for a model whose steps are all settings steps. */

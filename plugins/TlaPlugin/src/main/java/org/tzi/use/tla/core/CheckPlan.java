@@ -1,5 +1,14 @@
 package org.tzi.use.tla.core;
 
-/** What TLC checks. U3 plans safety only; the fairness map and the exploration land with their units. */
-public record CheckPlan(Safety safety) {
+import java.util.List;
+import java.util.Map;
+import org.tzi.use.tla.api.Fairness;
+import org.tzi.use.tla.api.OpRef;
+
+/** What TLC checks: the fairness of each fair settings step, the safety part, and the temporal properties. */
+public record CheckPlan(Map<OpRef, Fairness> fairness, Safety safety, List<PropertyCheck> properties) {
+	public CheckPlan {
+		fairness = Map.copyOf(fairness);
+		properties = List.copyOf(properties);
+	}
 }

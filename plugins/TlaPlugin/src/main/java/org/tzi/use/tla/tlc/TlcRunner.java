@@ -58,13 +58,14 @@ public final class TlcRunner {
 	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
+	private static final Pattern PROPERTY = Pattern.compile("^Temporal propert(?:y|ies) (.+) (?:was|were) violated\\.$");
 	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
 	private static final Pattern ASSUME_NAME = Pattern.compile("^\\s*ASSUME\\s+(\\w+)\\s*==.*$");
 	private static final int WARNING_LEVEL = 3;
 
 	/** What a message code means. Every code the plugin accepts has one row here. */
 	private enum Kind {
-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE
+		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY
 	}
 
 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
@@ -74,7 +75,10 @@ public final class TlcRunner {
 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
 			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
-			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE));
+			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
+			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2264, Kind.INFO),
+			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
+			Map.entry(2122, Kind.TRACE_NOTE), Map.entry(2218, Kind.TRACE_NOTE), Map.entry(2259, Kind.TRACE_NOTE));
 
 	private TlcRunner() {
 	}
@@ -150,6 +154,8 @@ public final class TlcRunner {
 		long initial = -1;
 		boolean noError = false;
 		Optional<TlcVerdict> violated = Optional.empty();
+		Optional<String> property = Optional.empty();
+		boolean deadlock = false;
 		Optional<String> stepInvariant = Optional.empty();
 		Optional<String> assertMessage = Optional.empty();
 		List<State> steps = new ArrayList<>();
@@ -180,6 +186,9 @@ public final class TlcRunner {
 				steps.add(new State(assignments(body.subList(Math.min(1, body.size()), body.size()))));
 				continue;
 			}
+			if (kind == Kind.TRACE_NOTE) {
+				continue; // the loop back or the stuttering end of a lasso, and TLC's hint on fairness after it
+			}
 			if (level >= WARNING_LEVEL) {
 				refusals.add(Refusal.of(RefusalCode.TLC_WARNING, Site.of(mainModule), code, first));
 				continue;
@@ -199,7 +208,16 @@ public final class TlcRunner {
 					}
 				}
 				case NO_ERROR -> noError = true;
-				case TRACE_STATE -> { }
+				case TRACE_STATE, TRACE_NOTE -> { }
+				case DEADLOCK -> deadlock = true;
+				case PROPERTY -> {
+					Matcher name = PROPERTY.matcher(first);
+					if (name.matches()) {
+						property = Optional.of(name.group(1).replace(" and ", ", "));
+					} else {
+						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
+					}
+				}
 				case INVARIANT_STEPS -> {
 					Matcher name = INVARIANT_STEPS.matcher(first);
 					if (name.matches()) {
@@ -228,6 +246,12 @@ public final class TlcRunner {
 		}
 		if (stepInvariant.isPresent()) {
 			return new Ok<>(new InvariantViolated(stepInvariant.get(), steps));
+		}
+		if (property.isPresent()) {
+			return new Ok<>(new org.tzi.use.tla.api.PropertyViolated(property.get(), steps));
+		}
+		if (deadlock) {
+			return new Ok<>(new org.tzi.use.tla.api.Deadlock(steps));
 		}
 		if (assertMessage.isPresent()) {
 			return new Ok<>(new EvaluationError(assertMessage.get(), steps));

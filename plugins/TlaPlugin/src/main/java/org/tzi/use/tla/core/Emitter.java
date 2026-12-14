@@ -100,7 +100,7 @@ final class Emitter {
 
 	static GeneratedSpec emit(Program p) {
 		Emitter e = new Emitter(p);
-		String cfg = e.cfg(p.plan().safety());
+		String cfg = e.cfg(p.plan());
 		String body = e.module(p);
 		String digest = sha256(body + cfg);
 		String name = p.model().ir().useName();
@@ -119,7 +119,8 @@ final class Emitter {
 
 	// ---- the module and the cfg ----
 
-	private String cfg(Safety safety) {
+	private String cfg(CheckPlan plan) {
+		Safety safety = plan.safety();
 		StringBuilder s = new StringBuilder("CONSTANTS\n  Undef = Undef\n");
 		for (Ir.Pool p : m.state().pools()) {
 			for (int i = 1; i <= p.size().value(); i++) {
@@ -133,6 +134,7 @@ final class Emitter {
 		}
 		s.append("SPECIFICATION Spec\n");
 		safety.invariants().forEach(i -> s.append("INVARIANT ").append(i.name()).append('\n'));
+		plan.properties().forEach(pc -> s.append("PROPERTY ").append(propertyName(pc)).append('\n'));
 		s.append("CHECK_DEADLOCK ").append(safety.checkDeadlock() ? "TRUE" : "FALSE").append('\n');
 		return s.toString();
 	}
@@ -179,7 +181,17 @@ final class Emitter {
 			}
 		}
 		s.append("Next == ").append(actionNames.isEmpty() ? "FALSE" : String.join(" \\/ ", actionNames)).append('\n');
-		s.append("Spec == Init /\\ [][Next]_vars\n");
+		StringBuilder spec = new StringBuilder("Spec == Init /\\ [][Next]_vars");
+		p.plan().fairness().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString)))
+				.forEach(f -> spec.append(" /\\ ").append(f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(")
+						.append(Names.call(f.getKey().cls().name(), f.getKey().name())).append(')'));
+		s.append(spec).append('\n');
+		for (Ir.Query q : m.queries()) {
+			St st = base();
+			st.locals.put("self", new Loc("self", false));
+			s.append(Names.call(q.op().cls().name(), q.op().name())).append("(self) == ").append(truth(q.body(), st)).append('\n');
+		}
+		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
 		for (Ir.Invariant inv : m.invariants()) {
 			if (!(inv.body() instanceof Ir.Holds h)) {
 				throw new PluginError("an invariant formula lands in a later unit");
@@ -194,6 +206,39 @@ final class Emitter {
 		}
 		s.append("====\n");
 		return s.toString();
+	}
+
+	private static String propertyName(PropertyCheck pc) {
+		return switch (pc) {
+			case PropertyCheck.Angle a -> "Angle_" + Names.call(a.step().cls().name(), a.step().name());
+			case PropertyCheck.Temporal t -> switch (t.property()) {
+				case org.tzi.use.tla.api.Always a -> "Always_" + q(a.query());
+				case org.tzi.use.tla.api.Eventually e -> "Eventually_" + q(e.query());
+				case org.tzi.use.tla.api.LeadsTo l -> "LeadsTo_" + q(l.from()) + "_" + l.to().name();
+				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
+			};
+		};
+	}
+
+	private static String q(org.tzi.use.tla.api.OpRef op) {
+		return Names.call(op.cls().name(), op.name());
+	}
+
+	/** A class property holds for every object of the pool while it exists: the object is in the class's variable. */
+	private String propertyText(PropertyCheck pc) {
+		return switch (pc) {
+			case PropertyCheck.Angle a -> "[]<><<" + q(a.step()) + ">>_vars";
+			case PropertyCheck.Temporal t -> switch (t.property()) {
+				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + q(a.query()) + "(self))";
+				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + q(e.query()) + "(self)))";
+				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + q(l.from()) + "(self)) ~> (" + alive(l.to()) + " /\\ " + q(l.to()) + "(self)))";
+				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
+			};
+		};
+	}
+
+	private static String alive(org.tzi.use.tla.api.OpRef op) {
+		return "(self \\in " + op.cls().name() + ")";
 	}
 
 	/** Each object of the other end has between lower and upper partners at this end. */

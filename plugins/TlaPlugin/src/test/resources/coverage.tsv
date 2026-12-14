@@ -40,17 +40,17 @@ b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
 b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
 b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	-	ConcurrentCalls, leads-to
 b-20	PROVED	BodyLowering	U5	VerdictEquals	-	
-b-21	PROVED	CheckPlanner	U4	VerdictEquals	-	<<A>>_v from angle
-b-22	PROVED	CheckPlanner	U4	VerdictEquals	-	
-b-23	PROVED	CheckPlanner	U4	VerdictEquals	-	Deadlock checking
+b-21	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	<<A>>_v from angle
+b-22	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	
+b-23	PROVED	CheckPlanner	U4	VerdictEquals	DeadlockOff	Deadlock checking
 b-24	PROVED	CheckPlanner,Emitter	U6	VerdictEquals	-	Terminating stutter (1.11)
 b-25	PROVED	CheckPlanner	U13	VerdictEquals	-	Viewed
 b-26	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with an action constraint
 b-27	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with a state constraint from bound_T
 b-28	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with symmetry
 b-29	PROVED	ExprLowering,CheckPlanner	U3	VerdictEquals	PreconditionsEmptied	Clock attribute and invariant
-b-30	PROVED	CheckPlanner	U4	VerdictEquals	-	Liveness: always, eventually, leads-to
-b-32	PROVED	CheckPlanner	U4	VerdictEquals	-	
+b-30	PROVED	CheckPlanner	U4	VerdictEquals	FairnessDropped	Liveness: always, eventually, leads-to
+b-32	PROVED	CheckPlanner	U4	VerdictEquals	PreconditionWidened	
 b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the init operation
 b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
 b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call

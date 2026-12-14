@@ -31,6 +31,10 @@ final class Reporter {
 			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps");
 		} else if (verdict instanceof AssumptionFalse a) {
 			Log.error("tla: ASSUMPTION_FALSE " + a.name());
+		} else if (verdict instanceof org.tzi.use.tla.api.PropertyViolated p) {
+			Log.error("tla: PROPERTY_VIOLATED " + p.name() + " after " + Math.max(0, p.trace().size() - 1) + " steps");
+		} else if (verdict instanceof org.tzi.use.tla.api.Deadlock d) {
+			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps");
 		} else if (verdict instanceof EvaluationError e) {
 			Log.error("tla: EVALUATION_ERROR " + e.message());
 		}
