@@ -15,11 +15,11 @@ A run counts only after `scripts/drive.sh` printed `PASS` for it. Do not judge a
 
 USE is a short-lived process here. Launch means build the plugin jar once per source change.
 
-1. Build and test the jar with Maven. It needs Java 21.
+1. Build the USE home and test the plugin with Bazel. It needs Java 21.
+	`bazel build //use-assembly:use_home`
+	The USE home is `bazel-bin/use-assembly/use_home`. The plugin jar is `bazel-bin/use-assembly/use_home/lib/plugins/TlaPlugin.jar`.
 	`bazel test //plugins/TlaPlugin/...`
-	It compiles with Error Prone, runs `DriftTest`, the JUnit and ArchUnit tests and Checkstyle, and writes `plugins/TlaPlugin/target/TlaPlugin.jar`. Then run the checks that Maven does not run, the planted Error Prone and Checkstyle sources:
-	`plugins/TlaPlugin/gate.sh <USE home> <work dir>`
-	The gate exits 2 with `missing input: .../plugins/TlaPlugin/target/classes` when the Maven build has not run.
+	It compiles with Error Prone, runs `DriftTest`, the JUnit and ArchUnit tests and Checkstyle, and runs `//plugins/TlaPlugin:gate_test`, which is `plugins/TlaPlugin/gate.sh`. The gate takes no argument. Bazel gives it every input as a runfile, and it plants the Error Prone and Checkstyle sources itself.
 2. Ready means that the doctor prints `doctor: worth driving`.
 
 `drive.sh` builds a private USE home for each run with `scripts/use-home.sh`. It symlinks the USE home's entries and puts the plugin jar alone in `lib/plugins`, so the USE home you pass stays unchanged.
@@ -70,6 +70,14 @@ The journeys `check-stops-before-tlc` and `self-model-refused` print one refusal
 
 The journey `constants-check-passes` fails on a jar whose emitter drops `UNCHANGED`. `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` builds that jar. The spec is not written, so `files.diff` lists the missing `ConstProbe.cfg` and `ConstProbe.tla`. The journey passes on the unbroken jar.
 
+## Live check of a violated property and a deadlock
+
+The journey `property-violated` loads `e1-counter-three.use`. Its `isThree` is an `eventually` property, and the counter stops at 2, so the property fails. `tla -check` prints `Error: tla: PROPERTY_VIOLATED Eventually_Counter_isThree after 3 steps` and exits 2 under `-q`. The spec and its cfg stay in `out/`, proved by sha256.
+
+The journey `deadlock` loads `s5-s5-deadlock.use`. Its `@tla(init=..., checkDeadlock="true")` turns deadlock checking on. After two `inc` steps and two `tick` steps, no step is enabled. `tla -check` prints `Error: tla: DEADLOCK after 4 steps` and exits 2.
+
+Both journeys were driven on the jar of the U4 change. Their expectations were read against claims C7 and C5 of the U4 spec before they were copied.
+
 ## Live check of the settings steps
 
 The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K = Set{1, 2}`, and runs `tla -check`. It passes when the shell prints no error line, exits 0, and leaves `ConstProbe.tla` and a `ConstProbe.cfg` with `CHECK_DEADLOCK FALSE`, proved by sha256.
@@ -78,13 +86,13 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 
 ## CI entry
 
-`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
+`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
 
 1. Build the inputs.
-	`bazel test //plugins/TlaPlugin/checks:all`
-2. From the repository root, run the check on the shipped distribution. The doctor of `verify-tla-plugin` needs absolute paths.
-	`d="$PWD/plugins/TlaPlugin/checks/target"`
-	`.claude/skills/verify-tla-plugin/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`
+	`bazel build //use-assembly:use_home`
+2. From the repository root, run the check on the shipped distribution with absolute paths, which the doctor needs. `<tla2tools.jar>` is the pinned jar that Bazel downloads.
+	`u="$PWD/bazel-bin/use-assembly/use_home"`
+	`.claude/skills/verify-tla-plugin/ci.sh "$u" "$u/lib/plugins/TlaPlugin.jar" <tla2tools.jar> <work dir>`
 
 `ci.sh` exits 1 when the check fails. It exits 2 with `missing input: <path>` when the USE home, the plugin jar or `tla2tools.jar` is absent.
 

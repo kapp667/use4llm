@@ -1,0 +1,2 @@
+2cab7aa3bdd2f9e07e4313a9189e35fbd1adea85735ff7dd1d4c31205d720b0a  out/Counter.cfg
+1d39fa54e8bb7b90a06287e7c887c4fae4570ec145b645897b29487c6cb35b04  out/Counter.tla

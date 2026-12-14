@@ -7,12 +7,12 @@ This folder is the maintained source for verifying what a user of the TLA+ plugi
 | The `tla` command and its arguments | `tla-command.md` | `usage` |
 | Refusals before any file is written | `refusals.md` | `no-model-parse-error`, `constants-unset`, `check-stops-before-tlc`, `self-model-refused` |
 | Files the command deletes or keeps | `output-files.md` | `generated-deleted`, `hand-written-kept`, `no-model-keeps-generated`, `output-unwritable` |
-| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes` |
+| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes`, `property-violated`, `deadlock` |
 
 ## Baseline preconditions
 
 - A USE 7.5.0 home with the fork's `use-gui.jar` and `use-core-*.jar` of the `TLA+` branch.
-- The plugin jar that `plugins/TlaPlugin/gate.sh` builds, `<work dir>/TlaPlugin.jar`.
+- The plugin jar of the Bazel build, `bazel-bin/use-assembly/use_home/lib/plugins/TlaPlugin.jar`, from `bazel build //use-assembly:use_home`.
 - `scripts/doctor.sh <USE home> <plugin jar> [tla2tools.jar]` prints `doctor: worth driving`.
 
 ## Driving conventions

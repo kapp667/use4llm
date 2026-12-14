@@ -6,6 +6,8 @@
 
 - `tlc-not-reached` holds for a model that `Lowering` refuses, such as the self-model. `-check` then never starts TLC.
 - `tlc-passes` holds for a lowered model, such as `probe-constants.use` with its constants set. TLC finds no error and the shell prints nothing.
+- `tlc-property-violated` holds for a model whose temporal property fails, such as `e1-counter-three.use`. The shell prints `PROPERTY_VIOLATED <names> after <n> steps` and exits 2.
+- `tlc-deadlock` holds for a model with `checkDeadlock="true"` whose steps all become disabled, such as `s5-s5-deadlock.use`. The shell prints `DEADLOCK after <n> steps` and exits 2.
 - `tlc-runner` covers the runner's refusals and verdicts: `VACUOUS_RUN`, `TLC_JAR_MISMATCH`, `OUTPUT_MIXED`, `TLC_WARNING`, `TLC_OUTPUT_UNKNOWN`, a passing run, and an invariant violation. JUnit drives them on hand-written specs. No shell path reaches them yet.
 
 ## How to get to it (user POV)
@@ -19,7 +21,11 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 - **Stops before TLC.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/check-stops-before-tlc <evidence> <tla2tools.jar>`. `drive.sh` puts the jar path in place of `@TLC_JAR@` in `cmds`. The model is the self-model. The transcript holds the `Lowering` refusals and no TLC message. `files.txt` is empty, so the command wrote no spec and no `states` folder.
 - **TLC passes.** Run the same command on `journeys/constants-check-passes`. The transcript has no error line and the exit status is 0. `files.txt` holds `ConstProbe.cfg` and `ConstProbe.tla`. Then run `scripts/reachable.sh` on the `out/` folder of that run. It prints the values of `Counter_n` in the states where the counter exists: `0,1,2,3`.
 
+- **A violated property.** Run `scripts/drive.sh` on `journeys/property-violated`. The transcript holds one `PROPERTY_VIOLATED` line, the exit status is 2, and `out/` keeps `Counter.cfg` and `Counter.tla`.
+- **A deadlock.** Run it on `journeys/deadlock`. The transcript holds `DEADLOCK after 4 steps` and the exit status is 2.
+
 ## Gotchas
 
 - Keep `check-stops-before-tlc` on a model that `Lowering` still refuses. The self-model refuses while it uses `Set(String)`, `allInstances` and navigation.
+- `PROPERTY_VIOLATED` names the properties that one TLC counterexample breaks, not every property that fails. Another failing property can show up after you fix the first. `verify-tla-plugin-liveness` removes each reported property and reruns until TLC reports none.
 - Without `-tlc`, `-check` on a written spec refuses with `TLC_JAR_MISMATCH`.
