@@ -116,13 +116,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U5 Labelled bodies and await
 
-- [ ] Depends on: U4.
-- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-labels/`.
-- [ ] Change: refusals 2.7, 2.8 and the `if` half of 2.11. `NESTED_BLOCK` means any block other than the operation's root block (#242, N5). A probe with an assignment before an `await` (#212). The logged decision on an author label right before an `await` (#198). A D1 log row that reads protocol log row 86 as the shape does (issue 239, item 11).
-- [ ] Unit: `gate.sh` passes with `live=28`.
-- [ ] Live: `u8-loop.use`, then `tla -check out`. Pass: `NoError`, and the projected states are the judge's 13.
-- [ ] Formal: `verify-tla-plugin-labels` runs every body of a grammar of 2 or 3 labels, `goto`, labelled `while`, `if` and `await` on an `Integer` guard, run by one or two concurrent calls. Pass: the states that USE reaches through blocked calls and `resume` equal TLC's states. Broken variant: a step boundary at a holding `await` must fail.
-- [ ] Perf: binding 6.2 (13 and 6), 6.3 (6), 6.9 (15).
+- [x] Depends on: U4. Evidence: U4 is closed (`units/plugin-U4/`).
+- [x] Files: as U3, and `.claude/skills/verify-tla-plugin-labels/`. Evidence: the skill folder exists on the unit branch (commit 2c997d29).
+- [x] Change: refusals 2.7, 2.8 and the `if` half of 2.11. `NESTED_BLOCK` means any block other than the operation's root block (#242, N5). Evidence: commit 7cc4cef6, claims C6 and C7 (`UNLABELLED_WHILE_AWAIT`, `AWAIT_IN_NESTED_BLOCK`). A probe with an assignment before an `await` (#212). The logged decision on an author label right before an `await` (#198). A D1 log row that reads protocol log row 86 as the shape does (issue 239, item 11).
+- [x] Unit: `gate.sh` passes with `live=28`. Evidence: gate line `claims live=28 pending=48 failed=0 surviving-mutants=0`, and `units/plugin-U5/evidence/totd.txt` (`ALL PASS` on `//plugins/TlaPlugin:it`, `:unit` and `:gate_test`, 33 of 33 targets).
+- [x] Live: `u8-loop.use`, then `tla -check out`. Pass: `NoError`, and the projected states are the judge's 13. Evidence: `units/plugin-U5/hidden/base-live.txt` (fails on `origin/TLA+`) and `hidden/live-final.txt` (`PASS live-check` on the unit branch).
+- [x] Formal: `verify-tla-plugin-labels` runs every body of a grammar of 2 or 3 labels, `goto`, labelled `while`, `if` and `await` on an `Integer` guard, run by one or two concurrent calls. Pass: the states that USE reaches through blocked calls and `resume` equal TLC's states. Broken variant: a step boundary at a holding `await` must fail. Evidence: 92 cases and 538 states pass in 55 s, and the broken jar fails with 134 findings (`decisions.tsv`, gate row of U5).
+- [x] Perf: binding 6.2 (13 and 6), 6.3 (6), 6.9 (15). Evidence: claims C1 and C2 (13 and 6 projected states), C4 (6), C9 (15 projected tuples) in `units/plugin-U5/evidence/spec-5.md`.
 
 ### U6 Processes
 
