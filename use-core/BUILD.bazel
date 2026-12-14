@@ -158,6 +158,10 @@ java_library(
         "@m2_core//:org_junit_jupiter_junit_jupiter",
         "@m2_core//:org_junit_vintage_junit_vintage_engine",
         "@m2_core//:com_tngtech_archunit_archunit_junit5",
+        "@m2_core//:org_junit_jupiter_junit_jupiter_api",
+        "@m2_core//:junit_junit",
+        "@m2_core//:com_tngtech_archunit_archunit",
+        "@m2_core//:com_tngtech_archunit_archunit_junit5_api",
     ],
 )
 
