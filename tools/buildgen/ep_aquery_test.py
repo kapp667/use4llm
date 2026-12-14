@@ -132,18 +132,34 @@ class EpAquery(unittest.TestCase):
             return out
         self.assertRefused(set_args(load(), TLA, split), re.escape(TLA))
 
-    # A13 (b)
-    def test_a13b_another_error_prone_version_fails_naming_both_versions(self):
-        d = set_args(load(), TLA, lambda a: [x.replace("2.41.0", "2.42.0") if "error_prone_core" in x else x for x in a])
-        self.assertRefused(d, r"error_prone_core 2\.42\.0, expected 2\.41\.0")
+    # A13 (b): error_prone_core never rides a processor path. The full JavaBuilder embeds Error Prone,
+    # so a jar on the path would name one version while the builder runs another.
+    def test_a13b_error_prone_core_on_the_processor_path_fails(self):
+        jar = ("bazel-out/k8-opt-exec-ST-d57f47055a04/bin/external/rules_jvm_external++maven+m2_tla/"
+               "com/google/errorprone/error_prone_core/2.41.0/processed_error_prone_core-2.41.0.jar")
+
+        def add(a):
+            i = a.index("--processorpath")
+            return a[: i + 1] + [jar] + a[i + 1 :]
+
+        for name, wrap in (("inline", lambda d: d), ("params", with_param_file)):
+            with self.subTest(form=name):
+                self.assertRefused(wrap(set_args(load(), TLA, add)), r"ep_aquery: .*error_prone_core.*processor ?path")
 
     # A13 (c)
-    def test_a13c_the_default_java_builder_fails_naming_the_builder(self):
+    def test_a13c_the_vanilla_java_builder_fails_naming_the_builder(self):
         # the builder sits in the command line, not in the param file
         d = copy.deepcopy(load())
         for a in d["actions"]:
-            a["arguments"] = [x.replace("VanillaJavaBuilder_deploy.jar", "JavaBuilder_deploy.jar") for x in a["arguments"]]
-        self.assertRefused(d, r"(?<!Vanilla)JavaBuilder_deploy\.jar")
+            a["arguments"] = [x.replace("JavaBuilder_deploy.jar", "VanillaJavaBuilder_deploy.jar") for x in a["arguments"]]
+        self.assertRefused(
+            d,
+            re.escape(f"ep_aquery: {TLA}: javac builder VanillaJavaBuilder_deploy.jar, expected JavaBuilder_deploy.jar"),
+        )
+
+    def test_a13c_the_full_java_builder_passes(self):
+        code, text = self.run_check(load())
+        self.assertEqual(code, 0, text)
 
     # A13 (d)
     def test_a13d_a_dump_without_param_file_contents_is_never_a_pass(self):
