@@ -19,7 +19,8 @@ BIN_FILES = ["bin/start_use.bat", "bin/use", "bin/use.bat"]
 VERIFY_SKILLS = ["verify-use", "verify-assert-transparency", "verify-await", "verify-constants", "verify-goto",
                  "verify-label-transparency", "verify-map", "verify-powerset", "verify-process",
                  "verify-modelvalidator", "verify-ocl-translation", "verify-tla-plugin",
-                 "verify-tla-plugin-model", "verify-tla-plugin-pipeline", "verify-tla-plugin-steps"]
+                 "verify-tla-plugin-model", "verify-tla-plugin-pipeline", "verify-tla-plugin-steps",
+                 "verify-tla-plugin-liveness"]
 CONTAINER = "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
 
 
