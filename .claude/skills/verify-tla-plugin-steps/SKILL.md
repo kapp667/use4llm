@@ -147,7 +147,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `f416cd65`. U4 changed `Emitter`, `Reporter` and `StateLowering` to lower fairness, the angle form and temporal properties. Every case of this skill passes on the jar built at this commit, through `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. To see whether the covered code changed since then, run this command.
+Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
 
 ```sh
 git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java

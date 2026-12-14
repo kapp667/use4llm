@@ -108,7 +108,7 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `f416cd65`. U4 changed `Emitter`, `Reporter` and `StateLowering` to lower fairness, the angle form and temporal properties. Every case of this skill passes on the jar built at this commit, through `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. To see whether the covered code changed since then, run this command.
+Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
 
 ```sh
 git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use

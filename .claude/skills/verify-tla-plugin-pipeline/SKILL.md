@@ -97,7 +97,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `f416cd65`. U4 changed `Emitter`, `Reporter` and `StateLowering` to lower fairness, the angle form and temporal properties. Every case of this skill passes on the jar built at this commit, through `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. To see whether the covered code changed since then, run this command.
+Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
 
 ```sh
 git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
