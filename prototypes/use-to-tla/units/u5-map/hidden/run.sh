@@ -3,8 +3,8 @@
 # Uses stdout and stderr of the jar as one ordered stream and drops the JAVA_TOOL_OPTIONS lines.
 W=$(cd "$1" && pwd)
 source $SCRATCH/s3env.sh
-(cd "$W" && forklock mvn -q -B -o -pl use-core,use-gui package -DskipTests >/tmp/hidden-build-u5.log 2>&1) || { echo "BUILD FAILED"; tail -5 /tmp/hidden-build-u5.log; echo "SOME FAIL"; exit 1; }
-J=$W/use-gui/target/use-gui.jar
+(cd "$W" && forklock bazel build //use-assembly:use_home >/tmp/hidden-build-u5.log 2>&1) || { echo "BUILD FAILED"; tail -5 /tmp/hidden-build-u5.log; echo "SOME FAIL"; exit 1; }
+J=$W/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 T=$(mktemp -d)
 # usegui <model> <cmdfile>: prints the ordered output of the run.
 usegui() { forklock java -jar "$J" -H="$USE_RELEASE" -nogui -nr "$1" "$2" </dev/null 2>&1 | grep -v 'Picked up'; }

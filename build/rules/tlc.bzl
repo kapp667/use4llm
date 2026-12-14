@@ -74,10 +74,10 @@ for d in prototypes/use-to-tla p2p/tla-plugin .claude/skills/tla-reference; do
   mkdir -p "$w/$d"; cp -rL "$S/_main/$d/." "$w/$d/"
 done
 mkdir -p "$w/plugins"; cp -L "$S/_main/plugins/README.md" "$w/plugins/README.md"
-# USE_FORK: the layout of a Maven build of the fork, with the jars of //use-assembly:use_home.
-fork="$TEST_TMPDIR/fork"; mkdir -p "$fork/use-core/target" "$fork/use-gui/target"
-ln -s "$core" "$fork/use-core/target/use-core-7.5.0.jar"
-ln -s "$gui" "$fork/use-gui/target/use-gui.jar"
+# USE_FORK: the layout of a Bazel build of the fork (bazel-bin/use-assembly/use_home/lib), with the jars of //use-assembly:use_home.
+fork="$TEST_TMPDIR/fork"; mkdir -p "$fork/bazel-bin/use-assembly/use_home/lib"
+ln -s "$core" "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar"
+ln -s "$gui" "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar"
 # The steps copy the release and write into the copy, so it is a copy of files, not of runfiles links.
 mkdir -p "$TEST_TMPDIR/use-release"; cp -rL "$S/{release}/." "$TEST_TMPDIR/use-release/"
 export USE_FORK="$fork" USE_RELEASE="$TEST_TMPDIR/use-release" TLA2TOOLS="$S/{tla}"

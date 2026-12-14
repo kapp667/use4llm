@@ -6,7 +6,7 @@
 # expressions, with expected-not-compared.tsv. Uses javac, java and python3 from PATH.
 # Usage: ci/translation-oracle/run.sh <USE install dir> <ModelValidator jar> <JUnit jar dir> <out dir> [--update]
 #   USE install dir: the unpacked USE 7.5.0 binary release (searched for lib/use-core-*.jar)
-#   ModelValidator jar: plugins/ModelValidator/target/ModelValidatorPlugin.jar, which the reactor builds
+#   ModelValidator jar: bazel-bin/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar, built by `bazel build //use-assembly:use_home`
 #   JUnit jar dir:   holds junit-4.13.2.jar and hamcrest-core-1.3.jar (the test sources need it)
 #   --update:        write the disagreements found into expected.tsv and the not-compared
 #                    expressions into expected-not-compared.tsv instead of comparing

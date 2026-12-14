@@ -48,7 +48,7 @@ USE takes the three-role method, not this unit.
 3. No regression: `analysis/phase-e/run-e3.sh <out>` (it runs run-e2, run-e1, run-d4b down to
    run-d2, and split-check) and `analysis/phase-g/run-g1.sh <out>` exit 0. Models that do not use
    your construct must give byte-identical output (run-e2 and run-e3 check it). Another agent
-   may run the same scripts at the same time, and they build the shared fork with maven: wrap
+   may run the same scripts at the same time, and they build the shared fork with Bazel: wrap
    every such run in
    `prototypes/use-to-tla/ci/forklock <command>`, with `FORK_LOCK` set to one lock file per container.
    It is reentrant, so a script that takes the lock can run under it without a deadlock.

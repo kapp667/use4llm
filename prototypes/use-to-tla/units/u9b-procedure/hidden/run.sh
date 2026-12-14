@@ -3,9 +3,9 @@
 . $SCRATCH/s3env.sh
 wt=$(cd "$1" && pwd)
 if [ -z "$SKIPBUILD" ]; then
-  (cd "$wt" && mvn -q -B -o -DskipTests package >/tmp/u9b-hidden-build.log 2>&1) || echo "BUILD FAILED (see /tmp/u9b-hidden-build.log)"
+  (cd "$wt" && bazel build //use-assembly:use_home >/tmp/u9b-hidden-build.log 2>&1) || echo "BUILD FAILED (see /tmp/u9b-hidden-build.log)"
 fi
-jar=$wt/use-gui/target/use-gui.jar
+jar=$wt/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 T=$(mktemp -d); cd $T
 fail=0
 # runcase <model> <cmd> <name>: runs <model>.use with <cmd>.cmd and checks <name>.exp (ordered regexes, one per line)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end check for use4llm #9. Usage: run.sh <worktree>
-# Builds the assembly zip from the worktree, whose reactor builds the ModelValidator plugin from
+# Builds the assembly zip from the worktree, which holds the ModelValidator plugin built from
 # plugins/ModelValidator, unpacks it, and drives the shipped USE with the shipped plugins through
 # the command line.
 WT=${1:?usage: run.sh <worktree>}
@@ -9,11 +9,11 @@ WT=$(cd "$WT" && pwd)
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 
-if ! (cd "$WT" && mvn -q -B -o package -DskipTests) >"$W/build.log" 2>&1; then
+if ! (cd "$WT" && bazel build //use-assembly:release_zip) >"$W/build.log" 2>&1; then
   echo "build failed, last lines:"; tail -n 15 "$W/build.log"
   echo "FAIL build"; echo "SOME FAIL"; exit 1
 fi
-zips=("$WT"/use-assembly/target/use-*-use-bin.zip)
+zips=("$WT"/bazel-bin/use-assembly/use-*-use-bin.zip)
 ZIP=${zips[0]}
 mkdir "$W/dist" && unzip -q "$ZIP" -d "$W/dist"
 H=$(ls -d "$W"/dist/use-*)

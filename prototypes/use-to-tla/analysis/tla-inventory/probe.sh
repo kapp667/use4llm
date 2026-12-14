@@ -13,12 +13,12 @@ out="${1:?out dir}"; fork="${USE_FORK:?set USE_FORK}"; rel="${USE_RELEASE:?set U
 rm -rf "$out"; mkdir -p "$out"; out="$(cd "$out" && pwd)"
 
 echo "== build: the fork's USE home and the translator"
-if [ ! -f "$fork/use-core/target/use-core-7.5.0.jar" ] || [ ! -f "$fork/use-gui/target/use-gui.jar" ]; then
-  (cd "$fork" && { mvn -q -B -o -pl use-core,use-gui -am package -DskipTests || mvn -q -B -pl use-core,use-gui -am package -DskipTests; } >"$out/mvn.txt" 2>&1)
+if [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" ] || [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" ]; then
+  (cd "$fork" && bazel build //use-assembly:use_home >"$out/bazel.txt" 2>&1)
 fi
 cp -r "$rel" "$out/use"
-cp "$fork/use-core/target/use-core-7.5.0.jar" "$out/use/lib/"
-cp "$fork/use-gui/target/use-gui.jar" "$out/use/lib/use-gui.jar"
+cp "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" "$out/use/lib/"
+cp "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" "$out/use/lib/use-gui.jar"
 rm -f "$out/use/lib/plugins"/ModelValidatorPlugin*.jar "$out/use/lib/plugins"/use2tla*.jar
 "$tr/build.sh" "$out/use" >"$out/build.txt" 2>&1
 cp "$tr/build/use2tla.jar" "$out/use/lib/plugins/"

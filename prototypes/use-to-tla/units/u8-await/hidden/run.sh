@@ -4,8 +4,8 @@ WT=$1
 H=$(cd "$(dirname "$0")" && pwd)
 MV_CACHE=${MV_CACHE:-$HOME/.cache/use4llm-gate}
 T=$(mktemp -d)
-(cd "$WT" && mvn -q -B -o -pl use-core,use-gui -DskipTests package) >"$T/build.log" 2>&1 || { echo "BUILD FAILED"; tail -20 "$T/build.log"; exit 2; }
-JAR=$WT/use-gui/target/use-gui.jar
+(cd "$WT" && bazel build //use-assembly:use_home) >"$T/build.log" 2>&1 || { echo "BUILD FAILED"; tail -20 "$T/build.log"; exit 2; }
+JAR=$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 use() { java -jar "$JAR" -H=$MV_CACHE/use/use-7.5.0 -nogui -nr "$@" </dev/null 2>&1 | grep -v '^Picked up '; }
 bad=0
 ok() { echo "PASS $1"; }

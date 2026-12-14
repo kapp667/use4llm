@@ -5,8 +5,8 @@ WT=$(cd "${1:?worktree}" && pwd)
 . "$(dirname "$0")/../use-home.sh"
 H=$USE_HOME
 D=$(mktemp -d)
-(cd "$WT" && mvn -q -B -o -pl use-core,use-gui -DskipTests package > "$D/build.log" 2>&1) || { echo "BUILD FAILED, see $D/build.log"; echo "SOME FAIL"; exit 1; }
-J=$WT/use-gui/target/use-gui.jar
+(cd "$WT" && bazel build //use-assembly:use_home > "$D/build.log" 2>&1) || { echo "BUILD FAILED, see $D/build.log"; echo "SOME FAIL"; exit 1; }
+J=$WT/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 cd "$D" || exit 1
 printf 'model M\nclass A\nattributes\n  x : Integer\nend\nconstraints\ncontext A inv pos: self.x > 0\n' > model.use
 printf '!create a : A\n!set a.x := 1\n' > ok.cmd

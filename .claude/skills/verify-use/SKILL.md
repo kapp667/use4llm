@@ -15,7 +15,7 @@ USE here is a short-lived process. Launch means build the jar once per source ch
 
 1. Build the jar. It needs Bazel on `PATH`.
 	`bazel build //use-assembly:use_home`
-	If the offline build fails for a missing dependency, run it once without `-o`. The result is `bazel-bin/use-assembly/use_home/lib/use-gui.jar`.
+	If the build fails for a missing dependency, run it again with network access. The result is `bazel-bin/use-assembly/use_home/lib/use-gui.jar`.
 2. Point `USE_HOME` at a USE 7.5.0 release, the folder that holds `etc/use.properties`.
 	`export USE_HOME=<USE 7.5.0 folder>`
 	If `USE_HOME` is not set, `ci/journeys/use-home.sh` downloads the release from `github.com/useocl/use`, checks its SHA-256 and caches it in `$HOME/.cache/use4llm-gate`. That is the cache that `ci/lead-gate.sh` also uses.
@@ -69,7 +69,7 @@ Follow these proof standards:
 
 ## Cleanup
 
-Nothing runs in the background, so no process needs to be stopped. `drive.sh` writes only under `<evidence>`, and `doctor.sh` removes its temporary folder. The build output under `use-core/target` and `use-gui/target` is ignored by git, and the next drive needs it. Do not run `mvn clean` offline, because the clean plugin may be missing from the local Maven repository. End with `git status --short`, which must list only the files you changed. Keep `<evidence>`, because it is the proof. Never edit or delete the folder that `USE_HOME` names.
+Nothing runs in the background, so no process needs to be stopped. `drive.sh` writes only under `<evidence>`, and `doctor.sh` removes its temporary folder. The build output under `bazel-bin` is ignored by git, and the next drive needs it. Do not run `bazel clean`, because the next drive then rebuilds the jar. End with `git status --short`, which must list only the files you changed. Keep `<evidence>`, because it is the proof. Never edit or delete the folder that `USE_HOME` names.
 
 ## Helpers
 

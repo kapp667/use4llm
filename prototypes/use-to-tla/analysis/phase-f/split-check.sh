@@ -11,8 +11,8 @@ rm -rf "$out"; mkdir -p "$out"; out="$(cd "$out" && pwd)"
 
 home() { # <dir> <translator dir>: a USE home with the fork's jars and that translator's plugin
   cp -r "$rel" "$1"
-  cp "$fork/use-core/target/use-core-7.5.0.jar" "$1/lib/"
-  cp "$fork/use-gui/target/use-gui.jar" "$1/lib/use-gui.jar"
+  cp "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" "$1/lib/"
+  cp "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" "$1/lib/use-gui.jar"
   rm -f "$1/lib/plugins"/ModelValidatorPlugin*.jar "$1/lib/plugins"/use2tla*.jar
   "$2/build.sh" "$1" >"$1.build.txt" 2>&1
   cp "$2/build/use2tla.jar" "$1/lib/plugins/"
@@ -20,8 +20,8 @@ home() { # <dir> <translator dir>: a USE home with the fork's jars and that tran
 counts() { cut -f4 "$1" | tail -n +2 | sort | uniq -c | tr '\n' ' '; echo; }
 
 echo "== 0. build the fork, a USE home with its jars and the translator, and one with a broken Split"
-if [ ! -f "$fork/use-core/target/use-core-7.5.0.jar" ] || [ ! -f "$fork/use-gui/target/use-gui.jar" ]; then
-  (cd "$fork" && { mvn -q -B -o -pl use-core,use-gui -am package -DskipTests || mvn -q -B -pl use-core,use-gui -am package -DskipTests; } >"$out/mvn.txt" 2>&1)
+if [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-core-7.5.0.jar" ] || [ ! -f "$fork/bazel-bin/use-assembly/use_home/lib/use-gui.jar" ]; then
+  (cd "$fork" && bazel build //use-assembly:use_home >"$out/bazel.txt" 2>&1)
 fi
 mkdir -p "$out/broken-tr"
 cp -r "$tr/plugin" "$tr/build.sh" "$out/broken-tr/"

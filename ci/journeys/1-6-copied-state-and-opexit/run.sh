@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: run.sh <worktree>
-# Needs a JDK, Maven with a warm local repository, and the USE 7.5.0 release (see ../use-home.sh).
+# Needs a JDK, Bazel, and the USE 7.5.0 release (see ../use-home.sh).
 # Builds USE from the worktree (offline, tests skipped) and runs end-to-end cases through the jar.
 W=$(cd "$1" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -8,9 +8,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../use-home.sh"
 HOME_USE=$USE_HOME
 LOG=$(mktemp -d)
-JAR=$W/use-gui/target/use-gui.jar
+JAR=$W/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 
-(cd "$W" && mvn -q -B -o -DskipTests -pl use-core,use-gui package > "$LOG/build.log" 2>&1) \
+(cd "$W" && bazel build //use-assembly:use_home > "$LOG/build.log" 2>&1) \
   || { echo "BUILD FAILED, see $LOG/build.log"; echo "SOME FAIL"; exit 1; }
 
 ALL=0

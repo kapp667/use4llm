@@ -3,8 +3,8 @@
 # Uses stdout and stderr of the jar as one ordered stream and drops the JAVA_TOOL_OPTIONS line.
 W=$(cd "$1" && pwd); H=$(cd "$(dirname "$0")" && pwd)
 source $SCRATCH/s3env.sh
-(cd "$W" && forklock mvn -q -B -o -pl use-core,use-gui package -DskipTests >/tmp/hidden-build.log 2>&1) || { echo "BUILD FAILED"; tail -5 /tmp/hidden-build.log; echo "SOME FAIL"; exit 1; }
-J=$W/use-gui/target/use-gui.jar
+(cd "$W" && forklock bazel build //use-assembly:use_home >/tmp/hidden-build.log 2>&1) || { echo "BUILD FAILED"; tail -5 /tmp/hidden-build.log; echo "SOME FAIL"; exit 1; }
+J=$W/bazel-bin/use-assembly/use_home/lib/use-gui.jar
 T=$(mktemp -d)
 printf 'model Hid\nclass Sys\nattributes\n  pc : Map(Integer, Boolean)\nend\n' >$T/m.use
 # run <cmd lines...>: prints the ordered output of the shell on the commands.
