@@ -1,6 +1,7 @@
 package org.tzi.use.tla.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -79,7 +80,7 @@ public final class Ir {
 	}
 
 	/** A step of the environment. */
-	public sealed interface Action permits CreateStep, CallStep {
+	public sealed interface Action permits CreateStep, CallStep, CallRecords {
 	}
 
 	/** The environment creates an object of the class. */
@@ -93,8 +94,20 @@ public final class Ir {
 		}
 	}
 
+	/**
+	 * Call records that run the operation step by step. A record starts from idle by binding self and running the
+	 * first step; each later step runs from its label. The preconditions are checked when a record starts.
+	 */
+	public record CallRecords(OpRef op, int records, List<Expr> pres, Map<String, Expr> params, Body body) implements Action {
+		public CallRecords {
+			pres = List.copyOf(pres);
+			params = Map.copyOf(params);
+		}
+	}
+
 	/** An invariant of a class. */
-	public record Invariant(String name, ClassRef context, Formula body) {
+	/** quiescent: the invariant is checked only where every call record is idle or done. */
+	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
 	}
 
 	/** What an invariant says. */
@@ -105,7 +118,7 @@ public final class Ir {
 	public record Holds(Expr expr) implements Formula {
 	}
 
-	/** The body of an operation: one step in U3. */
+	/** The body of an operation: its steps, the first one run when the call starts. */
 	public record Body(List<Step> steps) {
 		public Body {
 			steps = List.copyOf(steps);
@@ -121,6 +134,10 @@ public final class Ir {
 		public Step {
 			stmts = List.copyOf(stmts);
 		}
+	}
+
+	/** The step ends here and the call record goes on at the label. The label Done ends the call. */
+	public record Goto(LabelRef target) implements Stmt {
 	}
 
 	/** A local variable of a body. */
@@ -156,7 +173,7 @@ public final class Ir {
 	}
 
 	/** A statement of a body. */
-	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert {
+	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto {
 	}
 
 	/** receiver.attr := value. */

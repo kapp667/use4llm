@@ -48,6 +48,10 @@ final class CheckPlanner {
 		List<PropertyCheck> properties = new ArrayList<>();
 		in.settings().properties().forEach(p -> properties.add(new PropertyCheck.Temporal(p)));
 		for (Ir.Action a : in.model().actions()) {
+			if (a instanceof Ir.CallRecords r && in.settings().ops().get(r.op()) instanceof org.tzi.use.tla.api.ConcurrentCalls cc
+					&& cc.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+				fairness.put(r.op(), cc.fair());
+			}
 			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
 				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {
 					fairness.put(c.op(), s.fair());
