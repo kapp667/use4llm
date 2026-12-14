@@ -31,7 +31,7 @@ python3 -I .claude/skills/verify-tla-plugin-liveness/liveness_check.py <USE home
 
 It prints the graph that USE gave, then `PASS <n> pairs` with exit 0, or `FAIL` with one finding per pair and exit 1. `--keep DIR` keeps each TLC run's transcript. The check needs no privilege and writes only to a temporary folder. Java 21 is required.
 
-Measured on 4 cores with `--jobs 4`, at the commit that created this skill: 85 s wall for 32 pairs, 100 property verdicts. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test of `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` exits 2 with `missing input: <path>` when an input is absent.
+Measured on 4 cores with `--jobs 4`, at the commit that created this skill: 52 s and 85 s wall in two runs, for 32 pairs and 100 property verdicts. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test of `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` exits 2 with `missing input: <path>` when an input is absent.
 
 Read each failure with the pstack `/statechart` skill when you need the step sequence behind a TLC counterexample.
 
