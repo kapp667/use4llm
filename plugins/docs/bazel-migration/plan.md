@@ -236,11 +236,22 @@ later unit, and the U10 gate requires both rows to pass.
 - Planted faults: the broken variants that decision rows `17:43:00Z` moved to W7.
 - Level: run once, never in CI.
 
+## SD. Strict Java deps
+
+Added after U9, at the owner's request (issue #196). It sits between U9 and U10, so that the U10 merge commit holds every finish point.
+
+- [x] Depends on: U9 merged.
+- [x] Changes: the Java toolchain uses the full JavaBuilder, so strict Java deps runs; every dependency it reported is declared in `build/model.toml`; `provided-leak.py` reads the `--direct_dependencies` of the Javac action.
+- [x] Verification: a plugin that uses Lombok or Guava without declaring it fails with a `[strict]` error that names the label; `provided-leak.py` passes on the U10 head.
+- Open: the Error Prone 2.41.0 jar registers the plugin and the JavaBuilder's 2.50.0 runs (#200). The javafx classifier is `linux` only (#199).
+
 ## U10. Retire the remaining Maven callers
 
-- [ ] Depends on: U9.
-- [ ] Deletes or rewires every remaining Maven call: the 35 prototype scripts, docs and skills. PR #149 closes without merge, and its branch stays.
+- [x] Depends on: U9 and SD, both merged.
+- [x] Deletes or rewires every remaining Maven call: 44 scripts, docs and skills. `docs/scripts/Maven/` is deleted.
+- [ ] PR #149 closes without merge, and its branch stays. The owner closes it.
 - [ ] Verification: `no-maven.sh` reports 0 hits; `bazel build //...` after U10 runs 0 actions, so no build input changed since U9; `checks/run-all.sh` passes on the U10 head; both `copy-check` rows pass.
+  Measured on the U10 head: `no-maven.sh` 0 hits; `run-all.sh` 22 of 22; `check-run.py` runs one `copy-check` row, the Python one, and it passes. The 0-action claim does not hold as written. 65 files that U10 changed are build inputs, 51 shell scripts and 14 Markdown files (`run/evidence/u10-build-inputs.txt`). No Java source, BUILD file or toolchain input changed. The box stays open until the U10 merge CI runs.
 - Inventory checks: `no-maven.sh`, `run-all.sh`.
 - Predicate points: E1. The U10 merge commit is the one commit where every point holds.
 - Planted fault: one `mvn` call re-added to a prototype script fails `no-maven.sh`.
@@ -270,8 +281,9 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 | U6 | merged | #178 |
 | U7 | merged | #186 |
 | U8 | merged | #191 |
-| U9 | built, CI pending | |
-| U10 | planned | |
+| U9 | merged | #197 |
+| SD | merged | #201 |
+| U10 | built, CI pending | |
 
 ## How W6 runs
 

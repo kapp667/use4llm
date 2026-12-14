@@ -1,0 +1,20 @@
+# provided-leak.py in its Javac mode on ee3d59fd. The dump is: bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)'
+# The check reads --direct_dependencies of the Javac action. Provided coordinates come from the Maven base 02a25fac (deps-list.txt of use-core and use-gui).
+# The TLA+ plugin lists two direct dependencies, the use-core and use-gui interface jars, so no Maven jar is among them. The ModelValidator lists one Maven jar (Guava), which is not provided.
+
+$ provided-leak.py <deps-list of use-core> <aquery dump> //use-gui:use-gui
+upstream provided: 0; downstream classpath: 28; leaks: 0
+PASS
+exit 0
+
+$ provided-leak.py <deps-list of use-gui> <aquery dump> //plugins/TlaPlugin:TlaPlugin
+upstream provided: 2; downstream classpath: 0; leaks: 0
+PASS
+exit 0
+
+$ provided-leak.py <deps-list of use-gui> <aquery dump> //plugins/ModelValidator:ModelValidator
+upstream provided: 2; downstream classpath: 1; leaks: 0
+PASS
+exit 0
+
+# The broken variant is in run-all.sh: Lombok planted among the direct dependencies of the TLA+ plugin Javac action (exit 1 wanted).

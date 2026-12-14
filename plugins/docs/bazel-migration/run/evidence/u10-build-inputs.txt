@@ -1,0 +1,29 @@
+# The U10 changes that are build inputs, on ee3d59fd.
+# The plan says "bazel build //... after U10 runs 0 actions, so no build input changed since U9". The check below measures that claim without a cold build.
+# U9 is the merge commit 77fb1b45 of origin/TLA+, which holds the U9 merge (PR #197) and the strict Java deps unit (PR #201).
+
+$ git diff --name-only 77fb1b45 HEAD
+77 files changed.
+
+$ bazel query --config=ci --keep_going 'kind("source file", deps(//...)) + buildfiles(//...)' --output=label
+7461 labels, 5542 of them in the main repository (the rest is external).
+exit 0
+
+# The intersection of the two lists is 65 files: 51 shell scripts and 14 Markdown files (README.md, INSTALL, 8 use-mode briefs, close-unit.md, rules.md, verify-use/SKILL.md and prototypes/use-to-tla/README.md).
+# No BUILD.bazel, .bzl, MODULE.bazel, .bazelrc or build/ file changed.
+
+# What reads the 65 files (bazel query 'rdeps(//..., <the 65 labels>, 1)'):
+sh_binary: //ci:gate //ci:lead_gate //ci:journeys_run_all //ci:journeys_9_ship_fork_plugin_run //ci:journeys_1_6_copied_state_and_opexit_run
+           //ci:journeys_18_2_test_suite_exit_run //ci:journeys_12_15_exit_codes_and_gen_flags_run //ci:translation_oracle_run
+sh_test:   //ci:lint_test //ci:links_test //ci:check_inputs_test
+tla_ci_test: //prototypes/use-to-tla:tla_ci_test
+filegroup: //ci:journeys //ci:translation-oracle //prototypes/use-to-tla:units //prototypes/use-to-tla/ci:files //.claude:skills
+pkg_files: //use-assembly:layout_files   (README.md and INSTALL go into the release zip)
+
+# Comment or behavior, by the diff of each file (a diff with only lines that start with # after the sign counts as a comment):
+shell scripts: 46 change a command line (a Maven call became a Bazel call: behavior); 5 change only comments
+  (ci/gate.sh, ci/journeys/run-all.sh, ci/translation-oracle/run.sh, prototypes/use-to-tla/ci/tla-ci.sh, prototypes/use-to-tla/translator/run.sh).
+Markdown: 14 change a command or a sentence that shows a command: documentation, no behavior. README.md and INSTALL are files of the release zip.
+
+# Result: the set is not empty, so a bazel build of //... after U10 runs actions (the sh_binary outputs, the filegroups and the release zip layout change).
+# The plan's claim does not hold as written.

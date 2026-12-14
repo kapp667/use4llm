@@ -1,0 +1,7 @@
+# no-maven.sh on ee3d59fd, without arguments (the repository).
+$ bash plugins/docs/bazel-migration/run/checks/no-maven.sh
+PASS: no Maven file and no script that calls Maven
+exit 0
+# 0 hits.
+# The broken variant is one mvn call in a prototype script (evidence/inputs/prototype-mvn-tree). It exits 1 with "FAIL: 1 hits".
+# It is the second run of u10-run-all.txt.
