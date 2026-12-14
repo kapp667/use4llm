@@ -147,12 +147,12 @@ later unit, and the U10 gate requires both rows to pass.
 ## U2. Keep Error Prone, lint, JPMS and Checkstyle
 
 - [ ] Depends on: U1.
-- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations with the 10 `--add-exports` in `jvm_opts`; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step, on an aquery dump taken with `--include_param_files`; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
+- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations. The toolchain keeps the `jvm_opts` of rules_java; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step, on an aquery dump taken with `--include_param_files`; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
 - [ ] Result: every compile runs Error Prone 2.41.0 where the model says so, with `-Xlint:all -Werror`, the JPMS check and Checkstyle.
 - [ ] Verification: `verdict` green at the U2 head; risk R6 and open item O2 decided. R5, R7 and R8 are settled by source or docs, and their checks run on the PR.
 - Inventory checks: `ep-version.sh` (as `ep_aquery`), `provided-leak.py` and `version-skew.py` (as `module_policy` b), `entry-lists.py` on the four jars.
 - Predicate points: E3 (gates fail on their faults: JPMS, Error Prone, lint, Checkstyle, provided scope, version skew), E4 (jars).
-- Planted faults: an `exports` line removed from use-core while use-gui uses the package; a planted Error Prone source compiles; a module moved to `ep_off`; the default JavaBuilder restored; a raw-type warning in TlaPlugin; one Checkstyle violation; Lombok on TlaPlugin's runtime classpath; junit-jupiter 5.11.4 on use-core's test classpath; `module-info.class` left out of use-core.jar.
+- Planted faults: an `exports` line removed from use-core while use-gui uses the package; a planted Error Prone source compiles; a module moved to `ep_off`; the Vanilla builder restored; a raw-type warning in TlaPlugin; one Checkstyle violation; Lombok on TlaPlugin's runtime classpath; junit-jupiter 5.11.4 on use-core's test classpath; `module-info.class` left out of use-core.jar.
 - Level: PR.
 
 ## U3. Run every Maven test suite under Bazel
