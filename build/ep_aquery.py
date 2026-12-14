@@ -4,23 +4,21 @@ Usage: `bazel run //build:ep_aquery -- DUMP.json`, where the dump is
 `bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)'`.
 
 The modules with `errorprone = true` in generated/expected.json must each have a Javac action that
-carries the plugin argument as one string and the full JavaBuilder, which runs Error Prone and enforces
-strict Java deps. Every Javac action must keep error_prone_core and dataflow-errorprone off its
-processor path: the JavaBuilder embeds its own Error Prone, so a jar on the path would name one
-version while the builder runs another. Each other action must carry no Error Prone plugin, and no
--Werror unless its module asks for it. A dump without the contents of a param file is refused, never
-passed. Exit 0 when every check passes, exit 1 with one `ep_aquery:` line per problem otherwise.
+carries the plugin argument as one string, the locked processor path, and the full JavaBuilder, which
+enforces strict Java deps. The JavaBuilder runs its embedded Error Prone (2.50.0 today, issue #200); the
+locked jars on the processor path only let javac find the plugin. Each other action must carry no Error
+Prone plugin, and no -Werror unless its module asks for it. A dump without the contents of a param file is
+refused, never passed. Exit 0 when every check passes, exit 1 with one `ep_aquery:` line per problem
+otherwise.
 """
 import json
 import os
+import re
 import sys
 
 EXPECTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generated", "expected.json")
 PLUGIN = "-Xplugin:ErrorProne"
 BUILDER = "JavaBuilder_deploy.jar"
-# Error Prone runs from the JavaBuilder of the toolchain. A copy of it on a processor path would name one
-# version while the builder runs another, so no Javac action carries it.
-EP_JARS = ("error_prone_core", "dataflow-errorprone")
 
 
 def label_of(path):
@@ -35,28 +33,12 @@ def options_of(action):
     return cmd
 
 
-def processor_path(args):
-    """The jars after --processorpath, up to the next option of the Javac action."""
-    if "--processorpath" not in args:
-        return []
-    out = []
-    for x in args[args.index("--processorpath") + 1:]:
-        if x.startswith("--"):
-            break
-        out.append(x)
-    return out
-
-
 def check_action(label, action, mod):
     """Problems of one Javac action. `mod` is the expected.json entry of the module, or None."""
     cmd = action["arguments"]
     if "paramFiles" not in action and any(x.startswith("@") for x in cmd):
         return [f"{label}: dump has no param file contents"]
     args = options_of(action)
-    ep_jars = [os.path.basename(x) for x in processor_path(args) if any(j in os.path.basename(x) for j in EP_JARS)]
-    if ep_jars:
-        return [f"{label}: {j} is on the processor path; error_prone_core and dataflow-errorprone ride no "
-                f"processor path, Error Prone runs from the JavaBuilder" for j in ep_jars]
     if mod is None or not mod["errorprone"]:
         problems = []
         if any(PLUGIN in x for x in args):
@@ -78,6 +60,15 @@ def check_action(label, action, mod):
     for opt in mod["javacopts"]:
         if not opt.startswith(PLUGIN) and opt not in args:
             problems.append(f"{label}: action lacks {opt}")
+    # Bazel names each processor jar in --processorpath as processed_<artifactId>-<version>.jar.
+    text = " ".join(args)
+    for coord in mod["ep_path"]:
+        ga, want = coord.rsplit(":", 1)
+        artifact = ga.split(":")[1]
+        found = re.findall(re.escape("processed_" + artifact) + r"-([^/\s]+?)\.jar", text)
+        if not found:
+            problems.append(f"{label}: {artifact} {want} is missing from --processorpath")
+        problems += [f"{label}: {artifact} {v}, expected {want}" for v in found if v != want]
     return problems
 
 
