@@ -12,7 +12,7 @@ import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.SettingsStep;
 import org.tzi.use.tla.api.Site;
-import org.tzi.use.tla.api.Fairness;
+import org.tzi.use.tla.api.InfinitelyOften;
 import org.tzi.use.tla.api.At;
 import org.tzi.use.tla.api.ActionConstraint;
 import org.tzi.use.tla.api.View;
@@ -31,9 +31,7 @@ final class ModelAnalysis {
 			out.add(later(model, name));
 		});
 		settings.model().bounds().keySet().forEach(t -> out.add(later(model, "bound_" + typeName(t))));
-		if (!settings.properties().isEmpty()) {
-			out.add(later(model, "property"));
-		}
+		settings.properties().stream().filter(p -> p instanceof InfinitelyOften).forEach(p -> out.add(later(model, "property=infinitelyOften")));
 		settings.classes().forEach((cls, cs) -> {
 			if (cs.symmetry()) {
 				out.add(later(cls.name(), "symmetry"));
@@ -41,12 +39,6 @@ final class ModelAnalysis {
 		});
 		settings.ops().forEach((op, role) -> {
 			if (role instanceof SettingsStep s) {
-				if (s.fair() != Fairness.NONE) {
-					out.add(later(op.toString(), "fair"));
-				}
-				if (s.angle()) {
-					out.add(later(op.toString(), "angle"));
-				}
 				if (!s.params().isEmpty()) {
 					out.add(later(op.toString(), "param"));
 				}

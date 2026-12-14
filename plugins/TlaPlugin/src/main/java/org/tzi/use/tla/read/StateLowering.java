@@ -95,7 +95,29 @@ final class StateLowering {
 				}
 			}
 		}
-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants());
+		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries());
+	}
+
+	/** The Boolean queries that the temporal properties name, each once, in the order of first use. */
+	private List<Ir.Query> queries() {
+		java.util.Set<OpRef> named = new java.util.LinkedHashSet<>();
+		for (org.tzi.use.tla.api.TemporalProperty p : settings.properties()) {
+			switch (p) {
+				case org.tzi.use.tla.api.Always a -> named.add(a.query());
+				case org.tzi.use.tla.api.Eventually e -> named.add(e.query());
+				case org.tzi.use.tla.api.InfinitelyOften i -> named.add(i.query());
+				case org.tzi.use.tla.api.LeadsTo l -> {
+					named.add(l.from());
+					named.add(l.to());
+				}
+			}
+		}
+		List<Ir.Query> out = new ArrayList<>();
+		for (OpRef ref : named) {
+			MOperation op = model.getClass(ref.cls().name()).operation(ref.name(), true);
+			new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, b)));
+		}
+		return out;
 	}
 
 	private static OpRef opRef(MClass cls, MOperation op) {

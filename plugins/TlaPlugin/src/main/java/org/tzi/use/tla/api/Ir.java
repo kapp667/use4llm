@@ -15,13 +15,18 @@ public final class Ir {
 
 	/** The model's name and every element that the generated module is made of. */
 	public record Model(String useName, List<Constant> constants, List<Assume> assumes, StateShape state,
-			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants) {
+			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants, List<Query> queries) {
 		public Model {
 			constants = List.copyOf(constants);
 			assumes = List.copyOf(assumes);
 			actions = List.copyOf(actions);
 			invariants = List.copyOf(invariants);
+			queries = List.copyOf(queries);
 		}
+	}
+
+	/** A Boolean query of a class that a temporal property names: its OCL body over self. */
+	public record Query(OpRef op, Expr body) {
 	}
 
 	/** A model constant, named as in USE, with its type and the value that the session holds. */
