@@ -1,0 +1,2 @@
+836facd114f0deeaaea0b8dacb5364dddf94e12e8536d21feb68f13b4523340b  out/LoopToy.cfg
+48307acf7b3d3c890f5db9169ce7100b1c3bd203dbc915de7ab00e499e98e730  out/LoopToy.tla

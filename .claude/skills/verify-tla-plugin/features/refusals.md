@@ -21,6 +21,8 @@ Preconditions: doctor passes.
 - **The plugin on its own model.** Run `scripts/drive.sh ... journeys/self-model-refused <evidence>`. The journey loads `plugins/TlaPlugin/model/tla-plugin.use` and runs `tla out`. The transcript has one refusal line for each element that the plugin does not lower yet: the `Set(String)` attributes `mayUse` and `effects`, the parameters of `Run::start`, and the unsupported operation or expression of each invariant. It holds 24 lines, 8 of them for the `effects` attribute and the 7 invariants of R7, R10 and R14. The run exits 0 and no `out/` appears. `drive.sh` reads the model from the repository, so a change to the model changes this journey's expectation.
 - **Lowering refuses.** Run `scripts/drive.sh ... journeys/check-stops-before-tlc <evidence> <tla2tools.jar>`. After `constants N = 2, K = Set{1}`, the transcript has three `UNKNOWN_MODEL_ELEMENT` lines, for `Counter`, `N` and `K`. The `-q` run exits 2, and no `out/` appears.
 
+- **An await in a nested block.** Run `scripts/drive.sh ... journeys/await-in-block-refused <evidence> <tla2tools.jar>`. The journey loads `u8-block.use` from `p2p/tla-plugin/handover/models/b/`, whose operation `Buf::blockwait` awaits inside a `begin ... end` block. The transcript has the single line `Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.` The run exits 2 and no `out/` appears.
+
 ## Gotchas
 
 - A failed `open` keeps the model that was loaded before. To reach `NO_MODEL`, start USE with no model file.
