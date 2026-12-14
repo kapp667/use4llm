@@ -63,11 +63,11 @@ class CoverageTest {
 	}
 
 	@Test
-	void H2_fourteenRowsAreLiveAndSixtyTwoArePending() {
+	void H2_nineteenRowsAreLiveAndFiftySevenArePending() {
 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36"), live);
-		assertEquals(62, rows.size() - live.size());
+		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32"), live);
+		assertEquals(57, rows.size() - live.size());
 		for (CoverageRow row : rows) {
 			if (live.contains(row.id().value())) {
 				assertTrue(row.mutation().isPresent(), row.id().value());

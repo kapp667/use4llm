@@ -106,10 +106,8 @@ class StepsCoreTest {
 				Arguments.of("actionConstraint", "@tla(actionConstraint=\"C::q\")\nmodel M\n@tla(objects=\"1\", step=\"new\")\n" + cls),
 				Arguments.of("symmetry", "model M\n@tla(objects=\"2\", symmetry=\"true\", step=\"new\")\n" + cls),
 				Arguments.of("bound_Integer", "@tla(bound_Integer=\"0..9\")\nmodel M\n@tla(objects=\"1\", step=\"new\")\n" + cls),
-				Arguments.of("property", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
-						+ "  @tla(property=\"always\")\n  q() : Boolean = self.n > 0\nend\n"),
-				Arguments.of("fair", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
-						+ "  @tla(step=\"call\", fair=\"weak\")\n  t()\n  begin\n    self.n := 1\n  end\nend\n"),
+				Arguments.of("property=infinitelyOften", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
+						+ "  @tla(property=\"infinitelyOften\")\n  q() : Boolean = self.n > 0\nend\n"),
 				Arguments.of("at", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\nend\nconstraints\ncontext C\n  @tla(at=\"quiescent\")\n  inv i: self.n >= 0\n"));
 	}
 
