@@ -151,7 +151,7 @@ use-gui/*_results.csv
 !.claude/skills/verify-tla-plugin-steps/
 !.claude/skills/verify-tla-plugin-liveness/
 !.claude/skills/verify-tla-plugin-labels/
-!.claude/skills/verify-build/
+!.claude/skills/verify-build-orchestration/
 .claude/skills/verify-tla-plugin-steps/__pycache__/
 .claude/skills/verify-tla-plugin-liveness/__pycache__/
 .claude/skills/verify-tla-plugin-labels/__pycache__/

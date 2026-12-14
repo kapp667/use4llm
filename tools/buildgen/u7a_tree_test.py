@@ -1,7 +1,6 @@
 """Claims of U7 lot A (spec 3) that the committed tree itself answers: the `[upstream_pom]` table of the model, the
-`//ci:upstream_pom_sync` binary and its step in `pr.yml`, its row in the fault table, and the verify-build script that
-planted its fault on the old `upstream_pom = ""` key. Claims that run the generator or the intake script are the
-targets `u7a_generate_test`, `u7a_intake_test` and `//ci:upstream_intake_test`.
+`//ci:upstream_pom_sync` binary and its step in `pr.yml`, and its row in the fault table. Claims that run the generator
+or the intake script are the targets `u7a_generate_test`, `u7a_intake_test` and `//ci:upstream_intake_test`.
 
 The checkout comes from $U1_SOURCE_ROOT, as for u6_tree_test (the host sandbox hides the tree).
 """
@@ -61,14 +60,6 @@ class SyncBinary(unittest.TestCase):
         self.assertEqual(len(rows), 1, rows)
         self.assertIn(DROPPED, rows[0][1])
 
-
-class VerifyBuild(unittest.TestCase):
-    def test_a29_the_skip_plant_anchors_on_a_key_the_model_still_has(self):
-        text = read(".claude/skills/verify-build/scripts/tests-skip-not-allowed.sh")
-        anchors = re.findall(r"0,/\^(\w+) = ", text)
-        self.assertEqual(len(anchors), 1, anchors)
-        self.assertNotEqual(anchors[0], "upstream_pom")
-        self.assertRegex(read("build/model.toml"), r"(?m)^" + anchors[0] + r" = ")
 
 
 if __name__ == "__main__":

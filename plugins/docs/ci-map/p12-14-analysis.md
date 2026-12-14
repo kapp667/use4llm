@@ -182,7 +182,9 @@ Each line names the files, the change and the planted fault that proves it.
    `-pl plugins/TlaPlugin -am -amd`, the command that reaches `TlaPlugin/checks` as the `maven`
    job does. Fault: the reactor summary of each Perf run lists `use-plugin-tla-checks`.
 8. `.claude/skills/verify-build/`, as the Skill box says. The promise on actions outside Maven
-   cites the CI check of change 6 and is not driven by hand.
+   cites the CI check of change 6 and is not driven by hand. `verify-build` is retired.
+   `.claude/skills/verify-build-orchestration/` replaces it and checks the Bazel build against the
+   Bazel documentation.
 
 Left as they are: the upstream tests and `assembly:single` that `-am` runs, about 74 s per run.
 None of the allowed means skips them. `maven-build-cache-extension` would, and it needs a scope

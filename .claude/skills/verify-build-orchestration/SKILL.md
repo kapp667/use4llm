@@ -1,0 +1,101 @@
+---
+name: verify-build-orchestration
+description: Check the orchestration fundamentals of this repository's Bazel build against the official Bazel 8.4.2 documentation. An undeclared input fails in the sandbox. A change to one module reruns only the targets that depend on it. Each test's size and timeout fit its measured run time. --test_filter and shard_count reach the JUnit runner. Every test has exactly one gate-level tag, and the CI levels select by tag. A rerun does no work, and a cached result equals a clean run. The build definition is generated, and a hand edit is refused. Use when ci/verification-sync.sh prints STALE verify-build-orchestration, and then only for the promises whose covered files changed.
+---
+
+# Verify the build orchestration
+
+The goal is that a green Bazel build is a true verdict. Every test runs with declared inputs, at a size and
+timeout that fit its run time. The targets are fine enough that a change reruns only what it
+touches. A cached result is the result that a clean run gives.
+
+The reference is the official documentation that `.claude/skills/bazel-reference/SKILL.md`
+routes to. Read that skill before you change a journey or a feature file. CI never runs this skill.
+
+## Cost rules
+
+- Each promise has one planted fault, the cheapest one that fails it.
+- When a CI check already proves a promise, the feature file cites that check and its row in
+  `build/faults/faults.tsv`. Do not drive that promise by hand.
+- Run the skill only when `ci/verification-sync.sh` prints `STALE verify-build-orchestration`.
+  Drive only the journeys whose covered files are on that line. There is no calendar run.
+- When no covered file changed, do nothing.
+
+## Launch
+
+There is no server. Each journey sources `scripts/lib.sh`, which does the following:
+
+1. Refuses a checkout with uncommitted changes to tracked files. Commit the change under test first.
+2. Checks out `HEAD` in a detached worktree at `$VERIFY_ORCH_ROOT/tree`. The default root is
+   `${TMPDIR:-/tmp}/verify-build-orchestration`.
+3. Runs Bazel in that worktree with one output base, `$VERIFY_ORCH_ROOT/ob`.
+4. Plants the fault in the worktree only, and resets the worktree with `git checkout` and `git clean`.
+
+Set `VERIFY_ORCH_FLAGS` to add flags after each Bazel command, such as `--disk_cache=<dir>` to reuse
+the action results of another output base. The journey `filter-and-shard` needs one cold build of
+`//plugins/TlaPlugin:it_SpecWriterTest`.
+
+## Doctor
+
+Run `bash ci/verification-sync.sh`. The `verify-build-orchestration` line names the covered files
+that changed since the sync commit. Then run `bazel version` in the checkout. It must print
+`Build label: 8.4.2`.
+
+## Drive
+
+1. Map each file on the `STALE` line to its journeys with the coverage record below.
+2. Read the feature file of each journey in [the feature map](features/README.md).
+3. Run each journey and keep its output outside `$VERIFY_ORCH_ROOT`:
+
+	```sh
+	bash .claude/skills/verify-build-orchestration/scripts/<journey>.sh 2>&1 | tee <log dir>/<journey>.log
+	```
+
+A journey prints `PASS: <name>` and exits 0, prints `FAIL: <reason>` and exits 1, or prints
+`SETUP: <reason>` and exits 2. Only one journey runs on a root at a time, and `lib.sh` takes a lock
+to enforce that.
+
+## Evidence
+
+The proof of a journey is its `PASS` line and exit 0 in the log you kept. For a promise that a CI
+check proves, the proof is the CI step's success on the commit, read with
+`gh api repos/kapp667/use4llm/actions/runs/<run id>/jobs`.
+
+## Cleanup
+
+Run `bash .claude/skills/verify-build-orchestration/scripts/cleanup.sh`. It stops the Bazel server of
+`$VERIFY_ORCH_ROOT/ob`, removes the worktree, and deletes `$VERIFY_ORCH_ROOT`. The logs that you
+wrote outside the root stay.
+
+## Helpers
+
+- `scripts/granularity.sh` runs the journey `granularity-upward-edge`.
+- `scripts/test-timeouts.sh` runs the journey `test-size-too-big`. Run
+  `scripts/test-timeouts.sh <test target>...` to check the size of real tests. It prints each
+  duration and each timeout warning, and exits 1 when a test warns or times out.
+- `scripts/filter-and-shard.sh` runs the journey `filter-and-shard`.
+- `scripts/cleanup.sh` removes what the journeys created.
+
+## Coverage record
+
+| File | Covered part |
+| --- | --- |
+| `.bazelrc` | The sandbox flags of [hermetic inputs](features/hermetic-inputs.md). CI proves them |
+| `build/probe` | The probe of [hermetic inputs](features/hermetic-inputs.md) and of `test-size-too-big` |
+| `ci/check-runners.sh` | The runner check of [hermetic inputs](features/hermetic-inputs.md). CI proves it |
+| `build/model.toml` | The module graph of `granularity-upward-edge`, the suite sizes of `test-size-too-big`, and the generated build of [generated build](features/generated-build.md) |
+| `use-assembly/BUILD.bazel` | The `use_home` edges that `granularity-upward-edge` lists |
+| `build/rules/junit.bzl` | The size and the runner arguments of `junit5_test`: `test-size-too-big`, `filter-and-shard` |
+| `build/junit/Runner.java` | `filter-and-shard` |
+| `ci/gate_levels.py` | [Gate tags](features/gate-tags.md). CI proves it |
+| `ci/noop-build.sh` | [Cache correctness](features/cache-correctness.md). CI proves it |
+| `ci/reproducible.sh` | [Cache correctness](features/cache-correctness.md). CI proves it |
+| `tools/buildgen/buildgen.py` | [Generated build](features/generated-build.md). CI proves it |
+| `build/faults/faults.tsv` | The rows that the CI-proved features cite |
+| `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite |
+| `.github/workflows/full.yml` | The planted-fault step and the uncached test step that the CI-proved features cite |
+
+Sync commit: `b7c0b66e`. The three journeys ran once on that commit with this skill added.
+`granularity-upward-edge` and `test-size-too-big` passed. `filter-and-shard` failed on the fault
+that issue #210 records. The full workflow run 49373079665 on `97086d2e` passed the steps that the
+CI-proved features cite, and no file they cover changed between `97086d2e` and `b7c0b66e`.
