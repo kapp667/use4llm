@@ -4,10 +4,12 @@ Usage: `bazel run //build:ep_aquery -- DUMP.json`, where the dump is
 `bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)'`.
 
 The modules with `errorprone = true` in generated/expected.json must each have a Javac action that
-carries the plugin argument as one string, the locked processor path, and the Vanilla builder. Each
-other action must carry no Error Prone plugin, and no -Werror unless its module asks for it. A dump
-without the contents of a param file is refused, never passed. Exit 0 when every check passes,
-exit 1 with one `ep_aquery:` line per problem otherwise.
+carries the plugin argument as one string, the locked processor path, and the full JavaBuilder, which
+enforces strict Java deps. The JavaBuilder runs its embedded Error Prone (2.50.0 today, issue #200); the
+locked jars on the processor path only let javac find the plugin. Each other action must carry no Error
+Prone plugin, and no -Werror unless its module asks for it. A dump without the contents of a param file is
+refused, never passed. Exit 0 when every check passes, exit 1 with one `ep_aquery:` line per problem
+otherwise.
 """
 import json
 import os
@@ -16,7 +18,7 @@ import sys
 
 EXPECTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generated", "expected.json")
 PLUGIN = "-Xplugin:ErrorProne"
-BUILDER = "VanillaJavaBuilder_deploy.jar"
+BUILDER = "JavaBuilder_deploy.jar"
 
 
 def label_of(path):

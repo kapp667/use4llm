@@ -62,6 +62,9 @@ java_library(
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:com_tngtech_archunit_archunit",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_params",
+        "@m2_tla//:org_opentest4j_opentest4j",
     ],
 )
 

@@ -60,7 +60,7 @@ changed since the sync commit.
 		bash .claude/skills/verify-build/scripts/run-journeys.sh <log dir> <journey>.sh ...
 	```
 
-	With no journey named, the script runs all 82 journeys. Each journey prints `PASS: <name>` and exits 0 when the
+	With no journey named, the script runs all 80 journeys. Each journey prints `PASS: <name>` and exits 0 when the
 	build refuses its fault as stated. The batch prints `ALL PASS` or `SOME FAIL`.
 4. When `tools/buildgen/buildgen.py` changed, also run the scope check of the doctor.
 
@@ -144,7 +144,7 @@ changed since the sync commit.
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
-| `build/java/BUILD.bazel` | `ep-jvm-opts-empty`, `ep-aquery-default-builder`: the Error Prone plugin target, the builder and `jvm_opts` |
+| `build/java/BUILD.bazel` | No journey. The toolchain (the full JavaBuilder, strict Java deps, Error Prone) is proved in CI by the rows `u2-javabuilder`, `sd-strict-lombok`, `sd-strict-guava` and `u2-error-prone-source` of `build/faults/faults.tsv` |
 | `build/ep_aquery.py` | `ep-aquery-*`: the check of the Javac actions |
 | `build/rules/policy.bzl` | `jpms-*`, `checkstyle-*`, `provided-lombok-runtime`, `skew-junit-jupiter`: the module, Checkstyle and classpath checks |
 | `build/generated/expected.json` | `ep-gate-test-moved-off` |
@@ -209,10 +209,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `9332ec27`. To see what changed since then, run this command.
+Sync commit: `1dc4293e`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 9332ec27 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat 1dc4293e -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -247,12 +247,10 @@ Each journey of the U1 and U2 table ran once with `scripts/run-journeys.sh` on `
 | `checkstyle-planted-violation` | `PASS` | 110 s |
 | `entries-extra-package-info` | `PASS` | 22 s |
 | `entries-module-info-left-out` | `PASS` | 37 s |
-| `ep-aquery-default-builder` | `PASS` | 33 s |
 | `ep-aquery-no-param-files` | `PASS` | 49 s |
 | `ep-aquery-no-plugin` | `PASS` | 51 s |
 | `ep-dropped-result` | `PASS` | 56 s |
 | `ep-gate-test-moved-off` | `PASS` | 18 s |
-| `ep-jvm-opts-empty` | `PASS` | 66 s |
 | `ep-lint-raw-type` | `PASS` | 50 s |
 | `ep-test-sources-clean` | `PASS` | 14 s |
 | `ep-unquoted-plugin` | `PASS` | 53 s |
@@ -478,15 +476,72 @@ The fix `077de77f` makes `ci/upstream-pom-sync.py` skip a pick line whose commit
 | --- | --- | --- | --- |
 | `ci-pom-dropped-by-git-rm` | `PASS` | 20s | `077de77f` |
 
-The U9 change to `ci/workflow_shape_test.py` adds one rule to the tag-filter promise. A `bazel test` line of `release.yml` may now carry a tag filter, and every workflow must keep the host tests out of the sandbox (`-host`) or run them with `--config=host --test_tag_filters=host` and `U1_SOURCE_ROOT`. No promise of a journey changed, so the journeys and the feature map stay as they are. The unit test of `1915d6b2` plants the new fault. The eight `shape-*` journeys ran with `scripts/run-journeys.sh` from a clean clone of `9332ec27`, on one output root. All eight pass. The sync commit moves to `9332ec27`.
+The U9 change to `ci/workflow_shape_test.py` adds one rule to the tag-filter promise. A `bazel test` line of `release.yml` may now carry a tag filter, and every workflow must keep the host tests out of the sandbox (`-host`) or run them with `--config=host --test_tag_filters=host` and `U1_SOURCE_ROOT`. No promise of a journey changed, so the journeys and the feature map stay as they are. The unit test of `1915d6b2` plants the new fault. The eight `shape-*` journeys ran with `scripts/run-journeys.sh` from a clean clone of `1dc4293e`, on one output root. All eight pass. The sync commit moves to `1dc4293e`.
 
 | Journey | Result | Time | Commit |
 | --- | --- | --- | --- |
-| `shape-mvn-readded` | `PASS` | 20s | `9332ec27` |
-| `shape-norun-validations` | `PASS` | 13s | `9332ec27` |
-| `shape-unlisted-run-line` | `PASS` | 13s | `9332ec27` |
-| `shape-container-removed` | `PASS` | 12s | `9332ec27` |
-| `shape-full-filter-removed` | `PASS` | 13s | `9332ec27` |
-| `shape-bazelrc-flag-removed` | `PASS` | 14s | `9332ec27` |
-| `shape-bazelisk-sha-differs` | `PASS` | 13s | `9332ec27` |
-| `shape-upstream-maven` | `PASS` | 13s | `9332ec27` |
+| `shape-mvn-readded` | `PASS` | 20s | `1dc4293e` |
+| `shape-norun-validations` | `PASS` | 13s | `1dc4293e` |
+| `shape-unlisted-run-line` | `PASS` | 13s | `1dc4293e` |
+| `shape-container-removed` | `PASS` | 12s | `1dc4293e` |
+| `shape-full-filter-removed` | `PASS` | 13s | `1dc4293e` |
+| `shape-bazelrc-flag-removed` | `PASS` | 14s | `1dc4293e` |
+| `shape-bazelisk-sha-differs` | `PASS` | 13s | `1dc4293e` |
+| `shape-upstream-maven` | `PASS` | 13s | `1dc4293e` |
+
+The strict Java deps change (issue #196) touches covered files: `.github/workflows/pr.yml`, `build/ep_aquery.py`, `build/faults/faults.tsv`, `build/java/BUILD.bazel`, `build/model.toml`, `tools/buildgen/buildgen.py` and the `BUILD.bazel` files of use-core, use-gui, TlaPlugin, assembly-checks and use-skill-checks. The toolchain now uses the full JavaBuilder with strict Java deps, and the model carries declared dependencies and a `classifiers` key. The 41 journeys below ran in one batch of `run-journeys.sh` from the clone of `1dc4293e`, on one output root. They are the `ep-*`, `checkstyle-*`, `jpms-*`, `skew-*`, `shape-*`, `buildgen-*` and `tests-*` journeys of those rows, `provided-lombok-runtime`, `entries-lombok-in-plugin-jar`, `entries-module-info-left-out` and `ci-pom-dropped-by-git-rm`. The scope check prints `SCOPE PASS: 64/64 trees give exactly their planted findings`. 39 journeys passed in the batch.
+
+Two journeys drifted, because the full JavaBuilder prints javac diagnostics differently from the Vanilla builder. Both are fixed in the skill and passed with `run-journeys.sh` on a clone that held the two fixes and no other change.
+
+- `ep-lint-raw-type` expected `RawProbe.java:7: warning: ... raw type`. The build now prints `RawProbe.java:7: error: [rawtypes] found raw type`, followed by `warnings found and -Werror specified`.
+- `ep-unquoted-plugin` expected the unquoted build to compile the planted source. The full JavaBuilder reads the split `-Xep` flags, so the unquoted build refuses `DropsResult.java` with `[CheckReturnValue]` too. The journey now expects the refusal in both forms. The quotes no longer decide whether the check runs.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `ep-aquery-no-param-files` | `PASS` | 57s | `1dc4293e` |
+| `ep-aquery-no-plugin` | `PASS` | 49s | `1dc4293e` |
+| `ep-dropped-result` | `PASS` | 54s | `1dc4293e` |
+| `ep-gate-test-moved-off` | `PASS` | 16s | `1dc4293e` |
+| `ep-test-sources-clean` | `PASS` | 11s | `1dc4293e` |
+| `ep-unused-local` | `PASS` | 53s | `1dc4293e` |
+| `ep-lint-raw-type` | `PASS` | 60s | fixes |
+| `ep-unquoted-plugin` | `PASS` | 54s | fixes |
+| `checkstyle-gate-test-rule-removed` | `PASS` | 16s | `1dc4293e` |
+| `checkstyle-planted-violation` | `PASS` | 53s | `1dc4293e` |
+| `provided-lombok-runtime` | `PASS` | 54s | `1dc4293e` |
+| `entries-lombok-in-plugin-jar` | `PASS` | 20s | `1dc4293e` |
+| `entries-module-info-left-out` | `PASS` | 41s | `1dc4293e` |
+| `jpms-descriptor-in-jar` | `PASS` | 34s | `1dc4293e` |
+| `jpms-exports-empty-package` | `PASS` | 34s | `1dc4293e` |
+| `jpms-exports-removed` | `PASS` | 53s | `1dc4293e` |
+| `jpms-requires-unknown` | `PASS` | 32s | `1dc4293e` |
+| `skew-junit-jupiter` | `PASS` | 31s | `1dc4293e` |
+| `skew-exclusion-removed` | `PASS` | 70s | `1dc4293e` |
+| `tests-test-only-skew` | `PASS` | 43s | `1dc4293e` |
+| `tests-zip-plugin-jar-source` | `PASS` | 19s | `1dc4293e` |
+| `tests-foreign-launcher` | `PASS` | 14s | `1dc4293e` |
+| `tests-it-class-as-unit` | `PASS` | 15s | `1dc4293e` |
+| `tests-tmpdir-unmapped` | `PASS` | 14s | `1dc4293e` |
+| `tests-plugin-jar-left-out` | `PASS` | 14s | `1dc4293e` |
+| `tests-archunit-empty-tree` | `PASS` | 18s | `1dc4293e` |
+| `shape-mvn-readded` | `PASS` | 15s | `1dc4293e` |
+| `shape-norun-validations` | `PASS` | 12s | `1dc4293e` |
+| `shape-unlisted-run-line` | `PASS` | 12s | `1dc4293e` |
+| `shape-container-removed` | `PASS` | 13s | `1dc4293e` |
+| `shape-full-filter-removed` | `PASS` | 13s | `1dc4293e` |
+| `shape-bazelrc-flag-removed` | `PASS` | 13s | `1dc4293e` |
+| `shape-bazelisk-sha-differs` | `PASS` | 14s | `1dc4293e` |
+| `shape-upstream-maven` | `PASS` | 13s | `1dc4293e` |
+| `ci-pom-dropped-by-git-rm` | `PASS` | 11s | `1dc4293e` |
+| `buildgen-hand-edited-build-file` | `PASS` | 63s | `1dc4293e` |
+| `buildgen-hand-written-java-library` | `PASS` | 55s | `1dc4293e` |
+| `buildgen-pom-re-added` | `PASS` | 56s | `1dc4293e` |
+| `buildgen-script-without-target` | `PASS` | 58s | `1dc4293e` |
+| `buildgen-table-bad-blob` | `PASS` | 29s | `1dc4293e` |
+| `buildgen-archived-url` | `PASS` | 61s | `1dc4293e` |
+
+Not run through the skill for #196:
+
+- `faults-bad-row` and `faults-reproducible-timestamp`. Each takes more than 15 minutes. The rows `sd-strict-lombok` and `sd-strict-guava` of `build/faults/faults.tsv` plant the two strict-deps faults in `//build/faults:all`, which runs at the `full` level.
+- `spawn-strategy-removed`. It builds `//...` twice from a cold cache and has had no verdict since U6.
+- The other journeys of the `build/model.toml` and `tools/buildgen/buildgen.py` rows, among them the `entries-*` and `steps-*` journeys that the dependency change does not touch.

@@ -10,6 +10,7 @@ java_library(
     exports = [
         "//use-core:use-core",
         "//use-gui:use-gui",
+        "@m2_tla//:com_google_guava_guava",
     ],
     visibility = [
         "//visibility:public",
@@ -68,6 +69,7 @@ java_library(
         "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
         "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
         "@m2_tla//:junit_junit",
+        "@m2_tla//:org_hamcrest_hamcrest_core",
     ],
 )
 
