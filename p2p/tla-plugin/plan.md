@@ -106,13 +106,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U4 Fairness and liveness
 
-- [ ] Depends on: U3.
-- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-liveness/`.
-- [ ] Change: the fairness of settings steps, `<<A>>_v` from `angle`, and temporal properties.
-- [ ] Unit: `gate.sh` passes with `live=19`.
-- [ ] Live: `e1-counter.use`, then `tla -check out`. Pass: `NoError` with 4 distinct states.
-- [ ] Formal: `verify-tla-plugin-liveness` runs every pair of fairness (none, weak, strong, angle) and property (always, eventually, leads-to) on a counter family bounded at 3. Pass: TLC's verdict equals the verdict that a Python checker computes from USE's state graph with a fair-cycle search. Broken variant: an emitter that drops `WF` must fail.
-- [ ] Perf: binding b-23 (9 states), b-21 and b-30 verdicts.
+- [x] Depends on: U3. Evidence: U3 is closed (`units/plugin-U3/`).
+- [x] Files: as U3, and `.claude/skills/verify-tla-plugin-liveness/`. Evidence: the skill folder exists on the unit branch (commit d7474cb2).
+- [x] Change: the fairness of settings steps, `<<A>>_v` from `angle`, and temporal properties. Evidence: commit f416cd65. `angle="true"` adds `[]<><<A>>_vars` (decision D-1, class D2 in `decisions.tsv`).
+- [x] Unit: `gate.sh` passes with `live=19`. Evidence: gate line `claims live=19 pending=57 failed=0 surviving-mutants=0`, and `units/plugin-U4/evidence/totd.txt` (`ALL PASS` on the six U4 targets).
+- [x] Live: `e1-counter.use`, then `tla -check out`. Pass: `NoError` with 4 distinct states. Evidence: `units/plugin-U4/hidden/base-live.txt` (fails on `origin/TLA+`) and `hidden/live-final.txt` (`PASS live-check` on the unit branch).
+- [x] Formal: `verify-tla-plugin-liveness` runs every pair of fairness (none, weak, strong, angle) and property (always, eventually, leads-to) on a counter family bounded at 3. Pass: TLC's verdict equals the verdict that a Python checker computes from USE's state graph with a fair-cycle search. Broken variant: an emitter that drops `WF` must fail. Evidence: 32 pairs and 100 property verdicts pass in 52 s. Broken variant `wf` fails with 6 findings and `sf` with 2 (`decisions.tsv`, gate row of U4).
+- [x] Perf: binding b-23 (9 states), b-21 and b-30 verdicts. Evidence: claims C4 (b-23, 9 distinct states), C1 to C3 (b-21) and C6 (b-30) in `units/plugin-U4/evidence/spec-4.md`.
 
 ### U5 Labelled bodies and await
 

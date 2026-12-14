@@ -1,0 +1,3 @@
+Error: tla: UNKNOWN_MODEL_ELEMENT Counter: setting 'property' of Counter is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT Counter::inc: setting 'fair' of Counter::inc is not lowered yet
+FAIL live-check: plugin

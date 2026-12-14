@@ -1,0 +1,5 @@
+PASS use-core unit tests
+PASS ShellIT
+PASS //plugins/TlaPlugin:it_LivenessClaimsTest //plugins/TlaPlugin:it_LivenessShellTest //plugins/TlaPlugin:it_TemporalVerdictTest //plugins/TlaPlugin:it_ClaimHarnessTest //plugins/TlaPlugin:it_StepsCoreTest //plugins/TlaPlugin:it_CoverageTest
+ALL PASS
+exit 0

@@ -1,0 +1,638 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index 0674b0aa..8947d7e7 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -15,15 +15,20 @@ public final class Ir {
+ 
+ 	/** The model's name and every element that the generated module is made of. */
+ 	public record Model(String useName, List<Constant> constants, List<Assume> assumes, StateShape state,
+-			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants) {
++			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants, List<Query> queries) {
+ 		public Model {
+ 			constants = List.copyOf(constants);
+ 			assumes = List.copyOf(assumes);
+ 			actions = List.copyOf(actions);
+ 			invariants = List.copyOf(invariants);
++			queries = List.copyOf(queries);
+ 		}
+ 	}
+ 
++	/** A Boolean query of a class that a temporal property names: its OCL body over self. */
++	public record Query(OpRef op, Expr body) {
++	}
++
+ 	/** A model constant, named as in USE, with its type and the value that the session holds. */
+ 	public record Constant(String name, TypeTag type, Expr value) {
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java
+index 9cba6eef..f7330c7a 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java
+@@ -1,5 +1,14 @@
+ package org.tzi.use.tla.core;
+ 
+-/** What TLC checks. U3 plans safety only; the fairness map and the exploration land with their units. */
+-public record CheckPlan(Safety safety) {
++import java.util.List;
++import java.util.Map;
++import org.tzi.use.tla.api.Fairness;
++import org.tzi.use.tla.api.OpRef;
++
++/** What TLC checks: the fairness of each fair settings step, the safety part, and the temporal properties. */
++public record CheckPlan(Map<OpRef, Fairness> fairness, Safety safety, List<PropertyCheck> properties) {
++	public CheckPlan {
++		fairness = Map.copyOf(fairness);
++		properties = List.copyOf(properties);
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+index e9546a7c..cf237be9 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+@@ -36,13 +36,30 @@ final class CheckPlanner {
+ 		if (!refusals.isEmpty()) {
+ 			return refused(refusals);
+ 		}
+-		Program program = new Program(new CheckedModel(m, named.names()), new CheckPlan(safety(in)), Prelude.STANDARD);
++		Program program = new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD);
+ 		if (emitChecked(program) instanceof Refused<GeneratedSpec> clash) {
+ 			return new Refused<>(clash.refusals());
+ 		}
+ 		return new Ok<>(program);
+ 	}
+ 
++	private static CheckPlan plan(LoweredModel in) {
++		java.util.Map<org.tzi.use.tla.api.OpRef, org.tzi.use.tla.api.Fairness> fairness = new java.util.LinkedHashMap<>();
++		List<PropertyCheck> properties = new ArrayList<>();
++		in.settings().properties().forEach(p -> properties.add(new PropertyCheck.Temporal(p)));
++		for (Ir.Action a : in.model().actions()) {
++			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
++				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {
++					fairness.put(c.op(), s.fair());
++				}
++				if (s.angle()) {
++					properties.add(new PropertyCheck.Angle(c.op()));
++				}
++			}
++		}
++		return new CheckPlan(fairness, safety(in), properties);
++	}
++
+ 	/** The given value of checkDeadlock, or, when absent, false for a model whose steps are all settings steps. */
+ 	private static Safety safety(LoweredModel in) {
+ 		Ir.Model m = in.model();
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index dab1e88f..90c09ff3 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -100,7 +100,7 @@ final class Emitter {
+ 
+ 	static GeneratedSpec emit(Program p) {
+ 		Emitter e = new Emitter(p);
+-		String cfg = e.cfg(p.plan().safety());
++		String cfg = e.cfg(p.plan());
+ 		String body = e.module(p);
+ 		String digest = sha256(body + cfg);
+ 		String name = p.model().ir().useName();
+@@ -119,7 +119,8 @@ final class Emitter {
+ 
+ 	// ---- the module and the cfg ----
+ 
+-	private String cfg(Safety safety) {
++	private String cfg(CheckPlan plan) {
++		Safety safety = plan.safety();
+ 		StringBuilder s = new StringBuilder("CONSTANTS\n  Undef = Undef\n");
+ 		for (Ir.Pool p : m.state().pools()) {
+ 			for (int i = 1; i <= p.size().value(); i++) {
+@@ -133,6 +134,7 @@ final class Emitter {
+ 		}
+ 		s.append("SPECIFICATION Spec\n");
+ 		safety.invariants().forEach(i -> s.append("INVARIANT ").append(i.name()).append('\n'));
++		plan.properties().forEach(pc -> s.append("PROPERTY ").append(propertyName(pc)).append('\n'));
+ 		s.append("CHECK_DEADLOCK ").append(safety.checkDeadlock() ? "TRUE" : "FALSE").append('\n');
+ 		return s.toString();
+ 	}
+@@ -179,7 +181,17 @@ final class Emitter {
+ 			}
+ 		}
+ 		s.append("Next == ").append(actionNames.isEmpty() ? "FALSE" : String.join(" \\/ ", actionNames)).append('\n');
+-		s.append("Spec == Init /\\ [][Next]_vars\n");
++		StringBuilder spec = new StringBuilder("Spec == Init /\\ [][Next]_vars");
++		p.plan().fairness().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString)))
++				.forEach(f -> spec.append(" /\\ ").append(f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(")
++						.append(Names.call(f.getKey().cls().name(), f.getKey().name())).append(')'));
++		s.append(spec).append('\n');
++		for (Ir.Query q : m.queries()) {
++			St st = base();
++			st.locals.put("self", new Loc("self", false));
++			s.append(Names.call(q.op().cls().name(), q.op().name())).append("(self) == ").append(truth(q.body(), st)).append('\n');
++		}
++		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
+ 		for (Ir.Invariant inv : m.invariants()) {
+ 			if (!(inv.body() instanceof Ir.Holds h)) {
+ 				throw new PluginError("an invariant formula lands in a later unit");
+@@ -196,6 +208,39 @@ final class Emitter {
+ 		return s.toString();
+ 	}
+ 
++	private static String propertyName(PropertyCheck pc) {
++		return switch (pc) {
++			case PropertyCheck.Angle a -> "Angle_" + Names.call(a.step().cls().name(), a.step().name());
++			case PropertyCheck.Temporal t -> switch (t.property()) {
++				case org.tzi.use.tla.api.Always a -> "Always_" + q(a.query());
++				case org.tzi.use.tla.api.Eventually e -> "Eventually_" + q(e.query());
++				case org.tzi.use.tla.api.LeadsTo l -> "LeadsTo_" + q(l.from()) + "_" + l.to().name();
++				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
++			};
++		};
++	}
++
++	private static String q(org.tzi.use.tla.api.OpRef op) {
++		return Names.call(op.cls().name(), op.name());
++	}
++
++	/** A class property holds for every object of the pool while it exists: the object is in the class's variable. */
++	private String propertyText(PropertyCheck pc) {
++		return switch (pc) {
++			case PropertyCheck.Angle a -> "[]<><<" + q(a.step()) + ">>_vars";
++			case PropertyCheck.Temporal t -> switch (t.property()) {
++				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + q(a.query()) + "(self))";
++				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + q(e.query()) + "(self)))";
++				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + q(l.from()) + "(self)) ~> (" + alive(l.to()) + " /\\ " + q(l.to()) + "(self)))";
++				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
++			};
++		};
++	}
++
++	private static String alive(org.tzi.use.tla.api.OpRef op) {
++		return "(self \\in " + op.cls().name() + ")";
++	}
++
+ 	/** Each object of the other end has between lower and upper partners at this end. */
+ 	private void multCheck(StringBuilder s, Ir.AssocVar a, Ir.End end, Ir.End other, boolean endIsFirst) {
+ 		if (!Names.bounded(end)) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+index 40518e48..c4a8a2f1 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+@@ -12,7 +12,7 @@ import org.tzi.use.tla.api.Refusal;
+ import org.tzi.use.tla.api.RefusalCode;
+ import org.tzi.use.tla.api.SettingsStep;
+ import org.tzi.use.tla.api.Site;
+-import org.tzi.use.tla.api.Fairness;
++import org.tzi.use.tla.api.InfinitelyOften;
+ import org.tzi.use.tla.api.At;
+ import org.tzi.use.tla.api.ActionConstraint;
+ import org.tzi.use.tla.api.View;
+@@ -31,9 +31,7 @@ final class ModelAnalysis {
+ 			out.add(later(model, name));
+ 		});
+ 		settings.model().bounds().keySet().forEach(t -> out.add(later(model, "bound_" + typeName(t))));
+-		if (!settings.properties().isEmpty()) {
+-			out.add(later(model, "property"));
+-		}
++		settings.properties().stream().filter(p -> p instanceof InfinitelyOften).forEach(p -> out.add(later(model, "property=infinitelyOften")));
+ 		settings.classes().forEach((cls, cs) -> {
+ 			if (cs.symmetry()) {
+ 				out.add(later(cls.name(), "symmetry"));
+@@ -41,12 +39,6 @@ final class ModelAnalysis {
+ 		});
+ 		settings.ops().forEach((op, role) -> {
+ 			if (role instanceof SettingsStep s) {
+-				if (s.fair() != Fairness.NONE) {
+-					out.add(later(op.toString(), "fair"));
+-				}
+-				if (s.angle()) {
+-					out.add(later(op.toString(), "angle"));
+-				}
+ 				if (!s.params().isEmpty()) {
+ 					out.add(later(op.toString(), "param"));
+ 				}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java
+new file mode 100644
+index 00000000..ae4f9620
+--- /dev/null
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java
+@@ -0,0 +1,15 @@
++package org.tzi.use.tla.core;
++
++import org.tzi.use.tla.api.OpRef;
++import org.tzi.use.tla.api.TemporalProperty;
++
++/** One PROPERTY of the cfg. */
++public sealed interface PropertyCheck permits PropertyCheck.Temporal, PropertyCheck.Angle {
++	/** A temporal property over the Boolean queries of a class. */
++	record Temporal(TemporalProperty property) implements PropertyCheck {
++	}
++
++	/** []<><<A>>_vars for a settings step marked angle="true": the step changes the state infinitely often. */
++	record Angle(OpRef step) implements PropertyCheck {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index 64164c3c..dabd41f6 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -95,7 +95,29 @@ final class StateLowering {
+ 				}
+ 			}
+ 		}
+-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants());
++		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries());
++	}
++
++	/** The Boolean queries that the temporal properties name, each once, in the order of first use. */
++	private List<Ir.Query> queries() {
++		java.util.Set<OpRef> named = new java.util.LinkedHashSet<>();
++		for (org.tzi.use.tla.api.TemporalProperty p : settings.properties()) {
++			switch (p) {
++				case org.tzi.use.tla.api.Always a -> named.add(a.query());
++				case org.tzi.use.tla.api.Eventually e -> named.add(e.query());
++				case org.tzi.use.tla.api.InfinitelyOften i -> named.add(i.query());
++				case org.tzi.use.tla.api.LeadsTo l -> {
++					named.add(l.from());
++					named.add(l.to());
++				}
++			}
++		}
++		List<Ir.Query> out = new ArrayList<>();
++		for (OpRef ref : named) {
++			MOperation op = model.getClass(ref.cls().name()).operation(ref.name(), true);
++			new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, b)));
++		}
++		return out;
+ 	}
+ 
+ 	private static OpRef opRef(MClass cls, MOperation op) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+index acc1248f..f5b08fdd 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+@@ -31,6 +31,10 @@ final class Reporter {
+ 			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps");
+ 		} else if (verdict instanceof AssumptionFalse a) {
+ 			Log.error("tla: ASSUMPTION_FALSE " + a.name());
++		} else if (verdict instanceof org.tzi.use.tla.api.PropertyViolated p) {
++			Log.error("tla: PROPERTY_VIOLATED " + p.name() + " after " + Math.max(0, p.trace().size() - 1) + " steps");
++		} else if (verdict instanceof org.tzi.use.tla.api.Deadlock d) {
++			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps");
+ 		} else if (verdict instanceof EvaluationError e) {
+ 			Log.error("tla: EVALUATION_ERROR " + e.message());
+ 		}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
+index ffda9072..2992fa7c 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
+@@ -58,13 +58,14 @@ public final class TlcRunner {
+ 	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
+ 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
+ 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
++	private static final Pattern PROPERTY = Pattern.compile("^Temporal propert(?:y|ies) (.+) (?:was|were) violated\\.$");
+ 	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
+ 	private static final Pattern ASSUME_NAME = Pattern.compile("^\\s*ASSUME\\s+(\\w+)\\s*==.*$");
+ 	private static final int WARNING_LEVEL = 3;
+ 
+ 	/** What a message code means. Every code the plugin accepts has one row here. */
+ 	private enum Kind {
+-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE
++		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY
+ 	}
+ 
+ 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
+@@ -74,7 +75,10 @@ public final class TlcRunner {
+ 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
+ 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
+ 			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
+-			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE));
++			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
++			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2264, Kind.INFO),
++			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
++			Map.entry(2122, Kind.TRACE_NOTE), Map.entry(2218, Kind.TRACE_NOTE), Map.entry(2259, Kind.TRACE_NOTE));
+ 
+ 	private TlcRunner() {
+ 	}
+@@ -150,6 +154,8 @@ public final class TlcRunner {
+ 		long initial = -1;
+ 		boolean noError = false;
+ 		Optional<TlcVerdict> violated = Optional.empty();
++		Optional<String> property = Optional.empty();
++		boolean deadlock = false;
+ 		Optional<String> stepInvariant = Optional.empty();
+ 		Optional<String> assertMessage = Optional.empty();
+ 		List<State> steps = new ArrayList<>();
+@@ -180,6 +186,9 @@ public final class TlcRunner {
+ 				steps.add(new State(assignments(body.subList(Math.min(1, body.size()), body.size()))));
+ 				continue;
+ 			}
++			if (kind == Kind.TRACE_NOTE) {
++				continue; // the loop back or the stuttering end of a lasso, and TLC's hint on fairness after it
++			}
+ 			if (level >= WARNING_LEVEL) {
+ 				refusals.add(Refusal.of(RefusalCode.TLC_WARNING, Site.of(mainModule), code, first));
+ 				continue;
+@@ -199,7 +208,16 @@ public final class TlcRunner {
+ 					}
+ 				}
+ 				case NO_ERROR -> noError = true;
+-				case TRACE_STATE -> { }
++				case TRACE_STATE, TRACE_NOTE -> { }
++				case DEADLOCK -> deadlock = true;
++				case PROPERTY -> {
++					Matcher name = PROPERTY.matcher(first);
++					if (name.matches()) {
++						property = Optional.of(name.group(1).replace(" and ", ", "));
++					} else {
++						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
++					}
++				}
+ 				case INVARIANT_STEPS -> {
+ 					Matcher name = INVARIANT_STEPS.matcher(first);
+ 					if (name.matches()) {
+@@ -229,6 +247,12 @@ public final class TlcRunner {
+ 		if (stepInvariant.isPresent()) {
+ 			return new Ok<>(new InvariantViolated(stepInvariant.get(), steps));
+ 		}
++		if (property.isPresent()) {
++			return new Ok<>(new org.tzi.use.tla.api.PropertyViolated(property.get(), steps));
++		}
++		if (deadlock) {
++			return new Ok<>(new org.tzi.use.tla.api.Deadlock(steps));
++		}
+ 		if (assertMessage.isPresent()) {
+ 			return new Ok<>(new EvaluationError(assertMessage.get(), steps));
+ 		}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/core/StepsCoreTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/core/StepsCoreTest.java
+index 0092497a..91408b1c 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/core/StepsCoreTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/core/StepsCoreTest.java
+@@ -106,10 +106,8 @@ class StepsCoreTest {
+ 				Arguments.of("actionConstraint", "@tla(actionConstraint=\"C::q\")\nmodel M\n@tla(objects=\"1\", step=\"new\")\n" + cls),
+ 				Arguments.of("symmetry", "model M\n@tla(objects=\"2\", symmetry=\"true\", step=\"new\")\n" + cls),
+ 				Arguments.of("bound_Integer", "@tla(bound_Integer=\"0..9\")\nmodel M\n@tla(objects=\"1\", step=\"new\")\n" + cls),
+-				Arguments.of("property", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
+-						+ "  @tla(property=\"always\")\n  q() : Boolean = self.n > 0\nend\n"),
+-				Arguments.of("fair", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
+-						+ "  @tla(step=\"call\", fair=\"weak\")\n  t()\n  begin\n    self.n := 1\n  end\nend\n"),
++				Arguments.of("property=infinitelyOften", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\noperations\n"
++						+ "  @tla(property=\"infinitelyOften\")\n  q() : Boolean = self.n > 0\nend\n"),
+ 				Arguments.of("at", "model M\n@tla(objects=\"1\", step=\"new\")\nclass C\nattributes\n  n : Integer init: 0\nend\nconstraints\ncontext C\n  @tla(at=\"quiescent\")\n  inv i: self.n >= 0\n"));
+ 	}
+ 
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+index 653c9eee..fff3a28f 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+@@ -6,9 +6,10 @@ import java.util.function.Function;
+ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefusalClaims u1 = new RefusalClaims();
+ 	private final StepClaims u3 = new StepClaims();
++	private final LivenessClaims u4 = new LivenessClaims();
+ 
+ 	@Override
+ 	public LiveClaim apply(CoverageRow row) {
+-		return row.unit().n() == 3 ? u3.apply(row) : u1.apply(row);
++		return row.unit().n() == 4 ? u4.apply(row) : row.unit().n() == 3 ? u3.apply(row) : u1.apply(row);
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+index 5892c1b5..e46625fd 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+@@ -54,7 +54,7 @@ class ClaimHarnessTest {
+ 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+ 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+ 		ClaimHarness.write(summary, Env.work());
+-		assertEquals("claims live=14 pending=62 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
++		assertEquals("claims live=19 pending=57 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+ 		assertTrue(summary.ok());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+index 82da3cee..70be3222 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+@@ -63,11 +63,11 @@ class CoverageTest {
+ 	}
+ 
+ 	@Test
+-	void H2_fourteenRowsAreLiveAndSixtyTwoArePending() {
++	void H2_nineteenRowsAreLiveAndFiftySevenArePending() {
+ 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
+ 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
+-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36"), live);
+-		assertEquals(62, rows.size() - live.size());
++		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32"), live);
++		assertEquals(57, rows.size() - live.size());
+ 		for (CoverageRow row : rows) {
+ 			if (live.contains(row.id().value())) {
+ 				assertTrue(row.mutation().isPresent(), row.id().value());
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/LivenessClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/LivenessClaims.java
+new file mode 100644
+index 00000000..8b76d61b
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/LivenessClaims.java
+@@ -0,0 +1,64 @@
++package org.tzi.use.tla.harness;
++
++import java.util.List;
++import java.util.Optional;
++import java.util.function.Function;
++import org.tzi.use.tla.api.Deadlock;
++import org.tzi.use.tla.api.LoweredModel;
++import org.tzi.use.tla.api.NoError;
++import org.tzi.use.tla.api.PropertyViolated;
++import org.tzi.use.tla.api.State;
++import org.tzi.use.tla.api.TlcVerdict;
++import org.tzi.use.tla.read.NoConstants;
++
++/** The 5 live claims of U4: fairness, the angle form and temporal properties, each against its hand-written judge's verdict. */
++public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
++	@Override
++	public LiveClaim apply(CoverageRow row) {
++		String id = row.id().value();
++		return mutant -> switch (id) {
++			case "b-21" -> distinct(StepRun.verdict(angle("b/s5-flip.use", "flip"), mutant), 2)
++					&& violated(StepRun.verdict(angle("b/s5-flip.use", "noop"), mutant), "Angle_C_noop");
++			case "b-22" -> violated(StepRun.verdict(angle("b/s5-s5.use", "tick"), mutant), "Angle_C_tick");
++			case "b-23" -> distinct(StepRun.verdict(lowered(ClaimModels.handoverText("b/s5-s5.use")), mutant), 9)
++					&& deadlockAtTwo(StepRun.verdict(lowered(ClaimModels.edit("checkDeadlock", ClaimModels.handoverText("b/s5-s5.use"),
++							"@tla(init=\"C::setup\")", "@tla(init=\"C::setup\", checkDeadlock=\"true\")")), mutant));
++			case "b-30" -> distinct(StepRun.verdict(lowered(ClaimModels.handoverText("b/e1-counter.use")), mutant), 4);
++			case "b-32" -> violated(StepRun.verdict(lowered(threeText()), mutant), "Eventually_Counter_isThree");
++			default -> throw new IllegalStateException("no scenario for " + id);
++		};
++	}
++
++	/** e1-counter.use with the property that n eventually reaches 3. */
++	public static String threeText() {
++		return ClaimModels.edit("eventually isThree", ClaimModels.handoverText("b/e1-counter.use"), "  isThree() : Boolean",
++				"  @tla(property=\"eventually\")\n  isThree() : Boolean");
++	}
++
++	/** A copy of an S5 model whose step op is marked angle="true". */
++	private static LoweredModel angle(String file, String op) {
++		return lowered(ClaimModels.edit("angle " + op, ClaimModels.handoverText(file), "@tla(step=\"call\", fair=\"weak\")\n  " + op,
++				"@tla(step=\"call\", fair=\"weak\", angle=\"true\")\n  " + op));
++	}
++
++	private static LoweredModel lowered(String text) {
++		return ClaimModels.lowered(text, new NoConstants());
++	}
++
++	private static boolean violated(Optional<TlcVerdict> v, String name) {
++		return v.isPresent() && v.get() instanceof PropertyViolated p && p.name().equals(name);
++	}
++
++	private static boolean distinct(Optional<TlcVerdict> v, long n) {
++		return v.isPresent() && v.get() instanceof NoError ok && ok.distinct() == n;
++	}
++
++	/** Deadlock reached when n = 2 and k = 2. */
++	private static boolean deadlockAtTwo(Optional<TlcVerdict> v) {
++		if (v.isEmpty() || !(v.get() instanceof Deadlock d) || d.trace().isEmpty()) {
++			return false;
++		}
++		State last = d.trace().get(d.trace().size() - 1);
++		return List.of("C_n", "C_k").stream().allMatch(var -> "(C_1 :> 2)".equals(last.values().get(var)));
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AngleDropped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AngleDropped.java
+new file mode 100644
+index 00000000..0a290f59
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AngleDropped.java
+@@ -0,0 +1,20 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.core.CheckPlan;
++import org.tzi.use.tla.core.Program;
++import org.tzi.use.tla.core.PropertyCheck;
++import org.tzi.use.tla.core.Safety;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.LivenessClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.ProgramChange;
++import org.tzi.use.tla.harness.StepRun;
++import org.tzi.use.tla.read.NoConstants;
++
++/** Claims b-21 and b-22: the angle property is not checked, as if <<A>>_v were written [A]_v, which always holds. */
++public final class AngleDropped {
++	public static final Mutation MUTATION = new ProgramChange(p -> new Program(p.model(), new CheckPlan(p.plan().fairness(), p.plan().safety(), p.plan().properties().stream().filter(c -> !(c instanceof PropertyCheck.Angle)).toList()), p.prelude()));
++
++	private AngleDropped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DeadlockOff.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DeadlockOff.java
+new file mode 100644
+index 00000000..dee15681
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DeadlockOff.java
+@@ -0,0 +1,20 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.core.CheckPlan;
++import org.tzi.use.tla.core.Program;
++import org.tzi.use.tla.core.PropertyCheck;
++import org.tzi.use.tla.core.Safety;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.LivenessClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.ProgramChange;
++import org.tzi.use.tla.harness.StepRun;
++import org.tzi.use.tla.read.NoConstants;
++
++/** Claim b-23: the cfg always writes CHECK_DEADLOCK FALSE. */
++public final class DeadlockOff {
++	public static final Mutation MUTATION = new ProgramChange(p -> new Program(p.model(), new CheckPlan(p.plan().fairness(), new Safety(p.plan().safety().invariants(), false), p.plan().properties()), p.prelude()));
++
++	private DeadlockOff() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FairnessDropped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FairnessDropped.java
+new file mode 100644
+index 00000000..deaa9e9c
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FairnessDropped.java
+@@ -0,0 +1,20 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.core.CheckPlan;
++import org.tzi.use.tla.core.Program;
++import org.tzi.use.tla.core.PropertyCheck;
++import org.tzi.use.tla.core.Safety;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.LivenessClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.ProgramChange;
++import org.tzi.use.tla.harness.StepRun;
++import org.tzi.use.tla.read.NoConstants;
++
++/** Claim b-30: the spec drops WF_vars of inc, so the counter may stutter forever. */
++public final class FairnessDropped {
++	public static final Mutation MUTATION = new ProgramChange(p -> new Program(p.model(), new CheckPlan(java.util.Map.of(), p.plan().safety(), p.plan().properties()), p.prelude()));
++
++	private FairnessDropped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PreconditionWidened.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PreconditionWidened.java
+new file mode 100644
+index 00000000..98b78eef
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PreconditionWidened.java
+@@ -0,0 +1,20 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.core.CheckPlan;
++import org.tzi.use.tla.core.Program;
++import org.tzi.use.tla.core.PropertyCheck;
++import org.tzi.use.tla.core.Safety;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.LivenessClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.ProgramChange;
++import org.tzi.use.tla.harness.StepRun;
++import org.tzi.use.tla.read.NoConstants;
++
++/** Claim b-32: the precondition n < 2 becomes n < 3, so n reaches 3. */
++public final class PreconditionWidened {
++	public static final Mutation MUTATION = new ProgramChange(p -> StepRun.planOf(ClaimModels.lowered(ClaimModels.edit("PreconditionWidened", LivenessClaims.threeText(), "self.n < 2", "self.n < 3"), new NoConstants())));
++
++	private PreconditionWidened() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/resources/closed-units.txt b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+index 2bed20fd..6e81fe42 100644
+--- a/plugins/TlaPlugin/src/test/resources/closed-units.txt
++++ b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+@@ -1,3 +1,4 @@
+ U1
+ U2
+ U3
++U4
+diff --git a/plugins/TlaPlugin/src/test/resources/coverage.tsv b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+index e1523f6c..e7c29a11 100644
+--- a/plugins/TlaPlugin/src/test/resources/coverage.tsv
++++ b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+@@ -40,17 +40,17 @@ b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
+ b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
+ b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	-	ConcurrentCalls, leads-to
+ b-20	PROVED	BodyLowering	U5	VerdictEquals	-	
+-b-21	PROVED	CheckPlanner	U4	VerdictEquals	-	<<A>>_v from angle
+-b-22	PROVED	CheckPlanner	U4	VerdictEquals	-	
+-b-23	PROVED	CheckPlanner	U4	VerdictEquals	-	Deadlock checking
++b-21	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	<<A>>_v from angle
++b-22	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	
++b-23	PROVED	CheckPlanner	U4	VerdictEquals	DeadlockOff	Deadlock checking
+ b-24	PROVED	CheckPlanner,Emitter	U6	VerdictEquals	-	Terminating stutter (1.11)
+ b-25	PROVED	CheckPlanner	U13	VerdictEquals	-	Viewed
+ b-26	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with an action constraint
+ b-27	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with a state constraint from bound_T
+ b-28	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with symmetry
+ b-29	PROVED	ExprLowering,CheckPlanner	U3	VerdictEquals	PreconditionsEmptied	Clock attribute and invariant
+-b-30	PROVED	CheckPlanner	U4	VerdictEquals	-	Liveness: always, eventually, leads-to
+-b-32	PROVED	CheckPlanner	U4	VerdictEquals	-	
++b-30	PROVED	CheckPlanner	U4	VerdictEquals	FairnessDropped	Liveness: always, eventually, leads-to
++b-32	PROVED	CheckPlanner	U4	VerdictEquals	PreconditionWidened	
+ b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the init operation
+ b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
+ b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
