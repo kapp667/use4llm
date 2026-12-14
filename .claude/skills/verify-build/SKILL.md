@@ -209,10 +209,10 @@ The scope check rests on these assumptions.
 - The faults are combined on one fixture. A fault on another path or file kind is outside the
   scope. The unit tests in `tools/buildgen/check_test.py` cover the other rules one at a time.
 
-Sync commit: `077de77f`. To see what changed since then, run this command.
+Sync commit: `9332ec27`. To see what changed since then, run this command.
 
 ```sh
-	git diff --stat 077de77f -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
+	git diff --stat 9332ec27 -- tools/buildgen/buildgen.py tools/buildgen/fake_bazel.py tools/buildgen/fixtures/base build/model.toml .bazelrc MODULE.bazel build/BUILD.bazel build/probe .github/workflows/pr.yml build/java/BUILD.bazel build/ep_aquery.py build/rules/policy.bzl build/generated/expected.json build/baseline/entries build/generated/THIRD-PARTY.txt build/rules/fat_jar.bzl plugins/docs/bazel-migration/run/checks/reproducible.sh plugins/assembly-checks/BUILD.bazel plugins/assembly-checks/src/test/java/org/tzi/use/assemblychecks/AssemblyChecksIT.java use-assembly/release_entries_test.py use-assembly/BUILD.bazel plugins/TlaPlugin/BUILD.bazel plugins/TlaPlugin/checkstyle.xml plugins/TlaPlugin/src/test/planted use-core/BUILD.bazel use-core/src/main/java/module-info.java use-gui/BUILD.bazel build/rules/junit.bzl build/junit build/rules/use_home.bzl plugins/TlaPlugin/src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java plugins/use-skill-checks/BUILD.bazel build/chunks.tsv build/rules/tlc.bzl prototypes/use-to-tla/ci/BUILD.bazel prototypes/use-to-tla/BUILD.bazel .claude/skills/verify-tla-plugin-steps/steps_check.py .github/workflows/full.yml ci/workflow_shape_test.py ci/outside-bazel.tsv ci/gate_levels.py ci/noop-build.sh ci/writes-outside.sh ci/reproducible.sh ci/hygiene.sh ci/check-role-split.sh ci/check-runners.sh ci/lint.sh ci/actionlint.sh ci/links.sh ci/BUILD.bazel build/faults/faults.tsv build/faults/BUILD.bazel build/faults/planted-fault.sh .github/workflows/upstream-intake.yml ci/upstream-pom-sync.py
 ```
 
 When it shows a change, drive the journeys of the changed rows, then move the sync commit.
@@ -475,3 +475,16 @@ The fix `077de77f` makes `ci/upstream-pom-sync.py` skip a pick line whose commit
 | Journey | Result | Time | Commit |
 | --- | --- | --- | --- |
 | `ci-pom-dropped-by-git-rm` | `PASS` | 20s | `077de77f` |
+
+The U9 change to `ci/workflow_shape_test.py` adds one rule to the tag-filter promise. A `bazel test` line of `release.yml` may now carry a tag filter, and every workflow must keep the host tests out of the sandbox (`-host`) or run them with `--config=host --test_tag_filters=host` and `U1_SOURCE_ROOT`. No promise of a journey changed, so the journeys and the feature map stay as they are. The unit test of `1915d6b2` plants the new fault. The eight `shape-*` journeys ran with `scripts/run-journeys.sh` from a clean clone of `9332ec27`, on one output root. All eight pass. The sync commit moves to `9332ec27`.
+
+| Journey | Result | Time | Commit |
+| --- | --- | --- | --- |
+| `shape-mvn-readded` | `PASS` | 20s | `9332ec27` |
+| `shape-norun-validations` | `PASS` | 13s | `9332ec27` |
+| `shape-unlisted-run-line` | `PASS` | 13s | `9332ec27` |
+| `shape-container-removed` | `PASS` | 12s | `9332ec27` |
+| `shape-full-filter-removed` | `PASS` | 13s | `9332ec27` |
+| `shape-bazelrc-flag-removed` | `PASS` | 14s | `9332ec27` |
+| `shape-bazelisk-sha-differs` | `PASS` | 13s | `9332ec27` |
+| `shape-upstream-maven` | `PASS` | 13s | `9332ec27` |

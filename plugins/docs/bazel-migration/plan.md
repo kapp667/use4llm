@@ -228,9 +228,9 @@ later unit, and the U10 gate requires both rows to pass.
 
 ## U9. Differential check against the Maven base
 
-- [ ] Depends on: U8.
-- [ ] Runs on the U8 merge commit: `test-parity.py` on every module; `entry-lists.py`, `version-skew.py` and `provided-leak.py` against the Maven base; `planted-fault.sh` with the hidden patches of decision row 17:41, `lombok-callers.sh` included; `toolchains-only.sh`; `ci-runs.sh` on a green `verdict`, the nightly `full.yml`, a `release.yml` run with `dry_run: true`, the cache-hit rerun and the read-probe run.
-- [ ] Adds: the evidence files and one decision row per check under `run/`.
+- [x] Depends on: U8.
+- [x] Runs on the U8 merge commit: `test-parity.py` on every module; `entry-lists.py`, `version-skew.py` and `provided-leak.py` against the Maven base; `planted-fault.sh` with the hidden patches of decision row 17:41, `lombok-callers.sh` included; `toolchains-only.sh`; `ci-runs.sh` on a green `verdict`, the nightly `full.yml`, a `release.yml` run with `dry_run: true`, the cache-hit rerun and the read-probe run.
+- [x] Adds: the evidence files and one decision row per check under `run/`.
 - [ ] Verification: every check gives its expected exit code; each binding number of `inventory.md` is inside its fail threshold.
 - Predicate points: E3, E4, E5, E6, C1, C2, C4 (each against the Maven base or a CI run).
 - Planted faults: the broken variants that decision rows `17:43:00Z` moved to W7.
@@ -269,8 +269,8 @@ Each unit closes with a `gate: unit <id>` row and a `unit-close` row in `run/dec
 | U5 | merged | #176 |
 | U6 | merged | #178 |
 | U7 | merged | #186 |
-| U8 | built, CI pending | |
-| U9 | planned | |
+| U8 | merged | #191 |
+| U9 | built, CI pending | |
 | U10 | planned | |
 
 ## How W6 runs

@@ -1,0 +1,14 @@
+# lombok-callers.sh with the F3 caller patch on a git archive export of 93880db8.
+$ plugins/docs/bazel-migration/run/checks/lombok-callers.sh F3-lombok-caller.patch -- bazel build --disk_cache=<work>/dc //plugins/TlaPlugin/...
+PASS: the Lombok caller compiles
+exit 0 wall 54
+
+# Broken variant (decision row 2026-12-11T17:43:00Z): the same export, the F3 caller patch, and build/java/BUILD.bazel with
+# forcibly_disable_header_compilation = False, so Turbine builds the interface jar of use-gui with no Lombok processor.
+$ plugins/docs/bazel-migration/run/checks/lombok-callers.sh <F3 caller patch plus the one-line toolchain change> -- bazel build //plugins/TlaPlugin/...
+ERROR: use-gui/BUILD.bazel:26:13: Compiling Java headers use-gui/libuse-gui-hjar.jar (306 source files) failed: (Exit 1): turbine_direct_graal failed
+use-gui/src/main/java/org/tzi/use/gui/mainFX/AboutDialog.java:16: error: symbol not found javafx.stage.Stage
+FAIL: the Lombok caller does not compile
+exit 1
+# The variant is rejected, but at the header action of use-gui itself (a JavaFX symbol), before the caller class is compiled.
+# It therefore does not isolate the Lombok getter: the expected "cannot find symbol" in the caller never appears.

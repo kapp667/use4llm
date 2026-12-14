@@ -1,0 +1,34 @@
+# Pass case: toolchains-only.sh on 93880db8 with every test of use-core, use-gui, plugins and use-assembly (102 targets) and //prototypes/use-to-tla/ci:all (the steps check chunks).
+targets: 102 module tests + //prototypes/use-to-tla/ci:all
+Executed 117 out of 117 tests: 117 tests pass.
+PASS: built and tested with no host java or python3
+real	75m32.880s
+exit 0
+
+# Broken variant: an export of 93880db8 plus a sh_test that runs java -version and python3 --version from PATH.
+$ toolchains-only.sh --test_output=all //u9probe:host_java   (export of HEAD plus a test that starts java and python3 from PATH)
+
+==================== Test output for //u9probe:host_java:
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
+Python 3.13.18
+================================================================================
+Target //u9probe:host_java up-to-date:
+  bazel-bin/u9probe/host_java
+INFO: 6 processes: 4 internal, 2 linux-sandbox.
+//u9probe:host_java                                                      PASSED in 0.2s
+
+Executed 1 out of 1 test: 1 test passes.
+There were tests whose specified size is too big. Use the --test_verbose_timeout_warnings command line option to see which ones these are.
+PASS: built and tested with no host java or python3
+exit 0
+
+# C2 in CI. The local broken variant above is not rejected, because the sandbox mounts /usr and /usr/bin holds java and python3.
+# The ci job of pr.yml and the full job of full.yml run in a container with no java and no python3, and a step fails the job
+# when either is found: step "Check that the container has no host Java or Python" (command -v java || command -v python3 -> exit 1).
+$ gh api repos/kapp667/use4llm/actions/runs/49140519835/jobs   (full.yml at 4de45e83)
+full: step "Check that the container has no host Java or Python": completed, success
+$ gh api repos/kapp667/use4llm/actions/runs/49140526573/jobs   (pr.yml at 4de45e83)
+ci: step "Check that the container has no host Java or Python": completed, success
+# The step prints nothing on success; its conclusion is the evidence. The same tree is 93880db8.

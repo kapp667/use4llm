@@ -1,5 +1,5 @@
 """Checks the shape of the workflows (U6 spec B1 to B8): the pinned container of every job that runs Bazel, no
---norun_validations, the tag filters of the test commands, the list of the commands that run outside Bazel, the flags of
+--norun_validations, the tag filters of the test commands and where the host tests run, the list of the commands that run outside Bazel, the flags of
 .bazelrc, the jobs and the setup steps, and no call of Maven.
 
 Usage: workflow_shape_test.py <workflow>... --bazelrc <file> --outside <file>
@@ -55,6 +55,31 @@ def setup_steps(job_text):
     return out
 
 
+def check_host_tests(name, job, body, errors):
+    """Every `bazel test` keeps the host tests out of the sandbox (`-host` in its tag filter) or is the host form
+    (`--config=host --test_tag_filters=host`). A job that runs the first form also runs the second, with U1_SOURCE_ROOT
+    set in the same step."""
+    sandboxed = host_form = False
+    for step in steps(body):
+        for line in step.splitlines():
+            if line.lstrip().startswith("#") or not re.search(r"\bbazel test\b", line):
+                continue
+            f = re.search(r"--test_tag_filters=(\S+)", line)
+            tags = f.group(1).split(",") if f else []
+            if "--config=host" in line.split() and tags == ["host"]:
+                if "U1_SOURCE_ROOT" in step:
+                    host_form = True
+                else:
+                    errors.append(f"{name}: job {job}: host test command '{line.strip()}' does not set U1_SOURCE_ROOT")
+            elif "-host" in tags:
+                sandboxed = True
+            else:
+                errors.append(f"{name}: job {job}: '{line.strip()}' runs the host tests in the sandbox, "
+                              "it must filter them out with -host or be --config=host --test_tag_filters=host")
+    if sandboxed and not host_form:
+        errors.append(f"{name}: job {job} filters out the host tests but never runs them with --config=host and U1_SOURCE_ROOT")
+
+
 def check_workflow(path, text, errors, outside_rows):
     name = os.path.basename(path)
     if "--norun_validations" in text:
@@ -75,11 +100,9 @@ def check_workflow(path, text, errors, outside_rows):
             if line.lstrip().startswith("#") or not re.search(r"\bbazel test\b", line):
                 continue
             f = re.search(r"--test_tag_filters=(\S+)", line)
-            if name == "release.yml":
-                if f:
-                    errors.append(f"{name}: job {job}: '{line.strip()}' selects a tag filter")
-            elif allowed is not None and (not f or f.group(1) not in allowed):
+            if allowed is not None and (not f or f.group(1) not in allowed):
                 errors.append(f"{name}: job {job}: '{line.strip()}' selects no allowed tag filter")
+        check_host_tests(name, job, body, errors)
         if name in ("pr.yml", "full.yml", "upstream-intake.yml"):
             for step in steps(body):
                 for cmd in run_lines(step):

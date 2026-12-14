@@ -1,0 +1,3 @@
+# Maven cases that the Bazel build runs as other targets.
+# The steps skill runs as the 14 chunk_<k> tests of //prototypes/use-to-tla/ci (U5); the TLA+ skills test skips it with its "skip" property.
+org.tzi.use.tlachecks.TlaPluginSkillsIT#skills() verify-tla-plugin-steps
