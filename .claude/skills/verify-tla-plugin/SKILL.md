@@ -108,10 +108,10 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. Since `f9ed363e`, the covered code changed in two ways that a journey sees. The self-model grew an `effects` attribute and seven invariants, and `TlaCommand.checkWith` builds its refusal with `Refusal.of`. The other changes are renames and a package-private `Source`. To see whether the covered code changed since then, run this command.
+Sync commit: `f416cd65`. U4 changed `Emitter`, `Reporter` and `StateLowering` to lower fairness, the angle form and temporal properties. Every case of this skill passes on the jar built at this commit, through `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 29917eb0 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
+git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.
