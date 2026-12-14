@@ -27,7 +27,8 @@ import org.tzi.use.tla.support.Steps;
  * The 9 live claims of U5: labelled bodies and await. A claim runs the plugin's pipeline on a model of the spec and
  * compares TLC's verdict, and the projection of the reachable states, with the hand-written PlusCal judge. A mutant
  * is either an edit of the planned program (AwaitGuard), a disabled refusal, or an edit of the model text
- * (see {@link #text}). A stage that fails on a mutant is a claim that does not hold on it.
+ * (see {@link #text}). A claim holds or not on a mutant by TLC's verdict or by the projection alone. A stage that refuses,
+ * or a TLC that fails, fails the run with its message, except where a spec row says that the mutant must be refused.
  */
 public final class CallClaims implements Function<CoverageRow, LiveClaim> {
 	private static final Pattern CELL = Pattern.compile(":> (-?\\d+|TRUE|FALSE|Undef)");
@@ -38,25 +39,18 @@ public final class CallClaims implements Function<CoverageRow, LiveClaim> {
 	public LiveClaim apply(CoverageRow row) {
 		String id = row.id().value();
 		return mutant -> {
-			try {
-				return switch (id) {
-					case "b-43" -> projects("u8-loop.use", mutant, "Buf", "n", "got", "puts", "started");
-					case "b-44" -> projects("u8-if.use", mutant, "Buf", "n", "log", "puts");
-					case "b-45" -> projects("u8-busy.use", mutant, "B", "busy");
-					case "b-38" -> projects("i193-entry.use", mutant, "Counter", "n", "k");
-					case "b-48" -> projects("u3b-goto-holds.use", mutant, "Counter", "n");
-					case "b-20" -> invariantViolated("g1-racy.use", "total", mutant);
-					case "b-19" -> locked(mutant);
-					case "b-39" -> refused("refuse-while-await.use", RefusalCode.UNLABELLED_WHILE_AWAIT, "Buf::consume", mutant);
-					case "b-46" -> refused("u8-block.use", RefusalCode.AWAIT_IN_NESTED_BLOCK, "Buf::blockwait", mutant);
-					default -> throw new IllegalStateException("no scenario for " + id);
-				};
-			} catch (RuntimeException | AssertionError e) {
-				if (mutant.isEmpty()) {
-					throw e;
-				}
-				return false; // a stage refused or failed on the mutant: the claim does not hold on it
-			}
+			return switch (id) {
+				case "b-43" -> projects("u8-loop.use", mutant, "Buf", "n", "got", "puts", "started");
+				case "b-44" -> projects("u8-if.use", mutant, "Buf", "n", "log", "puts");
+				case "b-45" -> projects("u8-busy.use", mutant, "B", "busy");
+				case "b-38" -> projects("i193-entry.use", mutant, "Counter", "n", "k");
+				case "b-48" -> projects("u3b-goto-holds.use", mutant, "Counter", "n");
+				case "b-20" -> invariantViolated("g1-racy.use", "total", mutant);
+				case "b-19" -> locked(mutant);
+				case "b-39" -> refused("refuse-while-await.use", RefusalCode.UNLABELLED_WHILE_AWAIT, "Buf::consume", mutant);
+				case "b-46" -> refused("u8-block.use", RefusalCode.AWAIT_IN_NESTED_BLOCK, "Buf::blockwait", mutant);
+				default -> throw new IllegalStateException("no scenario for " + id);
+			};
 		};
 	}
 
@@ -87,25 +81,21 @@ public final class CallClaims implements Function<CoverageRow, LiveClaim> {
 		return ClaimModels.lowered(text(file, mutant), new NoConstants());
 	}
 
-	public static Optional<TlcVerdict> verdict(String file, Optional<Mutation> mutant) {
-		return StepRun.verdict(lowered(file, mutant), mutant);
+	/** TLC's verdict on the plugin's spec of the model. A refusal, a TLC failure or a timeout fails with its message and is no verdict. */
+	public static TlcVerdict verdict(String file, Optional<Mutation> mutant) {
+		return StepRun.checked(lowered(file, mutant), mutant);
 	}
 
 	private static boolean projects(String file, Optional<Mutation> mutant, String cls, String... attrs) {
-		Optional<TlcVerdict> verdict = verdict(file, mutant);
-		return verdict.isPresent() && verdict.get() instanceof NoError ok
-				&& project(ok, cls, attrs).equals(judge(file.replace(".use", ".txt")));
+		return verdict(file, mutant) instanceof NoError ok && project(ok, cls, attrs).equals(judge(file.replace(".use", ".txt")));
 	}
 
 	private static boolean invariantViolated(String file, String name, Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = verdict(file, mutant);
-		return verdict.isPresent() && verdict.get() instanceof InvariantViolated v && v.name().equals(name);
+		return verdict(file, mutant) instanceof InvariantViolated v && v.name().equals(name);
 	}
 
 	private static boolean locked(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = verdict("g1-locked.use", mutant);
-		return verdict.isPresent() && verdict.get() instanceof NoError ok && ok.distinct() == 156
-				&& callers(ok).equals(judge("g1-locked.txt"));
+		return verdict("g1-locked.use", mutant) instanceof NoError ok && ok.distinct() == 156 && callers(ok).equals(judge("g1-locked.txt"));
 	}
 
 	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {

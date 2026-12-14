@@ -36,9 +36,8 @@ class CallRecordClaimsTest {
 	}
 
 	private static NoError noError(String file, Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = CallClaims.verdict(file, mutant);
-		assertTrue(verdict.isPresent(), "a stage refused " + file);
-		return assertInstanceOf(NoError.class, verdict.get(), verdict.get().toString());
+		TlcVerdict verdict = CallClaims.verdict(file, mutant);
+		return assertInstanceOf(NoError.class, verdict, verdict.toString());
 	}
 
 	private static void assertClaimKillsItsMutant(String id, String mutation) {
@@ -92,6 +91,9 @@ class CallRecordClaimsTest {
 	void C2_anAwaitInAnIfBranchReachesTheJudgesSixStates() {
 		assertEquals(CallClaims.judge("u8-if.txt"), CallClaims.project(noError("u8-if.use", Optional.empty()), "Buf", "n", "log", "puts"));
 		assertMutantChangesTheSpec("u8-if.use", "AwaitAlwaysBlocks");
+		// The mutant's call starts again for ever. Its run is bounded and ends with a verdict that differs from the judge's.
+		NoError blocked = noError("u8-if.use", mutation("AwaitAlwaysBlocks"));
+		assertNotEquals(CallClaims.judge("u8-if.txt"), CallClaims.project(blocked, "Buf", "n", "log", "puts"));
 		assertClaimKillsItsMutant("b-44", "AwaitAlwaysBlocks");
 	}
 
@@ -102,7 +104,7 @@ class CallRecordClaimsTest {
 				.orElseThrow(() -> new AssertionError("a stage refused u8-busy.use"));
 		assertTrue(spec.cfg().contains("INVARIANT idle"), spec.cfg());
 		assertEquals(CallClaims.judge("u8-busy.txt"), CallClaims.project(noError("u8-busy.use", Optional.empty()), "B", "busy"));
-		TlcVerdict cut = CallClaims.verdict("u8-busy.use", mutation("AwaitAlwaysCuts")).orElseThrow(() -> new AssertionError("a stage refused the mutant"));
+		TlcVerdict cut = CallClaims.verdict("u8-busy.use", mutation("AwaitAlwaysCuts"));
 		assertEquals("idle", assertInstanceOf(InvariantViolated.class, cut, cut.toString()).name());
 		assertMutantChangesTheSpec("u8-busy.use", "AwaitAlwaysCuts");
 		assertClaimKillsItsMutant("b-45", "AwaitAlwaysCuts");
@@ -142,7 +144,7 @@ class CallRecordClaimsTest {
 		assertEquals(List.of("Error: tla: INVARIANT_VIOLATED total after 7 steps"), run.matching("Error: tla:"), run.transcript());
 		assertEquals(2, UseShell.exitCode(Env.tempDir("u5-racy-q"), Env.model("b/g1-racy.use"), CHECK));
 		assertTrue(Files.exists(cwd.resolve("out/Racy.tla")) && Files.exists(cwd.resolve("out/Racy.cfg")), run.transcript());
-		TlcVerdict verdict = CallClaims.verdict("g1-racy.use", Optional.empty()).orElseThrow(() -> new AssertionError("a stage refused g1-racy.use"));
+		TlcVerdict verdict = CallClaims.verdict("g1-racy.use", Optional.empty());
 		assertEquals("total", assertInstanceOf(InvariantViolated.class, verdict, verdict.toString()).name());
 		assertMutantChangesTheSpec("g1-racy.use", "LabelsDropped");
 		assertClaimKillsItsMutant("b-20", "LabelsDropped");
@@ -170,7 +172,7 @@ class CallRecordClaimsTest {
 		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
 		assertEquals(List.of("Error: tla: PROPERTY_VIOLATED LeadsTo_Bank_busy_idle after 4 steps"), run.matching("Error: tla:"), run.transcript());
 		assertEquals(2, UseShell.exitCode(Env.tempDir("u5-unfair-q"), model, CHECK));
-		TlcVerdict verdict = CallClaims.verdict("g1-locked.use", mutation("WeakFairnessDropped")).orElseThrow(() -> new AssertionError("a stage refused the variant"));
+		TlcVerdict verdict = CallClaims.verdict("g1-locked.use", mutation("WeakFairnessDropped"));
 		assertEquals("LeadsTo_Bank_busy_idle", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).name());
 	}
 }

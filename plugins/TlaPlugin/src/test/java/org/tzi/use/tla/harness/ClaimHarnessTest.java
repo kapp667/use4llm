@@ -2,6 +2,7 @@ package org.tzi.use.tla.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -48,6 +49,16 @@ class ClaimHarnessTest {
 		Summary summary = ClaimHarness.run(List.of(row("a-17")), CLOSED, r -> mutant -> false);
 		assertEquals(1, summary.failed());
 		assertFalse(summary.ok());
+	}
+
+	/** A mutant whose spec TLC cannot run is no kill: the claim run fails instead of returning false. */
+	@Test
+	void H13_aMutantWhoseTlcRunFailsFailsTheClaimRunInsteadOfKillingTheMutant() {
+		Mutation stringForNumber = new ProgramChange(program -> (org.tzi.use.tla.core.Program) IrRewrite.rewrite(program,
+				node -> node instanceof org.tzi.use.tla.api.Ir.IntLit ? new org.tzi.use.tla.api.Ir.StrLit("not a number") : node));
+		LiveClaim claim = new AllClaims().apply(row("b-44"));
+		assertTrue(claim.holds(Optional.empty()));
+		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(stringForNumber)));
 	}
 
 	@Test
