@@ -67,6 +67,7 @@ org/tzi/use/tla/api/Ir$ObjT.class
 org/tzi/use/tla/api/Ir$Pool.class
 org/tzi/use/tla/api/Ir$Quant.class
 org/tzi/use/tla/api/Ir$QuantKind.class
+org/tzi/use/tla/api/Ir$Query.class
 org/tzi/use/tla/api/Ir$SeqLit.class
 org/tzi/use/tla/api/Ir$SeqT.class
 org/tzi/use/tla/api/Ir$SetKind.class
@@ -134,6 +135,9 @@ org/tzi/use/tla/core/Names$Result.class
 org/tzi/use/tla/core/Names.class
 org/tzi/use/tla/core/Prelude.class
 org/tzi/use/tla/core/Program.class
+org/tzi/use/tla/core/PropertyCheck$Angle.class
+org/tzi/use/tla/core/PropertyCheck$Temporal.class
+org/tzi/use/tla/core/PropertyCheck.class
 org/tzi/use/tla/core/Safety$InvariantRef.class
 org/tzi/use/tla/core/Safety.class
 org/tzi/use/tla/core/TlaGenerator.class
