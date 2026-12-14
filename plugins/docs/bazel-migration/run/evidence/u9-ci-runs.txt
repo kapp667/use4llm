@@ -1,0 +1,38 @@
+# ci-runs.sh, run on 2026-12-13.
+# 93880db8 (U8 merge), the PR head 4de45e83 and the PR merge ref e62d5ee8 have the same tree:
+#   git rev-parse 93880db8^{tree} 4de45e83^{tree}; gh api repos/kapp667/use4llm/commits/e62d5ee8 -> dea5f40abd896a3c8fcab6edd1c89e277bc6b0e4 for all three.
+# The red verdict on 93880db8 (run 49154931914) is the pull_request run of PR #26, TLA+ into develop, marked do not merge; it is not a run of TLA+.
+# ci-runs.sh prints 'absent' for a run still in progress: its conclusion is null.
+
+$ ci-runs.sh kapp667/use4llm '4de45e83f3602a763b259cbe967807c93777a943' 'verdict' 'ci' 'full' 
+ok verdict
+ok ci
+ok full
+PASS
+exit 0
+
+$ ci-runs.sh kapp667/use4llm '93880db8cfb9e6766e8805f6f7e3b9a9796b2a01' 'full' 
+RED full: absent
+FAIL
+exit 1
+
+$ ci-runs.sh kapp667/use4llm '93880db8cfb9e6766e8805f6f7e3b9a9796b2a01' 'Generate release archive' 
+RED Generate release archive: absent
+FAIL
+exit 1
+
+$ ci-runs.sh kapp667/use4llm '4de45e83f3602a763b259cbe967807c93777a943' 'Generate release archive' 
+RED Generate release archive: absent
+FAIL
+exit 1
+
+$ ci-runs.sh kapp667/use4llm '5ff2e21728ebfe09b48db4e08ffe86a5b1de15dc' 'verdict' 
+RED verdict: failure
+FAIL
+exit 1
+
+
+# Pending, settled by:
+#   ci-runs.sh kapp667/use4llm 93880db8cfb9e6766e8805f6f7e3b9a9796b2a01 full                       (full.yml push run 49154926577)
+#   ci-runs.sh kapp667/use4llm 93880db8cfb9e6766e8805f6f7e3b9a9796b2a01 'Generate release archive'  (release.yml dry run 49157311216)
+#   ci-runs.sh kapp667/use4llm <sha of the nightly> full, then the cache-hit rerun and the read-probe run on the same commit

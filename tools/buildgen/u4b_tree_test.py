@@ -26,15 +26,17 @@ class ReleaseWorkflow(unittest.TestCase):
             before = self.text.split(action)[0].rsplit("- name:", 1)[1]
             self.assertRegex(before + step.split("- name:")[0], r"if:.*dry_run", action)
 
-    def test_b3_the_steps_test_build_check_reproducibility_then_release(self):
+    def test_b3_the_steps_test_sandbox_then_host_build_check_reproducibility_then_release(self):
         order = [self.text.find(x) for x in (
-            "bazel test --config=ci //...",
+            "bazel test --config=ci --test_tag_filters=-host //...",
+            "bazel test --config=ci --config=host --test_tag_filters=host //...",
             "bazel build --config=ci //use-assembly:release_zip",
             "reproducible.sh",
             "ncipollo/release-action")]
         self.assertTrue(all(i >= 0 for i in order), order)
         self.assertEqual(order, sorted(order))
         self.assertIn("bazel-bin/use-assembly/use-7.5.0-use-bin.zip", self.text)
+        self.assertRegex(self.text, r"U1_SOURCE_ROOT: \$\{\{ github\.workspace \}\}\s*\n\s+run: bazel test --config=ci --config=host")
 
     def test_b3_the_reproducibility_check_rebuilds_the_zip_from_a_fresh_export(self):
         line = next(l for l in self.text.splitlines() if "reproducible.sh" in l)

@@ -95,8 +95,15 @@ class Workflows(unittest.TestCase):
             self.assertRegex(l, r"--test_tag_filters=(gate-pr,gate-full,-host|host)(\s|$)", l)
         self.assertTrue(any("--test_tag_filters=gate-pr,gate-full,-host" in l for l in lines))
 
-    def test_b4_release_selects_no_tag_filter(self):
-        self.assertNotIn("--test_tag_filters", read(f"{WORKFLOWS}/release.yml"))
+    def test_b4_release_tests_the_non_host_targets_in_the_sandbox_then_the_host_targets_on_the_host(self):
+        text = read(f"{WORKFLOWS}/release.yml")
+        lines = bazel_test_lines(text)
+        self.assertEqual(len(lines), 2, lines)
+        sandbox, host = lines
+        self.assertRegex(sandbox, r"--test_tag_filters=-host(\s|$)", sandbox)
+        self.assertNotIn("--config=host", sandbox)
+        self.assertRegex(host, r"--config=host\b.*--test_tag_filters=host(\s|$)", host)
+        self.assertRegex(text, r"(?m)^\s+U1_SOURCE_ROOT: \$\{\{ github\.workspace \}\}$")
 
     def test_b6_bazelrc_holds_every_flag_of_the_toolchain_table(self):
         rc = read(".bazelrc")
