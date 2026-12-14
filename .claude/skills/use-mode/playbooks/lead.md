@@ -21,7 +21,9 @@ Window.
    a brief file, and give each agent a pointer to it plus its issues, its worktree and its
    evidence folder. The briefs are in `briefs/`. `brief-common.md` defines the variables they
    use. `brief-spec.md`, `brief-tests.md` and `brief-impl.md` are the ModelValidator role briefs,
-   and the `*-use` briefs are those of a change to USE. Every brief states:
+   the `*-use` briefs are those of a change to USE, and `brief-spec-plugin.md`,
+   `brief-tests-plugin.md` and `brief-impl-plugin.md` are those of a TLA+ plugin unit, with the
+   plugin's Bazel targets. Every brief states:
    - the goal in `SKILL.md`, and what done means for this role;
    - the inputs it gets, and the files it must not open or change;
    - the one command that checks its own work, `ci/gate.sh`, and the output that counts as a pass;

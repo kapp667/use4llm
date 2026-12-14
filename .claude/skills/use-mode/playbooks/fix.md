@@ -31,7 +31,9 @@ required behavior as claims. The ModelValidator's gate, `ci/gate.sh`, is in
    Before you start the implementer of a change to USE, run
    `prototypes/use-to-tla/ci/tests-on-tried-diff.sh <worktree> <tried diff> <scratch dir>`. It runs
    the new tests against the spec's tried diff and prints ALL PASS, or the expected lines that
-   differ. A failure means a wrong test or a wrong diff, so it goes back to the test writer.
+   differ. A failure means a wrong test or a wrong diff, so it goes back to the test writer. For a
+   plugin unit, set `EXTRA_TARGETS="//plugins/TlaPlugin:unit //plugins/TlaPlugin:it"` in the
+   environment of that script, so that the plugin's own targets run on the tried diff too.
 4. **You verify.** Run `ci/gate.sh` with the hidden journeys on the implementer's worktree, and
    read the diff. The check is a script, so it costs no agent. A failing gate goes to a fresh
    implementer with the gate output. When two implementations fail the same gate, Attack the
