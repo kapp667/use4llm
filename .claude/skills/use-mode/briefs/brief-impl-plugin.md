@@ -25,7 +25,7 @@ Done means, from the worktree. Each command was run once on `origin/TLA+`, and e
 1. `bazel build //use-assembly:use_home`.
 2. `bazel test //plugins/TlaPlugin:it` (JUnit, ArchUnit and the claim harness). `it_ClaimHarnessTest` prints the spec's gate line `claims live=L pending=P failed=0 surviving-mutants=0`. One class alone: `bazel test //plugins/TlaPlugin:it_<Class>Test --test_output=errors`.
 3. `bazel test //plugins/TlaPlugin:unit //plugins/TlaPlugin:gate_test` (the drift check of the generated files, then the planted Error Prone and Checkstyle sources of `gate.sh`).
-4. `bazel test //plugins/TlaPlugin/...`, which adds the skill replay `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`.
+4. `bazel test //plugins/TlaPlugin/...`, which adds the skill replay `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. A new class under `src/main` must also be added to `build/baseline/entries/TlaPlugin.jar.txt`, in sorted order. `bazel test //use-assembly:release_entries_test` fails on a class missing from it.
 5. The real shell on the spec's repro: `java -jar $USE_HOME/lib/use-gui.jar -H=$USE_HOME -nogui -nr -q model.use script.cmd`, with the output, exit code and `out/` files the spec gives. Rebuild the home after each source change.
 6. A host-tagged test, which reads the checkout, runs with `U1_SOURCE_ROOT=$PWD bazel test --config=host --test_tag_filters=host <label>`. No target of `//plugins/TlaPlugin/...` has that tag today.
 7. `git status --short` is empty.
