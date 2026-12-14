@@ -99,12 +99,6 @@ class LotA(unittest.TestCase):
         self.assertEqual([x.rsplit(":", 1)[0] for x in got["ep_path"]], [EP, DATAFLOW])
         self.assertEqual(got["ep_path"][0].rsplit(":", 1)[1], "2.41.0")
 
-    def test_o2_the_toolchain_exports_the_ten_javac_packages(self):
-        """A10 guard. Passes at the U1 head: without these, Error Prone fails with IllegalAccessError."""
-        text = read("build/java/BUILD.bazel")
-        for pkg in "api code comp file main model parser processing tree util".split():
-            self.assertIn(f"--add-exports=jdk.compiler/com.sun.tools.javac.{pkg}=ALL-UNNAMED", text)
-
     def test_a14_the_ci_job_runs_ep_aquery_on_a_dump_with_param_files_after_the_build(self):
         wf = read(".github/workflows/pr.yml")
         for needle in ("--include_param_files", "//build:ep_aquery"):

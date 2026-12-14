@@ -522,7 +522,8 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     seen = set()
     for j, d in enumerate(req(m, key, "deps", list)):
         dk = f"{key}.deps[{j}]"
-        closed(d, dk, ("dep", "scope", "jar", "exclusions", "optional"))
+        closed(d, dk, ("dep", "scope", "jar", "exclusions", "optional", "classifiers"))
+        str_list(opt(d, dk, "classifiers", list, []), f"{dk}.classifiers")
         dep = req(d, dk, "dep", str)
         scope = req(d, dk, "scope", str)
         if scope not in SCOPES:
@@ -1134,18 +1135,21 @@ def render_module(root, m, console, local_jars, M):
     buckets = {"compile": [], "runtime": [], "provided": [], "test": [], "optional": []}
     module_deps, system = [], []
     for d in m["deps"]:
-        lab = dep_label(m, d, res_name)
-        if d["dep"].startswith("//"):
-            module_deps.append(lab)
-        if d.get("optional"):
-            buckets["optional"].append(lab)
-        elif d["scope"] == "system":
-            system.append(lab)
-            buckets["compile"].append(lab)
-        elif d["scope"] == "compile":
-            buckets["compile"].append(lab)
-        elif d["scope"] in buckets:
-            buckets[d["scope"]].append(lab)
+        base = dep_label(m, d, res_name)
+        # A classifier artifact (javafx-graphics:jar:linux) holds the classes of a pom-only coordinate. Strict Java deps
+        # needs its label next to the coordinate's own, which rules_jvm_external names `<coordinate>_<classifier>`.
+        for lab in [base] + [f"{base}_{c}" for c in d.get("classifiers", [])]:
+            if d["dep"].startswith("//"):
+                module_deps.append(lab)
+            if d.get("optional"):
+                buckets["optional"].append(lab)
+            elif d["scope"] == "system":
+                system.append(lab)
+                buckets["compile"].append(lab)
+            elif d["scope"] == "compile":
+                buckets["compile"].append(lab)
+            elif d["scope"] in buckets:
+                buckets[d["scope"]].append(lab)
     prov = uniq(buckets["provided"])
     lib_deps = ([":provided"] if prov else []) + ([":optional"] if buckets["optional"] else []) + uniq(buckets["compile"])
     has_main = bool(src["main"])

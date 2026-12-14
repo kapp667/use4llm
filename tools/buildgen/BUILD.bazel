@@ -47,6 +47,7 @@ py_library(
         "u4a_generate_test",
         "u5a_generate_test",
         "u8_generate_test",
+        "sd_generate_test",
     ]
 ]
 

@@ -1,0 +1,14 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PlantLombok.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PlantLombok.java
+new file mode 100644
+index 00000000..1111111a
+--- /dev/null
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PlantLombok.java
+@@ -0,0 +1,8 @@
++package org.tzi.use.tla.core;
++
++/** Strict Java deps: a core class that uses Lombok, which TlaPlugin does not declare. */
++public final class PlantLombok {
++	public static RuntimeException sneak(Throwable t) {
++		return lombok.Lombok.sneakyThrow(t);
++	}
++}

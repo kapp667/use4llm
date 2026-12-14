@@ -94,7 +94,7 @@ use-mode's `playbooks/use-change.md`.
 | R2. `bootstrap_impl=script` starts no host `python3` | U1 | `//tools/buildgen` runs in the container, which has no `python3` | A `py_binary` launcher from the hermetic toolchain, then a logged deviation |
 | R3. The disk cache stays under 3 GB at the save step. `--experimental_disk_cache_gc_max_size` collects only after the server idles 5 minutes (https://bazel.build/versions/8.4.2/remote/caching) | U1 | The cache step measures the folder before the save on the U1 CI rerun, and fails above 3 GB | Drop the flag, and prune the cache path to 3 GB in the cache step |
 | R4. `bazel query 'kind("source file", deps(//...))'` lists every source | U1 | The audit's planted `*Test.java` outside `sources.test` | An explicit `filegroup` per module in the generated BUILD files |
-| R5. Error Prone reaches VanillaJavaBuilder through `package_configuration` | U2 | Settled by source (`shape.md` section 5, Error Prone row). `gate_test` and `ep_aquery` stay as PR checks | none |
+| R5. Error Prone reaches the full JavaBuilder through `package_configuration` | U2 | The `-Xplugin:ErrorProne` argument runs the JavaBuilder's embedded copy (`shape.md` section 5, Error Prone row). `gate_test` and `ep_aquery` stay as PR checks | none |
 | R6. `module-info.class` from `module_policy` (a), with `resource_strip_prefix`, lands at the jar root | U2 | Probe at W6: `release_entries_test` on use-core.jar | A `pkg_zip` merge step in place of the resource |
 | R7. `neverlink` on a wrapper with `exports` keeps provided jars off dependents | U2 | Settled by source: rules_java 9.9.0 `java/private/java_info.bzl`, lines 485-489. `module_policy` (b) stays as the PR check | none |
 | R8. `version_conflict_policy = "pinned"` keeps every listed transitive version | U2 | Settled by the RJE 6.10 docs (https://raw.githubusercontent.com/bazel-contrib/rules_jvm_external/6.10/docs/api.md). `module_policy` (b) stays as the PR check | none |
@@ -107,7 +107,7 @@ use-mode's `playbooks/use-change.md`.
 | Open item | Unit | Settled by | Planted fault |
 | --- | --- | --- | --- |
 | O1. Launcher platform version against each resolution set's engines | U3 | One ConsoleLauncher per `[[resolution]]`, taken from the same set as the module's engines. `test-parity.py` runs once on use-core and TlaPlugin against the frozen Maven reports | use-core's suite given the launcher of the 5.11.4 set: its vintage cases fail or vanish |
-| O2. The 10 `--add-exports` in `jvm_opts` reach VanillaJavaBuilder's javac | U2 | `bazel build //...` with Error Prone on | `jvm_opts` emptied: Error Prone fails on an `IllegalAccessError` (inferred) |
+| O2. The `jvm_opts` of rules_java open the javac packages that the strict-deps plugin and Error Prone need | U2 | `bazel build //...` with Error Prone on | `jvm_opts` overridden with the 10 `--add-exports` alone: the strict-deps plugin fails with `InaccessibleObjectException` (measured) |
 | O3. `tla_ci_test` needs a host `python3 -I`, a `USE_FORK` build and about 3.5 GB | U5 | `tla-ci.sh` calls its Python scripts as `py_binary` targets, reads USE from `//use-assembly:use_home` as data, and writes only under `$TEST_TMPDIR` | A `python3` call left in `tla-ci.sh` fails in the container; `use_home` dropped from `data` fails with a missing jar, never a fork build |
 | O4. The Enforcer rules `banDynamicVersions`, `requireNoRepositories`, `banDuplicatePomDependencyVersions` have no carrier | U1 | Three new generator refusals (exit 2): a version range or `LATEST`, `RELEASE`, `+`; a repository other than `https://repo1.maven.org/maven2`; one coordinate twice in a module's `deps` | One golden fixture per refusal |
 
@@ -147,12 +147,12 @@ later unit, and the U10 gate requires both rows to pass.
 ## U2. Keep Error Prone, lint, JPMS and Checkstyle
 
 - [ ] Depends on: U1.
-- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations with the 10 `--add-exports` in `jvm_opts`; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step, on an aquery dump taken with `--include_param_files`; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
+- [ ] Adds: the Error Prone `java_plugin` and the `ep_on`, `ep_off`, `lint_werror` package configurations. The toolchain keeps the `jvm_opts` of rules_java; `build/rules/policy.bzl` (`module_policy` a, b, c) and `//<m>:policy` per module; per-module `:provided`; `expected.json`; `//build:ep_aquery` and its `pr.yml` step, on an aquery dump taken with `--include_param_files`; `//plugins/TlaPlugin:gate_test`; `//use-assembly:release_entries_test` on the four jars.
 - [ ] Result: every compile runs Error Prone 2.41.0 where the model says so, with `-Xlint:all -Werror`, the JPMS check and Checkstyle.
 - [ ] Verification: `verdict` green at the U2 head; risk R6 and open item O2 decided. R5, R7 and R8 are settled by source or docs, and their checks run on the PR.
 - Inventory checks: `ep-version.sh` (as `ep_aquery`), `provided-leak.py` and `version-skew.py` (as `module_policy` b), `entry-lists.py` on the four jars.
 - Predicate points: E3 (gates fail on their faults: JPMS, Error Prone, lint, Checkstyle, provided scope, version skew), E4 (jars).
-- Planted faults: an `exports` line removed from use-core while use-gui uses the package; a planted Error Prone source compiles; a module moved to `ep_off`; the default JavaBuilder restored; a raw-type warning in TlaPlugin; one Checkstyle violation; Lombok on TlaPlugin's runtime classpath; junit-jupiter 5.11.4 on use-core's test classpath; `module-info.class` left out of use-core.jar.
+- Planted faults: an `exports` line removed from use-core while use-gui uses the package; a planted Error Prone source compiles; a module moved to `ep_off`; the Vanilla builder restored; a raw-type warning in TlaPlugin; one Checkstyle violation; Lombok on TlaPlugin's runtime classpath; junit-jupiter 5.11.4 on use-core's test classpath; `module-info.class` left out of use-core.jar.
 - Level: PR.
 
 ## U3. Run every Maven test suite under Bazel

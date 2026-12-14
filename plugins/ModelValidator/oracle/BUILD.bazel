@@ -23,6 +23,7 @@ java_library(
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
     ],
 )
 

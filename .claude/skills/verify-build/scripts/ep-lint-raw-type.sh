@@ -10,7 +10,7 @@ mkdir -p "$TREE/$JAVA_MAIN/core"
 printf '%s\n' 'package org.tzi.use.tla.core;' '' 'public final class RawProbe {' '  private RawProbe() {}' '' '  static java.util.List<?> m() {' \
   '    java.util.List l = new java.util.ArrayList<String>();' '    return l;' '  }' '}' > "$TREE/$JAVA_MAIN/core/RawProbe.java"
 changed; commit_fault
-build_fails //plugins/TlaPlugin:TlaPlugin 'RawProbe.java:7: warning: .*raw type' 'warnings found and -Werror specified'
+build_fails //plugins/TlaPlugin:TlaPlugin 'RawProbe.java:7: error: \[rawtypes\] found raw type' 'warnings found and -Werror specified'
 ok "raw type refused"
 restore
 build_ok //plugins/TlaPlugin:TlaPlugin
