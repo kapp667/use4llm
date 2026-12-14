@@ -24,8 +24,8 @@ Every journey of this feature runs with the `PATH` of the CI container, which ha
 | <a id="test-sources-clean"></a>`test-sources-clean` | none: `bazel aquery` on the `test_lib` Javac action | The action has no `-Xplugin:ErrorProne` and no `-Werror`. The TlaPlugin action has the plugin | K6 | `scripts/ep-test-sources-clean.sh` |
 
 The `ep_aquery` journeys cover two of the four faults of claim A13. CI proves the rest, so no journey drives them:
-the vanilla builder restored (A13c, row `u2-javabuilder` of `build/faults/faults.tsv`) and `error_prone_core` on a
-processor path (row `sd-error-prone-core-on-path`). The same file holds the strict Java deps rows `sd-strict-lombok`
+the vanilla builder restored (A13c, row `u2-javabuilder` of `build/faults/faults.tsv`) and `error_prone_core` at
+another version (A13b, `ep_aquery_test`). The same file holds the strict Java deps rows `sd-strict-lombok`
 and `sd-strict-guava`. The `jvm_opts` override is gone: the toolchain keeps the JVM options of rules_java, and a
 broken Error Prone load fails every Error Prone journey above.
 

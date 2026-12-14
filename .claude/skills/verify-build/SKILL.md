@@ -144,7 +144,7 @@ changed since the sync commit.
 | `build/BUILD.bazel` | `lock-coordinate-removed`, `lock-file-url`: the target `//build:lock_complete_test` |
 | `build/probe` | `probe-*`: the target `//build/probe:undeclared_read_test` |
 | `.github/workflows/pr.yml` | `spawn-strategy-removed`: the build step and the step that calls `ci/check-runners.sh`. `shape-*`: the steps, the container and the setup that the shape test reads. `ci-pom-dropped-by-git-rm`: the step that runs `//ci:upstream_pom_sync` |
-| `build/java/BUILD.bazel` | No journey. The toolchain (the full JavaBuilder, strict Java deps, Error Prone) is proved in CI by the rows `u2-javabuilder`, `sd-strict-lombok`, `sd-strict-guava`, `sd-error-prone-core-on-path` and `u2-error-prone-source` of `build/faults/faults.tsv` |
+| `build/java/BUILD.bazel` | No journey. The toolchain (the full JavaBuilder, strict Java deps, Error Prone) is proved in CI by the rows `u2-javabuilder`, `sd-strict-lombok`, `sd-strict-guava` and `u2-error-prone-source` of `build/faults/faults.tsv` |
 | `build/ep_aquery.py` | `ep-aquery-*`: the check of the Javac actions |
 | `build/rules/policy.bzl` | `jpms-*`, `checkstyle-*`, `provided-lombok-runtime`, `skew-junit-jupiter`: the module, Checkstyle and classpath checks |
 | `build/generated/expected.json` | `ep-gate-test-moved-off` |
