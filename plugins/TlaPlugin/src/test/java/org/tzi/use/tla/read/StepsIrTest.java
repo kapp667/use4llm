@@ -171,13 +171,13 @@ class StepsIrTest {
 		Outcome<LoweredModel> out = Steps.readFile("b/probe-soil.use");
 		Map<String, String> expected = Map.ofEntries(Map.entry("ENUM_TYPE", "Color"), Map.entry("UNKNOWN_TYPE", "C::os"),
 				Map.entry("OUTPUT_STATEMENT", "C::op_print"), Map.entry("UNLABELLED_WHILE", "C::op_while_unlabelled"),
-				Map.entry("FOR_LOOP", "C::op_for_seq"), Map.entry("UNKNOWN_STATEMENT", "C::op_destroy_object"),
-				Map.entry("UNKNOWN_MODEL_ELEMENT", "C::op_while_labelled"));
+				Map.entry("FOR_LOOP", "C::op_for_seq"), Map.entry("UNKNOWN_STATEMENT", "C::op_destroy_object"));
 		expected.forEach((c, e) -> assertTrue(find(out, code(c), e) != null, c + " on " + e + " in " + out));
 		assertTrue(find(out, code("FOR_LOOP"), "C::op_for_set") != null);
 		assertTrue(find(out, code("UNKNOWN_STATEMENT"), "C::op_call_unlabelled") != null);
 		assertTrue(find(out, code("UNKNOWN_STATEMENT"), "C::op_delete_link") != null);
-		assertTrue(find(out, code("UNKNOWN_MODEL_ELEMENT"), "C::op_label_only") != null);
+		assertEquals(null, find(out, code("UNKNOWN_MODEL_ELEMENT"), "C::op_while_labelled"), "a labelled while is lowered");
+		assertEquals(null, find(out, code("UNKNOWN_MODEL_ELEMENT"), "C::op_label_only"), "a label alone is lowered");
 	}
 
 	@Test

@@ -93,7 +93,7 @@ A reference verdict can be wrong too. `reference_violations` quotes the TLA+ def
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the reading of TLC's violated-property and deadlock messages |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the `PROPERTY_VIOLATED` and `DEADLOCK` lines |
 
-Sync commit: `f416cd65`. The check passes on the jar built at this commit. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `7cc4cef6`. The check passes on the jar built at this commit. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java

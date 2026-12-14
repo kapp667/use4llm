@@ -69,7 +69,11 @@ final class Emitter {
 	}
 
 	/** closed: the initial state, where every value is a literal and nothing is primed. op names the body in messages. */
-	private record Ctx(boolean closed, String op) {
+	/** rec: the name prefix of the call records that run the body, null outside one. */
+	private record Ctx(boolean closed, String op, String rec) {
+		Ctx(boolean closed, String op) {
+			this(closed, op, null);
+		}
 	}
 
 	private final Ir.Model m;
@@ -96,6 +100,106 @@ final class Emitter {
 			vars.add(a.name());
 			setVars.add(a.name());
 		}
+		for (Ir.Action a : m.actions()) {
+			if (a instanceof Ir.CallRecords r) {
+				vars.add(pcVar(r));
+				vars.add(selfVar(r));
+				frames(r).forEach(n -> vars.add(base(r) + "_" + n));
+			}
+		}
+	}
+
+	/** The parameters and locals of a call record, each a frame variable [1..N -> value]. */
+	private static Set<String> frames(Ir.CallRecords r) {
+		Set<String> out = new java.util.TreeSet<>(r.params().keySet());
+		r.body().steps().forEach(s -> locals(s.stmts(), out));
+		return out;
+	}
+
+	private static void locals(List<Ir.Stmt> stmts, Set<String> out) {
+		for (Ir.Stmt s : stmts) {
+			if (s instanceof Ir.AssignLocal a) {
+				out.add(a.v().name());
+			} else if (s instanceof Ir.If i) {
+				locals(i.then(), out);
+				locals(i.otherwise(), out);
+			}
+		}
+	}
+
+	/** Every call record is idle or done. */
+	private String quiescent() {
+		List<String> parts = new ArrayList<>();
+		for (Ir.Action a : m.actions()) {
+			if (a instanceof Ir.CallRecords r) {
+				parts.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] \\in {\"Idle\", \"Done\"})");
+			}
+		}
+		return parts.isEmpty() ? "TRUE" : String.join(" /\\ ", parts);
+	}
+
+	private static String base(Ir.CallRecords r) {
+		return Names.call(r.op().cls().name(), r.op().name());
+	}
+
+	/** The program counter of each call record: Idle before the call, a step label, or Done. */
+	private static String pcVar(Ir.CallRecords r) {
+		return base(r) + "_pc";
+	}
+
+	/** The object each call record runs on, Undef before the call. */
+	private static String selfVar(Ir.CallRecords r) {
+		return base(r) + "_self";
+	}
+
+	private static String records(Ir.CallRecords r) {
+		return "1.." + r.records();
+	}
+
+	/** One action per step, and the disjunction of them for one record r. The first step starts the call. */
+	private void callRecords(StringBuilder s, Ir.CallRecords r, List<String> actionNames) {
+		List<String> stepNames = new ArrayList<>();
+		String ctxName = r.op().toString();
+		boolean first = true;
+		for (Ir.Step step : r.body().steps()) {
+			String n = base(r) + "_" + step.label().name();
+			stepNames.add(n + "(r)");
+			St st = base();
+			st.locals.put("self", new Loc("self", false));
+			for (String f : frames(r)) {
+				st.locals.put(f, new Loc(base(r) + "_" + f + "[r]", !r.params().containsKey(f)));
+			}
+			List<String> parts = new ArrayList<>();
+			String body;
+			if (first) {
+				st.written.add(selfVar(r));
+				st.cur.put(selfVar(r), "[" + selfVar(r) + " EXCEPT ![r] = self]");
+				StringBuilder bound = new StringBuilder();
+				for (String p : new java.util.TreeSet<>(r.params().keySet())) {
+					String fv = base(r) + "_" + p;
+					st.written.add(fv);
+					st.cur.put(fv, "[" + fv + " EXCEPT ![r] = " + p + "]");
+					st.locals.put(p, new Loc(p, false));
+					bound.append("\\E ").append(p).append(" \\in ").append(ex(r.params().get(p), st)).append(" : ");
+				}
+				List<String> inner = new ArrayList<>();
+				for (Ir.Expr pre : r.pres()) {
+					inner.add(truth(pre, st));
+				}
+				inner.add(run(step.stmts(), st, new Ctx(false, ctxName, base(r))));
+				parts.add("(" + pcVar(r) + "[r] = \"Idle\")");
+				body = "\\E self \\in " + r.op().cls().name() + " : " + bound + "(" + String.join(" /\\ ", inner) + ")";
+			} else {
+				parts.add("(" + pcVar(r) + "[r] = " + quote(step.label().name()) + ")");
+				String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
+				body = "LET self == " + selfVar(r) + "[r] IN (" + await + run(step.stmts(), st, new Ctx(false, ctxName, base(r))) + ")";
+			}
+			parts.add(body);
+			s.append(n).append("(r) == ").append(String.join(" /\\ ", parts)).append('\n');
+			first = false;
+		}
+		s.append(base(r)).append("(r) == ").append(String.join(" \\/ ", stepNames)).append('\n');
+		actionNames.add("(\\E r \\in " + records(r) + " : " + base(r) + "(r))");
 	}
 
 	static GeneratedSpec emit(Program p) {
@@ -180,11 +284,28 @@ final class Emitter {
 				s.append(n).append(" == ").append(callStep(c)).append('\n');
 			}
 		}
+		List<String> done = new ArrayList<>();
+		for (Ir.Action a : m.actions()) {
+			if (a instanceof Ir.CallRecords r) {
+				callRecords(s, r, actionNames);
+				done.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] = \"Done\")");
+			}
+		}
+		if (!done.isEmpty()) {
+			// As PlusCal's Terminating: a run whose calls have all ended stutters, so it is no deadlock.
+			s.append("Terminating == ").append(String.join(" /\\ ", done)).append(" /\\ UNCHANGED vars\n");
+			actionNames.add("Terminating");
+		}
 		s.append("Next == ").append(actionNames.isEmpty() ? "FALSE" : String.join(" \\/ ", actionNames)).append('\n');
 		StringBuilder spec = new StringBuilder("Spec == Init /\\ [][Next]_vars");
 		p.plan().fairness().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString)))
-				.forEach(f -> spec.append(" /\\ ").append(f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(")
-						.append(Names.call(f.getKey().cls().name(), f.getKey().name())).append(')'));
+				.forEach(f -> {
+					String wf = f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(";
+					String n = Names.call(f.getKey().cls().name(), f.getKey().name());
+					Optional<Ir.CallRecords> rec = m.actions().stream().filter(a -> a instanceof Ir.CallRecords r && r.op().equals(f.getKey()))
+							.map(Ir.CallRecords.class::cast).findFirst();
+					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + n + ")"));
+				});
 		s.append(spec).append('\n');
 		for (Ir.Query q : m.queries()) {
 			St st = base();
@@ -198,7 +319,7 @@ final class Emitter {
 			}
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
-			s.append(inv.name()).append(" == \\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
+			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
 		}
 		for (Ir.AssocVar a : m.state().assocs()) {
 			multCheck(s, a, a.first(), a.second(), true);
@@ -284,6 +405,13 @@ final class Emitter {
 		for (Ir.AssocVar a : m.state().assocs()) {
 			st.cur.put(a.name(), "{}");
 			st.elems.put(a.name(), new ArrayList<>());
+		}
+		for (Ir.Action a : m.actions()) {
+			if (a instanceof Ir.CallRecords r) {
+				st.cur.put(pcVar(r), "[r \\in " + records(r) + " |-> \"Idle\"]");
+				st.cur.put(selfVar(r), "[r \\in " + records(r) + " |-> Undef]");
+				frames(r).forEach(n -> st.cur.put(base(r) + "_" + n, "[r \\in " + records(r) + " |-> Undef]"));
+			}
 		}
 		return st;
 	}
@@ -397,6 +525,12 @@ final class Emitter {
 		if (s instanceof Ir.AssignLocal a) {
 			String value = ex(a.value(), st);
 			boolean undef = undef(a.value(), st);
+			if (c.rec() != null) {
+				// A local of a call record lives across its steps: one frame variable per local, indexed by record.
+				String fv = c.rec() + "_" + a.v().name();
+				st.locals.put(a.v().name(), new Loc("(" + value + ")", undef));
+				return bind(st, fv, "[" + cur(st, fv) + " EXCEPT ![r] = " + value + "]", c, rest);
+			}
 			if (c.closed()) {
 				st.locals.put(a.v().name(), new Loc("(" + value + ")", undef));
 				return run(rest, st, c);
@@ -423,6 +557,13 @@ final class Emitter {
 		}
 		if (s instanceof Ir.Create cr) {
 			return create(cr, st, c, rest);
+		}
+		if (s instanceof Ir.Goto g) {
+			if (c.rec() == null) {
+				throw new PluginError("a goto outside a body run by call records");
+			}
+			String v = c.rec() + "_pc";
+			return bind(st, v, "[" + cur(st, v) + " EXCEPT ![r] = " + quote(g.target().name()) + "]", c, List.of());
 		}
 		throw new PluginError("a statement lands in a later unit");
 	}

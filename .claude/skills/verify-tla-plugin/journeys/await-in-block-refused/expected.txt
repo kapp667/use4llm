@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.
+cmds.cmd> 
+use> 

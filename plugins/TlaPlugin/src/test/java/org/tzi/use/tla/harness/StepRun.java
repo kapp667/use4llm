@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.tzi.use.tla.api.GeneratedSpec;
 import org.tzi.use.tla.api.LoweredModel;
+import org.tzi.use.tla.api.Module;
 import org.tzi.use.tla.api.Ok;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.RefusalCode;
@@ -51,6 +52,42 @@ public final class StepRun {
 		}
 		Outcome<TlcVerdict> verdict = TlcRunner.check(files.value(), Env.tlcJar(), new TlcRunOptions(true, 120));
 		return verdict instanceof Ok<TlcVerdict> v ? Optional.of(v.value()) : Optional.empty();
+	}
+
+	/**
+	 * The deepest state a broken variant's run explores. A program change can make a call start again from its first step
+	 * for ever, so that a counter grows without bound and TLC never ends. Every ProgramChange run carries this bound as a
+	 * state constraint. No judge of a U5 claim reaches half of it, so the bound cuts only states that no judge has.
+	 */
+	public static final int MUTANT_DEPTH = 40;
+
+	/** The spec with a state constraint that stops TLC at MUTANT_DEPTH steps from the initial state. */
+	static GeneratedSpec bounded(GeneratedSpec spec) {
+		String tla = spec.main().tla();
+		int end = tla.lastIndexOf("\n====");
+		if (end < 0) {
+			throw new AssertionError("no module end in " + spec.main().name());
+		}
+		String bound = "\nMutantBound == TLCGet(\"level\") <= " + MUTANT_DEPTH;
+		String cfg = spec.cfg().endsWith("\n") ? spec.cfg() : spec.cfg() + "\n";
+		return new GeneratedSpec(new Module(spec.main().name(), tla.substring(0, end) + bound + tla.substring(end)), spec.atomic(), cfg + "CONSTRAINT MutantBound\n");
+	}
+
+	/**
+	 * The verdict of TLC on the plugin's spec of a lowered model, with the mutant applied. A stage that refuses, a TLC that
+	 * fails, crashes or runs out of time each fail with their message. None of them is a verdict, so none of them kills a
+	 * mutant. A mutant that is a ProgramChange runs under MUTANT_DEPTH.
+	 */
+	public static TlcVerdict checked(LoweredModel lowered, Optional<Mutation> mutant) {
+		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
+		Program program = Out.ok(CoreTestPort.plan(lowered, disabled));
+		boolean broken = mutant.isPresent() && mutant.get() instanceof ProgramChange;
+		if (broken) {
+			program = ((ProgramChange) mutant.get()).change().apply(program);
+		}
+		GeneratedSpec spec = CoreTestPort.emit(program);
+		SpecFiles files = Out.ok(SpecWriter.write(broken ? bounded(spec) : spec, Env.tempDir("steprun")));
+		return Out.ok(TlcRunner.check(files, Env.tlcJar(), new TlcRunOptions(true, 120)));
 	}
 
 	/** The verdict of the plugin on a lowered model with the mutant applied. */

@@ -41,6 +41,7 @@ org/tzi/use/tla/api/Ir$BoolKind.class
 org/tzi/use/tla/api/Ir$BoolLit.class
 org/tzi/use/tla/api/Ir$BoolOp.class
 org/tzi/use/tla/api/Ir$BoolT.class
+org/tzi/use/tla/api/Ir$CallRecords.class
 org/tzi/use/tla/api/Ir$CallStep.class
 org/tzi/use/tla/api/Ir$Compare.class
 org/tzi/use/tla/api/Ir$CompareOp.class
@@ -51,6 +52,7 @@ org/tzi/use/tla/api/Ir$CreateStep.class
 org/tzi/use/tla/api/Ir$End.class
 org/tzi/use/tla/api/Ir$Expr.class
 org/tzi/use/tla/api/Ir$Formula.class
+org/tzi/use/tla/api/Ir$Goto.class
 org/tzi/use/tla/api/Ir$Holds.class
 org/tzi/use/tla/api/Ir$If.class
 org/tzi/use/tla/api/Ir$InitCall.class

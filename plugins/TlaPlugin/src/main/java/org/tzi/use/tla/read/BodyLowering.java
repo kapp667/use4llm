@@ -1,7 +1,10 @@
 package org.tzi.use.tla.read;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.tzi.use.tla.api.ClassRef;
 import org.tzi.use.tla.api.Ir;
@@ -12,10 +15,13 @@ import org.tzi.use.uml.ocl.expr.ExpConstString;
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.sys.soil.MAssertStatement;
 import org.tzi.use.uml.sys.soil.MAttributeAssignmentStatement;
+import org.tzi.use.uml.sys.soil.MAwaitStatement;
 import org.tzi.use.uml.sys.soil.MBlockStatement;
 import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
 import org.tzi.use.uml.sys.soil.MEmptyStatement;
+import org.tzi.use.uml.sys.soil.MGotoStatement;
 import org.tzi.use.uml.sys.soil.MIterationStatement;
+import org.tzi.use.uml.sys.soil.MLabelledStatement;
 import org.tzi.use.uml.sys.soil.MLibraryOperationCallStatement;
 import org.tzi.use.uml.sys.soil.MLinkInsertionStatement;
 import org.tzi.use.uml.sys.soil.MNewObjectStatement;
@@ -44,6 +50,131 @@ final class BodyLowering {
 		BodyLowering lowering = new BodyLowering(refusals, op.toString());
 		List<Ir.Stmt> stmts = lowering.list(statement, true);
 		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)));
+	}
+
+	/** The label at which a call record ends. */
+	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
+
+	private final Map<String, Ir.Step> steps = new LinkedHashMap<>();
+	private final IdentityHashMap<MAwaitStatement, String> awaits = new IdentityHashMap<>();
+
+	/**
+	 * The body of an operation run by call records, cut into steps. The first step, labelled with the operation's
+	 * name, runs when the call starts. A label starts a step. An await that holds runs on in the same step; one that
+	 * does not ends the step, and the step that the await opens goes on once it holds. Each step ends with a Goto.
+	 */
+	static Ir.Body lowerSteps(Refusals refusals, OpRef op, MStatement statement, Ir.LabelRef end) {
+		BodyLowering lowering = new BodyLowering(refusals, op.toString());
+		MStatement root = statement instanceof MBlockStatement b ? b.getBody() : statement;
+		List<MStatement> nodes = flat(root);
+		List<Ir.Stmt> first = lowering.cut(nodes, List.of(new Ir.Goto(end)));
+		for (int i = 0; i < nodes.size(); i++) {
+			if (nodes.get(i) instanceof MLabelledStatement l) {
+				lowering.step(l, nodes.subList(i + 1, nodes.size()), List.of(new Ir.Goto(end)));
+			}
+		}
+		List<Ir.Step> all = new ArrayList<>();
+		all.add(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), first));
+		all.addAll(lowering.steps.values());
+		return new Ir.Body(all);
+	}
+
+	private static List<MStatement> flat(MStatement s) {
+		List<MStatement> out = new ArrayList<>();
+		if (s instanceof MSequenceStatement seq) {
+			seq.getStatements().forEach(one -> out.addAll(flat(one)));
+		} else if (s != null && !(s instanceof MEmptyStatement)) {
+			out.add(s);
+		}
+		return out;
+	}
+
+	private static boolean holdsAwait(MStatement s) {
+		return switch (s) {
+			case MAwaitStatement a -> true;
+			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::holdsAwait);
+			case MBlockStatement b -> holdsAwait(b.getBody());
+			case MLabelledStatement l -> holdsAwait(l.getStatement());
+			case MWhileStatement w -> holdsAwait(w.getBody());
+			case MConditionalExecutionStatement c -> holdsAwait(c.getThenStatement()) || (c.getElseStatement() != null && holdsAwait(c.getElseStatement()));
+			case null, default -> false;
+		};
+	}
+
+	/** The statements of a step from these statements on, then cont, which ends with a Goto. */
+	private List<Ir.Stmt> cut(List<MStatement> nodes, List<Ir.Stmt> cont) {
+		List<Ir.Stmt> out = new ArrayList<>();
+		for (int i = 0; i < nodes.size(); i++) {
+			MStatement s = nodes.get(i);
+			List<MStatement> after = nodes.subList(i + 1, nodes.size());
+			switch (s) {
+				case MGotoStatement g -> {
+					out.add(new Ir.Goto(new Ir.LabelRef(g.getName())));
+					return out;
+				}
+				case MLabelledStatement l -> {
+					step(l, after, cont);
+					out.add(new Ir.Goto(new Ir.LabelRef(l.getName())));
+					return out;
+				}
+				case MAwaitStatement a -> {
+					List<Ir.Stmt> rest = cut(after, cont);
+					String label = awaits.computeIfAbsent(a, k -> "await_" + (awaits.size() + 1));
+					Optional<Ir.Expr> cond = exprs.lower(a.getCondition());
+					if (cond.isEmpty()) {
+						return out;
+					}
+					steps.putIfAbsent(label, new Ir.Step(new Ir.LabelRef(label), cond, rest));
+					out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(new Ir.LabelRef(label)))));
+					return out;
+				}
+				case MConditionalExecutionStatement c -> {
+					List<Ir.Stmt> rest = cut(after, cont);
+					Optional<Ir.Expr> cond = exprs.lower(c.getCondition());
+					List<Ir.Stmt> then = cut(flat(c.getThenStatement()), rest);
+					List<Ir.Stmt> otherwise = cut(flat(c.getElseStatement()), rest);
+					cond.ifPresent(e -> out.add(new Ir.If(e, then, otherwise)));
+					return out;
+				}
+				case MWhileStatement w -> {
+					boolean await = holdsAwait(w);
+					unsupported(await ? RefusalCode.UNLABELLED_WHILE_AWAIT : RefusalCode.UNLABELLED_WHILE,
+							await ? "a while that holds an await with no label (a while that holds an await must carry a label)"
+									: "a while loop with no label", s, out);
+					return out;
+				}
+				case MBlockStatement b -> {
+					boolean await = holdsAwait(b);
+					unsupported(await ? RefusalCode.AWAIT_IN_NESTED_BLOCK : RefusalCode.NESTED_BLOCK,
+							await ? "an await inside a nested begin ... end block" : "a nested begin ... end block", s, out);
+					return out;
+				}
+				default -> statement(s, false, out);
+			}
+		}
+		out.addAll(cont);
+		return out;
+	}
+
+	/** The step that the label opens. A labelled while is the step's loop: its body goes back to the label. */
+	private void step(MLabelledStatement l, List<MStatement> after, List<Ir.Stmt> cont) {
+		String name = l.getName();
+		if (steps.containsKey(name)) {
+			return;
+		}
+		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), List.of()));
+		List<Ir.Stmt> stmts;
+		if (l.getStatement() instanceof MWhileStatement w) {
+			List<Ir.Stmt> exit = cut(after, cont);
+			List<Ir.Stmt> body = cut(flat(w.getBody()), List.of(new Ir.Goto(new Ir.LabelRef(name))));
+			Optional<Ir.Expr> cond = exprs.lower(w.getCondition());
+			stmts = cond.isPresent() ? List.of(new Ir.If(cond.get(), body, exit)) : List.of();
+		} else {
+			List<MStatement> from = new ArrayList<>(flat(l.getStatement()));
+			from.addAll(after);
+			stmts = cut(from, cont);
+		}
+		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), stmts));
 	}
 
 	private List<Ir.Stmt> list(MStatement s, boolean top) {

@@ -38,8 +38,8 @@ b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	DisableOutputSt
 b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
 b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
 b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
-b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	-	ConcurrentCalls, leads-to
-b-20	PROVED	BodyLowering	U5	VerdictEquals	-	
+b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	WeakFairnessDropped	ConcurrentCalls, leads-to
+b-20	PROVED	BodyLowering	U5	VerdictEquals	LabelsDropped	
 b-21	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	<<A>>_v from angle
 b-22	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	
 b-23	PROVED	CheckPlanner	U4	VerdictEquals	DeadlockOff	Deadlock checking
@@ -54,15 +54,15 @@ b-32	PROVED	CheckPlanner	U4	VerdictEquals	PreconditionWidened
 b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the init operation
 b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
 b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
-b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	-	Jump to the opening label
-b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	-	UNLABELLED_WHILE_AWAIT
+b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	GotoDropped	Jump to the opening label
+b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	DisableUnlabelledWhileAwait	UNLABELLED_WHILE_AWAIT
 b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	-	CHOICE_OUTSIDE_PROCESS
-b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	await in a labelled while
-b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	await in an if branch
-b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	-	Holding await adds no step boundary (1.7)
-b-46	REFUSED	BodyLowering	U5	Refused(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	-	AWAIT_IN_NESTED_BLOCK
+b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in a labelled while
+b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in an if branch
+b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysCuts	Holding await adds no step boundary (1.7)
+b-46	REFUSED	BodyLowering	U5	Refused(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	DisableAwaitInNestedBlock	AWAIT_IN_NESTED_BLOCK
 b-47	REFUSED	BodyLowering	U6	Refused(AWAIT_NOT_FIRST, -)	-	AWAIT_NOT_FIRST
-b-48	PROVED	BodyLowering	U5	ReachableValuesEqual(n)	-	
+b-48	PROVED	BodyLowering	U5	ReachableValuesEqual(n)	GotoDropped	
 b-50	PROVED	BodyLowering	U6	ReachableValuesEqual(n, pc)	-	
 b-51	PROVED	BodyLowering	U6	ReachableValuesEqual(n, free, pc, t)	-	
 b-52	PROVED	BodyLowering	U6	ReachableValuesEqual(all states)	-	

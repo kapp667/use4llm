@@ -2,6 +2,7 @@ package org.tzi.use.tla.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -50,11 +51,21 @@ class ClaimHarnessTest {
 		assertFalse(summary.ok());
 	}
 
+	/** A mutant whose spec TLC cannot run is no kill: the claim run fails instead of returning false. */
+	@Test
+	void H13_aMutantWhoseTlcRunFailsFailsTheClaimRunInsteadOfKillingTheMutant() {
+		Mutation stringForNumber = new ProgramChange(program -> (org.tzi.use.tla.core.Program) IrRewrite.rewrite(program,
+				node -> node instanceof org.tzi.use.tla.api.Ir.IntLit ? new org.tzi.use.tla.api.Ir.StrLit("not a number") : node));
+		LiveClaim claim = new AllClaims().apply(row("b-44"));
+		assertTrue(claim.holds(Optional.empty()));
+		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(stringForNumber)));
+	}
+
 	@Test
 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
 		ClaimHarness.write(summary, Env.work());
-		assertEquals("claims live=19 pending=57 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+		assertEquals("claims live=28 pending=48 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
 		assertTrue(summary.ok());
 	}
 }

@@ -24,6 +24,8 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 - **A violated property.** Run `scripts/drive.sh` on `journeys/property-violated`. The transcript holds one `PROPERTY_VIOLATED` line, the exit status is 2, and `out/` keeps `Counter.cfg` and `Counter.tla`.
 - **A deadlock.** Run it on `journeys/deadlock`. The transcript holds `DEADLOCK after 4 steps` and the exit status is 2.
 
+- **A labelled body that the plugin lowers.** Run `scripts/drive.sh ... journeys/labelled-body-lowered <evidence> <tla2tools.jar>`. The journey loads `u8-loop.use` from `p2p/tla-plugin/handover/models/b/`, a `calls="1"` operation with a labelled `while` that holds an await. The transcript has no `Error:` line and the shell prints nothing after TLC finds no error. The run exits 0, and `out/LoopToy.tla` and `out/LoopToy.cfg` stay.
+
 ## Gotchas
 
 - Keep `check-stops-before-tlc` on a model that `Lowering` still refuses. The self-model refuses while it uses `Set(String)`, `allInstances` and navigation.

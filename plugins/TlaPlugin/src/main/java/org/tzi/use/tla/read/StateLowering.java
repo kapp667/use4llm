@@ -87,7 +87,7 @@ final class StateLowering {
 		Optional<Ir.InitCall> init = Optional.empty();
 		for (MClass cls : classes) {
 			for (MOperation op : sorted(cls.operations())) {
-				Optional<Ir.CallStep> call = operation(cls, op);
+				Optional<Ir.Action> call = operation(cls, op);
 				call.ifPresent(actions::add);
 				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
 					OpRef ref = opRef(cls, op);
@@ -306,13 +306,31 @@ final class StateLowering {
 	}
 
 	/** One CallStep per settings step. Other roles are refused or, with none, left alone: nothing can call them. */
-	private Optional<Ir.CallStep> operation(MClass cls, MOperation op) {
+	private Optional<Ir.Action> operation(MClass cls, MOperation op) {
 		OpRef ref = opRef(cls, op);
 		String element = ref.toString();
 		if (!op.postConditions().isEmpty()) {
 			refusals.refuse(RefusalCode.POSTCONDITION, element, "postcondition of " + element);
 		}
 		OpRole role = settings.ops().get(ref);
+		if (role instanceof ConcurrentCalls cc && op.hasStatement()) {
+			Map<String, Ir.Expr> params = new java.util.HashMap<>();
+			for (var p : op.paramList()) {
+				org.tzi.use.tla.api.FiniteDomain d = cc.params().get(p.name());
+				if (d == null) {
+					refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a parameter of call records with no domain: " + p.name() + " of " + element);
+					return Optional.empty();
+				}
+				params.put(p.name(), new Ir.SetLit(d.values().stream().map(StateLowering::literal).toList()));
+			}
+			ExprLowering exprs = new ExprLowering(refusals, element);
+			List<Ir.Expr> pres = new ArrayList<>();
+			for (MPrePostCondition pre : op.preConditions()) {
+				exprs.lower(pre.expression()).ifPresent(pres::add);
+			}
+			Ir.LabelRef end = cc.reuse() ? new Ir.LabelRef("Idle") : BodyLowering.DONE;
+			return Optional.of(new Ir.CallRecords(ref, cc.records(), pres, params, BodyLowering.lowerSteps(refusals, ref, op.getStatement(), end)));
+		}
 		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
 			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);
 			return Optional.empty();
@@ -330,6 +348,14 @@ final class StateLowering {
 			exprs.lower(pre.expression()).ifPresent(pres::add);
 		}
 		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement())));
+	}
+
+	private static Ir.Expr literal(Object v) {
+		return switch (v) {
+			case Boolean b -> new Ir.BoolLit(b);
+			case String str -> new Ir.StrLit(str);
+			default -> new Ir.IntLit(((Number) v).longValue());
+		};
 	}
 
 	/** Rows A9 and A12: loaded invariants are invariants like the others. */
@@ -355,7 +381,8 @@ final class StateLowering {
 			}
 			Optional<Ir.Expr> body = new ExprLowering(refusals, element).lower(inv.bodyExpression());
 			if (ok && body.isPresent()) {
-				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get())));
+				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
+				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get()), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
 			}
 		}
 		return out;

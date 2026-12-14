@@ -7,7 +7,7 @@ description: Check that the TLA+ the plugin generates for a settings step means 
 
 The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home` (the `use-gui.jar` and the plugin jars of `lib/`).
 
-Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is the jar that `plugins/TlaPlugin/gate.sh` builds. `<tla2tools.jar>` is the pinned TLC jar.
+Paths are relative to the repository root. `<USE home>` is a USE home of the fork's `TLA+` build. `<plugin jar>` is `bazel-bin/use-assembly/use_home/lib/plugins/TlaPlugin.jar`. `<tla2tools.jar>` is the pinned TLC jar.
 
 ## The promise
 
@@ -21,8 +21,14 @@ No verifier runs on the plugin's Java code, so the check runs the real artifacts
 
 ## Run it
 
-1. Build the jar with `plugins/TlaPlugin/gate.sh <USE home> <tla2tools.jar> <work dir>`. The jar is `<work dir>/TlaPlugin.jar`. Java 21 is required.
-2. Run the check. It needs no privilege and writes only to a temporary folder.
+1. Build the USE home with `bazel build //use-assembly:use_home`. The plugin jar is `bazel-bin/use-assembly/use_home/lib/plugins/TlaPlugin.jar`. Java 21 is required. The plugin's own gate, `plugins/TlaPlugin/gate.sh`, takes no argument and runs as `//plugins/TlaPlugin:gate_test`.
+2. Run the check with the skill's own `ci.sh`. It needs no privilege and writes only to a temporary folder and to the store of passed chunks.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/ci.sh bazel-bin/use-assembly/use_home bazel-bin/use-assembly/use_home/lib/plugins/TlaPlugin.jar <tla2tools.jar> <work dir>
+```
+
+To run part of the scope, call the script itself:
 
 ```sh
 python3 -I .claude/skills/verify-tla-plugin-steps/steps_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--limit N] [--keep DIR]
@@ -141,7 +147,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `f416cd65`. U4 changed `Emitter`, `Reporter` and `StateLowering` to lower fairness, the angle form and temporal properties. Every case of this skill passes on the jar built at this commit, through `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`. To see whether the covered code changed since then, run this command.
+Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
 
 ```sh
 git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java

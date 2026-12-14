@@ -42,14 +42,12 @@ final class ModelAnalysis {
 				if (!s.params().isEmpty()) {
 					out.add(later(op.toString(), "param"));
 				}
-			} else if (role instanceof ConcurrentCalls) {
-				out.add(later(op.toString(), "calls"));
 			} else if (role instanceof ProcessBody) {
 				out.add(later(op.toString(), "process"));
 			}
 		});
 		settings.invariants().forEach((inv, s) -> {
-			if (s.at() == At.QUIESCENT) {
+			if (s.at() == At.QUIESCENT && settings.ops().values().stream().noneMatch(r -> r instanceof ConcurrentCalls)) {
 				out.add(later(inv, "at=quiescent"));
 			}
 		});
