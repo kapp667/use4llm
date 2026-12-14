@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/pr.yml b/.github/workflows/pr.yml
-index 713df3df..655c3b69 100644
+index 29430751..9dc03969 100644
 --- a/.github/workflows/pr.yml
 +++ b/.github/workflows/pr.yml
 @@ -129,7 +129,7 @@ jobs:
@@ -10,4 +10,4 @@ index 713df3df..655c3b69 100644
 +        run: bazel build --config=ci --norun_validations //... 2>&1 | tee "$RUNNER_TEMP/build.log"
  
        # The Error Prone check reads the Javac actions of the build as the aquery gives them, with the
-       # param file contents: the plugin argument, the locked processor path and the Vanilla builder.
+       # param file contents. It checks the plugin argument, the locked processor path, and the full

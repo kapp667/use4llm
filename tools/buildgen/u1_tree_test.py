@@ -75,6 +75,30 @@ org.junit.jupiter:junit-jupiter test
 com.tngtech.archunit:archunit test""",
 }
 
+# Dependencies that build/model.toml declares and no effective POM lists, added for strict Java deps
+# (kapp667/use4llm#196). Same row format as DEPS. A dependency in neither table fails test_c2.
+# Modules without a POM record (the check modules) are listed here only for the rows they must keep.
+STRICT_DEPS_ADDED = {
+    "use-core": """org.junit.jupiter:junit-jupiter-api test
+junit:junit test
+com.tngtech.archunit:archunit test
+com.tngtech.archunit:archunit-junit5-api test""",  # #196: test_lib uses these classes directly
+    "use-gui": """org.openjfx:javafx-base compile
+org.junit.jupiter:junit-jupiter-api test
+com.tngtech.archunit:archunit test
+com.tngtech.archunit:archunit-junit5-api test""",  # #196: javafx.* classes in the linux jars, test_lib classes
+    "plugins/ModelValidator": """com.google.guava:guava provided
+org.hamcrest:hamcrest-core test""",  # #196: the plugin uses Guava and Hamcrest classes directly
+    "plugins/TlaPlugin": """org.junit.jupiter:junit-jupiter-api test
+org.junit.jupiter:junit-jupiter-params test
+org.opentest4j:opentest4j test""",  # #196: test_lib uses these classes directly
+    "plugins/ModelValidator/checks": "org.junit.jupiter:junit-jupiter-api test",  # #196: test_lib
+    "plugins/ModelValidator/oracle": "org.junit.jupiter:junit-jupiter-api test",  # #196: test_lib
+    "plugins/TlaPlugin/checks": "org.junit.jupiter:junit-jupiter-api test",  # #196: test_lib
+    "plugins/use-skill-checks": "org.junit.jupiter:junit-jupiter-api test",  # #196: test_lib
+    "plugins/assembly-checks": "org.junit.jupiter:junit-jupiter-api test",  # #196: test_lib
+}
+
 # `.bazelrc` rows of spec C9: (config prefix, flag, optional required value part)
 BAZELRC = [
     ("common", "--java_runtime_version=remotejdk_21"), ("common", "--tool_java_runtime_version=remotejdk_21"),
@@ -116,19 +140,26 @@ class Model(unittest.TestCase):
         self.assertEqual(sorted(x["path"] for x in m["module"]), sorted(MODULES))
         self.assertEqual(m["release"]["version"], "7.5.0")
 
-    def test_c2_dependencies_equal_the_effective_poms(self):
+    def test_c2_dependencies_equal_the_effective_poms_plus_the_strict_deps_additions(self):
         mods = {x["path"]: x for x in model()["module"]}
-        for path, table in DEPS.items():
-            want = sorted(table.splitlines())
+        for path in STRICT_DEPS_ADDED:
+            self.assertIn(path, mods)
+        for path, mod in mods.items():
             got = []
-            for d in mods[path]["deps"]:
+            for d in mod["deps"]:
                 row = f"{d['dep']} {d['scope']}"
                 if d.get("exclusions"):
                     row += " " + ",".join(sorted(d["exclusions"]))
                 got.append(row)
                 if d["scope"] == "system":
                     self.assertEqual(os.path.basename(d["jar"]), d["dep"].split(":")[1] + ".jar")
-            self.assertEqual(sorted(got), want, path)
+            added = STRICT_DEPS_ADDED.get(path, "").splitlines()
+            if path in DEPS:
+                pom = DEPS[path].splitlines()
+                self.assertEqual(sorted(got), sorted(pom + added), path)
+            else:
+                # no POM record: only the strict-deps rows are known, and each must still be declared
+                self.assertLessEqual(set(added), set(got), path)
 
     def test_c4_resolution_sets(self):
         # Maven resolves junit:junit 4.13.2 for use-core and 4.13.1 for use-gui, so one set cannot
