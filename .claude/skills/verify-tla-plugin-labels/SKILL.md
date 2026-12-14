@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `LEAD-SETS`. The check passes on the jar built at the commit that holds this skill. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `7cc4cef6`. The check passes on the jar built at the commit that holds this skill. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
