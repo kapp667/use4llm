@@ -7,18 +7,18 @@ a-5	PROVED	ExprLowering	U11	VerdictEquals	ConcatSwapped
 a-6	PROVED	ExprLowering	U11	VerdictEquals	AnySeqLast	FirstMatch: any on a Sequence picks the first match
 a-7	PROVED	ExprLowering,Prelude	U11	VerdictEquals	UndefIsZero	Undef
 a-8	PROVED	StateLowering,BodyLowering	U11	VerdictEquals	UpdateResetsSeq	Attributes as functions, RECURSIVE query operators
-a-9	PROVED	ExprLowering	U12	VerdictEquals	-	
-a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	-	
-a-11	PROVED	ExprLowering	U12	VerdictEquals	-	
-a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Powerset
-a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	-	Guard stops TLC above 16 elements, and the runner reports EvaluationError
+a-9	PROVED	ExprLowering	U12	VerdictEquals	SubSeqPastEnd	
+a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	ProductSwapped	
+a-11	PROVED	ExprLowering	U12	VerdictEquals	BagUnionAsSet	
+a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	PowersetDropsEmpty	Powerset
+a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	PowersetUnguarded	Guard stops TLC above 16 elements, and the runner reports EvaluationError
 a-14	PROVED	ExprLowering,BodyLowering,Prelude	U7	ReachableValuesEqual(s, ok, n)	AnyOfZero	AnyOf, and Either and With in a process step
-a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	-	MapLit, MapPut as :> and @@
-a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	MapGet on a missing key is Undef
+a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	PutDropsOldKeys	MapLit, MapPut as :> and @@
+a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	GetMissingDefined	MapGet on a missing key is Undef
 a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE refuses the model, and tla refuses with NO_MODEL
-a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	-	FunctionSet
-a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Undefined element gives Undef
-a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	-	Guard stops TLC past 65536 maps
+a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	FunSetMissesOne	FunctionSet
+a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	FunUndefKept	Undefined element gives Undef
+a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	FunctionsUnguarded	Guard stops TLC past 65536 maps
 a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, C::r)	DisableRealType	REAL_TYPE
 a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, C::barePow)	DisableBarePow	BARE_POW
 a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, C::sortString)	DisableSortStringKey	SORT_STRING_KEY

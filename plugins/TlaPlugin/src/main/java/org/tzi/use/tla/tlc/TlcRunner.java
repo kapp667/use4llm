@@ -67,7 +67,7 @@ public final class TlcRunner {
 
 	/** What a message code means. Every code the plugin accepts has one row here. */
 	private enum Kind {
-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY, ACTION_PROPERTY
+		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, INVARIANT_EVALUATION, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY, ACTION_PROPERTY
 	}
 
 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
@@ -76,7 +76,7 @@ public final class TlcRunner {
 			Map.entry(2194, Kind.INFO), Map.entry(2199, Kind.COUNTS), Map.entry(2200, Kind.INFO),
 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
-			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
+			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION),
 			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
 			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2112, Kind.ACTION_PROPERTY), Map.entry(2264, Kind.INFO),
 			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
@@ -233,6 +233,15 @@ public final class TlcRunner {
 					}
 				}
 				case ASSERT -> assertMessage = Optional.of(assertText(body));
+				case INVARIANT_EVALUATION -> {
+					// A guard's Assert inside an invariant: the message follows TLC's Assert line. Any other failure stays unknown.
+					int at = body.indexOf("The first argument of Assert evaluated to FALSE; the second argument was:");
+					if (at >= 0) {
+						assertMessage = Optional.of(assertText(body.subList(at, body.size())));
+					} else {
+						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
+					}
+				}
 				case ASSUMPTION -> {
 					Optional<String> name = assumptionName(first, mainModule, source);
 					if (name.isEmpty()) {

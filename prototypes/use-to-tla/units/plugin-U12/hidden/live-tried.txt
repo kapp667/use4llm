@@ -1,0 +1,5 @@
+map: exit 0
+variables: Sys, Sys_pc
+generated: 73 states generated, 12 distinct states found, 0 states left on queue.
+judge: 73 states generated, 12 distinct states found, 0 states left on queue.
+LIVE PASS

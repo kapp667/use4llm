@@ -28,6 +28,8 @@ import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.mm.MPrePostCondition;
 import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.MapType;
+import org.tzi.use.uml.ocl.type.TupleType;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.value.BooleanValue;
@@ -269,6 +271,20 @@ final class StateLowering {
 		if (t.isTypeOfClass() && t instanceof MClass c) {
 			return Optional.of(new Ir.ObjT(new ClassRef(c.name())));
 		}
+		if (t instanceof MapType mt) {
+			return type(mt.keyType(), element).flatMap(k -> type(mt.valueType(), element).map(v -> new Ir.MapT(k, v)));
+		}
+		if (t instanceof TupleType tt) {
+			List<Ir.Field<Ir.TypeTag>> parts = new ArrayList<>();
+			for (TupleType.Part p : tt.getParts().values()) {
+				Optional<Ir.TypeTag> one = type(p.type(), element);
+				if (one.isEmpty()) {
+					return Optional.empty();
+				}
+				parts.add(new Ir.Field<>(p.name(), one.get()));
+			}
+			return Optional.of(new Ir.TupleT(parts));
+		}
 		if ((t.isTypeOfSet() || t.isTypeOfSequence()) && t instanceof CollectionType c && c.elemType().isTypeOfInteger()) {
 			return Optional.of(t.isTypeOfSet() ? new Ir.SetT(new Ir.IntT()) : new Ir.SeqT(new Ir.IntT()));
 		}
@@ -414,16 +430,35 @@ final class StateLowering {
 			}
 			return Optional.empty();
 		}
-		if (op.paramList().size() > 0) {
-			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "parameters of " + element);
-			return Optional.empty();
+		Map<String, Ir.Expr> params = new java.util.HashMap<>();
+		for (var p : op.paramList()) {
+			org.tzi.use.tla.api.FiniteDomain d = role instanceof SettingsStep step ? step.params().get(p.name()) : null;
+			if (d == null) {
+				d = basic(p.type()).map(b -> settings.model().domains().get(b)).orElse(null);
+			}
+			if (d == null) {
+				refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a parameter of a settings step with no domain: " + p.name() + " of " + element);
+				return Optional.empty();
+			}
+			params.put(p.name(), new Ir.SetLit(d.values().stream().map(StateLowering::literal).toList()));
 		}
 		ExprLowering exprs = new ExprLowering(refusals, element);
 		List<Ir.Expr> pres = new ArrayList<>();
 		for (MPrePostCondition pre : op.preConditions()) {
 			exprs.lower(pre.expression()).ifPresent(pres::add);
 		}
-		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement())));
+		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement()), params));
+	}
+
+	/** The basic type of a parameter, whose domain_T setting gives its values. */
+	private static Optional<org.tzi.use.tla.api.BasicType> basic(Type t) {
+		if (t.isTypeOfInteger()) {
+			return Optional.of(org.tzi.use.tla.api.BasicType.INTEGER);
+		}
+		if (t.isTypeOfString()) {
+			return Optional.of(org.tzi.use.tla.api.BasicType.STRING);
+		}
+		return t.isTypeOfBoolean() ? Optional.of(org.tzi.use.tla.api.BasicType.BOOLEAN) : Optional.empty();
 	}
 
 	private static Ir.Expr literal(Object v) {

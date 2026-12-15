@@ -343,8 +343,10 @@ final class Emitter {
 	 */
 	private static String dropUnused(String text) {
 		String out = text;
-		for (String op : List.of("UXor", "UseMod", "UseDiv")) {
-			int at = out.indexOf("\n" + op + "(a, b) == ");
+		for (String op : List.of("UXor", "UseMod", "UseDiv", "FunctionsGuard", "FunsOver", "PowersetGuard", "BagUnion", "BagSize", "BagCount",
+				"BagOf", "MapGet", "SortByKeys", "UseSubSeq", "UsePow")) {
+			java.util.regex.Matcher def = java.util.regex.Pattern.compile("\n" + op + "\\([^)]*\\) == ").matcher(out);
+			int at = def.find() ? def.start() : -1;
 			if (at >= 0 && out.split(java.util.regex.Pattern.quote(op + "("), -1).length == 2) {
 				out = out.substring(0, at) + out.substring(out.indexOf('\n', at + 1));
 			}
@@ -674,12 +676,17 @@ final class Emitter {
 	private String callStep(Ir.CallStep c) {
 		St st = base();
 		st.locals.put("self", new Loc("self", false));
+		StringBuilder bound = new StringBuilder();
+		for (String p : new java.util.TreeSet<>(c.params().keySet())) {
+			st.locals.put(p, new Loc("p__" + p, false));
+			bound.append("\\E p__").append(p).append(" \\in ").append(ex(c.params().get(p), st)).append(" : ");
+		}
 		List<String> parts = new ArrayList<>();
 		for (Ir.Expr pre : c.pres()) {
 			parts.add(truth(pre, st));
 		}
 		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
-		return "\\E self \\in " + c.op().cls().name() + " : (" + String.join(" /\\ ", parts) + ")";
+		return "\\E self \\in " + c.op().cls().name() + " : " + bound + "(" + String.join(" /\\ ", parts) + ")";
 	}
 
 	private void unchanged(List<String> parts, Set<String> written) {
@@ -1008,7 +1015,19 @@ final class Emitter {
 			return u.op() == Ir.UnaryOp.FIRST || u.op() == Ir.UnaryOp.LAST || undef(u.e(), st);
 		}
 		if (e instanceof Ir.Binary b) {
-			return undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
+			return b.op() == Ir.BinaryOp.MAP_GET || b.op() == Ir.BinaryOp.FUNCTIONS || undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
+		}
+		if (e instanceof Ir.SubSeq) {
+			return true;
+		}
+		if (e instanceof Ir.SortBy s) {
+			return undef(s.s(), st);
+		}
+		if (e instanceof Ir.FieldRead f) {
+			return undef(f.t(), st);
+		}
+		if (e instanceof Ir.MapPut m) {
+			return undef(m.m(), st);
 		}
 		if (e instanceof Ir.Filter f) {
 			return undef(f.s(), st);
@@ -1023,7 +1042,8 @@ final class Emitter {
 	}
 
 	private static boolean strictRight(Ir.BinaryOp op) {
-		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT;
+		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT
+				|| op == Ir.BinaryOp.BAG_UNION || op == Ir.BinaryOp.PRODUCT || op == Ir.BinaryOp.FUNCTIONS || op == Ir.BinaryOp.POW;
 	}
 
 	/** body with v bound to bound, then v's earlier binding restored. */
@@ -1068,6 +1088,15 @@ final class Emitter {
 					case SEQ_NOT_EMPTY -> "(" + x + " # <<>>)";
 					case FIRST -> "(IF " + x + " = <<>> THEN Undef ELSE Head(" + x + "))";
 					case LAST -> "(IF " + x + " = <<>> THEN Undef ELSE " + x + "[Len(" + x + ")])";
+					case BAG_OF -> "BagOf(" + x + ")";
+					case SET_TO_BAG -> "[e__ \\in " + x + " |-> 1]";
+					case SEQ_TO_SET -> "{" + x + "[j__] : j__ \\in DOMAIN " + x + "}";
+					case BAG_SIZE -> "BagSize(" + x + ")";
+					case MAP_KEYS -> "(DOMAIN " + x + ")";
+					case POWERSET -> "PowersetGuard(" + x + ")";
+					case FLATTEN_SETS -> "(UNION " + x + ")";
+					case FLATTEN_SEQS -> "(UNION {{s__[j__] : j__ \\in DOMAIN s__} : s__ \\in " + x + "})";
+					case FLATTEN_BAGS -> "(UNION {DOMAIN b__ : b__ \\in " + x + "})";
 				};
 				yield guarded(u.e(), u.e(), st, body);
 			}
@@ -1082,6 +1111,12 @@ final class Emitter {
 					case COUNT -> "(IF " + x + " \\in " + a + " THEN 1 ELSE 0)";
 					case APPEND -> "Append(" + a + ", " + x + ")";
 					case CONCAT -> "(" + a + " \\o " + x + ")";
+					case BAG_UNION -> "BagUnion(" + a + ", " + x + ")";
+					case BAG_COUNT -> "BagCount(" + a + ", " + x + ")";
+					case PRODUCT -> "{[first |-> p__, second |-> q__] : p__ \\in " + a + ", q__ \\in " + x + "}";
+					case FUNCTIONS -> "FunctionsGuard(" + a + ", " + x + ")";
+					case POW -> "UsePow(" + a + ", " + x + ")";
+					case MAP_GET -> "MapGet(" + a + ", " + x + ")";
 				};
 				yield guarded(b.a(), strictRight(b.op()) ? b.b() : b.a(), st, body);
 			}
@@ -1114,6 +1149,22 @@ final class Emitter {
 			}
 			case Ir.QueryCall c -> queryCall(c.op(), ex(c.receiver(), st), c.args().stream().map(x -> ex(x, st)).toList(), st);
 			case Ir.AllOf a -> cur(st, a.cls().name());
+			case Ir.SubSeq s -> guarded(s.lo(), s.hi(), st, guarded(s.s(), s.s(), st, "UseSubSeq(" + ex(s.s(), st) + ", " + ex(s.lo(), st) + ", " + ex(s.hi(), st) + ")"));
+			case Ir.SortBy s -> {
+				String seq = ex(s.s(), st);
+				String key = bound(s.v(), seq + "[k__]", st, () -> ex(s.key(), st));
+				yield guarded(s.s(), s.s(), st, "SortByKeys(" + seq + ", [k__ \\in DOMAIN " + seq + " |-> " + key + "])");
+			}
+			case Ir.RecordLit r -> "[" + r.parts().stream().map(p -> p.name() + " |-> " + ex(p.value(), st)).collect(Collectors.joining(", ")) + "]";
+			case Ir.FieldRead f -> guarded(f.t(), f.t(), st, ex(f.t(), st) + "." + f.name());
+			case Ir.MapLit m -> {
+				List<String> pairs = new ArrayList<>();
+				for (int i = m.keys().size() - 1; i >= 0; i--) {
+					pairs.add("(" + ex(m.keys().get(i), st) + " :> " + ex(m.values().get(i), st) + ")");
+				}
+				yield "(" + String.join(" @@ ", pairs) + ")";
+			}
+			case Ir.MapPut m -> guarded(m.m(), m.m(), st, "((" + ex(m.k(), st) + " :> " + ex(m.v(), st) + ") @@ " + ex(m.m(), st) + ")");
 			default -> throw new PluginError("an expression lands in a later unit");
 		};
 	}
