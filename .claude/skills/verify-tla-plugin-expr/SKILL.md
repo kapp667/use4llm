@@ -28,7 +28,7 @@ Both runs print every value, so a difference names the expression, the state and
 python3 -I .claude/skills/verify-tla-plugin-expr/expr_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs N] [--keep DIR] [--only I|B|S|Z|Q|G|M|L] [--count]
 ```
 
-It prints one line per chunk, then `PASS <n> expressions in 7 states, <v> values equal` with exit 0, or up to 40 findings, then `FAIL <k> findings in <n> expressions`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent. `--count` prints the number of expressions per type and runs nothing. `--only` runs the chunks of one type (`I` Integer, `B` Boolean, `S` String, `Z` Set(Integer), `Q` Sequence, `G` Bag, `M` Map) or `L`, the limits. `--keep DIR` keeps the generated models, commands and specs. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 and Python 3 are required.
+It prints one line per chunk, then `PASS <n> expressions, <v> values equal` with exit 0, or up to 40 findings, then `FAIL <k> findings in <n> expressions`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent. `--count` prints the number of expressions per type and runs nothing. `--only` runs the chunks of one type (`I` Integer, `B` Boolean, `S` String, `Z` Set(Integer), `Q` Sequence, `G` Bag, `M` Map) or `L`, the limits. `--keep DIR` keeps the generated models, commands and specs. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 and Python 3 are required.
 
 Measured, `ci.sh` on 4 cores takes 60 s wall for the 12,097 expressions (25 chunks and 3 limit runs). In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
 
@@ -36,13 +36,13 @@ Measured, `ci.sh` on 4 cores takes 60 s wall for the 12,097 expressions (25 chun
 
 The model has one object of class `C` with `n : Integer` (starts at -3, `inc` adds 1 up to 3, so 7 states) and `p : Boolean` (`inc` sets it to `n >= 0`). Each expression is the body of a query `q<i>() : <type>`, and an invariant `c<i>: self.q<i>() = self.q<i>() or true` makes the plugin lower it. TLC evaluates the operators in the 7 states after the object exists.
 
-- Operands, with no operation of the grammar in them. Integer: `self.n`, `(-3)`, `2`. Boolean: `true`, `self.p`. String: `''`, `'a'`, `'ab'`. Set(Integer): `Set{1, 2}`, `Set{-1, self.n}`, `Set{self.n..2}`. Sequence(Integer): `Sequence{1, 2, 3}`, `Sequence{self.n, -1}`, `Sequence{3, 1, 2}`, `Sequence{self.n..2}` (empty in the state `n = 3`). Bag(Integer): `Bag{1, 1, 2}`, `Bag{self.n, 2, 2}`, `Bag{1..3, self.n}`. Map(Integer, Integer): `Map{1 |-> 2, 2 |-> self.n}`, `Map{1 |-> 1, 1 |-> 2}` (a repeated key), `Map{self.n |-> 1}`. Tuple: `Tuple{first=1, second=2}`, `Tuple{first=self.n, second=2}`, `Tuple{first=2, second=self.n}`. Index: `1`, `2`, `self.n`.
+- Operands, with no operation of the grammar in them. Integer: `self.n`, `(-3)`, `2`. Boolean: `true`, `self.p`. String: `''`, `'a'`, `'ab'`. Set(Integer): `Set{1, 2}`, `Set{-1, self.n}`, `Set{self.n..2}`. Sequence(Integer): `Sequence{1, 2, 3}`, `Sequence{self.n, -1}`, `Sequence{3, 1, 2}`, `Sequence{self.n..2}`, which is empty in the state `n = 3`. Bag(Integer): `Bag{1, 1, 2}`, `Bag{self.n, 2, 2}`, `Bag{1..3, self.n}`. Map(Integer, Integer): `Map{1 |-> 2, 2 |-> self.n}`, `Map{1 |-> 1, 1 |-> 2}` with a repeated key, `Map{self.n |-> 1}`. Tuple: `Tuple{first=1, second=2}`, `Tuple{first=self.n, second=2}`, `Tuple{first=2, second=self.n}`. Index: `1`, `2`, `self.n`.
 - Depth 1: one operation applied to operands.
   - Integer: `+ - * div`, `mod`, unary `-`, `size` of a String and of a Set, `count`, `if ... then ... else ... endif`.
   - Boolean: `< <= > >= = <>` over Integers, `and or xor implies = <>` over Booleans, `not`, `= <>` over Strings, `=` over Sets, `includesAll`, `includes`, `excludes`, `isEmpty`, `notEmpty`, and `exists` and `forAll` with one of four predicates.
   - Set: `select` and `reject` with one of four predicates, `collect(...)->asSet()` with one of four bodies, `union`, `intersection`, `-`.
   - String: `concat`.
-  - Sequence: `subSequence` with two indexes (a position outside the sequence is undefined), `union`, `sortedBy` with the keys `x`, `-x`, `x.mod(2)` and `x * x` (the last two have ties), `size`, `=`.
+  - Sequence: `subSequence` with two indexes, undefined when a position lies outside the sequence, `union`, `sortedBy` with the keys `x`, `-x`, `x.mod(2)` and `x * x`, the last two with ties, `size`, `=`.
   - Tuple: `.first`, `.second`, `=`, `<>`, `product` of two Sets with `size` and with `includes` of a tuple.
   - Bag: `union` with a Bag and with a Set, `count`, `size`, `=`, and `flatten` of a Set of two Bags.
   - Map: `put`, `get` with a present and a missing key, `keys`, `=`.
@@ -51,14 +51,14 @@ The model has one object of class `C` with `n : Integer` (starts at -3, `inc` ad
 - Depth 2: the same operation with exactly one operand replaced by a depth-1 expression, and the other operands left as operands. Only these depth-1 expressions nest: Integer arithmetic (`+ - * div mod` and unary `-`), `and or xor implies not = <>` over Booleans, `select`, `reject`, `collect->asSet`, `union`, `intersection`, `-` and `concat`, and of the new rows `subSequence`, the Sequence and Bag `union`, `put` and `keys`. Comparisons, `size`, `count`, `if`, the membership tests and the quantifiers are outer operations only. The new operations `product`, `flatten`, `powerset`, `functions`, `count` of a Bag, `get` and `put` take operands at depth 1 only, and `sortedBy` never nests.
 - Limits, each at the empty input, the limit and the limit plus one. Six queries run in one state with a value: `Set{3..2}->powerset()->size()` (1), `Set{1..16}->powerset()->size()` (65,536), `Set{3..2}->functions(Set{1, 2})->size()` (1), `Set{1, 2}->functions(Set{3..2})->size()` (0), `Set{1..16}->functions(Set{1, 2})->size()` (65,536) and `Set{1}->functions(Set{1..65536})->size()` (65,536). Three queries stop in USE with a limit message: `Set{1..17}->powerset()->size()`, `Set{1..17}->functions(Set{1, 2})->size()` and `Set{1}->functions(Set{1..65537})->size()`. The plugin passes when `tla -check -tlc` prints `Error: tla: EVALUATION_ERROR` followed by USE's message, word for word.
 - Count, by `--count`: 12,088 expressions, 3,209 Integer, 5,144 Boolean, 63 String, 2,107 Set(Integer), 1,160 Sequence, 378 Bag and 27 Map. Each is compared in 7 states. With the 6 limit queries (compared in one state) and the 3 queries past a limit, `ci.sh` runs 12,097 expressions and compares 84,622 values. Integer values lie in -3..3 at the operands and grow only through arithmetic. Zero divisors come from `self.n` in the state `n = 0`.
-- A value is compared by its spelling after normalization. Sets are compared as sets of their sorted elements, a Sequence by its elements in order, a Bag by its count of each element, and a Map by its value for each key (TLC prints a function on `1..n` as a tuple, and a long value over several lines, so both forms are read). `null` and `Undef` are the same value, and TLC's interval `-2..2` is the set of its integers.
+- A value is compared by its spelling after normalization. Sets are compared as sets of their sorted elements, a Sequence by its elements in order, a Bag by its count of each element, and a Map by its value for each key. TLC prints a function on `1..n` as a tuple and a long value over several lines, so the check reads both forms. `null` and `Undef` are the same value, and TLC's interval `-2..2` is the set of its integers.
 
 ### Cuts
 
 - Depth 3 or more, and a query with parameters. `ExprClaims` covers parameters and `RECURSIVE` operators, and the judge of the unit compares `div` and `mod` on 451 pairs with b from -5 to 5.
-- Sequence operations other than the three above (`first`, `last`, `append`, `any`), a bare `collect`, `let`, `allInstances`, and navigation. The plugin refuses or does not lower a bare `collect`.
+- Sequence operations other than `subSequence`, `union` and `sortedBy` (`first`, `last`, `append`, `any`), a bare `collect`, `let`, `allInstances`, and navigation. The plugin refuses or does not lower a bare `collect`.
 - Operations that the plugin refuses with `UNKNOWN_OPERATION`: `asSet` of a Sequence, `asBag` of a Set and `flatten` of a Sequence of Sequences.
-- A `sortedBy` inside a `sortedBy`: the generated module binds `k__` twice, and TLC stops at parsing with `TLC_OUTPUT_UNKNOWN ... unknown TLC message 3002`.
+- A `sortedBy` inside a `sortedBy`. The generated module binds `k__` twice, and TLC stops at parsing. The plugin reports `TLC_OUTPUT_UNKNOWN ... unknown TLC message 3002`.
 - `Real`, a bare `pow` and a `sortedBy` with a String key. The plugin refuses them. The `verify-tla-plugin` journey `expr-refused` drives `BARE_POW`.
 - Invariants, guards and assignments. The check reads values of queries. The claims of the unit check the same expression inside an invariant and a settings step.
 - Strings with a comma, a quote or a non-ASCII letter.
@@ -75,7 +75,7 @@ python3 -I .claude/skills/verify-tla-plugin-expr/expr_check.py <USE home> <broke
 - `div-floor` (the default) defines `UseDiv` as `a \div b`, which rounds toward negative infinity. Measured, the check exits 1 with `FAIL 2751 findings in 9502 expressions`. The first finding is `Expr0 q29 n=-3: USE -1, TLC -2  [(self.n div 2)]`.
 - `mod-sign` defines `UseMod` as `a % |b|`, which is never negative. Measured, the check exits 1 with `FAIL 913 findings in 9502 expressions`. The first finding is `Expr0 q38 n=-3: USE -1, TLC 1  [((self.n).mod(2))]`.
 
-- `bag-union` defines `BagUnion` as a set union: the union of the two domains with a count of 1, so an element in both operands is counted once. Measured, the check exits 1 with `FAIL 2770 findings in 12097 expressions`. The first finding is `Expr4 q500 n=-3: USE 6, TLC 2  [((Bag{1, 1, 2}->union(Bag{1, 1, 2}))->size())]`.
+- `bag-union` defines `BagUnion` as a set union. It takes the union of the two domains with a count of 1, so an element in both operands counts once. Measured, the check exits 1 with `FAIL 2770 findings in 12097 expressions`. The first finding is `Expr4 q500 n=-3: USE 6, TLC 2  [((Bag{1, 1, 2}->union(Bag{1, 1, 2}))->size())]`.
 
 The unbroken jar passes every run.
 
