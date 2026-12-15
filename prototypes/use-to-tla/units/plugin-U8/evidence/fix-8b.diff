@@ -1,0 +1,43 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+index 682475c3..39a90a0e 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+@@ -296,15 +296,37 @@ final class BodyLowering {
+ 		return !from.isEmpty() && from.get(0) instanceof MAwaitStatement a ? exprs.lower(a.getCondition()) : Optional.empty();
+ 	}
+ 
+-	/** A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). */
++	/**
++	 * A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). So no label, goto
++	 * or end of a turn follows a procedure call there, and USE fails such a call: it is refused too.
++	 */
+ 	private boolean inChoice(MStatement body, String where, List<Ir.Stmt> out) {
+ 		if (endsStep(body)) {
+ 			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a label or a goto inside " + where + " (a step cannot end inside either or with)", body, out);
+ 			return false;
+ 		}
++		if (callsProcedure(body)) {
++			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a procedure call inside " + where
++					+ " (a procedure call needs a label, a goto or the end of a loop turn or body after it)", body, out);
++			return false;
++		}
+ 		return true;
+ 	}
+ 
++	/** Whether s calls an operation whose body holds a label, which a process step runs as a procedure. */
++	private static boolean callsProcedure(MStatement s) {
++		return switch (s) {
++			case MObjectOperationCallStatement c -> c.getOperation().hasStatement() && endsStep(c.getOperation().getStatement());
++			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::callsProcedure);
++			case MBlockStatement b -> callsProcedure(b.getBody());
++			case MWhileStatement w -> callsProcedure(w.getBody());
++			case MConditionalExecutionStatement c -> callsProcedure(c.getThenStatement()) || (c.getElseStatement() != null && callsProcedure(c.getElseStatement()));
++			case MEitherStatement e -> e.getBranches().stream().anyMatch(BodyLowering::callsProcedure);
++			case MWithStatement w -> callsProcedure(w.getBody());
++			case null, default -> false;
++		};
++	}
++
+ 	private static boolean endsStep(MStatement s) {
+ 		return switch (s) {
+ 			case MLabelledStatement l -> true;

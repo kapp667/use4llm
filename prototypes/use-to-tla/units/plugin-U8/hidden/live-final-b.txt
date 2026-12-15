@@ -1,0 +1,5 @@
+Error: Procedure `C::add' is called from `self.c.add(3)', which no label, goto or end of a loop turn or body follows; label the statement after the call. The step of p is undone.
+-> 0 : Integer
+Error: tla: UNKNOWN_STATEMENT P::run: a procedure call inside an either branch (a procedure call needs a label, a goto or the end of a loop turn or body after it) is not supported.
+exit code: 2; files: 
+PASS live nested-call: the call inside an either branch is refused, as USE fails it

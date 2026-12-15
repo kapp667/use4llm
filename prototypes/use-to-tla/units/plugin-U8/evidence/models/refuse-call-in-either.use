@@ -1,0 +1,39 @@
+-- Refused: a procedure call inside an either branch. USE fails the step: no label, goto or end of a turn follows the call.
+@tla(init="World::setup", invariants="every-state")
+model CallInEither
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C, p : P;
+    c := new C;
+    c.n := 0;
+    p := new P;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+operations
+  bump(k : Integer)
+  begin
+    label B1: self.n := self.n + k
+  end
+end
+
+@tla(objects="1")
+class P
+attributes
+  c : C
+operations
+  process run()
+  begin
+    label Alt: either self.c.bump(1) | self.c.bump(2) end;
+    label End: self.c.n := self.c.n + 10
+  end
+end
