@@ -8,7 +8,7 @@ The review describes commit `b6d76292` of the branch `TLA+`, which is the merge 
 
 The plugin is correct on what it lowers. It cannot yet be a CI gate on an ordinary USE model. The only passes measured on shipped examples check nothing.
 
-- No construct that the plugin lowers was found to give a wrong verdict. Every unit added a verification skill or extended one, and each skill was shown to fail on a broken jar. Read from `.claude/skills/verify-tla-plugin/SKILL.md`.
+- No construct that the plugin lowers was found to give a wrong verdict. Two open defects around the lowering can still change a verdict in silence: a stale atomic module outside the output digest (#233, item 1) and `@tla` keys that are dropped (#238). `tla-plugin-block-refusal.md` states both. Every unit added a verification skill or extended one, and each skill was shown to fail on a broken jar. Read from `.claude/skills/verify-tla-plugin/SKILL.md`.
 - The plugin accepts 0 of the 43 shipped USE examples that have operations. With `@tla(objects="1")` on each class, it accepts 3. The count is the same at U11 and at U12. Measured.
 - The 3 accepted examples have no settings step, so their spec has `Next == FALSE`. TLC explores 1 state, `tla -check` prints nothing, and USE exits 0 under `-q`. Nothing says that no operation was checked. Measured. Issue #256 tracks this silent pass.
 
@@ -81,3 +81,5 @@ This review opened or updated these issues:
 - #220, item 1 partly stale.
 - #255, the planted-fault step runs without a cache.
 - #217, a plugin change reruns every `use_home` test.
+
+Earlier outside analyses of the repository were checked claim by claim and triaged into issues #238 to #252. Those issues hold their findings.
