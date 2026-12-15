@@ -12,8 +12,16 @@ out="$(upward)" || fail "the query failed on the clean tree"
 # the release checks and the repository input check.
 readers="$(bz query --noshow_progress "tests(rdeps(//..., //plugins/TlaPlugin:TlaPlugin)) except //plugins/TlaPlugin:*" 2>/dev/null)" ||
 	fail "the readers query failed on the clean tree"
-other="$(grep -vxE '//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT|//prototypes/use-to-tla/ci:chunk_[0-9]+|//use-assembly:release_entries_test|//plugins/assembly-checks:it_AssemblyChecksIT|//ci:check_inputs_test' <<<"$readers")"
+other="$(grep -vxE '//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin[a-z-]*|//prototypes/use-to-tla/ci:chunk_[0-9]+|//use-assembly:release_entries_test|//plugins/assembly-checks:it_AssemblyChecksIT|//ci:check_inputs_test' <<<"$readers")"
 [ -z "$other" ] || fail "a test that does not read the TLA+ plugin reruns on its change: $other"
+# A change to one test class reruns that test only, and a change to one skill reruns the check of that skill and the
+# repository checks that read every skill. A test suite only names its tests, so it is left out of the query.
+reruns() { bz query --noshow_progress "tests(rdeps(//..., $1) except kind(test_suite, //...))" 2>/dev/null; }
+out="$(reruns //plugins/TlaPlugin:src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java)"
+[ "$out" = "//plugins/TlaPlugin:it_ExprClaimsTest" ] || fail "a change to ExprClaimsTest reruns: $out"
+out="$(reruns //.claude:skills/verify-tla-plugin-expr/expr_check.py | grep -v '^//ci:')"
+[ "$out" = "//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin-expr" ] ||
+	fail "a change to the skill verify-tla-plugin-expr reruns: $out"
 printf '\nfilegroup(\n    name = "planted_home",\n    srcs = ["//use-assembly:use_home"],\n)\n' >>"$TREE/use-gui/BUILD.bazel"
 refused="$(bz build --nobuild //use-gui:planted_home 2>&1)" && { restore; fail "//use-gui read the USE home of both plugins"; }
 restore
