@@ -227,6 +227,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -270,6 +271,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -313,6 +315,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -356,6 +359,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -399,6 +403,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -442,6 +447,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -485,6 +491,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -528,6 +535,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -571,6 +579,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -614,6 +623,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "medium",
     tags = [
         "gate-pr",
     ],
@@ -657,6 +667,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "medium",
     tags = [
         "gate-pr",
     ],
@@ -700,6 +711,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -743,6 +755,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -786,6 +799,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "medium",
     tags = [
         "gate-pr",
     ],
@@ -829,6 +843,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "medium",
     tags = [
         "gate-pr",
     ],
@@ -872,6 +887,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -915,6 +931,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -958,6 +975,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1001,6 +1019,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1044,6 +1063,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1087,6 +1107,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1130,6 +1151,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1173,6 +1195,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1216,6 +1239,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1259,6 +1283,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1302,6 +1327,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1345,6 +1371,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1388,6 +1415,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1431,6 +1459,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1474,6 +1503,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -1517,6 +1547,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
