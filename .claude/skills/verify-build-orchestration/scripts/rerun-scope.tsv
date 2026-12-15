@@ -1,0 +1,7 @@
+# What a change to one file may rerun. A test reruns when the file, or an artifact built from it, is in its runfiles.
+# probe: an ERE on a runfiles path. allowed: an ERE on the label of a test that may rerun. Tab-separated.
+probe	allowed	change
+/(lib)?TlaPlugin(_plugin)?\.jar$	^//plugins/TlaPlugin(/[^:]*)?:|^//plugins/assembly-checks:	a TLA+ plugin source
+/(lib)?ModelValidator(Plugin|_plugin)?(-[0-9.]+-r[0-9]+)?\.jar$	^//plugins/ModelValidator(/[^:]*)?:|^//plugins/assembly-checks:	a ModelValidator source
+^\.claude/skills/verify-tla-plugin/SKILL\.md$	^//plugins/TlaPlugin/checks:|^//ci:pstack_extends_test$	a TLA+ plugin skill
+^\.claude/skills/verify-use/SKILL\.md$	^//plugins/use-skill-checks:|^//ci:pstack_extends_test$	a USE skill
