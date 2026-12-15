@@ -109,8 +109,15 @@ jobs:
           U1_SOURCE_ROOT: ${{ github.workspace }}
         run: bazel test --config=ci --config=host --test_tag_filters=host //...
 
-      # Each visible planted fault, on an export of HEAD, must fail its command with its text.
+      # Each visible planted fault, on an export of HEAD, must fail its command with its text. A push runs the rows
+      # whose result the push can move (build/faults/planted-fault.sh, --changes). The nightly run and a dispatch run
+      # every row, so a row that the push skips is checked within a day.
+      - name: Check that every planted fault that the push can move is caught
+        if: github.event_name == 'push'
+        run: bazel run --config=ci //build/faults:all -- --changes "${{ github.event.before }}..${{ github.sha }}"
+
       - name: Check that every planted fault is caught
+        if: github.event_name != 'push'
         run: bazel run --config=ci //build/faults:all
 
       # Two cold builds of HEAD give the same release zip and the same module jars.
