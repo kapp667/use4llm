@@ -118,7 +118,7 @@ Both expectations were read against the U7 spec before they were copied. On a ja
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `14c4f1e4`. U6 added the lowering of `process` operations to `BodyLowering`, `StateLowering` and `Emitter`; the model's steps for this skill did not change, and the check passes on the U6 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `f8e27ac1`. U7 added the lowering of `either`, `with` and `any` to `BodyLowering`, `ExprLowering`, `StateLowering` and `Emitter`, and the refusal `CHOICE_OUTSIDE_PROCESS`. The journeys `choice-lowered` and `choice-refused` were added, and the sha256 sums of the seven journeys whose spec text changed were refreshed from the U7 jar. The model's steps for this skill did not change, and the 18 journeys pass on the U7 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
