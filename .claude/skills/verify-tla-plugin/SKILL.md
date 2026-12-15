@@ -100,6 +100,12 @@ The journey `procedure-lowered` loads `u9b-proc.use`, where two processes call t
 
 Both expectations were read against the U8 spec before they were copied. On a jar whose `Emitter` returns from a procedure to the end of the process (`verify-tla-plugin-process/make-broken-jar.sh ... return-done`), `procedure-lowered` fails. The run exits 2 and the spec files differ from the expected sha256. `procedure-recursive-refused` passes on that jar. Both pass on the unbroken jar. The formal check of what a lowered call and return mean is `verify-tla-plugin-process`.
 
+## Live check of refinement
+
+The journey `refines-violated` loads `u9c-wrong.use`, two processes that take a lock by `await` under `refines atomic` with no map. `tla -check` prints `Error: tla: PROPERTY_VIOLATED Refines after 1 steps` and exits 2. `Wrong.tla`, `Wrong.cfg` and the atomic module `WrongAtomic.tla` stay, which the sha256 sums prove. The journey `refines-non-process-step` loads `u9c-bump.use`, where a settings step `Counter::bump` stands under `refines atomic`. `tla out` prints `REFINES_NON_PROCESS_STEP Counter::bump: ...` and exits 2, and no file is written.
+
+Both expectations were read against the U9 spec before they were copied. Each journey was run on a jar built in a scratch folder (`verify-tla-plugin-refines/make-broken-jar.sh`, which leaves the checkout unchanged). On the `settings` variant, whose atomic `Spec` is `[][TRUE]_vars`, `refines-violated` fails: the run exits 0 and the three files differ from the expected sha256. On the `refusal-off` variant, where `ModelAnalysis` skips the refusals under refines atomic, `refines-non-process-step` fails: the run exits 0 and writes the three files of `Bump`. Each journey passes on the other broken jar and on the unbroken one. The formal check of what a refinement verdict means is `verify-tla-plugin-refines`.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
@@ -121,10 +127,12 @@ Both expectations were read against the U8 spec before they were copied. On a ja
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusal `REFINES_NON_PROCESS_STEP`, printed by `refines-non-process-step` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the report of a violated refinement, printed by `refines-violated` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `fa774140`. U8 added the lowering of procedure calls to `BodyLowering`, `StateLowering`, `ModelAnalysis` and `Emitter`, and the refusals `RECURSIVE_PROCEDURE` and `PROCEDURE_RESULT`, and of a procedure call inside an `either` branch or a `with` body as `UNKNOWN_STATEMENT`. The journeys `procedure-lowered` and `procedure-recursive-refused` were added. The model's steps for this skill did not change, and the 20 journeys pass on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `4bab2c75`. U9 lowers a `refines atomic` map to `PROPERTY Refines` with an atomic module in `StateLowering`, `Emitter`, `ModelAnalysis`, `CheckPlanner` and `TlcRunner`, and refuses a settings step, a creation step and a body that is not straight under it. The existing 20 journeys pass unchanged on the U9 jar through `it_TlaPluginSkillsIT`, so no expectation changed. The journeys `refines-violated` and `refines-non-process-step` were added, and the 22 journeys pass on the U9 jar. The model's steps for this skill did not change. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
