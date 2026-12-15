@@ -166,13 +166,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U10 ENABLED
 
-- [ ] Depends on: U7.
-- [ ] Files: as U3.
-- [ ] Change: refusal 2.20. The claim list states that `ENABLED` is covered in invariants only and refused elsewhere (#226).
-- [ ] Unit: `gate.sh` passes with `live=48`.
-- [ ] Live: `refuse-enabled-body.use`, then `tla out`. Pass: four error lines, one for the step and one for each of the 3 invariants, and exit 2.
-- [ ] Formal: maintain `verify-tla-plugin-process`. Pass: `p.oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of the lock and failing-lock toys.
-- [ ] Perf: binding 6.7 (9 and 5).
+- [x] Depends on: U7. Evidence: U7 is closed (`units/plugin-U7/`), and the U10 branch holds the U9 head (decisions.tsv, deviation row of U10).
+- [x] Files: as U3. Evidence: `units/plugin-U10/evidence/fix-10.diff` and `fix-10-tests.diff`.
+- [x] Change: refusal 2.20. The claim list states that `ENABLED` is covered in invariants only and refused elsewhere (#226). Evidence: commit 68abb32f. `Ir.Formula` gains `EnabledOf`, `ExprLowering.formula` lowers `oclIsEnabled()` on a variable under and, or, not, implies and `exists` or `forAll` over `allInstances()`, and `Emitter` writes `ENABLED` of the process action. `ENABLED_OUTSIDE_INVARIANT`, `ENABLED_OF_REFUSED_STEP` and `UNKNOWN_EXPRESSION` (a receiver that is not a variable) refuse the rest (`units/plugin-U10/evidence/spec-10.md`).
+- [x] Unit: `gate.sh` passes with `live=48`. Evidence: `ClaimHarnessTest` asserts `claims live=48 pending=28 failed=0 surviving-mutants=0`, and `units/plugin-U10/evidence/totd.txt` (45 of 45 on the tried diff, 44 of 44 on the implementation).
+- [x] Live: `refuse-enabled-body.use`, then `tla out`. Pass: four error lines, one for the step and one for each of the 3 invariants, and exit 2. Evidence: `units/plugin-U10/hidden/live-base.txt` (fails on the base) and `hidden/live-final.txt` (four lines, exit 2, no file). The journeys `enabled-refused` and `enabled-invariant-violated` of `verify-tla-plugin` drive it.
+- [x] Formal: maintain `verify-tla-plugin-process`. Pass: `p.oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of the lock and failing-lock toys. Evidence: `verify-tla-plugin-process` passes 80 cases, with `ci.sh` in 86 s on 4 cores, and its broken jars `enabled-first` and `enabled-true` fail it with 12 and 24 findings (decisions.tsv, gate row of U10).
+- [x] Perf: binding 6.7 (9 and 5). Evidence: the process check fails when TLC counts another number than 9 distinct states for `lock.use` or 5 for `lock-fail.use`.
 
 ### U11 Scalar and set expressions
 

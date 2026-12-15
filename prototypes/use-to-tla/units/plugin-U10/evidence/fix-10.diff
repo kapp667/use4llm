@@ -1,0 +1,276 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index 963d78cb..c0d58c49 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -156,14 +156,38 @@ public final class Ir {
+ 	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
+ 	}
+ 
+-	/** What an invariant says. */
+-	public sealed interface Formula permits Holds {
++	/** What an invariant says. Only a formula holds ENABLED, so an action body, which takes an Expr, cannot. */
++	public sealed interface Formula permits Holds, Not, And, Or, Implies, ForAllObj, ExistsObj, EnabledOf {
+ 	}
+ 
+ 	/** The expression is true. */
+ 	public record Holds(Expr expr) implements Formula {
+ 	}
+ 
++	public record Not(Formula f) implements Formula {
++	}
++
++	public record And(Formula a, Formula b) implements Formula {
++	}
++
++	public record Or(Formula a, Formula b) implements Formula {
++	}
++
++	public record Implies(Formula a, Formula b) implements Formula {
++	}
++
++	/** body holds for every object v of the class. */
++	public record ForAllObj(LocalRef v, ClassRef cls, Formula body) implements Formula {
++	}
++
++	/** body holds for some object v of the class. */
++	public record ExistsObj(LocalRef v, ClassRef cls, Formula body) implements Formula {
++	}
++
++	/** TLA+'s ENABLED of the receiver's process action: USE's receiver.oclIsEnabled(). */
++	public record EnabledOf(Expr receiver, OpRef process) implements Formula {
++	}
++
+ 	/** The body of an operation: its steps, the first one run when the call starts. */
+ 	public record Body(List<Step> steps) {
+ 		public Body {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
+index 4fdcf02b..284358a2 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
+@@ -17,7 +17,8 @@ public enum RefusalCode {
+ 	DATA_TYPE("{} is not supported."),
+ 	DERIVED_ATTRIBUTE("{} is not supported."),
+ 	DERIVED_END("{} is not supported."),
+-	ENABLED_OUTSIDE_INVARIANT("{} is not supported."),
++	ENABLED_OF_REFUSED_STEP("the invariant reads oclIsEnabled() of {}, whose process is refused"),
++	ENABLED_OUTSIDE_INVARIANT("{} is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()"),
+ 	END_CONSTRAINT("{} is not supported."),
+ 	ENUM_TYPE("{} is not supported."),
+ 	EXISTENTIAL_INVARIANT("{} is not supported."),
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index f543d9ab..5bd180e6 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -469,12 +469,9 @@ final class Emitter {
+ 		}
+ 		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
+ 		for (Ir.Invariant inv : m.invariants()) {
+-			if (!(inv.body() instanceof Ir.Holds h)) {
+-				throw new PluginError("an invariant formula lands in a later unit");
+-			}
+ 			St st = base();
+ 			st.locals.put("self", new Loc("self", false));
+-			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
++			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(formula(inv.body(), st)).append('\n');
+ 		}
+ 		for (Ir.AssocVar a : m.state().assocs()) {
+ 			multCheck(s, a, a.first(), a.second(), true);
+@@ -889,6 +886,32 @@ final class Emitter {
+ 		return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+ 	}
+ 
++	/** A formula as a TLA+ state predicate. ENABLED reads the disjunction of the receiver's process steps. */
++	private String formula(Ir.Formula f, St st) {
++		return switch (f) {
++			case Ir.Holds h -> truth(h.expr(), st);
++			case Ir.EnabledOf en -> "(ENABLED " + base(en.process()) + "(" + ex(en.receiver(), st) + "))";
++			case Ir.Not n -> "(~" + formula(n.f(), st) + ")";
++			case Ir.And a -> "(" + formula(a.a(), st) + " /\\ " + formula(a.b(), st) + ")";
++			case Ir.Or o -> "(" + formula(o.a(), st) + " \\/ " + formula(o.b(), st) + ")";
++			case Ir.Implies i -> "(" + formula(i.a(), st) + " => " + formula(i.b(), st) + ")";
++			case Ir.ForAllObj q -> quantified("\\A ", q.v(), q.cls(), q.body(), st);
++			case Ir.ExistsObj q -> quantified("\\E ", q.v(), q.cls(), q.body(), st);
++		};
++	}
++
++	private String quantified(String quantifier, Ir.LocalRef v, org.tzi.use.tla.api.ClassRef cls, Ir.Formula body, St st) {
++		String bound = "it__" + v.name();
++		Loc saved = st.locals.put(v.name(), new Loc(bound, false));
++		String text = formula(body, st);
++		if (saved == null) {
++			st.locals.remove(v.name());
++		} else {
++			st.locals.put(v.name(), saved);
++		}
++		return "(" + quantifier + bound + " \\in " + cls.name() + " : " + text + ")";
++	}
++
+ 	private String truth(Ir.Expr e, St st) {
+ 		return "((" + ex(e, st) + ") = TRUE)";
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+index ea9e298a..7ad4b71f 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+@@ -5,8 +5,12 @@ import java.util.List;
+ import java.util.Optional;
+ import org.tzi.use.tla.api.ClassRef;
+ import org.tzi.use.tla.api.Ir;
++import org.tzi.use.tla.api.OpRef;
+ import org.tzi.use.tla.api.RefusalCode;
+ import org.tzi.use.uml.mm.MAttribute;
++import org.tzi.use.uml.mm.MClass;
++import org.tzi.use.uml.mm.MOperation;
++import org.tzi.use.uml.ocl.expr.ExpAllInstances;
+ import org.tzi.use.uml.ocl.expr.ExpAny;
+ import org.tzi.use.uml.ocl.expr.ExpAttrOp;
+ import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
+@@ -18,6 +22,7 @@ import org.tzi.use.uml.ocl.expr.ExpConstant;
+ import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
+ import org.tzi.use.uml.ocl.expr.ExpExists;
+ import org.tzi.use.uml.ocl.expr.ExpForAll;
++import org.tzi.use.uml.ocl.expr.ExpQuery;
+ import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpStdOp;
+@@ -25,6 +30,7 @@ import org.tzi.use.uml.ocl.expr.ExpUndefined;
+ import org.tzi.use.uml.ocl.expr.ExpVariable;
+ import org.tzi.use.uml.ocl.expr.Expression;
+ import org.tzi.use.uml.ocl.type.Type;
++import org.tzi.use.uml.sys.MSystem;
+ 
+ /**
+  * Lowers an OCL expression into the intermediate model. The U3 rows of the standard operations are the cases of
+@@ -128,6 +134,58 @@ final class ExprLowering {
+ 				element + ": " + a + " has several matches"));
+ 	}
+ 
++	/**
++	 * The formula of an invariant body. oclIsEnabled() on a variable lowers to EnabledOf under and, or, not, implies, and
++	 * exists or forAll over allInstances(). A part without oclIsEnabled() lowers to Holds, so an invariant without it
++	 * keeps its text. oclIsEnabled() anywhere else reaches lower() and is refused there.
++	 */
++	Optional<Ir.Formula> formula(Expression e) {
++		if (e instanceof ExpStdOp s && s.args().length == 1 && s.opname().equals("oclIsEnabled")) {
++			if (!(s.args()[0] instanceof ExpVariable v)) {
++				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression oclIsEnabled() on a receiver that is not a variable");
++				return Optional.empty();
++			}
++			MOperation op = MSystem.processOperation((MClass) v.type());
++			return Optional.of(new Ir.EnabledOf(new Ir.VarRead(v.getVarname()), new OpRef(new ClassRef(op.cls().name()), op.name())));
++		}
++		if (e instanceof ExpStdOp s && s.args().length == 1 && s.opname().equals("not")) {
++			return formula(s.args()[0]).map(f -> f instanceof Ir.Holds h ? new Ir.Holds(new Ir.BoolOp(Ir.BoolKind.NOT, List.of(h.expr()))) : new Ir.Not(f));
++		}
++		if (e instanceof ExpStdOp s && s.args().length == 2 && (s.opname().equals("and") || s.opname().equals("or") || s.opname().equals("implies"))) {
++			// As lower(): the second operand is not lowered after the first is refused.
++			Optional<Ir.Formula> a = formula(s.args()[0]);
++			if (a.isEmpty()) {
++				return Optional.empty();
++			}
++			Optional<Ir.Formula> b = formula(s.args()[1]);
++			if (b.isEmpty()) {
++				return Optional.empty();
++			}
++			Ir.BoolKind kind = switch (s.opname()) {
++				case "and" -> Ir.BoolKind.AND;
++				case "or" -> Ir.BoolKind.OR;
++				default -> Ir.BoolKind.IMPLIES;
++			};
++			if (a.get() instanceof Ir.Holds ha && b.get() instanceof Ir.Holds hb) {
++				return Optional.of(new Ir.Holds(new Ir.BoolOp(kind, List.of(ha.expr(), hb.expr()))));
++			}
++			return Optional.of(switch (kind) {
++				case AND -> new Ir.And(a.get(), b.get());
++				case OR -> new Ir.Or(a.get(), b.get());
++				default -> new Ir.Implies(a.get(), b.get());
++			});
++		}
++		if (e instanceof ExpQuery q && (q instanceof ExpExists || q instanceof ExpForAll) && q.getVariableDeclarations().size() == 1
++				&& q.getRangeExpression() instanceof ExpAllInstances all) {
++			Ir.LocalRef v = new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name());
++			ClassRef cls = new ClassRef(all.getSourceType().name());
++			// A range over allInstances() without oclIsEnabled() in the body stays an Expr, refused as before.
++			return formula(q.getQueryExpression()).flatMap(f -> f instanceof Ir.Holds ? lower(e).map(Ir.Holds::new)
++					: Optional.of(q instanceof ExpExists ? new Ir.ExistsObj(v, cls, f) : new Ir.ForAllObj(v, cls, f)));
++		}
++		return lower(e).map(Ir.Holds::new);
++	}
++
+ 	private static boolean isInt(Expression e) {
+ 		return e.type().isTypeOfInteger();
+ 	}
+@@ -150,6 +208,10 @@ final class ExprLowering {
+ 			case ">=" -> Ir.CompareOp.GE;
+ 			default -> null;
+ 		};
++		if (name.equals("oclIsEnabled")) {
++			refusals.refuse(RefusalCode.ENABLED_OUTSIDE_INVARIANT, element, "oclIsEnabled()");
++			return Optional.empty();
++		}
+ 		boolean fits = false;
+ 		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
+ 		if (setMinus) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
+index cd4f8b33..032b74c0 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
+@@ -33,6 +33,10 @@ final class Refusals {
+ 		}
+ 	}
+ 
++	boolean refused(String element) {
++		return list.stream().anyMatch(r -> r.site().element().equals(element));
++	}
++
+ 	List<Refusal> all() {
+ 		return list;
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index 1cb1f4a5..d10850ba 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -433,15 +433,41 @@ final class StateLowering {
+ 				refusals.refuse(RefusalCode.EXISTENTIAL_INVARIANT, element, "existential invariant " + element);
+ 				ok = false;
+ 			}
+-			Optional<Ir.Expr> body = new ExprLowering(refusals, element).lower(inv.bodyExpression());
++			Optional<Ir.Formula> body = new ExprLowering(refusals, element).formula(inv.bodyExpression());
++			for (org.tzi.use.tla.api.OpRef process : body.map(StateLowering::processes).orElse(List.of())) {
++				if (refusals.refused(process.toString())) {
++					refusals.refuse(RefusalCode.ENABLED_OF_REFUSED_STEP, element, process);
++					ok = false;
++				}
++			}
+ 			if (ok && body.isPresent()) {
+ 				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
+-				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get()), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
++				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), body.get(), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
+ 			}
+ 		}
+ 		return out;
+ 	}
+ 
++	/** The processes whose ENABLED the formula reads, in order, without repeats. */
++	private static List<org.tzi.use.tla.api.OpRef> processes(Ir.Formula f) {
++		return switch (f) {
++			case Ir.Holds h -> List.of();
++			case Ir.EnabledOf en -> List.of(en.process());
++			case Ir.Not n -> processes(n.f());
++			case Ir.And a -> union(processes(a.a()), processes(a.b()));
++			case Ir.Or o -> union(processes(o.a()), processes(o.b()));
++			case Ir.Implies i -> union(processes(i.a()), processes(i.b()));
++			case Ir.ForAllObj q -> processes(q.body());
++			case Ir.ExistsObj q -> processes(q.body());
++		};
++	}
++
++	private static List<org.tzi.use.tla.api.OpRef> union(List<org.tzi.use.tla.api.OpRef> a, List<org.tzi.use.tla.api.OpRef> b) {
++		List<org.tzi.use.tla.api.OpRef> out = new ArrayList<>(a);
++		b.stream().filter(x -> !out.contains(x)).forEach(out::add);
++		return out;
++	}
++
+ 	/** Row A10. */
+ 	private List<Ir.Constant> constants() {
+ 		List<Ir.Constant> out = new ArrayList<>();
