@@ -95,5 +95,5 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite |
 | `.github/workflows/full.yml` | The planted-fault step and the uncached test step that the CI-proved features cite |
 
-Sync commit: `7d0ddd6e`. The three journeys passed on the commit that follows it, which changes only this skill.
+Sync commit: `32691cde`. The three journeys passed on the commit that follows it, which changes only this skill.
 The fixes of issue #210 and of the TlaPlugin test sizes landed in the commits up to it.
