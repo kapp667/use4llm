@@ -14,6 +14,7 @@ import org.tzi.use.uml.ocl.expr.ExpAllInstances;
 import org.tzi.use.uml.ocl.expr.ExpAny;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
 import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
+import org.tzi.use.uml.ocl.expr.ExpCollect;
 import org.tzi.use.uml.ocl.expr.ExpCollectionLiteral;
 import org.tzi.use.uml.ocl.expr.ExpConstBoolean;
 import org.tzi.use.uml.ocl.expr.ExpConstInteger;
@@ -22,9 +23,16 @@ import org.tzi.use.uml.ocl.expr.ExpConstant;
 import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
 import org.tzi.use.uml.ocl.expr.ExpExists;
 import org.tzi.use.uml.ocl.expr.ExpForAll;
+import org.tzi.use.uml.ocl.expr.ExpIf;
+import org.tzi.use.uml.ocl.expr.ExpLet;
+import org.tzi.use.uml.ocl.expr.ExpObjOp;
 import org.tzi.use.uml.ocl.expr.ExpQuery;
+import org.tzi.use.uml.ocl.expr.ExpRange;
+import org.tzi.use.uml.ocl.expr.ExpReject;
+import org.tzi.use.uml.ocl.expr.ExpSelect;
 import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
 import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
+import org.tzi.use.uml.ocl.expr.ExpSortedBy;
 import org.tzi.use.uml.ocl.expr.ExpStdOp;
 import org.tzi.use.uml.ocl.expr.ExpUndefined;
 import org.tzi.use.uml.ocl.expr.ExpVariable;
@@ -33,8 +41,9 @@ import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.sys.MSystem;
 
 /**
- * Lowers an OCL expression into the intermediate model. The U3 rows of the standard operations are the cases of
+ * Lowers an OCL expression into the intermediate model. The rows of the standard operations are the cases of
  * {@link #stdOp}: each row has its claim in the spec, and every other operation is refused with UNKNOWN_OPERATION.
+ * A call of a query operation lowers to a QueryCall, and the query is noted in Refusals for StateLowering to lower.
  */
 final class ExprLowering {
 	private final Refusals refusals;
@@ -62,6 +71,18 @@ final class ExprLowering {
 			case ExpForAll f -> forAll(f);
 			case ExpExists x -> exists(x);
 			case ExpAny a -> any(a);
+			case ExpIf f -> all(List.of(f.getCondition(), f.getThenExpression(), f.getElseExpression()))
+					.map(x -> new Ir.IfThen(x.get(0), x.get(1), x.get(2)));
+			case ExpLet l -> all(List.of(l.getVarExpression(), l.getInExpression()))
+					.map(x -> new Ir.Let(new Ir.LocalRef(l.getVarname()), x.get(0), x.get(1)));
+			case ExpAllInstances a -> Optional.of(new Ir.AllOf(new ClassRef(a.getSourceType().name())));
+			case ExpSelect q -> filter(q, false);
+			case ExpReject q -> filter(q, true);
+			case ExpObjOp o -> query(o);
+			case ExpSortedBy q when q.getQueryExpression().type().isTypeOfString() -> {
+				refusals.refuse(RefusalCode.SORT_STRING_KEY, element, "sortedBy over " + q.getRangeExpression().type() + " with a String key");
+				yield Optional.empty();
+			}
 			default -> {
 				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + e.getClass().getSimpleName());
 				yield Optional.empty();
@@ -75,8 +96,16 @@ final class ExprLowering {
 	}
 
 	private Optional<Ir.Expr> literal(ExpCollectionLiteral lit, boolean set) {
+		Expression[] parts = lit.getElemExpr();
+		if (parts.length == 1 && parts[0] instanceof ExpRange r) {
+			return all(List.of(r.getStart(), r.getEnd())).map(x -> new Ir.Range(x.get(0), x.get(1), !set));
+		}
 		List<Ir.Expr> elements = new ArrayList<>();
-		for (Expression x : lit.getElemExpr()) {
+		for (Expression x : parts) {
+			if (x instanceof ExpRange) {
+				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression range next to other elements of a collection literal");
+				return Optional.empty();
+			}
 			Optional<Ir.Expr> one = lower(x);
 			if (one.isEmpty()) {
 				return Optional.empty();
@@ -114,10 +143,50 @@ final class ExprLowering {
 				range.get(), body.get()));
 	}
 
+	/** Each expression lowered, in order, or empty after the first refusal. */
+	private Optional<List<Ir.Expr>> all(List<Expression> es) {
+		List<Ir.Expr> out = new ArrayList<>();
+		for (Expression e : es) {
+			Optional<Ir.Expr> one = lower(e);
+			if (one.isEmpty()) {
+				return Optional.empty();
+			}
+			out.add(one.get());
+		}
+		return Optional.of(out);
+	}
+
+	/** select or reject over a Set or a Sequence. */
+	private Optional<Ir.Expr> filter(ExpQuery q, boolean reject) {
+		Type range = q.getRangeExpression().type();
+		if (q.getVariableDeclarations().size() != 1 || !(range.isTypeOfSet() || range.isTypeOfSequence())) {
+			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + q.name() + " over " + range + " that is not a Set or a Sequence");
+			return Optional.empty();
+		}
+		return all(List.of(q.getRangeExpression(), q.getQueryExpression())).map(x -> new Ir.Filter(
+				new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1), reject, range.isTypeOfSequence()));
+	}
+
+	/** A call of a query operation, which StateLowering lowers once as an operator. An operation with a body of statements is refused. */
+	private Optional<Ir.Expr> query(ExpObjOp o) {
+		MOperation op = o.getOperation();
+		if (!op.hasExpression()) {
+			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "call of the operation " + op.cls().name() + "::" + op.name() + " in an expression");
+			return Optional.empty();
+		}
+		OpRef ref = new OpRef(new ClassRef(op.cls().name()), op.name());
+		refusals.noteQuery(ref, op);
+		return all(List.of(o.getArguments())).map(x -> new Ir.QueryCall(ref, x.get(0), x.subList(1, x.size())));
+	}
+
 	/** any over a Set, a Bag literal or an undefined Bag. A Bag literal lowers to the set of its elements: any reads no count. */
 	private Optional<Ir.Expr> any(ExpAny a) {
 		Expression range = a.getRangeExpression();
 		Optional<Ir.Expr> source;
+		if (range.type().isTypeOfSequence()) {
+			return all(List.of(range, a.getQueryExpression()))
+					.map(x -> new Ir.FirstMatch(new Ir.LocalRef(a.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
+		}
 		if (range instanceof ExpBagLiteral bag) {
 			source = literal(bag, true);
 		} else if (range.type().isTypeOfSet() || (range instanceof ExpUndefined && range.type().isTypeOfBag())) {
@@ -197,6 +266,8 @@ final class ExprLowering {
 			case "+" -> Ir.ArithOp.ADD;
 			case "-" -> Ir.ArithOp.SUB;
 			case "*" -> Ir.ArithOp.MUL;
+			case "div" -> Ir.ArithOp.DIV;
+			case "mod" -> Ir.ArithOp.MOD;
 			default -> null;
 		};
 		Ir.CompareOp cmp = switch (name) {
@@ -212,6 +283,25 @@ final class ExprLowering {
 			refusals.refuse(RefusalCode.ENABLED_OUTSIDE_INVARIANT, element, "oclIsEnabled()");
 			return Optional.empty();
 		}
+		if (name.equals("pow")) {
+			return barePow(s);
+		}
+		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
+				&& c.getVariableDeclarations().size() == 1) {
+			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
+					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
+		}
+		if (name.equals("-") && args.length == 1 && isInt(args[0])) {
+			return lower(args[0]).map(x -> new Ir.Arith(Ir.ArithOp.SUB, new Ir.IntLit(0), x));
+		}
+		Optional<Ir.UnaryOp> unary = args.length == 1 ? unaryOp(name, args[0].type()) : Optional.empty();
+		if (unary.isPresent()) {
+			return lower(args[0]).map(x -> new Ir.Unary(unary.get(), x));
+		}
+		Optional<Ir.BinaryOp> binary = args.length == 2 ? binaryOp(name, args[0].type(), args[1].type()) : Optional.empty();
+		if (binary.isPresent()) {
+			return all(List.of(args)).map(x -> new Ir.Binary(binary.get(), x.get(0), x.get(1)));
+		}
 		boolean fits = false;
 		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
 		if (setMinus) {
@@ -222,12 +312,12 @@ final class ExprLowering {
 		} else if (cmp != null) {
 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));
-		} else if (name.equals("and") || name.equals("or") || name.equals("implies")) {
+		} else if (name.equals("and") || name.equals("or") || name.equals("implies") || name.equals("xor")) {
 			fits = args.length == 2;
 		} else if (name.equals("not") || name.equals("isUndefined")) {
 			fits = args.length == 1;
 		} else if (name.equals("includes")) {
-			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
+			fits = args.length == 2 && args[0].type().isTypeOfSet();
 		} else if (name.equals("including")) {
 			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
 		}
@@ -253,6 +343,7 @@ final class ExprLowering {
 			case "or" -> new Ir.BoolOp(Ir.BoolKind.OR, lowered);
 			case "not" -> new Ir.BoolOp(Ir.BoolKind.NOT, lowered);
 			case "implies" -> new Ir.BoolOp(Ir.BoolKind.IMPLIES, lowered);
+			case "xor" -> new Ir.BoolOp(Ir.BoolKind.XOR, lowered);
 			case "-" -> new Ir.SetOp(Ir.SetKind.MINUS, lowered.get(1), lowered.get(0));
 			case "including" -> new Ir.SetOp(Ir.SetKind.INCLUDING, lowered.get(1), lowered.get(0));
 			case "isUndefined" -> new Ir.IsUndef(lowered.get(0));
@@ -260,7 +351,46 @@ final class ExprLowering {
 		});
 	}
 
+	private static Optional<Ir.UnaryOp> unaryOp(String name, Type t) {
+		boolean set = t.isTypeOfSet();
+		boolean seq = t.isTypeOfSequence();
+		return Optional.ofNullable(switch (name) {
+			case "size" -> set ? Ir.UnaryOp.CARD : seq || t.isTypeOfString() ? Ir.UnaryOp.LEN : null;
+			case "isEmpty" -> set ? Ir.UnaryOp.SET_EMPTY : seq ? Ir.UnaryOp.SEQ_EMPTY : null;
+			case "notEmpty" -> set ? Ir.UnaryOp.SET_NOT_EMPTY : seq ? Ir.UnaryOp.SEQ_NOT_EMPTY : null;
+			case "first" -> seq ? Ir.UnaryOp.FIRST : null;
+			case "last" -> seq ? Ir.UnaryOp.LAST : null;
+			default -> null;
+		});
+	}
+
+	private static Optional<Ir.BinaryOp> binaryOp(String name, Type a, Type b) {
+		boolean sets = a.isTypeOfSet() && b.isTypeOfSet();
+		return Optional.ofNullable(switch (name) {
+			case "union" -> sets ? Ir.BinaryOp.UNION : null;
+			case "intersection" -> sets ? Ir.BinaryOp.INTERSECTION : null;
+			case "includesAll" -> sets ? Ir.BinaryOp.INCLUDES_ALL : null;
+			case "excludes" -> a.isTypeOfSet() ? Ir.BinaryOp.EXCLUDES : null;
+			case "count" -> a.isTypeOfSet() ? Ir.BinaryOp.COUNT : null;
+			case "append" -> a.isTypeOfSequence() ? Ir.BinaryOp.APPEND : null;
+			case "concat" -> a.isTypeOfString() && b.isTypeOfString() ? Ir.BinaryOp.CONCAT : null;
+			default -> null;
+		});
+	}
+
+	/** pow gives a Real, which has no TLA+ value: refused wherever it stands, naming pow. */
+	private Optional<Ir.Expr> barePow(ExpStdOp s) {
+		refusals.refuse(RefusalCode.BARE_POW, element, "operation pow(" + s.args()[0].type().shortName() + ", " + s.args()[1].type().shortName()
+				+ "), whose result is a Real,");
+		return Optional.empty();
+	}
+
 	private Optional<Ir.Expr> unknownOperation(ExpStdOp s) {
+		for (Expression a : s.args()) {
+			if (a instanceof ExpStdOp p && p.opname().equals("pow")) {
+				return barePow(p);
+			}
+		}
 		StringBuilder text = new StringBuilder(s.opname()).append('(');
 		Expression[] args = s.args();
 		for (int i = 0; i < args.length; i++) {

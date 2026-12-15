@@ -89,6 +89,7 @@ final class Emitter {
 	private final Map<String, Integer> poolSize = new HashMap<>();
 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
 	private final Set<String> setVars = new LinkedHashSet<>();
+	private final Map<org.tzi.use.tla.api.OpRef, List<String>> stateOf = new HashMap<>();
 	/** True for the emitter of the atomic module, whose variables are the state of the model only. */
 	private final boolean atomic;
 
@@ -333,7 +334,22 @@ final class Emitter {
 		s.append("Next == ").append(next.isEmpty() ? "FALSE" : String.join(" \\/ ", next)).append('\n');
 		s.append("Spec == [][Next]_vars\n");
 		s.append("====\n");
-		return s.toString();
+		return dropUnused(s.toString());
+	}
+
+	/**
+	 * The module without the prelude operators of xor, div and mod that it does not call, so that a model without them
+	 * keeps the text it had before they were added. UseMod goes first: its definition calls UseDiv.
+	 */
+	private static String dropUnused(String text) {
+		String out = text;
+		for (String op : List.of("UXor", "UseMod", "UseDiv")) {
+			int at = out.indexOf("\n" + op + "(a, b) == ");
+			if (at >= 0 && out.split(java.util.regex.Pattern.quote(op + "("), -1).length == 2) {
+				out = out.substring(0, at) + out.substring(out.indexOf('\n', at + 1));
+			}
+		}
+		return out;
 	}
 
 	/** Abs: the atomic module with each mapped attribute replaced by its map, for the objects that exist. */
@@ -386,7 +402,7 @@ final class Emitter {
 		for (Ir.Assume a : m.assumes()) {
 			s.append("ASSUME ").append(a.name()).append(" == ").append(truth(a.body(), base)).append('\n');
 		}
-		return actionsAndChecks(p, s);
+		return dropUnused(actionsAndChecks(p, s));
 	}
 
 	private void constantsAndPrelude(Program p, StringBuilder s) {
@@ -413,6 +429,7 @@ final class Emitter {
 	private String actionsAndChecks(Program p, StringBuilder s) {
 		s.append("VARIABLES ").append(String.join(", ", vars)).append('\n');
 		s.append("vars == <<").append(String.join(", ", vars)).append(">>\n");
+		queries(s);
 		s.append("Init == ").append(init()).append('\n');
 		List<String> actionNames = new ArrayList<>();
 		for (Ir.Action a : m.actions()) {
@@ -462,11 +479,6 @@ final class Emitter {
 				});
 		s.append(spec).append('\n');
 		m.refinement().ifPresent(r -> s.append(abs(r)).append('\n'));
-		for (Ir.Query q : m.queries()) {
-			St st = base();
-			st.locals.put("self", new Loc("self", false));
-			s.append(Names.call(q.op().cls().name(), q.op().name())).append("(self) == ").append(truth(q.body(), st)).append('\n');
-		}
 		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
 		for (Ir.Invariant inv : m.invariants()) {
 			St st = base();
@@ -504,12 +516,62 @@ final class Emitter {
 			case PropertyCheck.Angle a -> "[]<><<" + q(a.step()) + ">>_vars";
 			case PropertyCheck.Refines r -> "Abs!Spec";
 			case PropertyCheck.Temporal t -> switch (t.property()) {
-				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + q(a.query()) + "(self))";
-				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + q(e.query()) + "(self)))";
-				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + q(l.from()) + "(self)) ~> (" + alive(l.to()) + " /\\ " + q(l.to()) + "(self)))";
+				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + holdsQuery(a.query()) + ")";
+				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + holdsQuery(e.query()) + "))";
+				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + holdsQuery(l.from()) + ") ~> (" + alive(l.to()) + " /\\ " + holdsQuery(l.to()) + "))";
 				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
 			};
 		};
+	}
+
+	/**
+	 * Each query as a RECURSIVE operator over self, its parameters and the state variables its body reads, so that a
+	 * call inside an action passes the values that the action has computed so far. The state variables are found by
+	 * writing each body with every variable as a marker; a call passes its callee's variables, so the loop runs until
+	 * no query reads a new one.
+	 */
+	private void queries(StringBuilder s) {
+		Map<org.tzi.use.tla.api.OpRef, String> bodies = new java.util.LinkedHashMap<>();
+		boolean changed = true;
+		while (changed) {
+			changed = false;
+			for (Ir.Query q : m.queries()) {
+				St st = base();
+				vars.forEach(v -> st.cur.put(v, "v__" + v));
+				st.locals.put("self", new Loc("self", false));
+				q.params().forEach(x -> st.locals.put(x, new Loc("p__" + x, true)));
+				String body = ex(q.body(), st);
+				List<String> read = vars.stream().filter(v -> java.util.regex.Pattern.compile("\\bv__" + java.util.regex.Pattern.quote(v) + "\\b")
+						.matcher(body).find()).toList();
+				bodies.put(q.op(), body);
+				if (!read.equals(stateOf.put(q.op(), read))) {
+					changed = true;
+				}
+			}
+		}
+		for (Ir.Query q : m.queries()) {
+			int arity = 1 + q.params().size() + stateOf.get(q.op()).size();
+			s.append("RECURSIVE ").append(q(q.op())).append('(').append(String.join(", ", java.util.Collections.nCopies(arity, "_"))).append(")\n");
+		}
+		for (Ir.Query q : m.queries()) {
+			List<String> formals = new ArrayList<>(List.of("self"));
+			q.params().forEach(x -> formals.add("p__" + x));
+			stateOf.get(q.op()).forEach(v -> formals.add("v__" + v));
+			s.append(q(q.op())).append('(').append(String.join(", ", formals)).append(") == ").append(bodies.get(q.op())).append('\n');
+		}
+	}
+
+	/** A call of a query: the receiver, the arguments, then the current value of each state variable it reads. */
+	private String queryCall(org.tzi.use.tla.api.OpRef op, String receiver, List<String> args, St st) {
+		List<String> actuals = new ArrayList<>(List.of(receiver));
+		actuals.addAll(args);
+		stateOf.getOrDefault(op, List.of()).forEach(v -> actuals.add(cur(st, v)));
+		return q(op) + "(" + String.join(", ", actuals) + ")";
+	}
+
+	/** A Boolean query of self, in a temporal property: TRUE only when the query is. */
+	private String holdsQuery(org.tzi.use.tla.api.OpRef op) {
+		return "(" + queryCall(op, "self", List.of(), base()) + " = TRUE)";
 	}
 
 	private static String alive(org.tzi.use.tla.api.OpRef op) {
@@ -933,8 +995,26 @@ final class Emitter {
 		if (e instanceof Ir.BoolOp b) {
 			return b.args().stream().anyMatch(x -> undef(x, st));
 		}
-		if (e instanceof Ir.AnyOf) {
+		if (e instanceof Ir.AnyOf || e instanceof Ir.QueryCall || e instanceof Ir.FirstMatch || e instanceof Ir.Let) {
 			return true;
+		}
+		if (e instanceof Ir.Arith a && (a.op() == Ir.ArithOp.DIV || a.op() == Ir.ArithOp.MOD)) {
+			return true;
+		}
+		if (e instanceof Ir.IfThen f) {
+			return undef(f.cond(), st) || undef(f.then(), st) || undef(f.otherwise(), st);
+		}
+		if (e instanceof Ir.Unary u) {
+			return u.op() == Ir.UnaryOp.FIRST || u.op() == Ir.UnaryOp.LAST || undef(u.e(), st);
+		}
+		if (e instanceof Ir.Binary b) {
+			return undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
+		}
+		if (e instanceof Ir.Filter f) {
+			return undef(f.s(), st);
+		}
+		if (e instanceof Ir.SetMap f) {
+			return undef(f.s(), st);
 		}
 		if (e instanceof Ir.SetOp s && s.op() != Ir.SetKind.IN) {
 			return undef(s.s(), st) || (s.op() == Ir.SetKind.MINUS && undef(s.x(), st));
@@ -942,10 +1022,106 @@ final class Emitter {
 		return false;
 	}
 
+	private static boolean strictRight(Ir.BinaryOp op) {
+		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT;
+	}
+
+	/** body with v bound to bound, then v's earlier binding restored. */
+	private String bound(Ir.LocalRef v, String bound, St st, java.util.function.Supplier<String> body) {
+		Loc saved = st.locals.put(v.name(), new Loc(bound, false));
+		String text = body.get();
+		if (saved == null) {
+			st.locals.remove(v.name());
+		} else {
+			st.locals.put(v.name(), saved);
+		}
+		return text;
+	}
+
+	/** The new expressions of U11: the undefined rule guards each one whose operands can be undefined. */
+	private String exU11(Ir.Expr e, St st) {
+		return switch (e) {
+			case Ir.IfThen f -> {
+				String body = "(IF " + truth(f.cond(), st) + " THEN " + ex(f.then(), st) + " ELSE " + ex(f.otherwise(), st) + ")";
+				yield undef(f.cond(), st) ? "(IF (" + ex(f.cond(), st) + ") = Undef THEN Undef ELSE " + body + ")" : body;
+			}
+			case Ir.Let l -> {
+				String name = "l__" + l.v().name();
+				String value = ex(l.value(), st);
+				Loc saved = st.locals.put(l.v().name(), new Loc(name, true));
+				String body = ex(l.body(), st);
+				if (saved == null) {
+					st.locals.remove(l.v().name());
+				} else {
+					st.locals.put(l.v().name(), saved);
+				}
+				yield "(LET " + name + " == " + value + " IN " + body + ")";
+			}
+			case Ir.Unary u -> {
+				String x = ex(u.e(), st);
+				String body = switch (u.op()) {
+					case CARD -> "Cardinality(" + x + ")";
+					case LEN -> "Len(" + x + ")";
+					case SET_EMPTY -> "(" + x + " = {})";
+					case SET_NOT_EMPTY -> "(" + x + " # {})";
+					case SEQ_EMPTY -> "(" + x + " = <<>>)";
+					case SEQ_NOT_EMPTY -> "(" + x + " # <<>>)";
+					case FIRST -> "(IF " + x + " = <<>> THEN Undef ELSE Head(" + x + "))";
+					case LAST -> "(IF " + x + " = <<>> THEN Undef ELSE " + x + "[Len(" + x + ")])";
+				};
+				yield guarded(u.e(), u.e(), st, body);
+			}
+			case Ir.Binary b -> {
+				String a = ex(b.a(), st);
+				String x = ex(b.b(), st);
+				String body = switch (b.op()) {
+					case UNION -> "(" + a + " \\cup " + x + ")";
+					case INTERSECTION -> "(" + a + " \\cap " + x + ")";
+					case INCLUDES_ALL -> "(" + x + " \\subseteq " + a + ")";
+					case EXCLUDES -> "(" + x + " \\notin " + a + ")";
+					case COUNT -> "(IF " + x + " \\in " + a + " THEN 1 ELSE 0)";
+					case APPEND -> "Append(" + a + ", " + x + ")";
+					case CONCAT -> "(" + a + " \\o " + x + ")";
+				};
+				yield guarded(b.a(), strictRight(b.op()) ? b.b() : b.a(), st, body);
+			}
+			case Ir.Range r -> {
+				String lo = ex(r.lo(), st);
+				String hi = ex(r.hi(), st);
+				String body = r.seq() ? "[i__ \\in 1..(" + hi + " - " + lo + " + 1) |-> " + lo + " + i__ - 1]" : "(" + lo + ".." + hi + ")";
+				boolean maybe = undef(r.lo(), st) || undef(r.hi(), st);
+				yield maybe ? "(IF (" + lo + ") = Undef \\/ (" + hi + ") = Undef THEN " + (r.seq() ? "<<Undef>>" : "{Undef}") + " ELSE " + body + ")" : body;
+			}
+			case Ir.Filter f -> {
+				String it = "it__" + f.v().name();
+				String set = ex(f.s(), st);
+				String test = bound(f.v(), it, st, () -> truth(f.body(), st));
+				String keep = f.reject() ? "~" + test : test;
+				String body = f.seq() ? "SelectSeq(" + set + ", LAMBDA " + it + " : " + keep + ")" : "{" + it + " \\in " + set + " : " + keep + "}";
+				yield guarded(f.s(), f.s(), st, body);
+			}
+			case Ir.SetMap f -> {
+				String it = "it__" + f.v().name();
+				String set = ex(f.s(), st);
+				String value = bound(f.v(), it, st, () -> ex(f.body(), st));
+				yield guarded(f.s(), f.s(), st, "{" + value + " : " + it + " \\in " + set + "}");
+			}
+			case Ir.FirstMatch f -> {
+				String it = "it__" + f.v().name();
+				String seq = ex(f.s(), st);
+				String matches = "SelectSeq(" + seq + ", LAMBDA " + it + " : " + bound(f.v(), it, st, () -> truth(f.body(), st)) + ")";
+				yield guarded(f.s(), f.s(), st, "(IF " + matches + " = <<>> THEN Undef ELSE Head(" + matches + "))");
+			}
+			case Ir.QueryCall c -> queryCall(c.op(), ex(c.receiver(), st), c.args().stream().map(x -> ex(x, st)).toList(), st);
+			case Ir.AllOf a -> cur(st, a.cls().name());
+			default -> throw new PluginError("an expression lands in a later unit");
+		};
+	}
+
 	/** (IF a = Undef \/ b = Undef THEN Undef ELSE body), or the body when neither operand can be undefined. */
 	private String guarded(Ir.Expr a, Ir.Expr b, St st, String body) {
 		List<String> tests = new ArrayList<>();
-		for (Ir.Expr x : List.of(a, b)) {
+		for (Ir.Expr x : a == b ? List.of(a) : List.of(a, b)) {
 			if (undef(x, st)) {
 				tests.add("((" + ex(x, st) + ") = Undef)");
 			}
@@ -990,8 +1166,12 @@ final class Emitter {
 				case ADD -> "+";
 				case SUB -> "-";
 				case MUL -> "*";
+				case DIV -> "UseDiv";
+				case MOD -> "UseMod";
 			};
-			return guarded(a.a(), a.b(), st, "(" + ex(a.a(), st) + " " + op + " " + ex(a.b(), st) + ")");
+			String body = a.op() == Ir.ArithOp.DIV || a.op() == Ir.ArithOp.MOD ? op + "(" + ex(a.a(), st) + ", " + ex(a.b(), st) + ")"
+					: "(" + ex(a.a(), st) + " " + op + " " + ex(a.b(), st) + ")";
+			return guarded(a.a(), a.b(), st, body);
 		}
 		if (e instanceof Ir.Compare c) {
 			String op = switch (c.op()) {
@@ -1043,12 +1223,15 @@ final class Emitter {
 			}
 			return "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
 		}
-		throw new PluginError("an expression lands in a later unit");
+		return exU11(e, st);
 	}
 
 	private String boolOp(Ir.BoolOp b, St st) {
 		if (b.op() == Ir.BoolKind.NOT) {
 			return "UNot(" + ex(b.args().get(0), st) + ")";
+		}
+		if (b.op() == Ir.BoolKind.XOR) {
+			return "UXor(" + ex(b.args().get(0), st) + ", " + ex(b.args().get(1), st) + ")";
 		}
 		if (b.op() == Ir.BoolKind.IMPLIES) {
 			return "UOr(UNot(" + ex(b.args().get(0), st) + "), " + ex(b.args().get(1), st) + ")";
