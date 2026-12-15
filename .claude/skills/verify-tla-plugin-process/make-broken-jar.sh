@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Builds a broken variant of the plugin jar, to show that the process check can fail.
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await]
+# `terminating` (the default) leaves `Terminating` out of `Next`: a run whose processes are all done has no step, so
+# TLC reports a deadlock on every run that ends. `await` drops the await of a process step, so a blocked process
+# steps. The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a
+# copy of the jar.
+set -euo pipefail
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await]" >&2
+	exit 2
+fi
+use_home=$(cd "$1" && pwd)
+jar=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+out=$(mkdir -p "$(dirname "$3")" && cd "$(dirname "$3")" && pwd)/$(basename "$3")
+repo=$(cd "$(dirname "$0")/../../.." && pwd)
+variant=${4:-terminating}
+rel=core/Emitter.java
+src=$repo/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/$rel
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"
+patched=$scratch/src/$rel
+case "$variant" in
+terminating) sed '/actionNames.add("Terminating");/d' "$src" >"$patched" ;;
+await) awk '/String await = step.await\(\).map\(e -> truth\(e, st\)/ && !done { print "\t\t\tString await = \"\";"; done = 1; next } { print }' "$src" >"$patched" ;;
+*) echo "unknown variant: $variant" >&2; exit 2 ;;
+esac
+if cmp -s "$src" "$patched"; then
+	echo "the line to break is gone from $rel: update this script" >&2
+	exit 1
+fi
+cls="$jar:$(find "$use_home"/lib -maxdepth 1 -name "*.jar" | tr "\n" ":")"
+javac -nowarn -proc:none -cp "$cls" -d "$scratch/classes" "$patched"
+cp "$jar" "$out"
+(cd "$scratch/classes" && jar uf "$out" org)
+echo "broken jar: $out"

@@ -20,7 +20,8 @@ VERIFY_SKILLS = ["verify-use", "verify-assert-transparency", "verify-await", "ve
                  "verify-label-transparency", "verify-map", "verify-powerset", "verify-process",
                  "verify-modelvalidator", "verify-ocl-translation", "verify-tla-plugin",
                  "verify-tla-plugin-model", "verify-tla-plugin-pipeline", "verify-tla-plugin-steps",
-                 "verify-tla-plugin-liveness", "verify-tla-plugin-labels"]
+                 "verify-tla-plugin-liveness", "verify-tla-plugin-labels",
+                 "verify-tla-plugin-process"]
 CONTAINER = "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391"
 
 
