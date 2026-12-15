@@ -469,12 +469,9 @@ final class Emitter {
 		}
 		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
 		for (Ir.Invariant inv : m.invariants()) {
-			if (!(inv.body() instanceof Ir.Holds h)) {
-				throw new PluginError("an invariant formula lands in a later unit");
-			}
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
-			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
+			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(formula(inv.body(), st)).append('\n');
 		}
 		for (Ir.AssocVar a : m.state().assocs()) {
 			multCheck(s, a, a.first(), a.second(), true);
@@ -887,6 +884,32 @@ final class Emitter {
 
 	private static String quote(String text) {
 		return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+	}
+
+	/** A formula as a TLA+ state predicate. ENABLED reads the disjunction of the receiver's process steps. */
+	private String formula(Ir.Formula f, St st) {
+		return switch (f) {
+			case Ir.Holds h -> truth(h.expr(), st);
+			case Ir.EnabledOf en -> "(ENABLED " + base(en.process()) + "(" + ex(en.receiver(), st) + "))";
+			case Ir.Not n -> "(~" + formula(n.f(), st) + ")";
+			case Ir.And a -> "(" + formula(a.a(), st) + " /\\ " + formula(a.b(), st) + ")";
+			case Ir.Or o -> "(" + formula(o.a(), st) + " \\/ " + formula(o.b(), st) + ")";
+			case Ir.Implies i -> "(" + formula(i.a(), st) + " => " + formula(i.b(), st) + ")";
+			case Ir.ForAllObj q -> quantified("\\A ", q.v(), q.cls(), q.body(), st);
+			case Ir.ExistsObj q -> quantified("\\E ", q.v(), q.cls(), q.body(), st);
+		};
+	}
+
+	private String quantified(String quantifier, Ir.LocalRef v, org.tzi.use.tla.api.ClassRef cls, Ir.Formula body, St st) {
+		String bound = "it__" + v.name();
+		Loc saved = st.locals.put(v.name(), new Loc(bound, false));
+		String text = formula(body, st);
+		if (saved == null) {
+			st.locals.remove(v.name());
+		} else {
+			st.locals.put(v.name(), saved);
+		}
+		return "(" + quantifier + bound + " \\in " + cls.name() + " : " + text + ")";
 	}
 
 	private String truth(Ir.Expr e, St st) {

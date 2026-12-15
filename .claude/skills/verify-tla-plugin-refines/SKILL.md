@@ -99,7 +99,7 @@ A reference verdict can be wrong too. USE's side is the real shell, so a USE bug
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the report of a violated `Abs!Spec` as `Refines` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Refinement`, `Mapped` |
 
-Sync commit: `9ca4ca7a`. The check passes on the U9 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `1bab316d`. U10 made an invariant body a formula in `StateLowering` and `Emitter`. The lock models of this skill hold no `oclIsEnabled()`, so the atomic module and the `Abs` instance are unchanged. The check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

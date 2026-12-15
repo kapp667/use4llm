@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-process
-description: Check that the TLA+ the plugin generates for two `process` operations has the states, the transitions and the deadlocks that USE reaches with `step p1` and `step p2`. For 24 pairs of bodies with labels, `await`, `goto`, assignment, `either`, `with` and procedure calls (a call and return, a nested call, a call in a loop or a branch, two processes that call one procedure), from 3 start values, a breadth-first search through the real USE shell is compared with TLC's graph of the generated spec. Two more pairs hold a procedure call inside an `either` branch or a `with` body, which USE fails: the check passes only when the plugin refuses with `UNKNOWN_STATEMENT` and USE fails every step that reaches the call. Use after any change to BodyLowering.lowerProcess, StateLowering, Emitter (the process variables, step actions, Terminating, either, with, and the call and return of a procedure), ModelAnalysis, CheckPlanner or Ir.Processes, or when asked whether a generated process means what USE's `step p` means.
+description: Check that the TLA+ the plugin generates for two `process` operations has the states, the transitions and the deadlocks that USE reaches with `step p1` and `step p2`. For 24 pairs of bodies with labels, `await`, `goto`, assignment, `either`, `with` and procedure calls (a call and return, a nested call, a call in a loop or a branch, two processes that call one procedure), from 3 start values, a breadth-first search through the real USE shell is compared with TLC's graph of the generated spec. Two more pairs hold a procedure call inside an `either` branch or a `with` body, which USE fails: the check passes only when the plugin refuses with `UNKNOWN_STATEMENT` and USE fails every step that reaches the call. Two lock toys also check `p.oclIsEnabled()` in every reachable state, 9 and 5 states. USE's value must equal the `ENABLED` that TLC evaluates on the generated spec. Use after any change to BodyLowering.lowerProcess, StateLowering, Emitter (the process variables, step actions, Terminating, either, with, the call and return of a procedure, and ENABLED in an invariant), ExprLowering.formula, ModelAnalysis, CheckPlanner or Ir.Processes and Ir.Formula, or when asked whether a generated process means what USE's `step p` means.
 ---
 
 # Verify that the generated processes reach USE's states
@@ -10,6 +10,8 @@ The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-a
 ## The promise
 
 For every pair of process bodies of the scope, the states that USE reaches by `step p1` and `step p2` in every order are the states of TLC's graph of the generated spec. The same holds for the moves between states. USE runs a step with `either` or `with` as `step p c1 c2 ...`. Every choice list that USE accepts is a move, so the check tries every branch and every element of a range. TLC reports a deadlock in a state exactly when USE has a state where both processes are not done and neither can step.
+
+For the lock toys of `enabled/`, the value of `p.oclIsEnabled()` in each state of USE's graph is the value of the invariant `EnP1` or `EnP2` that the plugin generates, `ENABLED W_run(w)`, in the same state of TLC's graph. `oclIsEnabled()` is true when some step of the process can run from its current label, and `ENABLED` of the whole process action says the same. The first step alone is not enough. A worker at `Crit` can move while its first step `Acq` cannot.
 
 If it breaks, the user checks an invariant on a spec that reaches a state USE never reaches, or that misses one USE reaches. TLC then says the invariant holds or fails when the opposite is true. A spec without its final stutter makes TLC report a deadlock on every run that ends well, and the user learns to ignore the report. Nothing on the console says so.
 
@@ -38,9 +40,17 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 
 It prints `PASS <n> cases, <s> states, <t> transitions and <d> deadlock states in USE's graphs` with exit 0, or one finding per difference, then `FAIL <n> findings in <m> cases`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent, or `FAIL <case>: USE: unreadable ...` when the shell output cannot be read. `--only` runs one pair (`race`, `locked`, ...). `--keep DIR` keeps the generated models, commands and the shell transcripts. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 is required.
 
-Measured, `ci.sh` on 4 cores took 50 s wall. It covers 78 cases, 1567 states, 2076 transitions and 33 deadlock states. Each of the 6 refused cases counts its start state, where no process can step. Without the refused cases, the 72 cases took 58 s. With only the first 51 cases, the run took 36 s and 34 s, and with the first 30 cases, 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
+Measured, `ci.sh` on 4 cores took 86 s wall. It covers 80 cases, the 78 pairs and the 2 lock toys, 1581 states, 2076 transitions and 33 deadlock states. `--only enabled` runs the two toys alone in 7 s. Each of the 6 refused cases counts its start state, where no process can step. Without the refused cases, the 72 cases took 58 s. With only the first 51 cases, the run took 36 s and 34 s, and with the first 30 cases, 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
 
 Read each failure with the pstack `/statechart` skill when you need the path of steps behind a state.
+
+## The enabled toys
+
+`enabled/lock.use` is two workers `p1` and `p2` of class `W` that share a `Lock` with `free` and `n`. `Acq` awaits `free` and takes it. `Crit` runs `either await n = 0; with v in Set{5, 7, 9} do await v > 8; n := v end | await n = 1; n := 0 end`. `Rel` frees the lock. Its invariants `SomeoneCanMove`, `EnP1` and `EnP2` read `oclIsEnabled()` under `W.allInstances()->exists`. `enabled/lock-fail.use` is the same model whose step `Rel` assigns through the unset link `other`, so USE fails the step and undoes it, and `oclIsEnabled()` is false at `Rel`.
+
+- USE's side is a breadth-first search over `step p1` and `step p2`, with one shell run per level. At `Crit` it tries every list `1 1`, `1 2`, `1 3` and `2`. A state is `(pc1, pc2, n, free)`, and each state keeps the two values of `?p.oclIsEnabled()`. A step is a move when the process leaves its label. A state reached twice must give the same two values.
+- TLC's side is the spec of `tla out` with the operators `PcOf`, `TheLock` and `Row == PrintT(<<PcOf("p1"), PcOf("p2"), Lock_n[TheLock], Lock_free[TheLock], EnP1, EnP2>>)` appended. Every `INVARIANT` line of the cfg is replaced by `INVARIANT Row`, and deadlock checking is off. The printed rows are the states with the two `ENABLED` values. TLC must find 9 distinct states for `lock.use` and 5 for `lock-fail.use`, the counts of the hand-written PlusCal judges `Lock.tla` and `LockFail.tla` of `verify-process` (its scopes `enabled` and `enabledfail`).
+- The two sets of rows must be equal. A row that only USE has, or only TLC has, is a finding.
 
 ## The scope
 
@@ -95,12 +105,14 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
 
 ## The broken variants
 
-`make-broken-jar.sh <USE home> <plugin jar> <broken jar> [terminating|await|either|branch-await|with-await|return-done|choice-call]` patches `Emitter.java` (`BodyLowering.java` for `choice-call`) in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. It prints a message when the line it breaks has moved. Update the script then.
+`make-broken-jar.sh <USE home> <plugin jar> <broken jar> [terminating|await|either|branch-await|with-await|return-done|choice-call|enabled-first]` patches `Emitter.java` (`BodyLowering.java` for `choice-call`) in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. It prints a message when the line it breaks has moved. Update the script then.
 
 ```sh
 .claude/skills/verify-tla-plugin-process/make-broken-jar.sh <USE home> <plugin jar> <broken jar>
 python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> <broken jar> <tla2tools.jar> --jobs 4
 ```
+
+Make the variants `enabled-first`, `enabled-true` and `enabled-outside` the same way, with the name as the last argument of `make-broken-jar.sh`.
 
 - `terminating` (the default) leaves `Terminating` out of `Next`. The spec parses and TLC runs. Measured, the check exits 1 with `FAIL 150 findings in 51 cases` (`FAIL 55 findings in 30 cases` before U7). With `--only race` it prints `race/n=0/free=false: TLC reports a deadlock in (2, False, 0, 1, 'Done', 'Done'), a process of USE can step or both are done`, with 9 findings in 3 cases, one for each state where both processes are done. A run that ends well is then a deadlock for TLC. The states and transitions still match, so only the deadlock comparison catches it.
 - `await` drops the await of every process step, so a blocked process steps. Measured, the check exits 1 with `FAIL 499 findings in 51 cases`. One finding is `locked/n=0/free=false: TLC reaches (2, False, 0, 1, 'Rel', 'Rel'), USE has no such state`. Both processes took the lock.
@@ -109,6 +121,8 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 - `return-done` sends the return of a procedure to the end of the process instead of the label after the call (`Emitter.ret` sets the pc to `Done`). Measured, the check exits 1 with `FAIL 1659 findings in 72 cases`. With `--only proc-call` it exits 1 with `FAIL 252 findings in 3 cases`, and the first is `proc-call/n=0/free=false: USE reaches (1, False, 0, 0, 'End', 'End') (by p1 ; p1 ; p2 ; p2 ; p1 ; p2), TLC has no such state`. USE runs on to `End` and the spec ends the process. With `--only proc` it exits 1 with `FAIL 191 findings in 3 cases`. With `--only proc-race` it still passes, because the call ends the process and the label after it is `Done`. The unbroken jar passes each of these runs.
 - `with-await` drops the await that opens a `with` body, so an element that USE refuses is chosen in the spec. Measured, the check exits 1 with `FAIL 58 findings in 51 cases`. With `--only with` it exits 1 with `FAIL 44 findings in 3 cases`: `with/n=0/free=true: TLC moves (2, True, 0, 3, 'W', 'Done') to (1, True, 1, 3, 'X', 'Done'), USE has no such transition`.
 - `choice-call` removes the refusal of a procedure call inside an `either` or a `with` (`BodyLowering.inChoice`), so the plugin lowers a call that USE fails. Measured, the check exits 1 with `FAIL 3 findings in 3 cases` for each of `--only proc-either` and `--only proc-with`: `proc-either/n=0/free=false: the plugin wrote a spec, it must refuse with UNKNOWN_STATEMENT: USE fails the call`.
+- `enabled-first` makes `ENABLED` read only the first step of the process: `Emitter` writes `W_run_Acq` where it writes `W_run`. Measured, with `--only enabled` the check exits 1 with `FAIL 12 findings in 2 cases`. For `lock.use` the four states where a worker can move but not at `Acq` differ. One pair is `enabled-lock: USE has ('Crit', 'Acq', 0, False, True, False), TLC has no such row` and `TLC has ('Crit', 'Acq', 0, False, False, False), USE has no such row`. The unbroken jar passes the same run with 9 and 5 states.
+- `enabled-true` writes `TRUE` for `ENABLED`, and `enabled-outside` drops the refusal of `oclIsEnabled()` outside an invariant. Measured, `enabled-true` with `--only enabled` exits 1 with `FAIL 24 findings in 2 cases`, and one finding is `enabled-lock-fail: TLC has ('Crit', 'Acq', 0, False, True, True), USE has no such row`. The `verify-tla-plugin` journeys `enabled-invariant-violated` and `enabled-refused` fail on these two jars.
 
 The unbroken jar passes every run.
 
@@ -128,7 +142,8 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 
 ## Not covered
 
-- The locals (`declare`) of a process, preconditions, `fair process` and liveness, `refines atomic` and `oclIsEnabled`. The values of a procedure's parameters and locals, which USE does not print. They show through `n`. A call inside an `either` branch or a `with` body that a label, a goto or the end of the step would follow (USE accepts no position inside a choice), a `goto` after a call, a callee with no label, and the refusals of recursion, a result and a tail call. The `any` expression, two choices in one branch, and the order of the elements of a range. TLC's `\E` has no order, and the check compares sets of states, so USE's order only picks which list reaches which state. The unit's claims judge fairness and the loop with hand-written PlusCal.
+- The locals (`declare`) of a process, preconditions, `fair process` and liveness, and `refines atomic`. The values of a procedure's parameters and locals, which USE does not print. They show through `n`. A call inside an `either` branch or a `with` body that a label, a goto or the end of the step would follow (USE accepts no position inside a choice), a `goto` after a call, a callee with no label, and the refusals of recursion, a result and a tail call. The `any` expression, two choices in one branch, and the order of the elements of a range. TLC's `\E` has no order, and the check compares sets of states, so USE's order only picks which list reaches which state. The unit's claims judge fairness and the loop with hand-written PlusCal.
+- `oclIsEnabled()` outside the two lock toys. In a step body, an `await`, a precondition or a query it is refused with `ENABLED_OUTSIDE_INVARIANT`, which the unit's claims cover. The toys use `exists` over `allInstances()` and `and`. The claims alone cover `or`, `not`, `implies` and `forAll`.
 - More than two processes, more than one object per process class, and a process class created after the initial state (refused with `LATE_PROCESS_CREATION`).
 - The refusals `AWAIT_NOT_FIRST`, `PROCESS_WITHOUT_INIT` and `LATE_PROCESS_CREATION`: the `verify-tla-plugin` journeys drive the first two.
 - Whether TLC itself is right.
@@ -138,13 +153,14 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 | File | Covered part |
 |---|---|
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the cut of a process body into steps at labels, goto, if and a step that opens with an await, `either` and `with` with the await that opens a branch or a body, a call statement with the label after it, and the refusal of a procedure call inside `either` and `with` |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the lowering of a `process` operation and the procedures it calls to `Ir.Processes` |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the pc variable of a process class, its step actions, `Terminating`, the disjunction of an `either`, the `\E` of a `with`, and the stack, the call and the return of a procedure |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the lowering of a `process` operation and the procedures it calls to `Ir.Processes`, and of an invariant to a formula |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | `formula`: `oclIsEnabled()` on a variable under and, or, not, implies and `exists` or `forAll` over `allInstances()`, and the refusal of `oclIsEnabled()` elsewhere |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the pc variable of a process class, its step actions, `Terminating`, the disjunction of an `either`, the `\E` of a `with`, and the stack, the call and the return of a procedure, and `ENABLED` of a process action in an invariant |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the process refusals, the process set and the refusal of a recursive procedure |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java` | the check plan of a process model, deadlock checking on |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Processes`, `Goto`, `Step`, `Either`, `Branch`, `With`, `Procedure`, `ProcCall` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Processes`, `Goto`, `Step`, `Either`, `Branch`, `With`, `Procedure`, `ProcCall`, `Formula`, `EnabledOf` |
 
-Sync commit: `9ca4ca7a`. U9 added the atomic reading of a process body to `Emitter` and the refusals of a body that is not straight to `ModelAnalysis`, both only under a `refines` clause. The pairs of this skill have none, so the steps of a process body are unchanged, and the check passes on the U9 jar through `it_TlaPluginSkillsIT`. `verify-tla-plugin-refines` now covers `refines atomic`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `1bab316d`. U10 lowers `oclIsEnabled()` in an invariant to `ENABLED` of the process action, in `StateLowering`, `ExprLowering` and `Emitter`. The steps of a process body are unchanged. The check gained the two lock toys of `enabled/` and passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

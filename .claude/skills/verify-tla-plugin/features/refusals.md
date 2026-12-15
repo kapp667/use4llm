@@ -31,6 +31,8 @@ Preconditions: doctor passes.
 
 - **A recursive procedure.** Run `scripts/drive.sh ... journeys/procedure-recursive-refused <evidence>`. The journey loads `refuse-recursive-procedure.use` from `p2p/tla-plugin/handover/models/b/`, whose procedure `Lock::rec` can call itself. The transcript has the single line `Error: tla: RECURSIVE_PROCEDURE Lock::rec: a recursive procedure, Lock::rec (a procedure that can call itself) is not supported.` The run exits 2 and no `out/` appears.
 
+- **`oclIsEnabled()` outside an invariant.** Run `scripts/drive.sh ... journeys/enabled-refused <evidence>`. The journey loads `refuse-enabled-body.use` from `p2p/tla-plugin/handover/models/b/`, where the step `W::run` assigns `self.oclIsEnabled()` and three invariants read `oclIsEnabled()` of `W::run`. The transcript has four `Error:` lines: `ENABLED_OUTSIDE_INVARIANT W::run: ...`, then `ENABLED_OF_REFUSED_STEP Lock::SomeoneCanMove`, `Lock::EnP1` and `Lock::EnP2`. The run exits 2 and no `out/` appears.
+
 ## Gotchas
 
 - A failed `open` keeps the model that was loaded before. To reach `NO_MODEL`, start USE with no model file.

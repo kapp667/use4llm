@@ -442,6 +442,123 @@ def check_case(case, seen, moves, enabled, tla):
     return found
 
 
+# ---------------------------------------------------------------- oclIsEnabled() against ENABLED
+# Two toys of two workers p1 and p2 that share a lock and a number: `enabled/lock.use`, and `enabled/lock-fail.use`
+# whose step Rel assigns through an undefined link, so USE fails the step and undoes it. A state is
+# (pc1, pc2, n, free, enabled p1, enabled p2). USE's side reads `p.oclIsEnabled()` in each state of a breadth-first
+# search. TLC's side runs the generated spec with a `Row` invariant that prints the state and the values of the
+# invariants EnP1 and EnP2, which the plugin lowers to `ENABLED W_run(w)`. The two sets of states must be equal.
+ENABLED_MODELS = {"enabled-lock": ("lock.use", 9), "enabled-lock-fail": ("lock-fail.use", 5)}
+ENABLED_GUARDS = {"self.l.free": "Acq"}  # the step that opens with this await, for `blocked at await G`
+CRIT_CHOICES = ((1, 1), (1, 2), (1, 3), (2,))  # the lists that can run Crit: branch 1 with each element, or branch 2
+ENABLED_SETUP = ["reset", "!create l : Lock", "!l.free := true", "!l.n := 0", "!create p1 : W", "!p1.l := l",
+                 "!p1.id := 'p1'", "!create p2 : W", "!p2.l := l", "!p2.id := 'p2'"]
+ENABLED_QUERY = "?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled(), n = l.n, free = l.free}"
+PROBE = """PcOf(i) == W_run_pc[CHOOSE w \\in W : W_id[w] = i]
+TheLock == CHOOSE l \\in Lock : TRUE
+Row == PrintT(<<PcOf("p1"), PcOf("p2"), Lock_n[TheLock], Lock_free[TheLock], EnP1, EnP2>>)
+===="""
+
+
+def enabled_use_states(home, model, work, tag):
+    """(rows, errors): the states of USE's graph with the two oclIsEnabled() values, by a search that runs one shell
+    per level. A step is a move when the process leaves its label: a refused list leaves it where it was."""
+    root = ("Acq", "Acq", 0, True)
+    seen = {root}
+    values = {}
+    errors = []
+    frontier = [((), root)]
+    level = 0
+    while frontier:
+        tasks = [] if level else [((), root)]
+        for cmds, state in frontier if level else []:
+            for p, i in (("p1", 0), ("p2", 1)):
+                if state[i] != "Done":
+                    for choice in (CRIT_CHOICES if state[i] == "Crit" else ((),)):
+                        tasks.append((cmds + (" ".join((p,) + tuple(map(str, choice))),), state))
+        lines = []
+        for t, (cmds, _) in enumerate(tasks):
+            lines += [f"?'T {t}'"] + ENABLED_SETUP + [f"step {c}" for c in cmds] + ["step", ENABLED_QUERY]
+        blocks = read_blocks(run_use(home, model, "\n".join(lines) + "\n", work, f"{tag}{level}"))
+        frontier = []
+        for t, (cmds, before) in enumerate(tasks):
+            out = blocks.get(t, [])
+            at = next((j for j, x in enumerate(out) if x.startswith("-> Tuple")), None)
+            sep = max((j for j, x in enumerate(out) if x.startswith("Process p1 ")), default=None)
+            if at is None or sep is None:
+                errors.append(f"USE: unreadable output after {' ; '.join(cmds)}: {' | '.join(out)[:200]}")
+                continue
+            labels = []
+            for line in out[sep:at]:
+                m = re.fullmatch(r"Process p[12] (?:at label (\w+)|blocked at await (.+?)|is (done))\.", line)
+                if m:
+                    label, guard, done = m.groups()
+                    labels.append("Done" if done else label or ENABLED_GUARDS.get(guard))
+            m = re.match(r"-> Tuple\{p1=(\w+),p2=(\w+),n=(-?\d+),free=(\w+)\}", out[at])
+            if len(labels) != 2 or None in labels or not m:
+                errors.append(f"USE: cannot read the state after {' ; '.join(cmds)}: {' | '.join(out)[:200]}")
+                continue
+            state = (labels[0], labels[1], int(m.group(3)), m.group(4) == "true")
+            row = state + (m.group(1) == "true", m.group(2) == "true")
+            if values.setdefault(state, row) != row:
+                errors.append(f"USE: the state {state} has two oclIsEnabled() values: {values[state][4:]} and {row[4:]}")
+            if cmds and state != before and state not in seen:
+                seen.add(state)
+                frontier.append((cmds, state))
+        frontier = frontier or ([((), root)] if level == 0 else [])
+        level += 1
+    return set(values.values()), errors
+
+
+def enabled_tla_rows(home, tlc_jar, model, work, tag):
+    """(rows, distinct states, error): the rows that TLC prints with the probe on the spec the plugin generates."""
+    folder = os.path.join(work, tag)
+    os.makedirs(folder)
+    out = os.path.join(folder, "out")
+    transcript = run_use(home, model, f"tla {out}\n", folder, "gen")
+    tla, cfg_path = os.path.join(out, "Lock.tla"), os.path.join(out, "Lock.cfg")
+    if not os.path.exists(tla):
+        return None, 0, "the plugin wrote no spec: " + " | ".join(x for x in transcript.splitlines() if "rror" in x)[:300]
+    with open(tla, encoding="utf-8") as fh:
+        spec = fh.read().rstrip().removesuffix("====").rstrip()
+    with open(tla, "w", encoding="utf-8") as fh:
+        fh.write(spec + "\n" + PROBE + "\n")
+    with open(cfg_path, encoding="utf-8") as fh:
+        cfg = [x.replace("CHECK_DEADLOCK TRUE", "CHECK_DEADLOCK FALSE") for x in fh.read().splitlines()
+               if not x.startswith("INVARIANT")]
+    with open(cfg_path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(cfg) + "\nINVARIANT Row\n")
+    proc = subprocess.run(["java", "-XX:+UseParallelGC", "-XX:TieredStopAtLevel=1", f"-Djava.io.tmpdir={folder}", "-cp",
+                           tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1", "-metadir", os.path.join(folder, "meta"),
+                           "-config", "Lock.cfg", "Lock"], cwd=out, capture_output=True, text=True, check=False)
+    count = re.search(r"(\d+) distinct states found", proc.stdout)
+    rows = set()
+    for line in proc.stdout.splitlines():
+        m = re.fullmatch(r'<<"(\w+)", "(\w+)", (-?\d+), (TRUE|FALSE), (TRUE|FALSE), (TRUE|FALSE)>>', line.strip())
+        if m:
+            a, b, n, free, e1, e2 = m.groups()
+            rows.add((a, b, int(n), free == "TRUE", e1 == "TRUE", e2 == "TRUE"))
+    if proc.returncode != 0 or not count or not rows:
+        return None, 0, "TLC failed: " + proc.stdout[-300:]
+    shutil.rmtree(folder)
+    return rows, int(count.group(1)), None
+
+
+def enabled_case(name, home, tlc_jar, work):
+    """(findings, states) for one toy: the rows of USE and of TLC, with the two values of oclIsEnabled(), are equal."""
+    file, count = ENABLED_MODELS[name]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "enabled", file), encoding="utf-8") as fh:
+        model = fh.read()
+    states, errors = enabled_use_states(home, model, work, name)
+    rows, distinct, err = enabled_tla_rows(home, tlc_jar, model, work, name + "-tla")
+    if errors or err:
+        return [f"{name}: {e}" for e in errors[:5]] + ([f"{name}: {err}"] if err else []), 0
+    found = [f"{name}: TLC has {distinct} distinct states, the judge's count is {count}"] if distinct != count else []
+    found += [f"{name}: USE has {r}, TLC has no such row" for r in sorted(states - rows, key=str)]
+    found += [f"{name}: TLC has {r}, USE has no such row" for r in sorted(rows - states, key=str)]
+    return found, len(states)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("use_home")
@@ -456,11 +573,15 @@ def main():
             print(f"missing input: {p}")
             return 2
     cases = case_list(args.only)
+    toys = [n for n in ENABLED_MODELS if args.only in (None, n, "enabled")]
     work = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="process-")
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work, "main")
     try:
-        seen, moves, enabled, errors, behaviour, fails = use_graph(home, cases, work)
+        if cases:
+            seen, moves, enabled, errors, behaviour, fails = use_graph(home, cases, work)
+        else:
+            seen, moves, enabled, errors, behaviour, fails = [], [], [], [], [], []
         if errors:
             for i, e in errors[:5]:
                 print(f"FAIL {cases[i].name}: {e}")
@@ -489,14 +610,21 @@ def main():
                         print(f"{cases[i].name}: USE reaches {len(seen[i])} states of the projection and {told_apart(behaviour[i])} "
                               f"once told apart by what each process can do next, TLC {raw} distinct states ({len(states)} "
                               f"after the projection)")
+        toy_states = 0
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            for name, (f, states) in zip(toys, pool.map(lambda n: enabled_case(n, home, os.path.abspath(args.tlc_jar), work), toys)):
+                findings += f
+                toy_states += states
+                if not f:
+                    print(f"{name}: oclIsEnabled() equals ENABLED in all {states} states")
         total = sum(len(s) for s in seen)
         if findings:
             print("\n".join(findings[:40]))
-            print(f"FAIL {len(findings)} findings in {len(cases)} cases")
+            print(f"FAIL {len(findings)} findings in {len(cases) + len(toys)} cases")
             return 1
         edges = sum(len(m) for m in moves)
         stuck = sum(len(stuck_states(e)) for e in enabled)
-        print(f"PASS {len(cases)} cases, {total} states, {edges} transitions and {stuck} deadlock states in USE's graphs")
+        print(f"PASS {len(cases) + len(toys)} cases, {total + toy_states} states, {edges} transitions and {stuck} deadlock states in USE's graphs")
         return 0
     finally:
         shutil.rmtree(home, ignore_errors=True)

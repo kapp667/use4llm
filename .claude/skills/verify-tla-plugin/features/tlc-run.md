@@ -32,6 +32,8 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 
 - **A procedure model that the plugin lowers.** Run `scripts/drive.sh ... journeys/procedure-lowered <evidence> <tla2tools.jar>`. The journey loads `u9b-proc.use` from `p2p/tla-plugin/handover/models/b/`. Two processes take a lock through the procedure `acquire`, add through `add` and release through `release`. The transcript has no `Error:` line and the shell prints nothing once TLC reports no error. The run exits 0, and `out/Proc.tla` and `out/Proc.cfg` stay. Then run TLC on that `out/` folder with the same jar and cfg. TLC reports `No error has been found` and `39 distinct states found`.
 
+- **An invariant that reads `oclIsEnabled()`.** Run `scripts/drive.sh ... journeys/enabled-invariant-violated <evidence> <tla2tools.jar>`. The journey loads `u7-lock.use` from `p2p/tla-plugin/handover/models/b/`. Two workers share a lock, and the invariants `SomeoneCanMove`, `EnP1` and `EnP2` read `oclIsEnabled()` under `exists` over `W.allInstances()`. The transcript has the single line `Error: tla: INVARIANT_VIOLATED EnP2 after 1 steps`. The run exits 2, and `out/Lock.tla` and `out/Lock.cfg` stay.
+
 ## Gotchas
 
 - Keep `check-stops-before-tlc` on a model that `Lowering` still refuses. The self-model refuses while it uses `Set(String)`, `allInstances` and navigation.

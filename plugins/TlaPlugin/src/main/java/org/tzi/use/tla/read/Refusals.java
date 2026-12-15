@@ -33,6 +33,10 @@ final class Refusals {
 		}
 	}
 
+	boolean refused(String element) {
+		return list.stream().anyMatch(r -> r.site().element().equals(element));
+	}
+
 	List<Refusal> all() {
 		return list;
 	}

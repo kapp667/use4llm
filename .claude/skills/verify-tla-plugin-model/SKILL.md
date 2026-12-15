@@ -46,7 +46,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 | Case | Model | What it proves |
 | --- | --- | --- |
-| `init` | real | `check` after `init` gives 18 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 66 refusals, 11 methods and 2 entries |
+| `init` | real | `check` after `init` gives 18 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 67 refusals, 11 methods and 2 entries |
 | `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=2`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
 | `sat` | `no-r14`, `no-r10-usage` | `cmds/sat.properties` is SATISFIABLE and USE's `check` on that state prints 0 failures. The bounds are 2 to 3 components named from `shell`, `core` and `read`, 2 to 3 ports, and 2 to 3 `Uses` links |
 | `unsat` | same | `cmds/unsat.properties` is UNSATISFIABLE. The bounds are the components `core`, `read` and `store` with at least one `Uses` link, so R2 holds over every state of that scope |
@@ -97,7 +97,7 @@ The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the rout
 
 `plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
-Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. To see whether the covered code changed since then, run this command.
+Sync commit: `1bab316d`. U10 added the refusals `ENABLED_OF_REFUSED_STEP` and `ENABLED_OUTSIDE_INVARIANT` with its new template to `tla-plugin.use`, and the skill counts 67 refusals. The steps of the model did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 	git diff 29917eb0 -- plugins/TlaPlugin/model/tla-plugin.use

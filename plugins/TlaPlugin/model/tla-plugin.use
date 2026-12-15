@@ -70,7 +70,8 @@ operations
     r := new Refusal; r.name := 'AWAIT_NOT_FIRST'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'BARE_POW'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'CHOICE_OUTSIDE_PROCESS'; r.template := '{} is not supported.';
-    r := new Refusal; r.name := 'ENABLED_OUTSIDE_INVARIANT'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'ENABLED_OF_REFUSED_STEP'; r.template := 'the invariant reads oclIsEnabled() of {}, whose process is refused';
+    r := new Refusal; r.name := 'ENABLED_OUTSIDE_INVARIANT'; r.template := '{} is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()';
     r := new Refusal; r.name := 'FUNCTIONS_LIMIT'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'LATE_PROCESS_CREATION'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'OUTPUT_STATEMENT'; r.template := '{} is not supported.';

@@ -1,0 +1,5 @@
+PASS four error lines on refuse-enabled-body.use
+PASS no file written for refuse-enabled-body.use
+PASS exit code of refuse-enabled-body.use
+PASS u7-lock.use is not refused
+PASS u7-lock.use invariants read ENABLED W_run
