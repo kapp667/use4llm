@@ -420,6 +420,8 @@ public final class MSystem {
 		} else {
 			call = held.fCalls.get(0);
 			for (int i = 0; i < held.fCalls.size(); i++) {
+				// A failed attempt of an earlier step is undone: a held call has not failed.
+				held.fCalls.get(i).setExecutionFailed(false);
 				fVariableEnvironment.pushFrame(false);
 				fVariableEnvironment.assign(held.fFrames.get(i));
 				fCallStack.push(held.fCalls.get(i));

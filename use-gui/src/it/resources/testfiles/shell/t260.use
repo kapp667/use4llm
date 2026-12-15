@@ -1,0 +1,23 @@
+model Undo
+
+class C
+attributes
+  n : Integer
+  d : Integer
+  m : Integer
+operations
+  bump()
+  begin
+    label P1: self.n := self.n + 1;
+    label P2: self.n := self.n + 5; assert self.d > 0; self.m := self.m + 1
+  end
+  post Small: self.n < 5
+  process run()
+  begin
+    label A: self.m := 0;
+    label B: self.bump();
+    label C: self.m := self.m + 10; assert self.d > 0;
+    label D: self.m := self.m + 100
+  end
+  post Few: self.m < 50
+end

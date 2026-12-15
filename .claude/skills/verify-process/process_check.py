@@ -14,6 +14,8 @@ state shows each process's own frame. The PlusCal probes Race.tla, Locked.tla, P
 this file are the same algorithms, with TLC's reachable states in <probe>-states.txt (13, 17, 19 and 39).
 A third USE run checks the choices `either` and `with` against Choice.tla: see choice_check.
 A fourth and a fifth USE run check p.oclIsEnabled() against TLC's ENABLED on Lock.tla and LockFail.tla: see enabled_check.
+A sixth and a seventh USE run check that the postconditions of a procedure call and of the process call still hold after
+an undone step or an oclIsEnabled() trial, against a Python oracle: see post_check.
 A schedule is a word over {p1, p2}: every word of length BOUND[scope] (4 for race, 8 for locked, 6 for procrace:
 the longest run of steps that are not refused), and for proc every word with 7 steps of each process. For each,
 `reset`, the setup, then each `step pX` followed by `step` (the listing gives each pc) and a query of the shared
@@ -319,14 +321,20 @@ def check(jar, home, keep):
 		print("cannot run the enabled scope: %s" % e)
 		return 2
 	findings += en_findings
+	try:
+		po_findings, po_sched, po_cmds, po_text = post_check(jar, home, keep)
+	except (OSError, ValueError) as e:
+		print("cannot run the postcondition scopes: %s" % e)
+		return 2
+	findings += po_findings
 	n_sched = len(cases)
 	scope_text = ", ".join("%s %d states over %d schedules of length %d" % (s, len(expected[s]),
 		sum(1 for c in cases if c[0] == s), SCOPES[s][1]) for s in SCOPES)
 	if findings:
 		seen = set()
 		uniq = [f for f in findings if not (f in seen or seen.add(f))]
-		print("FAIL %d findings over %d schedules (%s), %d schedules (%s), %d schedules (%s) and %d schedules (%s)" % (
-			len(uniq), n_sched, scope_text, ref_sched, ref_text, ch_sched, ch_text, en_sched, en_text))
+		print("FAIL %d findings over %d schedules (%s), %d schedules (%s), %d schedules (%s), %d schedules (%s) and %d schedules (%s)" % (
+			len(uniq), n_sched, scope_text, ref_sched, ref_text, ch_sched, ch_text, en_sched, en_text, po_sched, po_text))
 		for f in uniq[:40]:
 			print("  " + f)
 		if len(uniq) > 40:
@@ -334,8 +342,9 @@ def check(jar, home, keep):
 		return 1
 	print("PASS %d schedules (%s) in one USE run of %d commands, %.0fs; refines atomic: %d schedules (%s) in one USE"
 		" run of %d commands; either and with: %d schedules (%s) in one USE run of %d commands; oclIsEnabled: %d schedules"
-		" (%s) in two USE runs of %d commands" % (n_sched, scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds,
-		ch_sched, ch_text, ch_cmds, en_sched, en_text, en_cmds))
+		" (%s) in two USE runs of %d commands; postconditions after an undone step: %d schedules (%s) in two USE runs of %d"
+		" commands" % (n_sched, scope_text, len(cmds), secs, ref_sched, ref_text, ref_cmds,
+		ch_sched, ch_text, ch_cmds, en_sched, en_text, en_cmds, po_sched, po_text, po_cmds))
 	return 0
 
 
@@ -826,6 +835,138 @@ def enabled_scope(jar, home, keep, scope, model, states, bound):
 	summary = "%s %d states over %d schedules of length %d, %d steps refused" % (scope, len(expected), len(cases),
 		bound, refused)
 	return findings, len(cases), len(cmds), summary
+
+
+# Postconditions after a step that was undone: a fifth model, one USE run, judged by a Python oracle (no PlusCal
+# probe has postconditions). The procedure `bump` and the process `run` both have one. A step that fails at an
+# assert is undone, and so is a step the `oclIsEnabled()` trial runs, so the next step must check the same
+# postconditions as if the failed attempt never happened.
+POST_MODEL = """model PostCheck
+
+class Q
+attributes
+  n : Integer
+  d : Integer
+  m : Integer
+operations
+  bump()
+  begin
+    label P: self.n := self.n + 5; assert self.d > 0; self.m := self.m + 1
+  end
+  post Small: self.n < 5
+  process run()
+  begin
+    label B: self.bump();
+    label C: self.m := self.m + 10; assert self.d > 0;
+    label D: self.m := self.m + 100
+  end
+  post Few: self.m < 50
+end
+"""
+
+# scope: (n, d, m at the start, bound). From n = -10 the call of bump keeps Small and the end of run breaks Few.
+# From n = 0 and d = 0, bump fails at its assert, and once d is 1 it breaks Small.
+POST_SCOPES = {"postproc": ((-10, 1, 0), 7), "postproc_bump": ((0, 0, 0), 6)}
+POST_ACTIONS = ["step p", "!p.d := 1 - p.d", "?p.oclIsEnabled()"]
+POST_QUERY = "?Tuple{n = p.n, d = p.d, m = p.m}"
+POST_LABELS = ["B", "P", "C", "D", "done"]
+
+
+def post_fail(st, act):
+	"""(new state, expected first line when USE pauses or None, expected lines after `c`) of one action."""
+	pc, n, d, m = st
+	if act == "!p.d := 1 - p.d":
+		return (pc, n, 1 - d, m), None, []
+	step = act == "step p"
+	if pc == "done":
+		return st, None, ["Error: Process p is done."] if step else ["-> false : Boolean"]
+	new, err, pause = (pc, n, d, m), None, None
+	if pc == "B":
+		new = ("P", n, d, m)
+	elif pc == "P":
+		if d <= 0:
+			err = "Error: Assertion `(self.d > 0)' is false. The step of p is undone."
+		elif n + 5 >= 5:
+			pause = ("Q::bump", "Error: postcondition false in operation call `Q::bump(self:p)'. The step of p is undone.")
+		else:
+			new = ("C", n + 5, d, m + 1)
+	elif pc == "C":
+		if d <= 0:
+			err = "Error: Assertion `(self.d > 0)' is false. The step of p is undone."
+		else:
+			new = ("D", n, d, m + 10)
+	elif m + 100 >= 50:
+		pause = ("Q::run", "Error: postcondition false in operation call `Q::run(self:p)'.")
+	else:
+		new = ("done", n, d, m + 100)
+	failed = err is not None or pause is not None
+	if step:
+		ok = ["Process p %s." % ("is done" if new[0] == "done" else "at label %s%s" % (new[0], " in Q::bump" if new[0] == "P" else ""))]
+		return (st if failed else new), pause[0] if pause else None, [err or pause[1]] if failed else ok
+	return st, pause[0] if pause else None, ["-> %s : Boolean" % str(not failed).lower()]
+
+
+def post_listing(line):
+	m = re.fullmatch(r"Process p (?:at label (\w+)(?: in Q::bump)?|is (done))\.", line)
+	return (m.group(1) or m.group(2)) if m else None
+
+
+def build_post_commands(start, bound):
+	cmds, cases = [], []
+	setup = ["!create p : Q", "!p.n := %d" % start[0], "!p.d := %d" % start[1], "!p.m := %d" % start[2]]
+	for word in itertools.product(POST_ACTIONS, repeat=bound):
+		cmds += ["reset"] + setup + ["step", POST_QUERY]
+		at = [len(cmds) - 2]
+		for a in word:
+			cmds += [a, "c", "step", POST_QUERY]
+			at.append(len(cmds) - 4)
+		cases.append((word, at))
+	cmds.append("exit")
+	return cmds, cases
+
+
+def post_check(jar, home, keep):
+	"""Findings, number of schedules and of commands, and a summary of the postcondition scopes."""
+	findings, n_cases, n_cmds, texts = [], 0, 0, []
+	for scope, (start, bound) in POST_SCOPES.items():
+		cmds, cases = build_post_commands(start, bound)
+		workdir = os.path.join(keep, scope)
+		os.makedirs(workdir, exist_ok=True)
+		out, _ = run_use(jar, home, workdir, cmds, POST_MODEL)
+		if out is None or "Process p" not in out:
+			raise ValueError("USE did not start on the %s model (see %s)" % (scope, os.path.join(workdir, "transcript.txt")))
+		outs = answers(out, cmds)
+		paused = 0
+		for word, at in cases:
+			st = ("B",) + start
+			for i, k in enumerate(at):
+				done = "%s %s" % (scope, "; ".join(word[:i]) or "setup")
+				if i:
+					st, pause, want = post_fail(st, word[i - 1])
+					act, after_c = outs[k], outs[k + 1]
+					if pause:
+						paused += 1
+						head = "[Error] 1 postcondition in operation call `%s(self:p)' does not hold:" % pause
+						got = [] if not act or act[0] != head else after_c
+						if got != want:
+							findings.append("post: after %s then %s USE printed %r then %r, the oracle expects the pause of %s"
+								" then %r" % (done, word[i - 1], act[:1], after_c, pause, want))
+					elif act != want or after_c != ["Error: Unknown command `c'. Try `help'."]:
+						findings.append("post: after %s then %s USE printed %r then %r, the oracle expects %r" % (done,
+							word[i - 1], act, after_c, want))
+					listing, query = outs[k + 2], outs[k + 3]
+				else:
+					listing, query = outs[k], outs[k + 1]
+				shown = (post_listing(listing[0]) if len(listing) == 1 else None, query[0].split(" : ")[0] if query else None)
+				pc, n, d, m = st
+				want_q = "-> Tuple{n=%d,d=%d,m=%d}" % (n, d, m)
+				if shown != (pc, want_q):
+					findings.append("state: after %s USE is in %r, the oracle in %r" % (done, shown, (pc, want_q)))
+					break
+		texts.append("%s %d schedules of length %d, %d pauses" % (scope, len(cases), bound, paused))
+		n_cases += len(cases)
+		n_cmds += len(cmds)
+	return findings, n_cases, n_cmds, ", ".join(texts)
 
 
 def main():

@@ -40,7 +40,7 @@ common:ci --lockfile_mode=error
 common:ci --disk_cache=/var/cache/bazel/disk
 # The repository cache that the CI step saves. An absolute path, for the same reason as the disk cache (https://bazel.build/versions/8.4.2/reference/command-line-reference).
 common:ci --repository_cache=/var/cache/bazel/repo
-# GitHub's cache limit is 10 GB; the CI step fails above 3 GB (https://bazel.build/versions/8.4.2/remote/caching).
+# An upper bound for the disk cache alone, applied by the idle garbage collection of the server. The server collects only after it has idled for --experimental_disk_cache_gc_idle_delay (5m by default) and the next command interrupts the collection, so a CI job never reaches it (https://bazel.build/versions/8.4.2/remote/caching#garbage-collection, https://bazel.build/versions/8.4.2/reference/command-line-reference). The CI limit is 3 GiB for the disk and repository caches together and lives in ci/check-cache-size.sh; the Shrink step of pr.yml passes the cap that the script prints, which overrides this value.
 common:ci --experimental_disk_cache_gc_max_size=3G
 # Runs the actions on the host, not in a sandbox, for the one test that reads the checkout through git (tools/buildgen:u1_tree_test). The sandbox hides the checkout, and the ci job's runner check rejects a host action, so this config belongs to that one step (https://bazel.build/versions/8.4.2/reference/command-line-reference).
 common:host --spawn_strategy=local
