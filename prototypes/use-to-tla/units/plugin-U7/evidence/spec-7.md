@@ -26,7 +26,7 @@ Emission, in `Emitter.run` (TLA+):
 - `Prelude` gains one line: `AnyOf(matches, where) == IF matches = {} THEN Undef ELSE IF \E a, b \in matches : a # b THEN Assert(FALSE, where) ELSE CHOOSE x \in matches : TRUE`.
 - `IMPLIES` becomes `UOr(UNot(a), b)`. `MINUS` becomes `(s \ x)` and `INCLUDING` becomes `(s \cup {x})`, each guarded on an undefined set operand. `EXISTS` becomes `\E`.
 
-Component boundaries, from `shape.md`: `read` (adapter: `BodyLowering`, `ExprLowering`, `StateLowering`) produces the IR, `api` (`Ir`) carries it, and `core` (`Emitter`, `Prelude`) prints it. No port signature changes. USE gains two getters on `MWithStatement` (`getVarName()`, `getRange()`), because the plugin cannot read the variable or the range today (read: `use-core/.../soil/MWithStatement.java`, only `getBody()` is public). That is a change to USE, so the lead routes it through `use-change.md`.
+Component boundaries, from `shape.md`: `read` (adapter: `BodyLowering`, `ExprLowering`, `StateLowering`) produces the IR, `api` (`Ir`) carries it, and `core` (`Emitter`, `Prelude`) prints it. No port signature changes. USE gains two getters on `MWithStatement` (`getVarName()`, `getRange()`), because the plugin cannot read the variable or the range today (read: `use-core/.../soil/MWithStatement.java`, only `getBody()` is public). That is a change to USE, so it follows `use-change.md`.
 
 ## 1. Behavior today
 
@@ -49,12 +49,12 @@ Root causes, one per missing part:
 
 New gate line: `claims live=40 pending=36 failed=0 surviving-mutants=0`. Add `U7` to `closed-units.txt`. The coverage rows a-14, b-41 and n-2 become live.
 
-Each claim below gives its model, its expected output and its judge, and names the broken variant it kills. The models without an `H/` prefix are in `models/`. `variants.py` writes them from `u4a-choice.use`, and the test writer copies them into `plugins/TlaPlugin/src/test/resources/models/`. Without `-q`, the transcript is the `script.cmd>` lines plus the lines listed.
+Each claim below gives its model, its expected output and its judge, and names the broken variant it kills. The models without an `H/` prefix are in `models/`. `variants.py` writes them from `u4a-choice.use`, and the tests copy them into `plugins/TlaPlugin/src/test/resources/models/`. Without `-q`, the transcript is the `script.cmd>` lines plus the lines listed.
 
 | # | Claim / row | Model | Expected | Judge | Broken variant it kills |
 | --- | --- | --- | --- | --- | --- |
 | C1 | a-14 | `H/models/a/pick.use` | No `Error` line. `out/Pick.tla` and `out/Pick.cfg` are written, and the cfg has `CHECK_DEADLOCK TRUE` and the 7 invariants. TLC on them: `Model checking completed. No error has been found.`, 8 distinct states, and 8 distinct `(Pool_s, Pool_ok, Pool_n)` of `Pool_1` | `H/judges/a/Pick.tla` (8 distinct states, measured). Its cfg has deadlock checking off. #217 wants it on: with `CHECK_DEADLOCK TRUE` the judge reports `Deadlock reached` after 8 states (measured, `judge/pick/`), so the test writer adds a terminal stutter `\/ (UNCHANGED vars /\ <all pcs Done>)` to its `Next` (inferred fix, not run) | `AnyOf` that gives `0` instead of `Undef` with no match. TLC reports `Invariant emptyMatch is violated by the initial state` (measured, `mutants/a14/`) |
-| C2 | n-2 | `H/models/b/u4a-choice.use` | No `Error` line. TLC on the generated spec with deadlock checking on reports no error and 7 distinct states. The full states `(Pool_x, Pool_held, pc of Worker_1, pc of Worker_2)` equal the judge's `(x, held, pc[1], pc[2])` (see the list below) | `judge/ChoiceJudge.tla`, hand-written PlusCal from inventory 1.17, workers ordered by name. 7 distinct states, no error, deadlock checking on (measured). USE's side is a BFS of `step <worker> <choice>...`, as in `verify-tla-plugin-process` (not run by the spec writer) | An `Either` that takes its first branch only. TLC reports `Deadlock reached` and 1 state, so the sets differ (measured, `mutants/n2/`) |
+| C2 | n-2 | `H/models/b/u4a-choice.use` | No `Error` line. TLC on the generated spec with deadlock checking on reports no error and 7 distinct states. The full states `(Pool_x, Pool_held, pc of Worker_1, pc of Worker_2)` equal the judge's `(x, held, pc[1], pc[2])` (see the list below) | `judge/ChoiceJudge.tla`, hand-written PlusCal from inventory 1.17, workers ordered by name. 7 distinct states, no error, deadlock checking on (measured). USE's side is a BFS of `step <worker> <choice>...`, as in `verify-tla-plugin-process` (not run when this spec was written) | An `Either` that takes its first branch only. TLC reports `Deadlock reached` and 1 state, so the sets differ (measured, `mutants/n2/`) |
 | C3 | b-41, 2.16 | `H/models/b/refuse-either-outside.use` | `Error: tla: CHOICE_OUTSIDE_PROCESS World::setup: an either outside a process step is not supported.`, exit 2, no `out/` | refusal text | `DisableRule(CHOICE_OUTSIDE_PROCESS)` |
 | C4 | 2.16, `with` | `refuse-with-init.use` | `Error: tla: CHOICE_OUTSIDE_PROCESS World::setup: a with outside a process step is not supported.`, exit 2 | refusal text | the same |
 | C5 | 2.16, call records | a settings step with `@tla(concurrent=...)` whose body holds `either` | `CHOICE_OUTSIDE_PROCESS <Class>::<op>: an either outside a process step is not supported.` (inferred from the code path, `cut` in non-process mode reaches `statement()`, not run) | refusal text | the same |
@@ -76,7 +76,7 @@ C2's state list, both sides (measured):
 - `(1, {1, 2}, Done, Done)`
 - `(4, {1, 2}, Done, Done)`
 
-Perf, from the plan's Perf line. 6.6 binds at 8 states for C1. 6.5 binds at 7 full states for n-2, the count measured above. Every mutant run goes through `StepRun.bounded` or an equivalent with a timeout. A TLC failure, a parse error or a timeout counts as no kill: the first try at the n-2 mutant ended in a parse error, which proves nothing (`mutants.sh`).
+Perf, from the plan's Perf line. 6.6 binds at 8 states for C1. 6.5 binds at 7 full states for n-2, the count measured above. Every mutant run goes through `StepRun.bounded` or an equivalent with a timeout. A TLC failure, a parse error or a timeout counts as no kill: a mutant spec that fails to parse proves nothing (`mutants.sh`).
 
 Formal. `verify-tla-plugin-process` gains these bodies:
 
@@ -109,7 +109,7 @@ Runs on the tried diff:
 | `hidden/live-check.sh` on the U6 head | 1 | `FAIL the tla command did not check pick.use` |
 | `hidden/live-check.sh` on the tried diff | 0 | `PASS NoError with 8 states of (s, ok, n)` |
 
-What was not run: the harness cases and `gate.sh` at `live=40`, because the test writer writes them. Today H12 still asserts `live=37`.
+What was not run: the harness cases and `gate.sh` at `live=40`, because they belong to the tests. Today H12 still asserts `live=37`.
 
 ## 5. Decisions the plan leaves to the unit
 
