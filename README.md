@@ -24,6 +24,8 @@ In several places, USE reported success when the model or the state was wrong. A
 
 The bundled plugins live under [`plugins/`](plugins/). They came from kapp667/use4llm-plugins, which is frozen and takes no new pull request. The TLA+ work lives on branch `TLA+`, and every pull request of that work targets `TLA+`.
 
+The [proof-chain roadmap](docs/proof-chain-roadmap.md) explains how USE, the ModelValidator, the TLA+ plugin, TLAPS and Lean are meant to judge agent-written code without a human review, and states each next stage as a hypothesis with the result that would confirm or invalidate it.
+
 The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. For example, `!opexit` on a postcondition that fails to evaluate still exits the operation ([#18](https://github.com/kapp667/use4llm/issues/18)).
 
 ## Builds
