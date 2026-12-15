@@ -180,7 +180,7 @@ public final class Ir {
 	}
 
 	/** A statement of a body. */
-	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto {
+	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto, Either, With {
 	}
 
 	/** receiver.attr := value. */
@@ -203,6 +203,33 @@ public final class Ir {
 	public record Assert(Expr cond, String message) implements Stmt {
 	}
 
+	/**
+	 * either b1 | b2 | ... end: one branch whose await holds runs. It stands only in a process step; each branch
+	 * ends with the rest of its step.
+	 */
+	public record Either(List<Branch> branches) implements Stmt {
+		public Either {
+			branches = List.copyOf(branches);
+		}
+	}
+
+	/** A branch of either: the await that opens it, or none, then its statements. */
+	public record Branch(Optional<Expr> await, List<Stmt> stmts) {
+		public Branch {
+			stmts = List.copyOf(stmts);
+		}
+	}
+
+	/**
+	 * with v in range do ... end: the body runs with v bound to one element of the Set range. An empty range
+	 * disables the step. It stands only in a process step; the body ends with the rest of its step.
+	 */
+	public record With(LocalRef v, Expr range, Optional<Expr> await, List<Stmt> stmts) implements Stmt {
+		public With {
+			stmts = List.copyOf(stmts);
+		}
+	}
+
 	/** No change. */
 	public record Skip() implements Stmt {
 	}
@@ -217,7 +244,7 @@ public final class Ir {
 
 	/** An expression. */
 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
-			Arith, Compare, BoolOp, IsUndef, SetOp, Quant {
+			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf {
 	}
 
 	/** An Integer literal. */
@@ -282,7 +309,7 @@ public final class Ir {
 
 	/** The Boolean operators. */
 	public enum BoolKind {
-		AND, OR, NOT
+		AND, OR, NOT, IMPLIES
 	}
 
 	/** op over its arguments, in Kleene logic. */
@@ -298,19 +325,26 @@ public final class Ir {
 
 	/** The set operators. */
 	public enum SetKind {
-		IN
+		IN, MINUS, INCLUDING
 	}
 
-	/** x in s. */
+	/** IN: x in s. MINUS: s - x. INCLUDING: s->including(x). */
 	public record SetOp(SetKind op, Expr x, Expr s) implements Expr {
 	}
 
 	/** The quantifiers. */
 	public enum QuantKind {
-		FORALL
+		FORALL, EXISTS
 	}
 
-	/** forall v in s: body. */
+	/** forall or exists v in s: body. */
 	public record Quant(QuantKind kind, LocalRef v, Expr s, Expr body) implements Expr {
+	}
+
+	/**
+	 * s->any(v | body) on a Set, or on the distinct elements of a Bag: undefined with no match, the match with one,
+	 * and an explicit TLC error naming where with several. Undefined when s is.
+	 */
+	public record AnyOf(LocalRef v, Expr s, Expr body, String where) implements Expr {
 	}
 }

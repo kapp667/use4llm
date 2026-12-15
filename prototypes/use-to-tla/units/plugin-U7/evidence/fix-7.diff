@@ -1,0 +1,473 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index a035ddc0..8a100018 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -180,7 +180,7 @@ public final class Ir {
+ 	}
+ 
+ 	/** A statement of a body. */
+-	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto {
++	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto, Either, With {
+ 	}
+ 
+ 	/** receiver.attr := value. */
+@@ -203,6 +203,33 @@ public final class Ir {
+ 	public record Assert(Expr cond, String message) implements Stmt {
+ 	}
+ 
++	/**
++	 * either b1 | b2 | ... end: one branch whose await holds runs. It stands only in a process step; each branch
++	 * ends with the rest of its step.
++	 */
++	public record Either(List<Branch> branches) implements Stmt {
++		public Either {
++			branches = List.copyOf(branches);
++		}
++	}
++
++	/** A branch of either: the await that opens it, or none, then its statements. */
++	public record Branch(Optional<Expr> await, List<Stmt> stmts) {
++		public Branch {
++			stmts = List.copyOf(stmts);
++		}
++	}
++
++	/**
++	 * with v in range do ... end: the body runs with v bound to one element of the Set range. An empty range
++	 * disables the step. It stands only in a process step; the body ends with the rest of its step.
++	 */
++	public record With(LocalRef v, Expr range, Optional<Expr> await, List<Stmt> stmts) implements Stmt {
++		public With {
++			stmts = List.copyOf(stmts);
++		}
++	}
++
+ 	/** No change. */
+ 	public record Skip() implements Stmt {
+ 	}
+@@ -217,7 +244,7 @@ public final class Ir {
+ 
+ 	/** An expression. */
+ 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
+-			Arith, Compare, BoolOp, IsUndef, SetOp, Quant {
++			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf {
+ 	}
+ 
+ 	/** An Integer literal. */
+@@ -282,7 +309,7 @@ public final class Ir {
+ 
+ 	/** The Boolean operators. */
+ 	public enum BoolKind {
+-		AND, OR, NOT
++		AND, OR, NOT, IMPLIES
+ 	}
+ 
+ 	/** op over its arguments, in Kleene logic. */
+@@ -298,19 +325,26 @@ public final class Ir {
+ 
+ 	/** The set operators. */
+ 	public enum SetKind {
+-		IN
++		IN, MINUS, INCLUDING
+ 	}
+ 
+-	/** x in s. */
++	/** IN: x in s. MINUS: s - x. INCLUDING: s->including(x). */
+ 	public record SetOp(SetKind op, Expr x, Expr s) implements Expr {
+ 	}
+ 
+ 	/** The quantifiers. */
+ 	public enum QuantKind {
+-		FORALL
++		FORALL, EXISTS
+ 	}
+ 
+-	/** forall v in s: body. */
++	/** forall or exists v in s: body. */
+ 	public record Quant(QuantKind kind, LocalRef v, Expr s, Expr body) implements Expr {
+ 	}
++
++	/**
++	 * s->any(v | body) on a Set, or on the distinct elements of a Bag: undefined with no match, the match with one,
++	 * and an explicit TLC error naming where with several. Undefined when s is.
++	 */
++	public record AnyOf(LocalRef v, Expr s, Expr body, String where) implements Expr {
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index badee6b8..70e21229 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -162,6 +162,10 @@ final class Emitter {
+ 			} else if (s instanceof Ir.If i) {
+ 				locals(i.then(), out);
+ 				locals(i.otherwise(), out);
++			} else if (s instanceof Ir.Either e) {
++				e.branches().forEach(b -> locals(b.stmts(), out));
++			} else if (s instanceof Ir.With w) {
++				locals(w.stmts(), out);
+ 			}
+ 		}
+ 	}
+@@ -564,6 +568,24 @@ final class Emitter {
+ 		if (s instanceof Ir.Skip) {
+ 			return run(rest, st, c);
+ 		}
++		if (s instanceof Ir.Either e) {
++			List<String> parts = new ArrayList<>();
++			for (Ir.Branch b : e.branches()) {
++				String await = b.await().map(x -> truth(x, st) + " /\\ ").orElse("");
++				parts.add("(" + await + run(concat(b.stmts(), rest), st.copy(), c) + ")");
++			}
++			return "(" + String.join(" \\/ ", parts) + ")";
++		}
++		if (s instanceof Ir.With w) {
++			String bound = "w__" + w.v().name();
++			String range = ex(w.range(), st);
++			String enabled = definedGuard(st, w.range());
++			St inner = st.copy();
++			inner.locals.put(w.v().name(), new Loc(bound, false));
++			String await = w.await().map(x -> truth(x, inner) + " /\\ ").orElse("");
++			String body = "(\\E " + bound + " \\in " + range + " : (" + await + run(concat(w.stmts(), rest), inner, c) + "))";
++			return enabled == null ? body : "(" + enabled + " /\\ " + body + ")";
++		}
+ 		if (s instanceof Ir.Assert a) {
+ 			String message = c.op() + ": assertion '" + a.message() + "' failed";
+ 			return "(Assert(" + truth(a.cond(), st) + ", " + quote(message) + ") /\\ " + run(rest, st, c) + ")";
+@@ -713,6 +735,12 @@ final class Emitter {
+ 		if (e instanceof Ir.BoolOp b) {
+ 			return b.args().stream().anyMatch(x -> undef(x, st));
+ 		}
++		if (e instanceof Ir.AnyOf) {
++			return true;
++		}
++		if (e instanceof Ir.SetOp s && s.op() != Ir.SetKind.IN) {
++			return undef(s.s(), st) || (s.op() == Ir.SetKind.MINUS && undef(s.x(), st));
++		}
+ 		return false;
+ 	}
+ 
+@@ -786,7 +814,24 @@ final class Emitter {
+ 			return "(" + ex(u.e(), st) + " = Undef)";
+ 		}
+ 		if (e instanceof Ir.SetOp s) {
+-			return "(" + ex(s.x(), st) + " \\in " + ex(s.s(), st) + ")";
++			return switch (s.op()) {
++				case IN -> "(" + ex(s.x(), st) + " \\in " + ex(s.s(), st) + ")";
++				case MINUS -> guarded(s.s(), s.x(), st, "(" + ex(s.s(), st) + " \\ " + ex(s.x(), st) + ")");
++				case INCLUDING -> guarded(s.s(), s.s(), st, "(" + ex(s.s(), st) + " \\cup {" + ex(s.x(), st) + "})");
++			};
++		}
++		if (e instanceof Ir.AnyOf a) {
++			String bound = "it__" + a.v().name();
++			String set = ex(a.s(), st);
++			Loc saved = st.locals.put(a.v().name(), new Loc(bound, false));
++			String body = truth(a.body(), st);
++			if (saved == null) {
++				st.locals.remove(a.v().name());
++			} else {
++				st.locals.put(a.v().name(), saved);
++			}
++			String any = "AnyOf({" + bound + " \\in " + set + " : " + body + "}, " + quote(a.where()) + ")";
++			return undef(a.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + any + ")" : any;
+ 		}
+ 		if (e instanceof Ir.Quant q) {
+ 			String bound = "it__" + q.v().name();
+@@ -798,7 +843,7 @@ final class Emitter {
+ 			} else {
+ 				st.locals.put(q.v().name(), saved);
+ 			}
+-			return "(\\A " + bound + " \\in " + set + " : " + body + ")";
++			return "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
+ 		}
+ 		throw new PluginError("an expression lands in a later unit");
+ 	}
+@@ -807,6 +852,9 @@ final class Emitter {
+ 		if (b.op() == Ir.BoolKind.NOT) {
+ 			return "UNot(" + ex(b.args().get(0), st) + ")";
+ 		}
++		if (b.op() == Ir.BoolKind.IMPLIES) {
++			return "UOr(UNot(" + ex(b.args().get(0), st) + "), " + ex(b.args().get(1), st) + ")";
++		}
+ 		String op = b.op() == Ir.BoolKind.AND ? "UAnd" : "UOr";
+ 		String acc = ex(b.args().get(0), st);
+ 		for (Ir.Expr arg : b.args().subList(1, b.args().size())) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+index cb922829..8c0d7926 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+@@ -11,6 +11,7 @@ public enum Prelude {
+ 				UOr(a, b) == IF (a = TRUE) \\/ (b = TRUE) THEN TRUE ELSE IF (a = FALSE) /\\ (b = FALSE) THEN FALSE ELSE Undef
+ 				UAnd(a, b) == IF (a = FALSE) \\/ (b = FALSE) THEN FALSE ELSE IF (a = TRUE) /\\ (b = TRUE) THEN TRUE ELSE Undef
+ 				UNot(a) == IF a = Undef THEN Undef ELSE ~a
++				AnyOf(matches, where) == IF matches = {} THEN Undef ELSE IF \\E a, b \\in matches : a # b THEN Assert(FALSE, where) ELSE CHOOSE x \\in matches : TRUE
+ 				""";
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+index 21fd9e81..23a84e2e 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+@@ -18,6 +18,7 @@ import org.tzi.use.uml.sys.soil.MAttributeAssignmentStatement;
+ import org.tzi.use.uml.sys.soil.MAwaitStatement;
+ import org.tzi.use.uml.sys.soil.MBlockStatement;
+ import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
++import org.tzi.use.uml.sys.soil.MEitherStatement;
+ import org.tzi.use.uml.sys.soil.MEmptyStatement;
+ import org.tzi.use.uml.sys.soil.MGotoStatement;
+ import org.tzi.use.uml.sys.soil.MIterationStatement;
+@@ -32,6 +33,7 @@ import org.tzi.use.uml.sys.soil.MSequenceStatement;
+ import org.tzi.use.uml.sys.soil.MStatement;
+ import org.tzi.use.uml.sys.soil.MVariableAssignmentStatement;
+ import org.tzi.use.uml.sys.soil.MWhileStatement;
++import org.tzi.use.uml.sys.soil.MWithStatement;
+ 
+ /** Lowers the SOIL body of one operation into one step of statements. Each statement class has one row. */
+ final class BodyLowering {
+@@ -52,6 +54,27 @@ final class BodyLowering {
+ 		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)));
+ 	}
+ 
++	/** An operation that no role lowers still refuses an either or a with in its body (2.17): no step numbers it. */
++	static void refuseChoice(Refusals refusals, OpRef op, MStatement statement) {
++		if (holdsChoice(statement)) {
++			refusals.refuse(RefusalCode.CHOICE_OUTSIDE_PROCESS, op.toString(), "an either or a with outside a process step");
++		}
++	}
++
++	private static boolean holdsChoice(MStatement s) {
++		return switch (s) {
++			case MEitherStatement e -> true;
++			case MWithStatement w -> true;
++			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::holdsChoice);
++			case MBlockStatement b -> holdsChoice(b.getBody());
++			case MLabelledStatement l -> holdsChoice(l.getStatement());
++			case MWhileStatement w -> holdsChoice(w.getBody());
++			case MIterationStatement f -> holdsChoice(f.getBody());
++			case MConditionalExecutionStatement c -> holdsChoice(c.getThenStatement()) || (c.getElseStatement() != null && holdsChoice(c.getElseStatement()));
++			case null, default -> false;
++		};
++	}
++
+ 	/** The label at which a call record ends. */
+ 	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
+ 
+@@ -181,6 +204,32 @@ final class BodyLowering {
+ 									: "a while loop with no label", s, out);
+ 					return out;
+ 				}
++				case MEitherStatement e when process -> {
++					List<Ir.Stmt> rest = cut(after, cont);
++					List<Ir.Branch> branches = new ArrayList<>();
++					for (MStatement branch : e.getBranches()) {
++						if (!inChoice(branch, "an either branch", out)) {
++							return out;
++						}
++						List<MStatement> from = flat(branch);
++						Optional<Ir.Expr> await = opening(from);
++						branches.add(new Ir.Branch(await, cut(await.isPresent() ? from.subList(1, from.size()) : from, rest)));
++					}
++					out.add(new Ir.Either(branches));
++					return out;
++				}
++				case MWithStatement w when process -> {
++					if (!inChoice(w.getBody(), "a with body", out)) {
++						return out;
++					}
++					List<Ir.Stmt> rest = cut(after, cont);
++					Optional<Ir.Expr> range = exprs.lower(w.getRange());
++					List<MStatement> from = flat(w.getBody());
++					Optional<Ir.Expr> await = opening(from);
++					List<Ir.Stmt> body = cut(await.isPresent() ? from.subList(1, from.size()) : from, rest);
++					range.ifPresent(r -> out.add(new Ir.With(new Ir.LocalRef(w.getVarName()), r, await, body)));
++					return out;
++				}
+ 				case MBlockStatement b -> {
+ 					boolean await = holdsAwait(b);
+ 					unsupported(await ? RefusalCode.AWAIT_IN_NESTED_BLOCK : RefusalCode.NESTED_BLOCK,
+@@ -194,6 +243,34 @@ final class BodyLowering {
+ 		return out;
+ 	}
+ 
++	/** The condition of an await that opens these statements, or empty. */
++	private Optional<Ir.Expr> opening(List<MStatement> from) {
++		return !from.isEmpty() && from.get(0) instanceof MAwaitStatement a ? exprs.lower(a.getCondition()) : Optional.empty();
++	}
++
++	/** A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). */
++	private boolean inChoice(MStatement body, String where, List<Ir.Stmt> out) {
++		if (endsStep(body)) {
++			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a label or a goto inside " + where + " (a step cannot end inside either or with)", body, out);
++			return false;
++		}
++		return true;
++	}
++
++	private static boolean endsStep(MStatement s) {
++		return switch (s) {
++			case MLabelledStatement l -> true;
++			case MGotoStatement g -> true;
++			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::endsStep);
++			case MBlockStatement b -> endsStep(b.getBody());
++			case MWhileStatement w -> endsStep(w.getBody());
++			case MConditionalExecutionStatement c -> endsStep(c.getThenStatement()) || (c.getElseStatement() != null && endsStep(c.getElseStatement()));
++			case MEitherStatement e -> e.getBranches().stream().anyMatch(BodyLowering::endsStep);
++			case MWithStatement w -> endsStep(w.getBody());
++			case null, default -> false;
++		};
++	}
++
+ 	/** The step that the label opens. A labelled while is the step's loop: its body goes back to the label. */
+ 	private void step(MLabelledStatement l, List<MStatement> after, List<Ir.Stmt> cont) {
+ 		String name = l.getName();
+@@ -251,6 +328,8 @@ final class BodyLowering {
+ 			case MLibraryOperationCallStatement l -> unsupported(RefusalCode.OUTPUT_STATEMENT, "an input or output statement", s, out);
+ 			case MWhileStatement w -> unsupported(RefusalCode.UNLABELLED_WHILE, "a while loop with no label", s, out);
+ 			case MIterationStatement f -> unsupported(RefusalCode.FOR_LOOP, "a for loop", s, out);
++			case MEitherStatement e -> unsupported(RefusalCode.CHOICE_OUTSIDE_PROCESS, "an either outside a process step", s, out);
++			case MWithStatement w -> unsupported(RefusalCode.CHOICE_OUTSIDE_PROCESS, "a with outside a process step", s, out);
+ 			default -> unknown(s);
+ 		}
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+index 402ad04a..ea9e298a 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+@@ -7,13 +7,16 @@ import org.tzi.use.tla.api.ClassRef;
+ import org.tzi.use.tla.api.Ir;
+ import org.tzi.use.tla.api.RefusalCode;
+ import org.tzi.use.uml.mm.MAttribute;
++import org.tzi.use.uml.ocl.expr.ExpAny;
+ import org.tzi.use.uml.ocl.expr.ExpAttrOp;
++import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpCollectionLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpConstBoolean;
+ import org.tzi.use.uml.ocl.expr.ExpConstInteger;
+ import org.tzi.use.uml.ocl.expr.ExpConstString;
+ import org.tzi.use.uml.ocl.expr.ExpConstant;
+ import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
++import org.tzi.use.uml.ocl.expr.ExpExists;
+ import org.tzi.use.uml.ocl.expr.ExpForAll;
+ import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
+@@ -51,6 +54,8 @@ final class ExprLowering {
+ 			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of()) : new Ir.SetLit(List.of()));
+ 			case ExpStdOp s -> stdOp(s);
+ 			case ExpForAll f -> forAll(f);
++			case ExpExists x -> exists(x);
++			case ExpAny a -> any(a);
+ 			default -> {
+ 				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + e.getClass().getSimpleName());
+ 				yield Optional.empty();
+@@ -89,6 +94,40 @@ final class ExprLowering {
+ 				range.get(), body.get()));
+ 	}
+ 
++	private Optional<Ir.Expr> exists(ExpExists x) {
++		if (x.getVariableDeclarations().size() != 1 || !x.getRangeExpression().type().isTypeOfSet()) {
++			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression exists over more than one variable or a non-Set range");
++			return Optional.empty();
++		}
++		Optional<Ir.Expr> range = lower(x.getRangeExpression());
++		Optional<Ir.Expr> body = lower(x.getQueryExpression());
++		if (range.isEmpty() || body.isEmpty()) {
++			return Optional.empty();
++		}
++		return Optional.of(new Ir.Quant(Ir.QuantKind.EXISTS, new Ir.LocalRef(x.getVariableDeclarations().varDecl(0).name()),
++				range.get(), body.get()));
++	}
++
++	/** any over a Set, a Bag literal or an undefined Bag. A Bag literal lowers to the set of its elements: any reads no count. */
++	private Optional<Ir.Expr> any(ExpAny a) {
++		Expression range = a.getRangeExpression();
++		Optional<Ir.Expr> source;
++		if (range instanceof ExpBagLiteral bag) {
++			source = literal(bag, true);
++		} else if (range.type().isTypeOfSet() || (range instanceof ExpUndefined && range.type().isTypeOfBag())) {
++			source = lower(range);
++		} else {
++			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression any over " + range.type() + " that is not a Set or a Bag literal");
++			return Optional.empty();
++		}
++		Optional<Ir.Expr> body = lower(a.getQueryExpression());
++		if (source.isEmpty() || body.isEmpty()) {
++			return Optional.empty();
++		}
++		return Optional.of(new Ir.AnyOf(new Ir.LocalRef(a.getVariableDeclarations().varDecl(0).name()), source.get(), body.get(),
++				element + ": " + a + " has several matches"));
++	}
++
+ 	private static boolean isInt(Expression e) {
+ 		return e.type().isTypeOfInteger();
+ 	}
+@@ -112,17 +151,23 @@ final class ExprLowering {
+ 			default -> null;
+ 		};
+ 		boolean fits = false;
+-		if (arith != null) {
++		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
++		if (setMinus) {
++			fits = true;
++			arith = null;
++		} else if (arith != null) {
+ 			fits = args.length == 2 && isInt(args[0]) && isInt(args[1]);
+ 		} else if (cmp != null) {
+ 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
+ 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));
+-		} else if (name.equals("and") || name.equals("or")) {
++		} else if (name.equals("and") || name.equals("or") || name.equals("implies")) {
+ 			fits = args.length == 2;
+ 		} else if (name.equals("not") || name.equals("isUndefined")) {
+ 			fits = args.length == 1;
+ 		} else if (name.equals("includes")) {
+ 			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
++		} else if (name.equals("including")) {
++			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
+ 		}
+ 		if (!fits) {
+ 			return unknownOperation(s);
+@@ -145,6 +190,9 @@ final class ExprLowering {
+ 			case "and" -> new Ir.BoolOp(Ir.BoolKind.AND, lowered);
+ 			case "or" -> new Ir.BoolOp(Ir.BoolKind.OR, lowered);
+ 			case "not" -> new Ir.BoolOp(Ir.BoolKind.NOT, lowered);
++			case "implies" -> new Ir.BoolOp(Ir.BoolKind.IMPLIES, lowered);
++			case "-" -> new Ir.SetOp(Ir.SetKind.MINUS, lowered.get(1), lowered.get(0));
++			case "including" -> new Ir.SetOp(Ir.SetKind.INCLUDING, lowered.get(1), lowered.get(0));
+ 			case "isUndefined" -> new Ir.IsUndef(lowered.get(0));
+ 			default -> new Ir.SetOp(Ir.SetKind.IN, lowered.get(1), lowered.get(0));
+ 		});
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index 9dbededa..5bf6f79e 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -344,6 +344,9 @@ final class StateLowering {
+ 			return Optional.empty();
+ 		}
+ 		if (!(role instanceof SettingsStep) || !op.hasStatement()) {
++			if (op.hasStatement() && !settings.model().init().equals(Optional.of(ref))) {
++				BodyLowering.refuseChoice(refusals, ref, op.getStatement());
++			}
+ 			return Optional.empty();
+ 		}
+ 		if (op.paramList().size() > 0) {
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+index d9f7ae08..845d4da9 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+@@ -28,6 +28,16 @@ public class MWithStatement extends MStatement {
+ 		fBody = body;
+ 	}
+ 
++	/** @return the name of the variable that the body binds */
++	public String getVarName() {
++		return fVarName;
++	}
++
++	/** @return the expression of the range */
++	public Expression getRange() {
++		return fSet;
++	}
++
+ 	public MStatement getBody() {
+ 		return fBody;
+ 	}

@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `14c4f1e4`. U6 added the lowering of `process` operations to `BodyLowering`, `StateLowering`, `Emitter`, `ModelAnalysis` and `Ir`. The labelled path of a call record is unchanged. The model's steps for this skill did not change, and the check passes on the U6 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `f8e27ac1`. U7 added `Either`, `With` and `AnyOf` to `Ir`, their lowering to `BodyLowering` and `Emitter`, and the refusal of a choice outside a process step. A labelled call record holds no `either` or `with` in this skill's scope, so its steps are unchanged. The model's steps for this skill did not change, and the check passes on the U7 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

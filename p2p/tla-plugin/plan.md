@@ -136,13 +136,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U7 Choice
 
-- [ ] Depends on: U6, and the shape change on nested choices below.
-- [ ] Files: as U3, the n-2 judge, `.claude/skills/verify-tla-plugin-process/`.
-- [ ] Change: refusals 2.16 to 2.19, 2.17 tested through a helper operation (#214). The `any` judge runs with deadlock checking on (#217). n-2 compares full states, with every source ordered by process name (#213).
-- [ ] Unit: `gate.sh` passes with `live=40`.
-- [ ] Live: `pick.use`, then `tla -check out`. Pass: `NoError` with 8 states of `(s, ok, n)`.
-- [ ] Formal: maintain `verify-tla-plugin-process` with `either` and `with`, a `with` inside an `either` branch, and an `await` that opens a branch.
-- [ ] Perf: binding 6.6 (8). 6.5 becomes binding at the count that n-2 measures on full states.
+- [x] Depends on: U6, and the shape change on nested choices below. Evidence: U6 is closed (`units/plugin-U6/`), and the nested shape of `Branch` and `With` is already in `shape.md`, so no shape change was needed (`units/plugin-U7/evidence/spec-7.md`, section 5).
+- [x] Files: as U3, the n-2 judge, `.claude/skills/verify-tla-plugin-process/`. Evidence: the n-2 judge is `units/plugin-U7/evidence/judge/ChoiceJudge.tla`, and the skill folder `.claude/skills/verify-tla-plugin-process/` holds the choice pairs (commit 8b923b37).
+- [x] Change: refusals 2.16 to 2.19, 2.17 tested through a helper operation (#214). The `any` judge runs with deadlock checking on (#217). n-2 compares full states, with every source ordered by process name (#213). Evidence: commit f8e27ac1, the refusal `CHOICE_OUTSIDE_PROCESS` (2.17, tested through a helper operation) and the refusal of a label or `goto` in a choice as `UNKNOWN_STATEMENT` (2.18), logged in decisions.tsv.
+- [x] Unit: `gate.sh` passes with `live=40`. Evidence: `ClaimHarnessTest` asserts `claims live=40 pending=36 failed=0 surviving-mutants=0`, and `units/plugin-U7/evidence/totd.txt` (`ALL PASS`).
+- [x] Live: `pick.use`, then `tla -check out`. Pass: `NoError` with 8 states of `(s, ok, n)`. Evidence: `units/plugin-U7/hidden/live-base.txt` (fails on the U6 head) and `hidden/live-final.txt` (`PASS NoError with 8 states of (s, ok, n)`).
+- [x] Formal: maintain `verify-tla-plugin-process` with `either` and `with`, a `with` inside an `either` branch, and an `await` that opens a branch. Evidence: `verify-tla-plugin-process` passes 51 cases, 828 states and 1008 transitions, and its broken jars `either`, `branch-await` and `with-await` fail with 469, 259 and 58 findings (measured when the skill was extended; `it_TlaPluginSkillsIT` passes at f8e27ac1, decisions.tsv, gate row of U7).
+- [x] Perf: binding 6.6 (8). 6.5 becomes binding at the count that n-2 measures on full states. Evidence: the claims C1 (8 states) and C2 (7 full states of n-2) pass in `ChoiceClaimsTest` (decisions.tsv, gate row of U7; the numbers are in `units/plugin-U7/evidence/spec-7.md`).
 
 ### U8 Procedures
 

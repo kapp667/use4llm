@@ -26,6 +26,7 @@ org/tzi/use/tla/api/InvariantScope.class
 org/tzi/use/tla/api/InvariantSettings.class
 org/tzi/use/tla/api/InvariantViolated.class
 org/tzi/use/tla/api/Ir$Action.class
+org/tzi/use/tla/api/Ir$AnyOf.class
 org/tzi/use/tla/api/Ir$Arith.class
 org/tzi/use/tla/api/Ir$ArithOp.class
 org/tzi/use/tla/api/Ir$Assert.class
@@ -41,6 +42,7 @@ org/tzi/use/tla/api/Ir$BoolKind.class
 org/tzi/use/tla/api/Ir$BoolLit.class
 org/tzi/use/tla/api/Ir$BoolOp.class
 org/tzi/use/tla/api/Ir$BoolT.class
+org/tzi/use/tla/api/Ir$Branch.class
 org/tzi/use/tla/api/Ir$CallRecords.class
 org/tzi/use/tla/api/Ir$CallStep.class
 org/tzi/use/tla/api/Ir$Compare.class
@@ -49,6 +51,7 @@ org/tzi/use/tla/api/Ir$ConstRef.class
 org/tzi/use/tla/api/Ir$Constant.class
 org/tzi/use/tla/api/Ir$Create.class
 org/tzi/use/tla/api/Ir$CreateStep.class
+org/tzi/use/tla/api/Ir$Either.class
 org/tzi/use/tla/api/Ir$End.class
 org/tzi/use/tla/api/Ir$Expr.class
 org/tzi/use/tla/api/Ir$Formula.class
@@ -86,6 +89,7 @@ org/tzi/use/tla/api/Ir$StrT.class
 org/tzi/use/tla/api/Ir$TypeTag.class
 org/tzi/use/tla/api/Ir$UndefLit.class
 org/tzi/use/tla/api/Ir$VarRead.class
+org/tzi/use/tla/api/Ir$With.class
 org/tzi/use/tla/api/Ir.class
 org/tzi/use/tla/api/LeadsTo.class
 org/tzi/use/tla/api/LoweredModel.class

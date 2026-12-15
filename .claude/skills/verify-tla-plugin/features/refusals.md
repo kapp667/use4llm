@@ -27,6 +27,8 @@ Preconditions: doctor passes.
 
 - **A process shape the spec refuses.** Run `scripts/drive.sh ... journeys/process-refused <evidence>`. The journey loads `refuse-late-await.use` from `p2p/tla-plugin/handover/models/b/`, whose process `Inc::run` has an `await` after an assignment in the same step. The transcript has the single line `Error: tla: AWAIT_NOT_FIRST Inc::run: an await that does not open its step (an await of a process must be the first statement of its step) is not supported.` The run exits 2 and no `out/` appears. `refuse-noinit.use` gives `PROCESS_WITHOUT_INIT` and `refuse-spawn.use` gives `LATE_PROCESS_CREATION` the same way.
 
+- **A choice outside a process step.** Run `scripts/drive.sh ... journeys/choice-refused <evidence>`. The journey loads `refuse-either-outside.use` from `p2p/tla-plugin/handover/models/b/`, whose `World::setup` holds an `either`. The transcript has one `Error:` line, `Error: tla: CHOICE_OUTSIDE_PROCESS World::setup: an either outside a process step is not supported.` The run exits 2 and no `out/` appears.
+
 ## Gotchas
 
 - A failed `open` keeps the model that was loaded before. To reach `NO_MODEL`, start USE with no model file.

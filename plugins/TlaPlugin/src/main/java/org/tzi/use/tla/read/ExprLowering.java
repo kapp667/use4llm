@@ -7,13 +7,16 @@ import org.tzi.use.tla.api.ClassRef;
 import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.ocl.expr.ExpAny;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
+import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
 import org.tzi.use.uml.ocl.expr.ExpCollectionLiteral;
 import org.tzi.use.uml.ocl.expr.ExpConstBoolean;
 import org.tzi.use.uml.ocl.expr.ExpConstInteger;
 import org.tzi.use.uml.ocl.expr.ExpConstString;
 import org.tzi.use.uml.ocl.expr.ExpConstant;
 import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
+import org.tzi.use.uml.ocl.expr.ExpExists;
 import org.tzi.use.uml.ocl.expr.ExpForAll;
 import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
 import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
@@ -51,6 +54,8 @@ final class ExprLowering {
 			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of()) : new Ir.SetLit(List.of()));
 			case ExpStdOp s -> stdOp(s);
 			case ExpForAll f -> forAll(f);
+			case ExpExists x -> exists(x);
+			case ExpAny a -> any(a);
 			default -> {
 				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + e.getClass().getSimpleName());
 				yield Optional.empty();
@@ -89,6 +94,40 @@ final class ExprLowering {
 				range.get(), body.get()));
 	}
 
+	private Optional<Ir.Expr> exists(ExpExists x) {
+		if (x.getVariableDeclarations().size() != 1 || !x.getRangeExpression().type().isTypeOfSet()) {
+			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression exists over more than one variable or a non-Set range");
+			return Optional.empty();
+		}
+		Optional<Ir.Expr> range = lower(x.getRangeExpression());
+		Optional<Ir.Expr> body = lower(x.getQueryExpression());
+		if (range.isEmpty() || body.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new Ir.Quant(Ir.QuantKind.EXISTS, new Ir.LocalRef(x.getVariableDeclarations().varDecl(0).name()),
+				range.get(), body.get()));
+	}
+
+	/** any over a Set, a Bag literal or an undefined Bag. A Bag literal lowers to the set of its elements: any reads no count. */
+	private Optional<Ir.Expr> any(ExpAny a) {
+		Expression range = a.getRangeExpression();
+		Optional<Ir.Expr> source;
+		if (range instanceof ExpBagLiteral bag) {
+			source = literal(bag, true);
+		} else if (range.type().isTypeOfSet() || (range instanceof ExpUndefined && range.type().isTypeOfBag())) {
+			source = lower(range);
+		} else {
+			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression any over " + range.type() + " that is not a Set or a Bag literal");
+			return Optional.empty();
+		}
+		Optional<Ir.Expr> body = lower(a.getQueryExpression());
+		if (source.isEmpty() || body.isEmpty()) {
+			return Optional.empty();
+		}
+		return Optional.of(new Ir.AnyOf(new Ir.LocalRef(a.getVariableDeclarations().varDecl(0).name()), source.get(), body.get(),
+				element + ": " + a + " has several matches"));
+	}
+
 	private static boolean isInt(Expression e) {
 		return e.type().isTypeOfInteger();
 	}
@@ -112,16 +151,22 @@ final class ExprLowering {
 			default -> null;
 		};
 		boolean fits = false;
-		if (arith != null) {
+		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
+		if (setMinus) {
+			fits = true;
+			arith = null;
+		} else if (arith != null) {
 			fits = args.length == 2 && isInt(args[0]) && isInt(args[1]);
 		} else if (cmp != null) {
 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));
-		} else if (name.equals("and") || name.equals("or")) {
+		} else if (name.equals("and") || name.equals("or") || name.equals("implies")) {
 			fits = args.length == 2;
 		} else if (name.equals("not") || name.equals("isUndefined")) {
 			fits = args.length == 1;
 		} else if (name.equals("includes")) {
+			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
+		} else if (name.equals("including")) {
 			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
 		}
 		if (!fits) {
@@ -145,6 +190,9 @@ final class ExprLowering {
 			case "and" -> new Ir.BoolOp(Ir.BoolKind.AND, lowered);
 			case "or" -> new Ir.BoolOp(Ir.BoolKind.OR, lowered);
 			case "not" -> new Ir.BoolOp(Ir.BoolKind.NOT, lowered);
+			case "implies" -> new Ir.BoolOp(Ir.BoolKind.IMPLIES, lowered);
+			case "-" -> new Ir.SetOp(Ir.SetKind.MINUS, lowered.get(1), lowered.get(0));
+			case "including" -> new Ir.SetOp(Ir.SetKind.INCLUDING, lowered.get(1), lowered.get(0));
 			case "isUndefined" -> new Ir.IsUndef(lowered.get(0));
 			default -> new Ir.SetOp(Ir.SetKind.IN, lowered.get(1), lowered.get(0));
 		});

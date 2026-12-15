@@ -8,6 +8,7 @@ For every pair of bodies and start value of the scope, a breadth-first search th
 transitions, and the states where no process can step. See SKILL.md for the scope, the projection and the verdicts.
 """
 import argparse
+import itertools
 import os
 import re
 import shutil
@@ -44,9 +45,19 @@ LOOP = (Step("S", None, f"{N} := {N} + 1"), Step("F", None, f"if {N} < 3 then go
 AWLOOP = (Step("S", f"{N} < 2", f"{N} := {N} + 1"), Step("F", None, f"if {N} < 2 then goto S end"))
 TWOAW = (Step("A", FREE, f"{FREE} := false"), Step("B", f"{N} > 0", f"{N} := {N} - 1; {FREE} := true"))
 ATOMIC = (Step("A", None, f"{N} := {N} + 1; {T} := {N}"),)
+# Choices. A step with `either` or `with` is run by `step p c1 c2 ...`: the numbers pick a branch (from 1) and an
+# element of a range in USE's order (from 1). A branch or a body that opens with an await is disabled when it is false.
+EITHER = (Step("E", None, f"either await {FREE}; {FREE} := false | {N} := {N} + 1 end"), Step("R", None, f"{T} := {N}"))
+WITH = (Step("W", None, f"with v in Set{{1, 2}} - Set{{{N}, {N} + 1}} do await v > {N}; {T} := v; {N} := v end"),
+        Step("X", None, f"{T} := {T} + 1"))
+WIDE = (Step("W", None, f"with v in Set{{1, 2, 3}} - Set{{{N}}} do {T} := v; {N} := {N} + v end"),)
+NESTED = (Step("P", None, f"either await {FREE}; with v in Set{{1, 2}} - Set{{{T}}} do {T} := v; {N} := {N} + v end"
+                          f" | await {N} < 2; {N} := {N} + 1 end"), Step("Q", None, f"{FREE} := true"))
 PAIRS = [("race", RACE, RACE), ("locked", LOCKED, LOCKED), ("locked-race", LOCKED, RACE), ("wait", WAIT, WAIT),
          ("wait-open", WAIT, OPEN), ("goto-loop", LOOP, LOOP), ("await-loop", AWLOOP, AWLOOP),
-         ("await-loop-goto", AWLOOP, LOOP), ("two-awaits", TWOAW, TWOAW), ("atomic-race", ATOMIC, RACE)]
+         ("await-loop-goto", AWLOOP, LOOP), ("two-awaits", TWOAW, TWOAW), ("atomic-race", ATOMIC, RACE),
+         ("either", EITHER, EITHER), ("either-race", EITHER, RACE), ("with", WITH, WITH), ("with-either", WITH, EITHER),
+         ("with-wide-race", WIDE, RACE), ("nested", NESTED, NESTED), ("nested-open", NESTED, OPEN)]
 STARTS = ((0, False), (0, True), (1, True))  # (n, free) at the start
 
 
@@ -196,6 +207,16 @@ def tla_graph(shell_home, tlc_jar, work, case, tag):
 
 
 # ---------------------------------------------------------------- USE's graph
+def choice_lists(step):
+    """The lists of choice numbers to try for a step: every list of 0 to k numbers, k being the number of `either`
+    and `with` in the step, over 1..2 for an `either` and 1..3 when the step has a `with`. USE refuses a list that
+    is too short ("needs a choice"), too long ("used 1 of its 2 choices") or out of range, so only the lists that run
+    the step are accepted, and each branch and element is tried."""
+    k = step.stmts.count("either") + step.stmts.count("with ")
+    top = 3 if "with " in step.stmts else 2
+    return [c for n in range(k + 1) for c in itertools.product(range(1, top + 1), repeat=n)]
+
+
 class Node(NamedTuple):
     case: int
     cmds: tuple
@@ -223,20 +244,28 @@ def use_graph(shell_home, cases, work):
         frontier.append(Node(i, (), root))
     level = 0
     while frontier:
-        tasks = [(node, p) for node in frontier for p in ("p1", "p2")]
+        tasks = []
+        for node in frontier:
+            for p in ("p1", "p2"):
+                c = cases[node.case]
+                body = c.body_a if p == "p1" else c.body_b
+                label = node.state[4 + (p == "p2")]
+                step = next((x for x in body if x.label == label), None)
+                lists = choice_lists(step) if step else [()]
+                tasks += [(node, p, " ".join((p,) + tuple(map(str, ch))), len(lists) > 1) for ch in lists]
         lines = []
-        for t, (node, p) in enumerate(tasks):
+        for t, (node, p, text, _) in enumerate(tasks):
             lines += [f"?'T {t}'"] + setup_lines(node.case, cases[node.case]) + [f"step {q}" for q in node.cmds]
-            lines += [f"step {p}", "step", "?Tuple{n = c.n, free = c.free, t1 = p1.t, t2 = p2.t}"]
+            lines += [f"step {text}", "step", "?Tuple{n = c.n, free = c.free, t1 = p1.t, t2 = p2.t}"]
         blocks = read_blocks(run_use(shell_home, model, "\n".join(lines) + "\n", work, f"use{level}"))
         frontier = []
-        for t, (node, p) in enumerate(tasks):
+        for t, (node, p, text, choice) in enumerate(tasks):
             i, c = node.case, cases[node.case]
             out = blocks.get(t, [])
             at = next((j for j, x in enumerate(out) if x.startswith("-> Tuple")), None)
             sep = max((j for j, x in enumerate(out) if x.startswith("Process p1 ")), default=None)
             if at is None or sep is None:
-                errors.append((i, f"USE: unreadable output after {' '.join(node.cmds + (p,))}: {' | '.join(out)[:200]}"))
+                errors.append((i, f"USE: unreadable output after {' ; '.join(node.cmds + (text,))}: {' | '.join(out)[:200]}"))
                 continue
             pos = parse_listing(out[sep:at], c)
             vals = parse_tuple(out[at:at + 1])
@@ -245,14 +274,16 @@ def use_graph(shell_home, cases, work):
                 continue
             state = vals + (pos["p1"][0], pos["p2"][0])
             idx = 0 if p == "p1" else 1
-            ran = node.state[4 + idx] != "Done" and not pos[p][1]
-            enabled[i].setdefault(node.state, {})[p] = ran
+            # A step with choices runs when the process leaves its label: a refused list leaves it where it was.
+            ran = node.state[4 + idx] != "Done" and (pos[p][0] != node.state[4 + idx] if choice else not pos[p][1])
+            seen_run = enabled[i].setdefault(node.state, {})
+            seen_run[p] = seen_run.get(p, False) or ran
             if ran:
                 if state != node.state:
                     moves[i].add((node.state, state))
                 if state not in seen[i]:
-                    seen[i][state] = node.cmds + (p,)
-                    frontier.append(Node(i, node.cmds + (p,), state))
+                    seen[i][state] = node.cmds + (text,)
+                    frontier.append(Node(i, node.cmds + (text,), state))
         level += 1
     return seen, moves, enabled, errors
 
@@ -281,7 +312,7 @@ def check_case(case, seen, moves, enabled, tla):
     stuck = stuck_states(enabled)
     use_states = set(seen)
     for s in sorted(use_states - states, key=str):
-        found.append(f"{case.name}: USE reaches {s} (by {' '.join(seen[s]) or 'no step'}), TLC has no such state")
+        found.append(f"{case.name}: USE reaches {s} (by {' ; '.join(seen[s]) or 'no step'}), TLC has no such state")
     for s in sorted(states - use_states, key=str):
         found.append(f"{case.name}: TLC reaches {s}, USE has no such state")
     for a, b in sorted(moves - tmoves, key=str):

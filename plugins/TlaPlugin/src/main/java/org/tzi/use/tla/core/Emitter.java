@@ -162,6 +162,10 @@ final class Emitter {
 			} else if (s instanceof Ir.If i) {
 				locals(i.then(), out);
 				locals(i.otherwise(), out);
+			} else if (s instanceof Ir.Either e) {
+				e.branches().forEach(b -> locals(b.stmts(), out));
+			} else if (s instanceof Ir.With w) {
+				locals(w.stmts(), out);
 			}
 		}
 	}
@@ -564,6 +568,24 @@ final class Emitter {
 		if (s instanceof Ir.Skip) {
 			return run(rest, st, c);
 		}
+		if (s instanceof Ir.Either e) {
+			List<String> parts = new ArrayList<>();
+			for (Ir.Branch b : e.branches()) {
+				String await = b.await().map(x -> truth(x, st) + " /\\ ").orElse("");
+				parts.add("(" + await + run(concat(b.stmts(), rest), st.copy(), c) + ")");
+			}
+			return "(" + String.join(" \\/ ", parts) + ")";
+		}
+		if (s instanceof Ir.With w) {
+			String bound = "w__" + w.v().name();
+			String range = ex(w.range(), st);
+			String enabled = definedGuard(st, w.range());
+			St inner = st.copy();
+			inner.locals.put(w.v().name(), new Loc(bound, false));
+			String await = w.await().map(x -> truth(x, inner) + " /\\ ").orElse("");
+			String body = "(\\E " + bound + " \\in " + range + " : (" + await + run(concat(w.stmts(), rest), inner, c) + "))";
+			return enabled == null ? body : "(" + enabled + " /\\ " + body + ")";
+		}
 		if (s instanceof Ir.Assert a) {
 			String message = c.op() + ": assertion '" + a.message() + "' failed";
 			return "(Assert(" + truth(a.cond(), st) + ", " + quote(message) + ") /\\ " + run(rest, st, c) + ")";
@@ -713,6 +735,12 @@ final class Emitter {
 		if (e instanceof Ir.BoolOp b) {
 			return b.args().stream().anyMatch(x -> undef(x, st));
 		}
+		if (e instanceof Ir.AnyOf) {
+			return true;
+		}
+		if (e instanceof Ir.SetOp s && s.op() != Ir.SetKind.IN) {
+			return undef(s.s(), st) || (s.op() == Ir.SetKind.MINUS && undef(s.x(), st));
+		}
 		return false;
 	}
 
@@ -786,7 +814,24 @@ final class Emitter {
 			return "(" + ex(u.e(), st) + " = Undef)";
 		}
 		if (e instanceof Ir.SetOp s) {
-			return "(" + ex(s.x(), st) + " \\in " + ex(s.s(), st) + ")";
+			return switch (s.op()) {
+				case IN -> "(" + ex(s.x(), st) + " \\in " + ex(s.s(), st) + ")";
+				case MINUS -> guarded(s.s(), s.x(), st, "(" + ex(s.s(), st) + " \\ " + ex(s.x(), st) + ")");
+				case INCLUDING -> guarded(s.s(), s.s(), st, "(" + ex(s.s(), st) + " \\cup {" + ex(s.x(), st) + "})");
+			};
+		}
+		if (e instanceof Ir.AnyOf a) {
+			String bound = "it__" + a.v().name();
+			String set = ex(a.s(), st);
+			Loc saved = st.locals.put(a.v().name(), new Loc(bound, false));
+			String body = truth(a.body(), st);
+			if (saved == null) {
+				st.locals.remove(a.v().name());
+			} else {
+				st.locals.put(a.v().name(), saved);
+			}
+			String any = "AnyOf({" + bound + " \\in " + set + " : " + body + "}, " + quote(a.where()) + ")";
+			return undef(a.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + any + ")" : any;
 		}
 		if (e instanceof Ir.Quant q) {
 			String bound = "it__" + q.v().name();
@@ -798,7 +843,7 @@ final class Emitter {
 			} else {
 				st.locals.put(q.v().name(), saved);
 			}
-			return "(\\A " + bound + " \\in " + set + " : " + body + ")";
+			return "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
 		}
 		throw new PluginError("an expression lands in a later unit");
 	}
@@ -806,6 +851,9 @@ final class Emitter {
 	private String boolOp(Ir.BoolOp b, St st) {
 		if (b.op() == Ir.BoolKind.NOT) {
 			return "UNot(" + ex(b.args().get(0), st) + ")";
+		}
+		if (b.op() == Ir.BoolKind.IMPLIES) {
+			return "UOr(UNot(" + ex(b.args().get(0), st) + "), " + ex(b.args().get(1), st) + ")";
 		}
 		String op = b.op() == Ir.BoolKind.AND ? "UAnd" : "UOr";
 		String acc = ex(b.args().get(0), st);
