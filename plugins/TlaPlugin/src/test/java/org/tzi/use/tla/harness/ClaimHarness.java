@@ -26,8 +26,16 @@ public final class ClaimHarness {
 			}
 			live++;
 			LiveClaim claim = claims.apply(row);
-			if (!claim.holds(Optional.empty())) {
+			// A claim whose stage refuses or whose TLC fails on the plugin is a failed claim, and has no mutant to run.
+			boolean holds;
+			try {
+				holds = claim.holds(Optional.empty());
+			} catch (RuntimeException | AssertionError e) {
+				holds = false;
+			}
+			if (!holds) {
 				failed++;
+				continue;
 			}
 			if (row.mutation().isEmpty()) {
 				failed++;

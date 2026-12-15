@@ -26,6 +26,8 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 
 - **A labelled body that the plugin lowers.** Run `scripts/drive.sh ... journeys/labelled-body-lowered <evidence> <tla2tools.jar>`. The journey loads `u8-loop.use` from `p2p/tla-plugin/handover/models/b/`, a `calls="1"` operation with a labelled `while` that holds an await. The transcript has no `Error:` line and the shell prints nothing after TLC finds no error. The run exits 0, and `out/LoopToy.tla` and `out/LoopToy.cfg` stay.
 
+- **A process model that the plugin lowers.** Run `scripts/drive.sh ... journeys/process-lowered <evidence> <tla2tools.jar>`. The journey loads `u9a-locked.use` from `p2p/tla-plugin/handover/models/b/`. Two processes take a lock with `await`, read the counter, write it back and release the lock. The transcript has no `Error:` line and the shell prints nothing after TLC finds no error. The run exits 0, and `out/Locked.tla` and `out/Locked.cfg` stay, with `CHECK_DEADLOCK TRUE` in the cfg. Then run TLC on that `out/` folder with the same jar and cfg. TLC reports `No error has been found` and `17 distinct states found`.
+
 ## Gotchas
 
 - Keep `check-stops-before-tlc` on a model that `Lowering` still refuses. The self-model refuses while it uses `Set(String)`, `allInstances` and navigation.

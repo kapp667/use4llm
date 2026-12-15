@@ -42,8 +42,9 @@ final class ModelAnalysis {
 				if (!s.params().isEmpty()) {
 					out.add(later(op.toString(), "param"));
 				}
-			} else if (role instanceof ProcessBody) {
-				out.add(later(op.toString(), "process"));
+			} else if (role instanceof ProcessBody && settings.model().init().isEmpty()) {
+				out.add(Refusal.of(RefusalCode.PROCESS_WITHOUT_INIT, Site.of(op.toString()), "a process operation in a model with no init operation (the process set is the instances of "
+						+ op.cls().name() + " in the initial state, so the model needs an init operation)"));
 			}
 		});
 		settings.invariants().forEach((inv, s) -> {
@@ -57,6 +58,7 @@ final class ModelAnalysis {
 			}
 		}
 		in.model().init().ifPresent(i -> checkBody(i.op(), i.body(), out));
+		lateCreation(in.model(), out);
 		return out;
 	}
 
@@ -64,6 +66,56 @@ final class ModelAnalysis {
 		if (body.steps().size() != 1 || body.steps().get(0).await().isPresent()) {
 			out.add(later(op.toString(), "a body with more than one step or an await"));
 		}
+	}
+
+	/** The process set is the objects of a process class in the initial state: only the init operation creates them (2.1, 2.2). */
+	private static void lateCreation(Ir.Model m, List<Refusal> out) {
+		java.util.Set<String> procs = new java.util.TreeSet<>();
+		m.actions().forEach(a -> {
+			if (a instanceof Ir.Processes p) {
+				procs.add(p.op().cls().name());
+			}
+		});
+		for (Ir.Action a : m.actions()) {
+			switch (a) {
+				case Ir.CreateStep c when procs.contains(c.cls().name()) -> out.add(late(c.cls().name(), "the environment step that creates", c.cls().name()));
+				case Ir.CallStep c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
+				case Ir.CallRecords c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
+				case Ir.Processes c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
+				default -> {
+				}
+			}
+		}
+	}
+
+	private static Refusal late(String element, String what, String cls) {
+		return Refusal.of(RefusalCode.LATE_PROCESS_CREATION, Site.of(element), what + " an instance of the process class " + cls
+				+ " (the process set is fixed in the initial state)");
+	}
+
+	private static java.util.Optional<String> creates(Ir.Body body, java.util.Set<String> procs) {
+		for (Ir.Step s : body.steps()) {
+			java.util.Optional<String> found = creates(s.stmts(), procs);
+			if (found.isPresent()) {
+				return found;
+			}
+		}
+		return java.util.Optional.empty();
+	}
+
+	private static java.util.Optional<String> creates(List<Ir.Stmt> stmts, java.util.Set<String> procs) {
+		for (Ir.Stmt s : stmts) {
+			if (s instanceof Ir.Create c && procs.contains(c.cls().name())) {
+				return java.util.Optional.of(c.cls().name());
+			}
+			if (s instanceof Ir.If i) {
+				java.util.Optional<String> found = creates(i.then(), procs).or(() -> creates(i.otherwise(), procs));
+				if (found.isPresent()) {
+					return found;
+				}
+			}
+		}
+		return java.util.Optional.empty();
 	}
 
 	private static Refusal later(String element, String setting) {

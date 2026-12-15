@@ -126,13 +126,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U6 Processes
 
-- [ ] Depends on: U5. Before it starts, fork#38 and fork#39 are fixed through use-mode's three roles in the fork, and fork#45 is explained, because USE is the reference for a process step that fails.
-- [ ] Files: as U3, a model copy of `u9a-loop.use` with the property annotation that b-17 and b-18 check, and `.claude/skills/verify-tla-plugin-process/`.
-- [ ] Change: process declarations from `MOperation.isProcess()`, refusals 2.1 to 2.4 and 2.6, each reached through a call chain, the `init` operation and a helper (class 4.3), with messages that name the real cause (#202). `pc` keys in `State` (#242, N6). The model copy is an oracle gap that the unit logs.
-- [ ] Unit: `gate.sh` passes with `live=37`.
-- [ ] Live: `u9a-locked.use`, then `tla -check out`. Pass: `NoError` with 17 states.
-- [ ] Formal: `verify-tla-plugin-process` runs every schedule of two processes over bodies of labels, `await`, `goto` and assignment. Pass: the states that USE's `step p` reaches equal TLC's states, and TLC reports a deadlock only where a process can never step. Broken variant: a spec with no terminating stutter must fail on the race.
-- [ ] Perf: binding b-17 and b-18 (25 states), b-50 (10), b-51 (17), b-52 (2).
+- [x] Depends on: U5. Before it starts, fork#38 and fork#39 are fixed through use-mode's three roles in the fork, and fork#45 is explained, because USE is the reference for a process step that fails. Evidence: U5 is closed (`units/plugin-U5/`), and the prerequisite is closed in `units/use-U6pre/` (decisions.tsv, gate and unit-close rows of 2026-12-15).
+- [x] Files: as U3, a model copy of `u9a-loop.use` with the property annotation that b-17 and b-18 check, and `.claude/skills/verify-tla-plugin-process/`. Evidence: the models `u9a-loop-done.use`, `u9a-loop-done-unfair.use` and `u9a-race-pre.use` are in `p2p/tla-plugin/handover/models/b/` (commit 36baa464), and the skill folder `.claude/skills/verify-tla-plugin-process/` exists (commit e9b21c23). The copies are logged as an oracle gap.
+- [x] Change: process declarations from `MOperation.isProcess()`, refusals 2.1 to 2.4 and 2.6, each reached through a call chain, the `init` operation and a helper (class 4.3), with messages that name the real cause (#202). `pc` keys in `State` (#242, N6). The model copy is an oracle gap that the unit logs. Evidence: commit 14c4f1e4, the refusal journey `process-refused`, and the codes `AWAIT_NOT_FIRST`, `PROCESS_WITHOUT_INIT` and `LATE_PROCESS_CREATION` in `units/plugin-U6/evidence/spec-6.md`.
+- [x] Unit: `gate.sh` passes with `live=37`. Evidence: gate line `claims live=37 pending=39 failed=0 surviving-mutants=0`, and `units/plugin-U6/evidence/totd.txt` (`ALL PASS`).
+- [x] Live: `u9a-locked.use`, then `tla -check out`. Pass: `NoError` with 17 states. Evidence: `units/plugin-U6/hidden/live-base.txt` (fails on `origin/TLA+`) and `hidden/live-final.txt` (`PASS live-check: NoError, 17 distinct states`).
+- [x] Formal: `verify-tla-plugin-process` runs every schedule of two processes over bodies of labels, `await`, `goto` and assignment. Pass: the states that USE's `step p` reaches equal TLC's states, and TLC reports a deadlock only where a process can never step. Broken variant: a spec with no terminating stutter must fail on the race. Evidence: `verify-tla-plugin-process` passes 30 cases, 412 states and 488 transitions, and its two broken jars fail with 55 and 499 findings (measured when the skill was written; `it_TlaPluginSkillsIT` passes at 14c4f1e4, decisions.tsv, gate row of U6).
+- [x] Perf: binding b-17 and b-18 (25 states), b-50 (10), b-51 (17), b-52 (2). Evidence: the process claims b-17, b-18, b-50, b-51 and b-52 pass in `ProcessClaimsTest` (decisions.tsv, gate row of U6; the numbers are in `units/plugin-U6/evidence/spec-6.md`).
 
 ### U7 Choice
 

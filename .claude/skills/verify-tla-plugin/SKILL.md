@@ -84,6 +84,10 @@ The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K
 
 The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out dir> ConstProbe Counter_n Counter`. It dumps TLC's states of the generated spec and prints `0,1,2,3`.
 
+## Live check of processes
+
+The journey `process-lowered` loads `u9a-locked.use`, a lock taken by `await` and shared by two `process run()` operations. `tla -check` prints nothing and exits 0. `Locked.tla` and `Locked.cfg` stay, which the sha256 sums prove. TLC on that folder finds no error in 17 distinct states (measured). The journey `process-refused` loads `refuse-late-await.use`, where an `await` follows an assignment in a process step. `tla out` prints `AWAIT_NOT_FIRST Inc::run: ...` and exits 2, and no file is written. Both expectations were read against the U6 spec before they were copied. On a jar whose `Emitter` leaves `Terminating` out of `Next` (`verify-tla-plugin-process/make-broken-jar.sh`), `process-lowered` fails. The run exits 2 with a deadlock line, and the spec files differ from the expected sha256. `process-refused` is unaffected. Both pass on the unbroken jar, as do the other 14 journeys. The formal check of what the lowered process means is `verify-tla-plugin-process`.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
@@ -108,10 +112,10 @@ The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
+Sync commit: `14c4f1e4`. U6 added the lowering of `process` operations to `BodyLowering`, `StateLowering` and `Emitter`; the model's steps for this skill did not change, and the check passes on the U6 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

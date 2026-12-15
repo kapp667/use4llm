@@ -30,7 +30,7 @@ final class CheckPlanner {
 		if (ModuleName.of(m.useName()) instanceof Refused<ModuleName> r) {
 			refusals.addAll(r.refusals().toList());
 		}
-		refusals.addAll(ModelAnalysis.check(in));
+		ModelAnalysis.check(in).stream().filter(r -> !disabled.contains(r.code())).forEach(refusals::add);
 		Names.Result named = Names.of(m);
 		refusals.addAll(named.refusals());
 		if (!refusals.isEmpty()) {
@@ -51,6 +51,10 @@ final class CheckPlanner {
 			if (a instanceof Ir.CallRecords r && in.settings().ops().get(r.op()) instanceof org.tzi.use.tla.api.ConcurrentCalls cc
 					&& cc.fair() != org.tzi.use.tla.api.Fairness.NONE) {
 				fairness.put(r.op(), cc.fair());
+			}
+			if (a instanceof Ir.Processes p && in.settings().ops().get(p.op()) instanceof org.tzi.use.tla.api.ProcessBody pb
+					&& pb.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+				fairness.put(p.op(), pb.fair());
 			}
 			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
 				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {

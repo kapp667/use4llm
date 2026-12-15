@@ -8,6 +8,8 @@ The command reads the session, checks it, lowers the model, and stops at the fir
 - `ref-constants-unset` prints `tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first` when the model declares constants and the `constants` command did not run.
 - `ref-lowering` prints one `tla: UNKNOWN_MODEL_ELEMENT <element>: <kind> <element> is not lowered yet` line per element. Until a later unit lowers a construct, `Lowering` refuses every element.
 
+- `ref-process` prints a refusal that names the process shape the plugin does not lower. The codes are `AWAIT_NOT_FIRST` for an `await` that does not open its step, `PROCESS_WITHOUT_INIT` for a process operation in a model with no `init` operation, and `LATE_PROCESS_CREATION` for a step that creates an instance of a process class.
+
 ## How to get to it (user POV)
 
 - Load a model with `open` or as the model file, then type `tla out`.
@@ -22,6 +24,8 @@ Preconditions: doctor passes.
 - **Lowering refuses.** Run `scripts/drive.sh ... journeys/check-stops-before-tlc <evidence> <tla2tools.jar>`. After `constants N = 2, K = Set{1}`, the transcript has three `UNKNOWN_MODEL_ELEMENT` lines, for `Counter`, `N` and `K`. The `-q` run exits 2, and no `out/` appears.
 
 - **An await in a nested block.** Run `scripts/drive.sh ... journeys/await-in-block-refused <evidence> <tla2tools.jar>`. The journey loads `u8-block.use` from `p2p/tla-plugin/handover/models/b/`, whose operation `Buf::blockwait` awaits inside a `begin ... end` block. The transcript has the single line `Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.` The run exits 2 and no `out/` appears.
+
+- **A process shape the spec refuses.** Run `scripts/drive.sh ... journeys/process-refused <evidence>`. The journey loads `refuse-late-await.use` from `p2p/tla-plugin/handover/models/b/`, whose process `Inc::run` has an `await` after an assignment in the same step. The transcript has the single line `Error: tla: AWAIT_NOT_FIRST Inc::run: an await that does not open its step (an await of a process must be the first statement of its step) is not supported.` The run exits 2 and no `out/` appears. `refuse-noinit.use` gives `PROCESS_WITHOUT_INIT` and `refuse-spawn.use` gives `LATE_PROCESS_CREATION` the same way.
 
 ## Gotchas
 

@@ -80,7 +80,7 @@ public final class Ir {
 	}
 
 	/** A step of the environment. */
-	public sealed interface Action permits CreateStep, CallStep, CallRecords {
+	public sealed interface Action permits CreateStep, CallStep, CallRecords, Processes {
 	}
 
 	/** The environment creates an object of the class. */
@@ -103,6 +103,13 @@ public final class Ir {
 			pres = List.copyOf(pres);
 			params = Map.copyOf(params);
 		}
+	}
+
+	/**
+	 * The process operation of a class: every object of the class in the initial state runs the body once, step by
+	 * step. The first step's label is each process's first program counter. Each step ends each path with a Goto.
+	 */
+	public record Processes(OpRef op, Body body) implements Action {
 	}
 
 	/** An invariant of a class. */
