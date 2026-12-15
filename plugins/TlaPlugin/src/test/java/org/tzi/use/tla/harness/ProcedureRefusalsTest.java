@@ -18,7 +18,7 @@ import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.UseShell;
 
 /**
- * Claims C2, C3, C6 and C7 of the U8 spec: the call shapes of a process that the plugin does not translate. The shell prints
+ * Claims C2, C3, C6, C7, C9 and C10 of the U8 spec: the call shapes of a process that the plugin does not translate. The shell prints
  * the refusal lines, exits with 2 under -q and leaves no file in out/. With the rule disabled, the refusal is gone. C1, C4
  * and C5 are ProcedureClaimsTest.
  */
@@ -88,5 +88,19 @@ class ProcedureRefusalsTest {
 		// With the rule disabled the tail call is translated: nothing refuses C::tail.
 		List<Refusal> without = refusalsWithout("models/refuse-tail-call.use", RefusalCode.UNKNOWN_STATEMENT);
 		assertFalse(refuses(without, RefusalCode.UNKNOWN_STATEMENT, "C::tail"), without.toString());
+	}
+
+	@Test
+	void C9_aProcedureCallInAnEitherBranchIsRefusedAndNoSpecIsWritten() throws IOException {
+		assertShellRefuses(ChoiceJudges.modelFile("models/refuse-call-in-either.use"),
+				"Error: tla: UNKNOWN_STATEMENT P::run: a procedure call inside an either branch "
+						+ "(a procedure call needs a label, a goto or the end of a loop turn or body after it) is not supported.");
+	}
+
+	@Test
+	void C10_aProcedureCallInAWithBodyIsRefusedAndNoSpecIsWritten() throws IOException {
+		assertShellRefuses(ChoiceJudges.modelFile("models/refuse-call-in-with.use"),
+				"Error: tla: UNKNOWN_STATEMENT P::run: a procedure call inside a with body "
+						+ "(a procedure call needs a label, a goto or the end of a loop turn or body after it) is not supported.");
 	}
 }
