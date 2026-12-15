@@ -35,14 +35,15 @@ The corpus is the 43 USE examples that ship with USE and have operations, plus t
 | 7 | The constructs that block the most examples are navigation (16), generalization (14), aggregation (12), an enumeration type (11) or literal (7), an abstract class (10), `isDefined` (8), `forAll` (8), `Real` (8), an ordered end (8), `includes` (7) and `asSet` (7). Alone, `POSTCONDITION` blocks 7 examples, `DATA_TYPE` 3, `STATE_MACHINE` 2 and `UNKNOWN_EXPRESSION` 2 | Measured, `corpus-constructs.txt` and `docs/proof-chain/metrics/live-acceptance.tsv` |
 | 8 | The plugin refuses its own model with 12 lines: `Set(String)` twice, a settings-step parameter with no domain once, navigation 8 times and `substring` once | Measured, `evidence/replan-u12/self-model.txt` |
 
-Two consequences follow. No shipped example reaches TLC with an action today, so no plan can count "accepted models" alone. The corpus results below count actions, postconditions and elements as well. And on the shipped corpus, point 4 can give a verdict to at most 21 of the 93 postconditions. The other 72 sit on operations with no body, which TLC cannot run unless a contract becomes a step. That scope question is choice 5 below.
+Two consequences follow. No shipped example reaches TLC with an action today, so no plan can count "accepted models" alone. The corpus results below count actions, postconditions and elements as well. And on the shipped corpus, point 4 can give a verdict to at most 21 of the 93 postconditions. That bound is inferred from fact 3. The other 72 sit on operations with no body, which TLC cannot run unless a contract becomes a step. Whether operations with no body enter the scope is choice 1 below.
 
 ### Proof and delivery
 
+- **A unit opens with a prototype phase.** The phase follows the Prototype playbook of pstack. Its code is throwaway, it lives in a scratch folder outside the repository, and it has a fixed time box. It has no tests, no roles and no reviews. It starts from the unit's need and its prototype questions, and the plan states no answer to them. The phase tries each mechanism against the need and the corpus, and it compares alternatives where more than one mechanism fits. It ends with an edit of the unit's section and `replan` rows in `decisions.tsv`. They give the decisions, the unit's claims, the target of each corpus measure and the commit list of the build phase. The build phase starts only after that edit.
 - **A commit is the unit of proof.** Each commit is one small change with the check that proves it. `ci/check-role-split.sh` refuses a commit that changes both `src/main` and `src/test`. So a behavior change takes two commits: a test commit, proved when its new test fails on the parent with the stated message, and a code commit, proved when that test passes.
 - **A commit's check follows what it touches.** It runs the test targets of the touched package by name, and the corpus runner when the commit changes what the plugin accepts. It never runs `it_TlaPluginSkillsIT` (306 s at U12), `it_ClaimHarnessTest` (267 s), a formal verification skill or the reviewer pass.
 - **A PR is the unit of delivery.** It gathers commits that are already proved, so that a reviewer reads them together. Its CI runs the heavy checks once.
-- **The corpus runner is the measure.** The first commit of U14 builds `docs/proof-chain/metrics/corpus.py` from `live_acceptance.py` and `evidence/replan-u12/corpus_steps.py`. It runs `tla -check` on the 44 models of the corpus and writes `docs/proof-chain/metrics/corpus.tsv`, one row per model: the exit status, the outcome, the actions of `Next`, the distinct states, and the elements per status. Every result below is a column of that file, and each PR's last commit reruns it.
+- **The corpus runner is the measure.** The first commit of the U14 build phase builds `docs/proof-chain/metrics/corpus.py` from `live_acceptance.py` and `evidence/replan-u12/corpus_steps.py`. It runs `tla -check` on the 44 models of the corpus and writes `docs/proof-chain/metrics/corpus.tsv`, one row per model. It has a column for each measure in the table of PRs below. A prototype phase adds the columns that its target needs. Every target is a column of that file, and each PR's last commit reruns it.
 
 ### Procedure weights
 
@@ -50,130 +51,192 @@ Two consequences follow. No shipped example reaches TLC with an action today, so
 | --- | --- | --- | --- | --- | --- |
 | Full USE | A commit changes USE | use-mode `playbooks/use-change.md`: three roles with the `*-use` briefs, hidden checks | A `verify-use` journey | Create or maintain, every case of a stated scope, a broken variant that fails | Yes |
 | High | The change alters what a plugin verdict means: its scope, its outcome or its slice | Three roles, hidden checks for the live result | Maintain the `verify-tla-plugin` journeys it changes | Create or maintain, with a broken variant that fails | Yes |
-| Standard | A lowering row that an existing formal skill already judges against USE | A test writer and an implementer per commit pair, one hidden check for the PR's live result | Maintain the journeys it changes | Widen the scope of the existing skill and rerun its broken variant | No, see choice 7 |
+| Standard | A lowering row that an existing formal skill already judges against USE | A test writer and an implementer per commit pair, one hidden check for the PR's live result | Maintain the journeys it changes | Widen the scope of the existing skill and rerun its broken variant | No, see choice 4 |
 
-Each PR's CI runs the `full` level once.
+Each PR's CI runs the `full` level once. A weight applies to the build phase. A prototype phase carries no roles, hidden checks or reviewer pass, because its output is a set of decisions and the build phase proves them.
 
 ### PRs in landing order
 
-| PR | Review point | Result it moves on the corpus, announced before it starts | Weight |
-| --- | --- | --- | --- |
-| U14 | 1 | Runs that exit 0 without a scope line: 3 to 0. Open class a issues of the plugin and its checks: 8 to 0 | High |
-| U15 | 2 | Runs whose outcome a CI job reads from the exit status and the verdict file, with no console text: 0 of 44 to 44 of 44. Outcomes that share an exit status: 2 (refusal and violation) to 0 | Full USE |
-| U16 | 3 | Examples refused whole: 40 of 43 to at most 28, because the 12 examples whose only codes are `POSTCONDITION`, `DATA_TYPE` or `UNKNOWN_EXPRESSION` get a slice. The self-model: refused to sliced. Replay disagreements on every slice: 0 | High |
-| U17 | 4 | Postconditions with a verdict (holds, violated or undecided): 0 of 93 to at most 21, the ceiling of fact 3. The corpus rerun at the U16 head gives the exact number, and U17 starts only when that number is above 0 | High |
-| U18 | 5 | Elements translated across the corpus, counted by `corpus.tsv`: rises with each construct. The first constructs are navigation (16 examples), `isDefined` (8), `includes` (7) and `asSet` (7) | Standard |
+Each PR states its need and the corpus measure that it moves. Today's value of the measure is the baseline. The PR's prototype phase announces the target before the build phase starts. If the prototype finds no target above the baseline, the build phase does not run, and the closing `replan` row says why.
+
+| PR | Review point | Need | Measure in `corpus.tsv`, with today's baseline | Weight |
+| --- | --- | --- | --- | --- |
+| U14 | 1 | A CI job that reads a pass knows what the pass covered | Runs that exit 0 and state no scope: 3 of 44. Open class a issues of the plugin and its checks: 8 | High |
+| U15 | 2 | A CI job tells each outcome apart with no console text | Runs whose outcome a CI job reads with no console text: 0 of 44. Outcomes that share an exit status: 2, a refusal and a violation | Full USE if the build phase changes USE, else High |
+| U16 | 3 | A model with a construct the plugin cannot translate still gets a verdict on the rest, and USE confirms TLC's traces of that rest | Examples refused whole: 40 of 43. The self-model: refused whole. Disagreements between TLC and USE on a slice: none measured, because no slice exists | High |
+| U17 | 4 | USE checks the postconditions on the traces of point 3 | Postconditions with a verdict: 0 of 93 | High |
+| U18 | 5 | The plugin translates more of real models, in measured frequency order | Elements translated across the corpus: first measured at the U16 head | Standard |
+
+Fact 4 makes a change to USE likely in U15, so U15 is planned at Full USE weight until its prototype shows otherwise. Fact 3 bounds U17 at 21 of the 93 postconditions while operations with no body stay out of scope. That bound is inferred, not measured.
 
 Dependencies:
 
 - U14 branches from `TLA+` once PR #257 has merged.
-- U15 needs U14, because the verdict file holds the scope line.
+- U15 needs U14, because the outcome that a CI job reads includes the scope that U14 states.
 - U16 needs U15, because a partial pass needs its own exit status (rule 4 of `docs/proof-chain/tla-plugin-block-refusal.md`).
-- U17 needs U16, because it reuses the replay of TLC's state graph in USE.
+- U17 needs U16, because point 4 checks postconditions on the traces of the slices that point 3 introduces. U17 starts only when the corpus rerun at the U16 head keeps at least one operation with a body and a postcondition.
 - U18 needs U16, because the frequency that orders it is measured on slices. U17 and U18 touch different files, but they land one after the other, like every unit.
 - U13 is deferred. See its section.
+
+### The form of each unit
+
+Each unit below has the same items.
+
+- **Need** and **Measure** come from the U12 review and from the facts above. They do not change during the unit.
+- **Prototype questions** are what the prototype phase settles. The plan states no answer to them.
+- **Leads from the review** keep the mechanisms and commit lists of the first version of this replan. They are hypotheses that the prototype tests, not instructions. The prototype keeps, changes or drops each lead, and its closing `replan` row says which. A number in a lead is inferred from the corpus of 2026-12-15, not measured.
+- **Build phase** gives the weight. The prototype's closing edit writes the files, the commits with their checks, the result, and the unit, live, formal and perf checks under this item.
 
 ### U14 Every verdict states what it covers
 
 - [ ] Depends on: `origin/TLA+` after PR #257.
-- [ ] Files: `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/tlc/**`, `src/**/read/**`, `src/**/store/**`, `plugins/TlaPlugin/model/**` (a new refusal code is generated from the model), the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`, `.claude/skills/verify-tla-plugin-steps/`.
-- [ ] Change: every pass prints one scope line: the actions of `Next`, the operations left alone, the invariants and properties checked, and TLC's distinct-state count. A run in which no step can fire is never a full pass (#256). Close the open class a issues: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
-- [ ] Commits, each with its check:
-  1. The corpus runner and its baseline. Check: the rerun gives 3 passes with 0 actions and 40 refusals, and ruff passes on the file.
-  2. Test: a pass on `probe-constants.use` prints the scope line, and a copy with no settings step does not pass. Check: it fails on the parent, because no line is printed.
-  3. Code: the scope line, the distinct-state count on both paths of `TlcRunner` (#239), and the outcome for a run with no step (choice 3). Check: the test of commit 2 passes, and the drift check passes on the regenerated files.
-  4. and 5. Test, then code: the atomic module is part of the `OUTPUT_MIXED` digest (#233, item 1).
-  6. and 7. Test, then code: an `@tla` key on an element that the settings table does not name is refused (#238).
-  8. The steps judge compares the `Assert` message (#241). Check: a judge given a wrong message fails.
-  9. `ClaimHarness` counts a mutant that fails to build as an error, not a kill (#213). Check: a mutant planted with a syntax error is reported as an error.
-  10. #252 and #220 item 4 are reproduced at the head. Each one that reproduces gets a test commit and a code commit. Each one that does not gets a commit that records the run and closes the issue.
-  11. The corpus rerun.
-- [ ] Result: `corpus.tsv` has no row with exit 0 and no scope line.
-- [ ] Unit: the test targets of commits 2 to 10 pass.
-- [ ] Live: `Cars.use` with `objects="1"`, then `tla -check`. Pass: no exit 0 without a scope line, where the base exits 0 and prints nothing.
-- [ ] Formal: maintain `verify-tla-plugin-pipeline` with the scope promise. For every model with 0, 1 or 2 settings steps, 0 or 1 invariant and 0 or 1 operation left alone, the scope line names exactly the actions of `Next` and the invariants of the cfg, and its count equals TLC's. Broken variant: a `Reporter` that drops the last action name must fail.
-- [ ] Perf: none.
+- [ ] Need: a CI job that reads a pass knows what the pass covered. It knows which operations ran as actions, which ones the run left alone, which invariants and properties the run checked, and how many distinct states TLC explored. A run in which no step can fire is never a full pass (#256). The open class a issues of the plugin and its checks close: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
+- [ ] Measure: runs that exit 0 and state no scope, 3 of 44 today. Open class a issues, 8 today. The prototype sets the target.
+- [ ] Prototype questions:
+  1. What does a CI job need to read to know what a pass covered, and which of those facts does the plugin already hold at the end of a run?
+  2. Does the scope reach the reader on the console, in a file, or in both? Does the reader still get it from a `use -q` run?
+  3. What outcome does a run in which no step can fire get? How many corpus models end that way, and does a model that declares no step differ from one whose steps never fire?
+  4. Which of #252 and #220 item 4 still reproduce at the head?
+  5. For each other class a issue, does a test reproduce it on the parent, and what is the smallest change that closes it?
+  6. Which columns does the corpus runner need to measure this unit's target?
+- [ ] Leads from the review, hypotheses that the prototype tests:
+  - Files: `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/tlc/**`, `src/**/read/**`, `src/**/store/**`, `plugins/TlaPlugin/model/**` (a new refusal code is generated from the model), the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`, `.claude/skills/verify-tla-plugin-steps/`.
+  - Change: every pass prints one scope line: the actions of `Next`, the operations left alone, the invariants and properties checked, and TLC's distinct-state count. A run in which no step can fire is never a full pass (#256). Close the open class a issues: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
+  - Commits, each with its check:
+    1. The corpus runner and its baseline. Check: the rerun gives 3 passes with 0 actions and 40 refusals, and ruff passes on the file.
+    2. Test: a pass on `probe-constants.use` prints the scope line, and a copy with no settings step does not pass. Check: it fails on the parent, because no line is printed.
+    3. Code: the scope line, the distinct-state count on both paths of `TlcRunner` (#239), and the outcome for a run with no step (now U14 question 3). Check: the test of commit 2 passes, and the drift check passes on the regenerated files.
+    4. and 5. Test, then code: the atomic module is part of the `OUTPUT_MIXED` digest (#233, item 1).
+    6. and 7. Test, then code: an `@tla` key on an element that the settings table does not name is refused (#238).
+    8. The steps judge compares the `Assert` message (#241). Check: a judge given a wrong message fails.
+    9. `ClaimHarness` counts a mutant that fails to build as an error, not a kill (#213). Check: a mutant planted with a syntax error is reported as an error.
+    10. #252 and #220 item 4 are reproduced at the head. Each one that reproduces gets a test commit and a code commit. Each one that does not gets a commit that records the run and closes the issue.
+    11. The corpus rerun.
+  - Result: `corpus.tsv` has no row with exit 0 and no scope line.
+  - Unit: the test targets of commits 2 to 10 pass.
+  - Live: `Cars.use` with `objects="1"`, then `tla -check`. Pass: no exit 0 without a scope line, where the base exits 0 and prints nothing.
+  - Formal: maintain `verify-tla-plugin-pipeline` with the scope promise. For every model with 0, 1 or 2 settings steps, 0 or 1 invariant and 0 or 1 operation left alone, the scope line names exactly the actions of `Next` and the invariants of the cfg, and its count equals TLC's. Broken variant: a `Reporter` that drops the last action name must fail.
+  - Perf: none.
+- [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U15 One exit status per outcome, and a verdict file
 
 - [ ] Depends on: U14.
-- [ ] Files: `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java`, `use-core/src/main/java/org/tzi/use/util/Log.java`, their tests, `.claude/skills/verify-use/`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/store/**`, `src/**/tlc/**`, `plugins/TlaPlugin/model/**`, the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
-- [ ] Change: USE gains one way for a shell command to report an outcome status, and the `-q` run exits with the most severe status reported. An explicit `exit` after a clean run exits 0 (#232). The plugin maps each outcome to its status (choice 1) and writes a verdict file next to the spec on every outcome (choice 2). The TLC timeout fires and is set by a command option (#209). `PROPERTY_VIOLATED` joins names with one separator (#206).
-- [ ] Commits, each with its check:
-  1. and 2. USE test, then USE code: the status API and #232. Check: the test fails on the parent, then passes. The USE commits follow `playbooks/use-change.md`.
-  3. The `verify-use` journey and the formal check of the exit table. The scope is every outcome, with and without `-q`, and with and without an explicit `exit`. Broken variant: a shell that keeps the last status instead of the most severe one must fail.
-  4. and 5. Plugin test, then code: each outcome gives its status and its verdict file. A refused run leaves the verdict file and no `.tla` or `.cfg` file, so claim b-7 still holds.
-  6. and 7. Test, then code: the timeout (#209). Check: an unbounded spec with a 5 s timeout ends with `TLC_TIMEOUT` within 10 s.
-  8. and 9. Test, then code: #206.
-  10. The corpus rerun.
-- [ ] Result: `corpus.tsv` reads each row's outcome from the verdict file, and the exit status matches it for 44 of 44 rows.
-- [ ] Unit: the test targets of commits 1 to 9 pass.
-- [ ] Live: one refused model, one violated invariant and one pass under `use -q`. Pass: three distinct exit statuses, each equal to the outcome in its verdict file.
-- [ ] Formal: maintain `verify-tla-plugin-pipeline` with the outcome table. Every outcome gives its status and a verdict file that the schema check accepts. Broken variant: a writer that records a violation as a pass must fail.
-- [ ] Perf: the timeout fires before the set timeout plus 5 seconds.
+- [ ] Need: a CI job tells each outcome of the plugin apart from the exit status alone, and reads the same outcome from a file, with no console text. The outcomes are those at the U14 head and the partial pass that U16 adds. The open issues on outcome reports close: #209 on the TLC timeout and #206 on the names that `PROPERTY_VIOLATED` prints.
+- [ ] Measure: runs whose outcome a CI job reads with no console text, 0 of 44 today. Outcomes that share an exit status, 2 today. The prototype sets the target.
+- [ ] Prototype questions:
+  1. Which exit status does each outcome get? Which statuses do `use -q` and common CI runners already give a meaning?
+  2. Can the plugin set the exit status of a `use -q` run with no change to USE? If USE must change, what is the smallest change that stays compatible with `develop`?
+  3. What format, name and place does the verdict file take, so that a CI job reads it with standard tools? What does the file hold on a refusal?
+  4. Does a refused run still leave no `.tla` or `.cfg` file once it writes a verdict file?
+  5. Does an explicit `exit` after a clean run exit 0 today (#232), and does the chosen exit status need #232 fixed? A yes goes to choice 3.
+  6. How does the TLC timeout fail today (#209), and how does a CI job set its bound?
+- [ ] Leads from the review, hypotheses that the prototype tests:
+  - Files: `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java`, `use-core/src/main/java/org/tzi/use/util/Log.java`, their tests, `.claude/skills/verify-use/`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/store/**`, `src/**/tlc/**`, `plugins/TlaPlugin/model/**`, the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
+  - Change: USE gains one way for a shell command to report an outcome status, and the `-q` run exits with the most severe status reported. An explicit `exit` after a clean run exits 0 (#232). The plugin maps each outcome to its status (now U15 question 1) and writes a verdict file next to the spec on every outcome (now U15 question 3). The TLC timeout fires and is set by a command option (#209). `PROPERTY_VIOLATED` joins names with one separator (#206).
+  - Commits, each with its check:
+    1. and 2. USE test, then USE code: the status API and #232. Check: the test fails on the parent, then passes. The USE commits follow `playbooks/use-change.md`.
+    3. The `verify-use` journey and the formal check of the exit table. The scope is every outcome, with and without `-q`, and with and without an explicit `exit`. Broken variant: a shell that keeps the last status instead of the most severe one must fail.
+    4. and 5. Plugin test, then code: each outcome gives its status and its verdict file. A refused run leaves the verdict file and no `.tla` or `.cfg` file, so claim b-7 still holds.
+    6. and 7. Test, then code: the timeout (#209). Check: an unbounded spec with a 5 s timeout ends with `TLC_TIMEOUT` within 10 s.
+    8. and 9. Test, then code: #206.
+    10. The corpus rerun.
+  - Result: `corpus.tsv` reads each row's outcome from the verdict file, and the exit status matches it for 44 of 44 rows.
+  - Unit: the test targets of commits 1 to 9 pass.
+  - Live: one refused model, one violated invariant and one pass under `use -q`. Pass: three distinct exit statuses, each equal to the outcome in its verdict file.
+  - Formal: maintain `verify-tla-plugin-pipeline` with the outcome table. Every outcome gives its status and a verdict file that the schema check accepts. Broken variant: a writer that records a violation as a pass must fail.
+  - Perf: the timeout fires before the set timeout plus 5 seconds.
+- [ ] Build phase: Full USE if the build phase changes USE, else High weight. The prototype's closing edit writes the rest of this item.
 
 ### U16 A slice instead of a whole-model refusal
 
 - [ ] Depends on: U15.
-- [ ] Files: `p2p/tla-plugin/shape.md`, `plugins/TlaPlugin/model/**`, `plugins/TlaPlugin/src/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin/`, a new `.claude/skills/verify-tla-plugin-slice/`.
-- [ ] Change: the reading stage returns the lowered slice and one status per element of the model: translated, omitted with no effect, or removed with its slice. The four categories and the eight rules of `tla-plugin-block-refusal.md` decide each status, from one table row per construct. A construct with no row is refused, so no construct falls back to an omission. A postcondition is omitted as "not checked". A declaration that nothing translated reads is omitted. A refused body or invariant removes its element and everything that depends on it. A refused element in `Init` empties the slice, and the run is refused with `VACUOUS_RUN`. A partial pass has the status of U15. A project names the slice that it expects (choice 4).
-- [ ] Commits, each with its check:
-  1. The shape amendment: the slice result, the omission statuses and the category table. Check: one blind architecture check, the only reread of the design, with its blocking findings fixed in the same commit.
-  2. The self-model gains the partial outcome and the slice report. Check: the drift check and `verify-tla-plugin-model`.
-  3. and 4. Test, then code: categories 1 and 2, with postconditions "not checked" and dead declarations omitted.
-  5. and 6. Test, then code: category 3 with the transitive removal, and category 4 as a removal of the element around it.
-  7. and 8. Test, then code: the slice report in the scope line and the verdict file, and the expected slice.
-  9. The judge `verify-tla-plugin-slice`. On every corpus model and on a family of small models, it dumps TLC's state graph of the slice, replays each edge in USE on the full model, and fails on an edge that USE refuses or ends in another state. Broken variant: a slicer that keeps an invariant that reads a removed class must fail.
-  10. The corpus rerun.
-- [ ] Result: `corpus.tsv` has at most 28 examples refused whole, and the self-model has a slice.
-- [ ] Unit: the test targets of commits 3 to 8 pass.
-- [ ] Live: `Graph.use`, refused today by `POSTCONDITION` alone, then `tla -check`. Pass: a partial pass whose report lists each postcondition as "not checked".
-- [ ] Formal: create `verify-tla-plugin-slice`, commit 9.
-- [ ] Perf: none.
+- [ ] Need: a model with a construct that the plugin cannot translate still gets a verdict on the part that the plugin translates. The verdict names each element that it left out and why, and no element leaves in silence. USE confirms that each trace that TLC explores on that part is a run of the full model. `docs/proof-chain/tla-plugin-block-refusal.md` states the rules that every slice keeps.
+- [ ] Measure: examples refused whole, 40 of 43 today. The self-model, refused whole today. Disagreements between TLC and USE on a slice, none measured because no slice exists. The prototype sets the target.
+- [ ] Prototype questions:
+  1. Which kinds of element can leave a slice, among operations, invariants, classes, attributes and associations? Which choice frees the most corpus examples while every rule of `tla-plugin-block-refusal.md` holds?
+  2. What does a removed element take with it, and how does the plugin find what depends on it?
+  3. Which stage decides the slice? Compare at least two stages on the corpus, and check that the objection of `shape.md` to a partial spec falls, as fact 5 infers.
+  4. What happens when a removed element is part of the initial state?
+  5. How does the slice reach the reader, and how does a project state the slice that it expects?
+  6. How does a judge check that each TLC trace of a slice is a run that USE accepts on the full model? Compare a replay of TLC's state graph with a replay of counterexample traces alone, and measure the cost of each on the corpus.
+- [ ] Leads from the review, hypotheses that the prototype tests:
+  - Files: `p2p/tla-plugin/shape.md`, `plugins/TlaPlugin/model/**`, `plugins/TlaPlugin/src/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin/`, a new `.claude/skills/verify-tla-plugin-slice/`.
+  - Change: the reading stage returns the lowered slice and one status per element of the model: translated, omitted with no effect, or removed with its slice. The four categories and the eight rules of `tla-plugin-block-refusal.md` decide each status, from one table row per construct. A construct with no row is refused, so no construct falls back to an omission. A postcondition is omitted as "not checked". A declaration that nothing translated reads is omitted. A refused body or invariant removes its element and everything that depends on it. A refused element in `Init` empties the slice, and the run is refused with `VACUOUS_RUN`. A partial pass has the status of U15. A project names the slice that it expects (now U16 question 5 and choice 2).
+  - Commits, each with its check:
+    1. The shape amendment: the slice result, the omission statuses and the category table. Check: one blind architecture check, the only reread of the design, with its blocking findings fixed in the same commit.
+    2. The self-model gains the partial outcome and the slice report. Check: the drift check and `verify-tla-plugin-model`.
+    3. and 4. Test, then code: categories 1 and 2, with postconditions "not checked" and dead declarations omitted.
+    5. and 6. Test, then code: category 3 with the transitive removal, and category 4 as a removal of the element around it.
+    7. and 8. Test, then code: the slice report in the scope line and the verdict file, and the expected slice.
+    9. The judge `verify-tla-plugin-slice`. On every corpus model and on a family of small models, it dumps TLC's state graph of the slice, replays each edge in USE on the full model, and fails on an edge that USE refuses or ends in another state. Broken variant: a slicer that keeps an invariant that reads a removed class must fail.
+    10. The corpus rerun.
+  - Result: `corpus.tsv` has at most 28 examples refused whole, and the self-model has a slice.
+  - Unit: the test targets of commits 3 to 8 pass.
+  - Live: `Graph.use`, refused today by `POSTCONDITION` alone, then `tla -check`. Pass: a partial pass whose report lists each postcondition as "not checked".
+  - Formal: create `verify-tla-plugin-slice`, commit 9.
+  - Perf: none.
+- [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U17 USE checks the postconditions on TLC's traces
 
-- [ ] Depends on: U16.
-- [ ] Files: `plugins/TlaPlugin/src/**`, `plugins/TlaPlugin/model/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-slice/`.
-- [ ] Change: for each operation that has a postcondition and a step role, `tla -check` replays the edges of TLC's state graph that the operation labels. USE's own evaluator judges each postcondition inside the session, with the state before the call for `@pre`. Each postcondition gets one status: holds on its E edges, violated with a trace, or undecided when the evaluation is undefined or throws. An undecided postcondition never counts as holding. The replay runs inside the session, not through a command file, so USE issues #18 and #27 do not reach it.
-- [ ] Commits, each with its check:
-  1. and 2. Test, then code: the three statuses on a model with one postcondition that holds, one that fails and one that throws.
-  3. The judge: maintain `verify-tla-plugin-slice` with the postcondition promise. For every postcondition of a small grammar over a small model, the plugin's status equals the result of an explicit `openter` and `opexit` run in USE for each edge. Broken variant: a replay that evaluates `@pre` in the state after the call must fail.
-  4. The corpus rerun.
-- [ ] Result: `corpus.tsv` gives a status to each postcondition of an operation that has a body, at most 21.
-- [ ] Unit: the test targets of commits 1 and 2 pass.
-- [ ] Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
-- [ ] Formal: commit 3.
-- [ ] Perf: none.
+- [ ] Depends on: U16. It starts only when the corpus rerun at the U16 head keeps at least one operation with a body and a postcondition.
+- [ ] Need: each postcondition of an operation that TLC runs gets a verdict on the traces that TLC explored. The verdict is that the postcondition holds, that it is violated, with a trace, or that it is undecided. An undecided postcondition never counts as one that holds. USE evaluates the postcondition and `@pre`, so the verdict means what USE means.
+- [ ] Measure: postconditions with a verdict, 0 of 93 today. The prototype sets the target from the corpus rerun at the U16 head.
+- [ ] Prototype questions:
+  1. Does USE evaluate a postcondition on a TLC trace inside the plugin's session, through a command file, or another way? Which ways do USE issues #18 and #27 block?
+  2. How does the check rebuild the state before the call, so that `@pre` reads the values that USE would read?
+  3. Which traces must USE evaluate for the verdict to cover what TLC explored, and what does that cost on the largest slice of the corpus?
+  4. Are contract steps tractable in TLC on the corpus, and can USE replay them? A contract step is an operation with a precondition, a postcondition and no body. Measure the state count and the replay result under each frame rule that choice 1 lists, and report them for that choice.
+  5. How many postconditions of the corpus can get a verdict at the U16 head?
+- [ ] Leads from the review, hypotheses that the prototype tests:
+  - Files: `plugins/TlaPlugin/src/**`, `plugins/TlaPlugin/model/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-slice/`.
+  - Change: for each operation that has a postcondition and a step role, `tla -check` replays the edges of TLC's state graph that the operation labels. USE's own evaluator judges each postcondition inside the session, with the state before the call for `@pre`. Each postcondition gets one status: holds on its E edges, violated with a trace, or undecided when the evaluation is undefined or throws. An undecided postcondition never counts as holding. The replay runs inside the session, not through a command file, so USE issues #18 and #27 do not reach it.
+  - Commits, each with its check:
+    1. and 2. Test, then code: the three statuses on a model with one postcondition that holds, one that fails and one that throws.
+    3. The judge: maintain `verify-tla-plugin-slice` with the postcondition promise. For every postcondition of a small grammar over a small model, the plugin's status equals the result of an explicit `openter` and `opexit` run in USE for each edge. Broken variant: a replay that evaluates `@pre` in the state after the call must fail.
+    4. The corpus rerun.
+  - Result: `corpus.tsv` gives a status to each postcondition of an operation that has a body, at most 21.
+  - Unit: the test targets of commits 1 and 2 pass.
+  - Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
+  - Formal: commit 3.
+  - Perf: none.
+- [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U18 Lowering in measured frequency order
 
 - [ ] Depends on: U16.
-- [ ] Files: `plugins/TlaPlugin/src/**/read/**`, `src/**/core/**`, `src/**/api/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin-expr/`.
-- [ ] Change: the expression and operation rows that block the most corpus elements, in the order that `corpus.tsv` gives at the U16 head, recomputed after each construct. By today's measure the order starts with navigation, `isDefined`, `includes` and `asSet` of a Bag (#254). `Real` stays refused, because TLC does not compute with real numbers. Constructs that change the state encoding (generalization, aggregation, enumeration types, abstract classes and ordered ends) are outside U18 (choice 10).
-- [ ] Commits, for each construct, each with its check:
-  1. Test: the construct's rows join the scope of `verify-tla-plugin-expr`, and a unit test reads one corpus model. Check: it fails on the parent.
-  2. Code: the lowering rows, and the corpus rerun. Check: the test passes, and `corpus.tsv` shows the gain announced in the replan row that opened the construct.
-- [ ] Result: `corpus.tsv` shows the translated elements rising with each construct, and U18 stops at the rule of choice 8.
-- [ ] Unit: the test targets of each pair pass.
-- [ ] Live: `percom.use`, refused today by `UNKNOWN_EXPRESSION` alone, then `tla -check`. Pass: its invariants that use navigation are checked.
-- [ ] Formal: maintain `verify-tla-plugin-expr` with the new rows. Broken variant: a navigation that returns the empty set for a link at the bound must fail.
-- [ ] Perf: none.
+- [ ] Need: the plugin translates more of real models, starting with the constructs that block the most corpus elements. Each new construct means in TLA+ what it means in USE.
+- [ ] Measure: elements translated across the corpus, first measured at the U16 head. Fact 7 gives today's order of blocking constructs. The prototype sets the target of each construct.
+- [ ] Prototype questions:
+  1. Which constructs block the most elements at the U16 head, and how many elements does each one free on its own?
+  2. For each construct in that order, which TLA+ encoding keeps USE's meaning? Compare the encodings where more than one fits, and judge each one against USE and a hand-written probe.
+  3. Which constructs change the state encoding, and so fall under choice 7?
+  4. How many elements does each construct free, as data for choice 5?
+- [ ] Leads from the review, hypotheses that the prototype tests:
+  - Files: `plugins/TlaPlugin/src/**/read/**`, `src/**/core/**`, `src/**/api/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin-expr/`.
+  - Change: the expression and operation rows that block the most corpus elements, in the order that `corpus.tsv` gives at the U16 head, recomputed after each construct. By today's measure the order starts with navigation, `isDefined`, `includes` and `asSet` of a Bag (#254). `Real` stays refused, because TLC does not compute with real numbers. Constructs that change the state encoding (generalization, aggregation, enumeration types, abstract classes and ordered ends) are outside U18 (now choice 7).
+  - Commits, for each construct, each with its check:
+    1. Test: the construct's rows join the scope of `verify-tla-plugin-expr`, and a unit test reads one corpus model. Check: it fails on the parent.
+    2. Code: the lowering rows, and the corpus rerun. Check: the test passes, and `corpus.tsv` shows the gain announced in the replan row that opened the construct.
+  - Result: `corpus.tsv` shows the translated elements rising with each construct, and U18 stops at the rule of choice 5.
+  - Unit: the test targets of each pair pass.
+  - Live: `percom.use`, refused today by `UNKNOWN_EXPRESSION` alone, then `tla -check`. Pass: its invariants that use navigation are checked.
+  - Formal: maintain `verify-tla-plugin-expr` with the new rows. Broken variant: a navigation that returns the empty set for a link at the bound must fail.
+  - Perf: none.
+- [ ] Build phase: Standard weight. The prototype's closing edit writes the rest of this item.
 
 ### Choices left to the project lead
 
-No measurement settles these. The plan proposes a default for each and does not decide.
+No experiment settles these, because each one sets scope, procedure or what USE means. The plan lists them and does not decide them. Every choice that an experiment can settle is a prototype question of a unit: the exit statuses and the verdict file in U15, a run with no step in U14, how a project states its expected slice in U16, and the cost of contract steps in U17.
 
-1. The exit status of each outcome. Proposed: 0 full pass, 1 violated invariant or property, 2 refusal or plugin error, 3 partial pass, 4 TLC timeout.
-2. The format and name of the verdict file. Proposed: JSON, `<Module>.verdict.json`, with its schema in the plugin's README.
-3. A run in which no step can fire. Proposed: a refusal, unless the model declares a static run, which then passes with a scope of 0 actions.
-4. How a project names the slice that it expects, and whether a partial pass fails its CI by default. Rule 6 of `tla-plugin-block-refusal.md` says it fails.
-5. Contract steps: an operation with a precondition, a postcondition and no body becomes a TLA+ action. 38 of the 43 examples have no SOIL body, and 72 of the 93 postconditions sit on such operations. Not planned.
-6. The rule of 2026-12-15 plans no work after U12 and defers #232. U15 needs #232. U17 does not need #18, because its replay reads USE's evaluator directly.
-7. Standard weight skips the reviewer pass, which use-mode `playbooks/close-unit.md` step 5 asks of every TLA+ unit.
-8. Where U18 stops: after a fixed number of constructs, or when the next construct gains fewer elements than a set threshold.
-9. The corpus of real models: the 43 shipped examples and the self-model, or more models from outside this repository.
-10. The constructs that change the state encoding, in measured order after U18: generalization (14 examples), aggregation (12), enumeration types (11), abstract classes (10) and ordered ends (8). Each needs its own judge and a High weight.
+1. Contract steps. Does the plan take on operations with a precondition, a postcondition and no body, and what is the frame rule of such a step, that is, what a call leaves unchanged? The frame rule changes what USE means. 38 of the 43 examples have no SOIL body, and 72 of the 93 postconditions sit on such operations. U17's prototype measures what each candidate rule costs. Not planned until the lead decides.
+2. Whether a partial pass fails a project's CI by default. Rule 6 of `tla-plugin-block-refusal.md` says it fails.
+3. The rule of 2026-12-15 plans no work after U12 and defers #232. If U15's prototype finds that its exit statuses need #232, the lead decides.
+4. Standard weight skips the reviewer pass, which use-mode `playbooks/close-unit.md` step 5 asks of every TLA+ unit.
+5. Where U18 stops: after a fixed number of constructs, or when the next construct frees fewer elements than a set threshold.
+6. The corpus of real models: the 43 shipped examples and the self-model, or more models from outside this repository.
+7. The constructs that change the state encoding, in measured order after U18: generalization (14 examples), aggregation (12), enumeration types (11), abstract classes (10) and ordered ends (8). Each needs its own judge and a High weight.
 
 ## What changes
 
@@ -209,11 +272,11 @@ Skill folders are under `.claude/skills/`. "C" means the unit creates the skill 
 | U12 | Collections and limits | `StdOps` rows of sequences, records, bags, maps and function sets. `Prelude` guards `PowersetGuard`, `FunctionsGuard` and `MapGet` | a-9, a-10, a-11, a-12, a-13, a-15, a-16, a-18, a-19, a-20 | #220, #223 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-expr` |
 | U13 | State reductions. **Deferred**, see its section | `CheckPlanner` with `Viewed` and the reductions of `Safety`, for the settings `bound_T`, `symmetry`, the view and the action constraint | b-25, b-26, b-27, b-28 | kapp667/use4llm-plugins#239, kapp667/use4llm-plugins#241, kapp667/use4llm-plugins#242, #199, #200 | 76 | M `verify-tla-plugin` | C `verify-tla-plugin-cfg` |
 | U13a | Self-model regeneration. **Abandoned**, see below | ~~`Set(String)` attributes, a settings step with parameters and navigation in the USE adapter, then the self-model's spec, TLC on it and its conformance cases~~ | | | | | |
-| U14 | Every verdict states what it covers | `Reporter` scope line, `TlcRunner` counts, the outcome of a run with no step, the corpus runner | | #256, #239, #233, #238, #241, #213, #252, #220 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-pipeline` |
-| U15 | One exit status per outcome, and a verdict file | USE's `-q` exit status for a reported outcome, the verdict file, the TLC timeout option | | #232, #209, #206 | 72 | M `verify-tla-plugin`, M `verify-use` | M `verify-tla-plugin-pipeline` |
-| U16 | A slice instead of a whole-model refusal | The slice result and its category table, the slice report, the replay judge | | | 72 | M `verify-tla-plugin` | C `verify-tla-plugin-slice` |
-| U17 | USE checks the postconditions on TLC's traces | The postcondition statuses from a replay in USE's evaluator | | | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-slice` |
-| U18 | Lowering in measured frequency order | `StdOps` and expression rows in the order of `corpus.tsv` | | #254 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-expr` |
+| U14 | Every verdict states what it covers | Set by its prototype phase. Fixed in advance: the corpus runner | | #256, #239, #233, #238, #241, #213, #252, #220 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-pipeline` |
+| U15 | One exit status per outcome, and a verdict file | Set by its prototype phase | | #209, #206 | 72 | M `verify-tla-plugin`, M `verify-use` | M `verify-tla-plugin-pipeline` |
+| U16 | A slice instead of a whole-model refusal | Set by its prototype phase | | | 72 | M `verify-tla-plugin` | Set by its prototype phase |
+| U17 | USE checks the postconditions on TLC's traces | Set by its prototype phase | | | 72 | M `verify-tla-plugin` | Set by its prototype phase |
+| U18 | Lowering in measured frequency order | Expression and operation rows in the order of `corpus.tsv`, with encodings set by its prototype phase | | #254 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-expr` |
 
 ## New claims
 
@@ -451,7 +514,7 @@ Each row goes to `p2p/tla-plugin/decisions.tsv` with the plan. No row ran pstack
 | b-27 and b-28 get hand-written judges in U13 | D2 | Keep TLC judged against itself | The judges reject the claims' broken variants | A judge that restates the generated cfg |
 | The corpus runner `corpus.py` is the measure of every PR after U12 | D2 | Count accepted models only, with `live_acceptance.py` | Each PR's last commit reruns it, and the result matches the PR's announcement | A PR whose movement the runner cannot show |
 | A pass with no action is never silent: U14 comes before every widening | D2 | Widen first, with U13 or U18 | 3 corpus passes with 0 actions, measured | None: it is the guarantee |
-| U17 evaluates postconditions in USE's evaluator inside the session, not through a command file | D3 | Replay through a command file, after a fix of USE issues #18 and #27 in the shell | The broken variant of U17 commit 3 fails | A postcondition whose status differs from an explicit `opexit` run |
+| Each unit after U12 opens with a prototype phase that finds its mechanism, and the plan states needs, baselines and questions only | D2 | Fix the mechanisms, the commit lists and the targets in the plan before any experiment | The prototype's closing `replan` row names the target and the commit list before the build phase starts | A build phase that starts with no closing `replan` row |
 | U18 holds only expression and operation rows that `verify-tla-plugin-expr` judges | D2 | Put generalization, enumerations and ordered ends in U18 | The frequency table, `evidence/replan-u12/corpus-constructs.txt` | A state-encoding construct that blocks more elements than every expression row |
 | U13 is deferred until a corpus model ends with `TLC_TIMEOUT` | D2 | Run U13 after U12, as planned | No corpus model reaches TLC with an action, measured | A corpus row with `TLC_TIMEOUT` |
 | An `init:` expression that reads `self` or an attribute is refused | D2 | Translate it in USE's creation order | Grep: no proved claim's model has one | A model of a later claim that needs it |
@@ -478,8 +541,8 @@ Each row goes to `p2p/tla-plugin/decisions.tsv` with the plan. No row ran pstack
 - Until U11, the self-model has no TLC run and no per-transition conformance case. Behavior that U2 to U10 build is checked against the model only at U11.
 - The CI time and disk use of `gate.sh` with 76 claims are not measured (trap 3.25).
 - fork#38, fork#39 and fork#45 need work in the fork before U6.
-- The self-model's spec, its TLC run and its conformance cases, which U13a planned, have no PR. U16 gives the self-model a slice, and U18 lowers the navigation that 8 of its refusal lines name. The conformance cases wait until the self-model's slice keeps every `Run` transition.
-- The corpus runner of `evidence/replan-u12/` annotates an operation by matching `begin`. It also annotates operations that return a value, which the plugin then refuses as queries. `corpus.py` in U14 reads USE's model instead.
+- The self-model's spec, its TLC run and its conformance cases, which U13a planned, have no PR. U16's need covers the self-model, which is refused whole today, and U18's order starts from the navigation that 8 of its refusal lines name. The conformance cases wait until the self-model's slice keeps every `Run` transition.
+- The corpus runner of `evidence/replan-u12/` annotates an operation by matching `begin`. It also annotates operations that return a value, which the plugin then refuses as queries. The corpus runner of U14 counts operations from USE's model instead.
 ### U13a Self-model regeneration
 
 Abandoned on 2026-12-15, before it started. The plugin refuses a whole model when one element cannot be lowered, and U13a only widened the lowering until the self-model passed. `docs/proof-chain/tla-plugin-block-refusal.md` explains why that treats the symptom. The self-model's spec, its TLC run and its conformance cases wait for the replanning that `docs/proof-chain/tla-plugin-ci-readiness.md` proposes. The unchecked boxes below are kept as the record of what was planned.
