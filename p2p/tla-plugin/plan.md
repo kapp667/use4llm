@@ -35,7 +35,7 @@ The corpus is the 43 USE examples that ship with USE and have operations, plus t
 | 7 | The constructs that block the most examples are navigation (16), generalization (14), aggregation (12), an enumeration type (11) or literal (7), an abstract class (10), `isDefined` (8), `forAll` (8), `Real` (8), an ordered end (8), `includes` (7) and `asSet` (7). Alone, `POSTCONDITION` blocks 7 examples, `DATA_TYPE` 3, `STATE_MACHINE` 2 and `UNKNOWN_EXPRESSION` 2 | Measured, `corpus-constructs.txt` and `docs/proof-chain/metrics/live-acceptance.tsv` |
 | 8 | The plugin refuses its own model with 12 lines: `Set(String)` twice, a settings-step parameter with no domain once, navigation 8 times and `substring` once | Measured, `evidence/replan-u12/self-model.txt` |
 
-Two consequences follow. No shipped example reaches TLC with an action today, so no plan can count "accepted models" alone. The corpus results below count actions, postconditions and elements as well. And on the shipped corpus, point 4 can give a verdict to at most 21 of the 93 postconditions. That bound is inferred from fact 3. The other 72 sit on operations with no body, which TLC cannot run unless a contract becomes a step. Whether operations with no body enter the scope is choice 1 below.
+Two consequences follow. No shipped example reaches TLC with an action today, so no plan can count "accepted models" alone. The corpus results below count actions, postconditions and elements as well. And on the shipped corpus, point 4 can give a verdict to at most 21 of the 93 postconditions. That bound is inferred from fact 3. The other 72 sit on operations with no body, which TLC cannot run unless a contract becomes a step. Choice 1 below gives operations with no body a place in U18's order, as contract steps.
 
 ### Proof and delivery
 
@@ -51,7 +51,7 @@ Two consequences follow. No shipped example reaches TLC with an action today, so
 | --- | --- | --- | --- | --- | --- |
 | Full USE | A commit changes USE | use-mode `playbooks/use-change.md`: three roles with the `*-use` briefs, hidden checks | A `verify-use` journey | Create or maintain, every case of a stated scope, a broken variant that fails | Yes |
 | High | The change alters what a plugin verdict means: its scope, its outcome or its slice | Three roles, hidden checks for the live result | Maintain the `verify-tla-plugin` journeys it changes | Create or maintain, with a broken variant that fails | Yes |
-| Standard | A lowering row that an existing formal skill already judges against USE | A test writer and an implementer per commit pair, one hidden check for the PR's live result | Maintain the journeys it changes | Widen the scope of the existing skill and rerun its broken variant | No, see choice 4 |
+| Standard | A lowering row that an existing formal skill already judges against USE | A test writer and an implementer per commit pair, one hidden check for the PR's live result | Maintain the journeys it changes | Widen the scope of the existing skill and rerun its broken variant | Yes, once per PR, see choice 4 |
 
 Each PR's CI runs the `full` level once. A weight applies to the build phase. A prototype phase carries no roles, hidden checks or reviewer pass, because its output is a set of decisions and the build phase proves them.
 
@@ -65,9 +65,9 @@ Each PR states its need and the corpus measure that it moves. Today's value of t
 | U15 | 2 | A CI job tells each outcome apart with no console text | Runs whose outcome a CI job reads with no console text: 0 of 44. Outcomes that share an exit status: 2, a refusal and a violation | Full USE if the build phase changes USE, else High |
 | U16 | 3 | A model with a construct the plugin cannot translate still gets a verdict on the rest, and USE confirms TLC's traces of that rest | Examples refused whole: 40 of 43. The self-model: refused whole. Disagreements between TLC and USE on a slice: none measured, because no slice exists | High |
 | U17 | 4 | USE checks the postconditions on the traces of point 3 | Postconditions with a verdict: 0 of 93 | High |
-| U18 | 5 | The plugin translates more of real models, in measured frequency order | Elements translated across the corpus: first measured at the U16 head | Standard |
+| U18 | 5 | The plugin translates more of real models, in measured frequency order | Elements translated across the corpus: first measured at the U16 head | Per construct: Standard, High or Full USE, see choices 1 and 7 |
 
-Fact 4 makes a change to USE likely in U15, so U15 is planned at Full USE weight until its prototype shows otherwise. Fact 3 bounds U17 at 21 of the 93 postconditions while operations with no body stay out of scope. That bound is inferred, not measured.
+Fact 4 makes a change to USE likely in U15, so U15 is planned at Full USE weight until its prototype shows otherwise. Fact 3 bounds U17 at 21 of the 93 postconditions while operations with no body have no step. That bound is inferred, not measured. Choice 1 gives them a step in U18.
 
 Dependencies:
 
@@ -129,7 +129,7 @@ Each unit below has the same items.
   2. Can the plugin set the exit status of a `use -q` run with no change to USE? If USE must change, what is the smallest change that stays compatible with `develop`?
   3. What format, name and place does the verdict file take, so that a CI job reads it with standard tools? What does the file hold on a refusal?
   4. Does a refused run still leave no `.tla` or `.cfg` file once it writes a verdict file?
-  5. Does an explicit `exit` after a clean run exit 0 today (#232), and does the chosen exit status need #232 fixed? A yes goes to choice 3.
+  5. Does an explicit `exit` after a clean run exit 0 today (#232), and does the chosen exit status need #232 fixed? Choice 3 gives the rule that turns the answer into the decision.
   6. How does the TLC timeout fail today (#209), and how does a CI job set its bound?
 - [ ] Leads from the review, hypotheses that the prototype tests:
   - Files: `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java`, `use-core/src/main/java/org/tzi/use/util/Log.java`, their tests, `.claude/skills/verify-use/`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/store/**`, `src/**/tlc/**`, `plugins/TlaPlugin/model/**`, the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
@@ -187,8 +187,7 @@ Each unit below has the same items.
   1. Does USE evaluate a postcondition on a TLC trace inside the plugin's session, through a command file, or another way? Which ways do USE issues #18 and #27 block?
   2. How does the check rebuild the state before the call, so that `@pre` reads the values that USE would read?
   3. Which traces must USE evaluate for the verdict to cover what TLC explored, and what does that cost on the largest slice of the corpus?
-  4. Are contract steps tractable in TLC on the corpus, and can USE replay them? A contract step is an operation with a precondition, a postcondition and no body. Measure the state count and the replay result under each frame rule that choice 1 lists, and report them for that choice.
-  5. How many postconditions of the corpus can get a verdict at the U16 head?
+  4. How many postconditions of the corpus can get a verdict at the U16 head?
 - [ ] Leads from the review, hypotheses that the prototype tests:
   - Files: `plugins/TlaPlugin/src/**`, `plugins/TlaPlugin/model/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-slice/`.
   - Change: for each operation that has a postcondition and a step role, `tla -check` replays the edges of TLC's state graph that the operation labels. USE's own evaluator judges each postcondition inside the session, with the state before the call for `@pre`. Each postcondition gets one status: holds on its E edges, violated with a trace, or undecided when the evaluation is undefined or throws. An undecided postcondition never counts as holding. The replay runs inside the session, not through a command file, so USE issues #18 and #27 do not reach it.
@@ -211,11 +210,12 @@ Each unit below has the same items.
 - [ ] Prototype questions:
   1. Which constructs block the most elements at the U16 head, and how many elements does each one free on its own?
   2. For each construct in that order, which TLA+ encoding keeps USE's meaning? Compare the encodings where more than one fits, and judge each one against USE and a hand-written probe.
-  3. Which constructs change the state encoding, and so fall under choice 7?
-  4. How many elements does each construct free, as data for choice 5?
+  3. Which constructs have no formal skill that already judges them against USE, so that choice 7 gives them High weight and a new judge?
+  4. How many elements does each construct free? The stop rule of choice 5 reads this count.
+  5. Under USE's meaning of a contract call, how many states does TLC explore on each corpus model that a contract step frees, and does USE accept each edge on replay? A contract step is an operation with a precondition, a postcondition and no body. Choice 1 gives the rule that turns the result into the encoding.
 - [ ] Leads from the review, hypotheses that the prototype tests:
   - Files: `plugins/TlaPlugin/src/**/read/**`, `src/**/core/**`, `src/**/api/**`, the matching tests, `docs/proof-chain/metrics/corpus.tsv`, `.claude/skills/verify-tla-plugin-expr/`.
-  - Change: the expression and operation rows that block the most corpus elements, in the order that `corpus.tsv` gives at the U16 head, recomputed after each construct. By today's measure the order starts with navigation, `isDefined`, `includes` and `asSet` of a Bag (#254). `Real` stays refused, because TLC does not compute with real numbers. Constructs that change the state encoding (generalization, aggregation, enumeration types, abstract classes and ordered ends) are outside U18 (now choice 7).
+  - Change: the expression and operation rows that block the most corpus elements, in the order that `corpus.tsv` gives at the U16 head, recomputed after each construct. By today's measure the order starts with navigation, `isDefined`, `includes` and `asSet` of a Bag (#254). `Real` stays refused, because TLC does not compute with real numbers. Constructs that change the state encoding (generalization, aggregation, enumeration types, abstract classes and ordered ends) and contract steps enter the same order, with the weight that choices 7 and 1 give them.
   - Commits, for each construct, each with its check:
     1. Test: the construct's rows join the scope of `verify-tla-plugin-expr`, and a unit test reads one corpus model. Check: it fails on the parent.
     2. Code: the lowering rows, and the corpus rerun. Check: the test passes, and `corpus.tsv` shows the gain announced in the replan row that opened the construct.
@@ -224,19 +224,36 @@ Each unit below has the same items.
   - Live: `percom.use`, refused today by `UNKNOWN_EXPRESSION` alone, then `tla -check`. Pass: its invariants that use navigation are checked.
   - Formal: maintain `verify-tla-plugin-expr` with the new rows. Broken variant: a navigation that returns the empty set for a link at the bound must fail.
   - Perf: none.
-- [ ] Build phase: Standard weight. The prototype's closing edit writes the rest of this item.
+- [ ] Build phase: the weight of each construct. Standard applies to a row that an existing formal skill judges, High to a construct with a new judge, and Full USE to a construct that changes USE. The prototype's closing edit writes the rest of this item.
 
-### Choices left to the project lead
+### Where each choice of the replan is settled
 
-No experiment settles these, because each one sets scope, procedure or what USE means. The plan lists them and does not decide them. Every choice that an experiment can settle is a prototype question of a unit: the exit statuses and the verdict file in U15, a run with no step in U14, how a project states its expected slice in U16, and the cost of contract steps in U17.
+The first version of this replan left seven choices to the project lead. Each choice is now settled where its answer comes from, and no choice waits on a preference.
 
-1. Contract steps. Does the plan take on operations with a precondition, a postcondition and no body, and what is the frame rule of such a step, that is, what a call leaves unchanged? The frame rule changes what USE means. 38 of the 43 examples have no SOIL body, and 72 of the 93 postconditions sit on such operations. U17's prototype measures what each candidate rule costs. Not planned until the lead decides.
-2. Whether a partial pass fails a project's CI by default. Rule 6 of `tla-plugin-block-refusal.md` says it fails.
-3. The rule of 2026-12-15 plans no work after U12 and defers #232. If U15's prototype finds that its exit statuses need #232, the lead decides.
-4. Standard weight skips the reviewer pass, which use-mode `playbooks/close-unit.md` step 5 asks of every TLA+ unit.
-5. Where U18 stops: after a fixed number of constructs, or when the next construct frees fewer elements than a set threshold.
-6. The corpus of real models: the 43 shipped examples and the self-model, or more models from outside this repository.
-7. The constructs that change the state encoding, in measured order after U18: generalization (14 examples), aggregation (12), enumeration types (11), abstract classes (10) and ordered ends (8). Each needs its own judge and a High weight.
+- The specification settles a choice now when a line decides it. The specification is the goal, `docs/proof-chain/tla-plugin-u12-review.md` and the documents that it lists, `p2p/tla-plugin/shape.md`, and the procedures that use-mode's "Order of procedures" ranks above this plan.
+- An experiment settles a choice when only a measured result decides it. The choice is then a prototype question of the first unit where the evidence exists, and this section writes the rule that turns the result into the decision. The prototype applies the rule and asks nobody.
+- The owner settles only a choice that neither the specification nor an experiment decides, or one that falls in an owner topic of use-mode `decide.md`, section 2. Only part 2 of choice 6 is left, under "Left to the owner" below.
+
+Each choice has a `replan` row of 2026-12-15T23:50 in `decisions.tsv`, with its class and its triage.
+
+1. **Contract steps.** A contract step is an operation with a precondition, a postcondition and no body. 38 of the 43 examples have no SOIL body, and 72 of the 93 postconditions sit on such operations. The choice splits.
+   - Scope, settled now by the specification. Point 5 of the review, in "The need" above, widens the translation in the order of frequency measured on real models. A contract step is one more construct in that order. So U18's prototype ranks contract steps with the other constructs, by the elements that they free, and the stop rule of choice 5 applies to them. No experiment decides whether contract steps enter. The measure decides only their rank.
+   - Encoding, settled by an experiment, U18 question 5. USE already gives a contract call a meaning. `openter` checks the precondition, any change of state follows, and `opexit` checks the postcondition. Ambition A2 of `decide.md` makes that meaning the reference. The rule:
+     1. The step allows any state of the bounded domains in which the postcondition holds, with no frame rule. The encoding is kept when the slice judge of U16 accepts every edge of the step in USE.
+     2. A frame rule narrows what a call may change, so it changes what USE means. It enters only when `corpus.tsv` shows a corpus model that a contract step frees and that ends with `TLC_TIMEOUT` under rule 1. It then enters as a change to USE's language, class D4 of `decide.md`, with pstack `blast-radius` and use-mode `playbooks/use-change.md`, at Full USE weight. U13 waits on the same condition.
+   - Rule 1 comes first because a run that ends with `TLC_TIMEOUT` is an explicit outcome, so ambition A1 holds without a frame rule. A frame rule earns its USE change only when a measured timeout shows that a model needs it.
+2. **A partial pass fails a project's CI by default.** Settled now by the specification. Rule 6 of `docs/proof-chain/tla-plugin-block-refusal.md`, line 104, states it, and line 108 says that the guarantee does not hold without it. No experiment applies, because the rule defines what a pass means. It binds U15, whose exit table gives a partial pass a non-zero status, and U16, whose question 5 settles how a project names the slice that it expects.
+3. **#232 and the rule of 2026-12-15.** The rule planned no work after U12 until the owner's review. The owner row of 2026-12-15T21:00:00Z in `decisions.tsv` replans the work, so the rule no longer bars a planned PR. Whether #232 enters U15 is settled by an experiment, U15 question 5. The rule: if a `use -q` run that ends with an explicit `exit` does not exit with the status of its outcome, #232 blocks U15's need, and its fix is part of U15 at Full USE weight. Otherwise #232 stays out of U15, because a PR that moves no measured result is not planned ("The need", above).
+4. **The reviewer pass at Standard weight.** Settled now by a higher procedure. use-mode `playbooks/close-unit.md`, step 5 at line 12, gives every TLA+ unit its `tla-reviewer` pass. use-mode `SKILL.md`, "Order of procedures" at line 52, ranks that playbook above this plan, and a lower procedure never weakens a higher one. The Standard row of "Procedure weights" now runs the pass once per PR. `.claude/agents/tla-reviewer.md` keeps the pass non-blocking. No experiment applies, because the step holds whatever the measure.
+5. **Where U18 stops.** The criterion is settled now by the specification, and the construct where U18 stops is settled by U18's prototype. A PR that moves no measured result is not planned ("The need", above), and U18 takes constructs in decreasing order of the elements that each one frees. So U18 stops at the first construct in its order that frees no corpus element at the head where the prototype measures it. A construct that has no encoding with USE's meaning, such as `Real`, stays refused, and U18 goes on to the next construct. No line of the specification states a fixed count or a threshold above one element, so the plan sets none. Budget paces U18 as it paces every wave: when the budget left does not cover the next construct, the lead shows the calculation and asks the owner for the amount.
+6. **The corpus.** The choice splits.
+   - The corpus of the measures is settled now by the specification. It is the 43 shipped examples that have operations, and the self-model `plugins/TlaPlugin/model/tla-plugin.use`. The U12 review measured its baselines on those examples, at lines 12 and 42, and every target of this replan is a column of `corpus.tsv` over the same models. Ambition A4 of `decide.md` makes the self-model the plugin's own real model. Another corpus would break each comparison with its baseline.
+   - Models from outside this repository stay with the owner. See "Left to the owner".
+7. **Constructs that change the state encoding.** Settled now by the specification, with their rank from U18's prototype. Point 5 of the review orders constructs by measured frequency and makes no exception for the state encoding. So generalization, aggregation, enumeration types, abstract classes and ordered ends enter U18's order at the rank that their measured count gives. The "Procedure weights" table sets their weight. Standard applies only to a lowering row that an existing formal skill already judges against USE. Each of these constructs therefore takes High weight and its own judge, and a construct whose encoding changes USE takes Full USE weight.
+
+### Left to the owner
+
+- **Models from outside this repository in the corpus (choice 6, part 2).** It falls in the Consent topic of `decide.md`, section 2. It widens the scope of the corpus, and it would bring third-party files into the repository. No line of the specification names a source of outside models. An experiment can measure whether outside models rank the constructs in another order, but it cannot decide whether the project may take them in. Recommended: keep the corpus of choice 6, part 1.
 
 ## What changes
 
