@@ -26,15 +26,28 @@ class Step(NamedTuple):
     stmts: str
 
 
+class Proc(NamedTuple):
+    """A procedure: a labelled operation of Counter that a process step calls. `@name` in a statement is the
+    operation's name for the case, and `local` is the text of its `declare`, if any."""
+    name: str
+    params: str
+    local: str
+    steps: tuple
+
+
 class Case(NamedTuple):
-    """Process p1 of class A runs `body_a`, process p2 of class B runs `body_b`, over one Counter c."""
+    """Process p1 of class A runs `body_a`, process p2 of class B runs `body_b`, over one Counter c.
+    `procs` are the procedures that the bodies call."""
     name: str
     body_a: tuple
     body_b: tuple
     n0: int
     free0: bool
+    procs: tuple = ()
+    raw: Optional[int] = None  # the number of distinct states that TLC must report, when the case states it
 
 
+CALL_REFUSED = "which no label, goto or end of a loop turn or body follows"  # USE's refusal of a call inside a choice
 N, T, FREE = "self.c.n", "self.t", "self.c.free"
 RACE = (Step("Read", None, f"{T} := {N}"), Step("Write", None, f"{N} := {T} + 1"))
 LOCKED = (Step("Acq", FREE, f"{FREE} := false"), Step("Read", None, f"{T} := {N}"),
@@ -53,27 +66,79 @@ WITH = (Step("W", None, f"with v in Set{{1, 2}} - Set{{{N}, {N} + 1}} do await v
 WIDE = (Step("W", None, f"with v in Set{{1, 2, 3}} - Set{{{N}}} do {T} := v; {N} := {N} + v end"),)
 NESTED = (Step("P", None, f"either await {FREE}; with v in Set{{1, 2}} - Set{{{T}}} do {T} := v; {N} := {N} + v end"
                           f" | await {N} < 2; {N} := {N} + 1 end"), Step("Q", None, f"{FREE} := true"))
+# Procedures: labelled operations of Counter, called from a process step as `self.c.@name(args)`. The call ends the
+# step and the callee's first label is the next position; the return runs on to the label after the call. A label
+# is unique in a case, in the processes and the procedures, because the spec names an action after its label.
+ADD = Proc("add", "k : Integer", "declare l : Integer;",
+           (Step("Rd", None, "l := self.n"), Step("Wr", None, "self.n := l + k")))
+BUMP = Proc("bump", "k : Integer", "", (Step("Bp", None, "self.n := self.n + k"),))
+ACQ = Proc("acquire", "", "", (Step("Acq", "self.free", "self.free := false"),))
+REL = Proc("release", "", "", (Step("Rel", None, "self.free := true"),))
+INNER = Proc("inner", "k : Integer", "", (Step("I1", None, "self.n := self.n + k"),))
+OUTER = Proc("outer", "k : Integer", "", (Step("O1", None, "self.@inner(k)"), Step("O2", None, "self.n := self.n + 10")))
+PCALL = (Step("Start", None, "self.c.@add(1)"),)
+PCALL_END = (Step("Start", None, "self.c.@add(1)"), Step("End", None, f"{T} := {N}"))
+PLOCK = (Step("Start", None, "self.c.@acquire()"), Step("Crit", None, "self.c.@add(1)"),
+         Step("Leave", None, "self.c.@release()"))
+PNEST = (Step("Start", None, "self.c.@outer(1)"), Step("End", None, f"{T} := {N}"))
+PLOOP = (Step("Call", None, "self.c.@bump(1)"), Step("Next", None, f"{T} := {T} + 1; if {T} < 2 then goto Call end"),
+         Step("Fin", None, f"{FREE} := true"))
+PBRANCH = (Step("Pick", None, f"if {N} < 1 then self.c.@bump(1) end"), Step("End", None, f"{T} := {N}"))
+# A call inside a choice: USE fails it when the step runs (no label, goto or end of a loop turn or body follows it
+# inside an either branch or a with body), so the plugin must refuse with the message and USE must make no move.
+PEITHER = (Step("Alt", None, "either self.c.@bump(1) | self.c.@bump(2) end"), Step("End", None, f"{T} := {N}"))
+PWITH = (Step("Alt", None, "with v in Set{1, 2} do self.c.@bump(v) end"), Step("End", None, f"{T} := {N}"))
 PAIRS = [("race", RACE, RACE), ("locked", LOCKED, LOCKED), ("locked-race", LOCKED, RACE), ("wait", WAIT, WAIT),
          ("wait-open", WAIT, OPEN), ("goto-loop", LOOP, LOOP), ("await-loop", AWLOOP, AWLOOP),
          ("await-loop-goto", AWLOOP, LOOP), ("two-awaits", TWOAW, TWOAW), ("atomic-race", ATOMIC, RACE),
          ("either", EITHER, EITHER), ("either-race", EITHER, RACE), ("with", WITH, WITH), ("with-either", WITH, EITHER),
          ("with-wide-race", WIDE, RACE), ("nested", NESTED, NESTED), ("nested-open", NESTED, OPEN)]
+# Procedure pairs: (name, body of p1, body of p2, procedures, TLC's distinct states at (0, true) when stated).
+# `proc-race` and `proc` are the models of the PlusCal probes ProcRace.tla (19 states) and Proc.tla (39 states).
+PROC_PAIRS = [("proc-race", PCALL, PCALL, (ADD,), 19), ("proc-call", PCALL_END, PCALL_END, (ADD,), None),
+              ("proc", PLOCK, PLOCK, (ACQ, ADD, REL), 39), ("proc-nested", PNEST, PNEST, (OUTER, INNER), None),
+              ("proc-nested-race", PNEST, RACE, (OUTER, INNER), None), ("proc-loop", PLOOP, PLOOP, (BUMP,), None),
+              ("proc-branch", PBRANCH, PBRANCH, (BUMP,), None),
+              ("proc-either", PEITHER, PEITHER, (BUMP,), None), ("proc-with", PWITH, PWITH, (BUMP,), None)]
+# The pairs where agreement is a refusal: the code and the words the plugin's message must carry.
+REFUSED = {"proc-either": ("UNKNOWN_STATEMENT", "a procedure call inside an either branch"),
+           "proc-with": ("UNKNOWN_STATEMENT", "a procedure call inside a with body")}
 STARTS = ((0, False), (0, True), (1, True))  # (n, free) at the start
 
 
 def case_list(only=None):
-    return [Case(f"{name}/n={n0}/free={str(f0).lower()}", a, b, n0, f0) for name, a, b in PAIRS
-            if only in (None, name) for n0, f0 in STARTS]
+    plain = [Case(f"{name}/n={n0}/free={str(f0).lower()}", a, b, n0, f0) for name, a, b in PAIRS
+             if only in (None, name) for n0, f0 in STARTS]
+    procs = [Case(f"{name}/n={n0}/free={str(f0).lower()}", a, b, n0, f0, ps, raw if (n0, f0) == (0, True) else None)
+             for name, a, b, ps, raw in PROC_PAIRS if only in (None, name) for n0, f0 in STARTS]
+    return plain + procs
+
+
+def steps_of(body, case):
+    """The steps a process can be at: its body and the steps of every procedure."""
+    return tuple(body) + tuple(s for p in case.procs for s in p.steps)
 
 
 # ---------------------------------------------------------------- the model text
-def body_text(body):
-    return ";\n    ".join(f"label {s.label}: " + (f"await {s.guard}; " if s.guard else "") + s.stmts for s in body)
+def body_text(body, i):
+    text = ";\n    ".join(f"label {s.label}: " + (f"await {s.guard}; " if s.guard else "") + s.stmts for s in body)
+    return re.sub(r"@(\w+)", lambda m: f"{m.group(1)}{i}", text)
 
 
-def process_class(name, body):
+def process_class(name, body, i):
     return (f"@tla(objects=\"1\")\nclass {name}\nattributes\n  c : Counter\n  t : Integer\noperations\n"
-            f"  process run()\n  begin\n    {body_text(body)}\n  end\nend\n\n")
+            f"  process run()\n  begin\n    {body_text(body, i)}\n  end\nend\n\n")
+
+
+def proc_text(p, i):
+    return (f"  {p.name}{i}({p.params})\n  begin\n" + (f"    {p.local}\n" if p.local else "")
+            + f"    {body_text(p.steps, i)}\n  end\n")
+
+
+def counter_class(cases):
+    text = "@tla(objects=\"1\")\nclass Counter\nattributes\n  n : Integer\n  free : Boolean\n"
+    ops = "".join(proc_text(p, i) for i, c in enumerate(cases) for p in c.procs)
+    return text + (f"operations\n{ops}" if ops else "") + "end\n\n"
 
 
 def model_text(cases, with_world):
@@ -85,9 +150,9 @@ def model_text(cases, with_world):
         text += ("@tla(objects=\"1\")\nclass World\noperations\n  setup()\n  begin\n    declare c : Counter, p : A0, q : B0;\n"
                  f"    c := new Counter;\n    c.n := {c.n0};\n    c.free := {str(c.free0).lower()};\n    p := new A0;\n"
                  "    p.c := c;\n    p.t := 0;\n    q := new B0;\n    q.c := c;\n    q.t := 0\n  end\nend\n\n")
-    text += "@tla(objects=\"1\")\nclass Counter\nattributes\n  n : Integer\n  free : Boolean\nend\n\n"
+    text += counter_class(cases)
     for i, c in enumerate(cases):
-        text += process_class(f"A{i}", c.body_a) + process_class(f"B{i}", c.body_b)
+        text += process_class(f"A{i}", c.body_a, i) + process_class(f"B{i}", c.body_b, i)
     return text
 
 
@@ -112,8 +177,8 @@ def run_use(home, model, cmds, work, tag):
     with open(cpath, "w", encoding="utf-8") as fh:
         fh.write(cmds)
     r = subprocess.run(["java", "-jar", os.path.join(home, "lib", "use-gui.jar"), f"-H={home}", "-nogui", "-nr",
-                        mpath, cpath], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900)
-    return r.stdout + r.stderr
+                        mpath, cpath], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
+    return r.stdout
 
 
 # ---------------------------------------------------------------- the projection
@@ -123,25 +188,25 @@ def run_use(home, model, cmds, work, tag):
 # label. The projection reads G from the body of the case, which the model text came from, not from the plugin.
 # TLC's position is the value of the pc variable of the process: a label, or "Done".
 
-def label_of(body, listing_position):
+def label_of(steps, listing_position):
     kind, text = listing_position
     if kind == "done":
         return "Done"
     if kind == "at":
         return text
-    steps = [s.label for s in body if s.guard == text]
-    return steps[0] if steps else f"?await {text}"
+    found = [s.label for s in steps if s.guard == text]
+    return found[0] if found else f"?await {text}"
 
 
 def parse_listing(lines, case):
     """The positions of p1 and p2 from the lines of a bare `step`, or a string saying why not."""
     pos = {}
     for line in lines:
-        m = re.fullmatch(r"Process (p[12]) (?:at label (\w+)|blocked at await (.+?)|is (done))\.", line)
+        m = re.fullmatch(r"Process (p[12]) (?:at label (\w+)(?: in \w+::\w+)*|blocked at await (.+?)(?: in \w+::\w+)*|is (done))\.", line)
         if not m:
             return f"unexpected listing line {line!r}"
         pid, label, guard, done = m.groups()
-        body = case.body_a if pid == "p1" else case.body_b
+        body = steps_of(case.body_a if pid == "p1" else case.body_b, case)
         pos[pid] = label_of(body, ("done", None) if done else ("at", label) if label else ("blocked", guard)), bool(guard)
     if sorted(pos) != ["p1", "p2"]:
         return f"unexpected listing {lines!r}"
@@ -160,18 +225,19 @@ def parse_tuple(lines):
 
 # ---------------------------------------------------------------- TLC's graph
 def tla_graph(shell_home, tlc_jar, work, case, tag):
-    """(states, edges, sinks, error) of TLC's graph of the spec that the plugin generates for the case."""
+    """(states, edges, sinks, (error, raw)) of TLC's graph of the spec that the plugin generates for the case. `raw` is
+    the number of distinct states of TLC, which the projection merges when they differ only in a frame variable."""
     folder = os.path.join(work, tag)
     os.makedirs(folder)
     out = os.path.join(folder, "out")
     transcript = run_use(shell_home, model_text([case], True), f"tla {out}\n", folder, "gen")
     if not os.path.exists(os.path.join(out, "M.tla")):
-        return None, None, None, "the plugin wrote no spec: " + " | ".join(x for x in transcript.splitlines() if "rror" in x)[:300]
+        return None, None, None, ("the plugin wrote no spec: " + " | ".join(x for x in transcript.splitlines() if "rror" in x)[:300], 0)
     cfg_path = os.path.join(out, "M.cfg")
     with open(cfg_path, encoding="utf-8") as fh:
         cfg = fh.read()
     if "CHECK_DEADLOCK TRUE" not in cfg:
-        return None, None, None, "the cfg does not check deadlock: TLC would report none"
+        return None, None, None, ("the cfg does not check deadlock: TLC would report none", 0)
     with open(cfg_path, "w", encoding="utf-8") as fh:
         fh.write(cfg.replace("CHECK_DEADLOCK TRUE", "CHECK_DEADLOCK FALSE"))
     dot = os.path.join(folder, "g.dot")
@@ -180,7 +246,7 @@ def tla_graph(shell_home, tlc_jar, work, case, tag):
                            os.path.join(folder, "meta"), "-config", "M.cfg", "-dump", "dot", dot, "M"],
                           cwd=out, capture_output=True, text=True, check=False)
     if proc.returncode != 0 or not os.path.exists(dot):
-        return None, None, None, "TLC failed: " + proc.stdout[-300:]
+        return None, None, None, ("TLC failed: " + proc.stdout[-300:], 0)
     with open(dot, encoding="utf-8") as fh:
         text = fh.read()
     shutil.rmtree(folder)
@@ -203,7 +269,7 @@ def tla_graph(shell_home, tlc_jar, work, case, tag):
     states = set(ids.values())
     moves = {(ids[a], ids[b]) for a, b in edges if a != b}
     sinks = {s for k, s in ids.items() if k not in sources}
-    return states, moves, sinks, None
+    return states, moves, sinks, (None, len(ids))
 
 
 # ---------------------------------------------------------------- USE's graph
@@ -221,6 +287,7 @@ class Node(NamedTuple):
     case: int
     cmds: tuple
     state: tuple
+    traces: tuple = ((), ())  # per process: the global states before each of its steps since it entered a procedure
 
 
 def setup_lines(i, c):
@@ -228,19 +295,34 @@ def setup_lines(i, c):
             f"!create p1 : A{i}", f"!create p2 : B{i}", "!p1.c := c", "!p2.c := c", "!p1.t := 0", "!p2.t := 0"]
 
 
+def told_apart(behaviour):
+    """The number of states of USE when a procedure's locals, which USE does not print, are told apart by what the
+    processes can do next: two nodes with one projected state are one state when each step ends in the same state."""
+    return len({(state, frozenset((t.split()[0], after) for t, after in steps))
+                for (state, _), steps in behaviour.items()})
+
+
+def proc_labels(case):
+    return {s.label for p in case.procs for s in p.steps}
+
+
 def use_graph(shell_home, cases, work):
     """Breadth-first search over USE's states, one shell run per level. A node is the projected state. Its replay is
     the shortest list of steps that reached it. From each node, `step p1` and `step p2` are run: a step is enabled
     when the process is not done and does not stay blocked, and then it moves the state."""
     model = model_text(cases, False)
-    seen = [dict() for _ in cases]
+    seen = [dict() for _ in cases]  # (state, traces) -> replay: the nodes of the search
+    reached = [dict() for _ in cases]  # state -> replay: the projected states
+    behaviour = [dict() for _ in cases]  # node -> the steps that ran from it, with the state each reached
     moves = [set() for _ in cases]
     enabled = [dict() for _ in cases]
+    fails = [{"call": set(), "silent": []} for _ in cases]  # what USE said to each step: see `refusal_findings`
     errors = []
     frontier = []
     for i, c in enumerate(cases):
         root = (c.n0, c.free0, 0, 0, c.body_a[0].label, c.body_b[0].label)
-        seen[i][root] = ()
+        seen[i][(root, ((), ()))] = ()
+        reached[i][root] = ()
         frontier.append(Node(i, (), root))
     level = 0
     while frontier:
@@ -248,7 +330,7 @@ def use_graph(shell_home, cases, work):
         for node in frontier:
             for p in ("p1", "p2"):
                 c = cases[node.case]
-                body = c.body_a if p == "p1" else c.body_b
+                body = steps_of(c.body_a if p == "p1" else c.body_b, c)
                 label = node.state[4 + (p == "p2")]
                 step = next((x for x in body if x.label == label), None)
                 lists = choice_lists(step) if step else [()]
@@ -276,16 +358,29 @@ def use_graph(shell_home, cases, work):
             idx = 0 if p == "p1" else 1
             # A step with choices runs when the process leaves its label: a refused list leaves it where it was.
             ran = node.state[4 + idx] != "Done" and (pos[p][0] != node.state[4 + idx] if choice else not pos[p][1])
+            behaviour[i].setdefault((node.state, node.traces), set()).add((text, state if ran else None))
+            said = [x for x in out[:sep] if x.startswith("Error:")]
+            if any(CALL_REFUSED in x for x in said):
+                fails[i]["call"].add(p)
+            elif not said and pos[p][0] != "Done":
+                fails[i]["silent"].append(text)
             seen_run = enabled[i].setdefault(node.state, {})
             seen_run[p] = seen_run.get(p, False) or ran
             if ran:
                 if state != node.state:
                     moves[i].add((node.state, state))
-                if state not in seen[i]:
-                    seen[i][state] = node.cmds + (text,)
-                    frontier.append(Node(i, node.cmds + (text,), state))
+                # A procedure's locals are not in USE's state, so two histories with one projected state can differ in
+                # a local. The local is set from the global state before the process's own steps in the procedure, so
+                # a node is the projected state with those states of each process since it entered a procedure.
+                traces = list(node.traces)
+                traces[idx] = node.traces[idx] + (node.state[:4],) if state[4 + idx] in proc_labels(c) else ()
+                key = (state, tuple(traces))
+                reached[i].setdefault(state, node.cmds + (text,))
+                if key not in seen[i]:
+                    seen[i][key] = node.cmds + (text,)
+                    frontier.append(Node(i, node.cmds + (text,), state, tuple(traces)))
         level += 1
-    return seen, moves, enabled, errors
+    return reached, moves, enabled, errors, behaviour, fails
 
 
 def read_blocks(transcript):
@@ -306,9 +401,30 @@ def stuck_states(enabled):
     return {s for s, e in enabled.items() if (s[4] != "Done" or s[5] != "Done") and not any(e.get(p) for p in ("p1", "p2"))}
 
 
-def check_case(case, seen, moves, enabled, tla):
-    states, tmoves, sinks = tla
+def refusal_findings(case, err, seen, moves, enabled, fails):
+    """The findings for a pair of REFUSED: the plugin must refuse with the code and the words, and USE must fail every
+    step that reaches the call and make no move. No finding means the two agree."""
+    code, words = REFUSED[case.name.split("/")[0]]
+    if err is None:
+        return [f"{case.name}: the plugin wrote a spec, it must refuse with {code}: USE fails the call"]
     found = []
+    if not (code in err and words in err):
+        found.append(f"{case.name}: the plugin refused without {code} and {words!r}: {err[:200]}")
+    for p in ("p1", "p2"):
+        if p not in fails["call"]:
+            found.append(f"{case.name}: no step of {p} reached the call and failed with the refusal USE gives")
+    if fails["silent"]:
+        found.append(f"{case.name}: USE ran without an error: {fails['silent'][:3]}")
+    if moves or any(any(e.values()) for e in enabled.values()) or len(seen) != 1:
+        found.append(f"{case.name}: USE made a move, {len(seen)} states reached")
+    return found
+
+
+def check_case(case, seen, moves, enabled, tla):
+    states, tmoves, sinks, raw = tla
+    found = []
+    if case.raw is not None and raw != case.raw:
+        found.append(f"{case.name}: TLC finds {raw} distinct states, the judge's count is {case.raw}")
     stuck = stuck_states(enabled)
     use_states = set(seen)
     for s in sorted(use_states - states, key=str):
@@ -344,7 +460,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work, "main")
     try:
-        seen, moves, enabled, errors = use_graph(home, cases, work)
+        seen, moves, enabled, errors, behaviour, fails = use_graph(home, cases, work)
         if errors:
             for i, e in errors[:5]:
                 print(f"FAIL {cases[i].name}: {e}")
@@ -355,11 +471,24 @@ def main():
 
         findings = []
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            for i, (states, tmoves, sinks, err) in pool.map(one, range(len(cases))):
-                if err:
+            for i, (states, tmoves, sinks, (err, raw)) in pool.map(one, range(len(cases))):
+                if cases[i].name.split("/")[0] in REFUSED:
+                    f = refusal_findings(cases[i], err, seen[i], moves[i], enabled[i], fails[i])
+                    findings += f
+                    if not f:
+                        code = REFUSED[cases[i].name.split("/")[0]][0]
+                        print(f"{cases[i].name}: the plugin refuses with {code} and USE fails every call")
+                elif err:
                     findings.append(f"{cases[i].name}: {err}")
                 else:
-                    findings += check_case(cases[i], seen[i], moves[i], enabled[i], (states, tmoves, sinks))
+                    findings += check_case(cases[i], seen[i], moves[i], enabled[i], (states, tmoves, sinks, raw))
+                    if cases[i].raw is not None:
+                        if told_apart(behaviour[i]) != cases[i].raw:
+                            findings.append(f"{cases[i].name}: USE reaches {told_apart(behaviour[i])} states once told apart, "
+                                            f"the judge's count is {cases[i].raw}")
+                        print(f"{cases[i].name}: USE reaches {len(seen[i])} states of the projection and {told_apart(behaviour[i])} "
+                              f"once told apart by what each process can do next, TLC {raw} distinct states ({len(states)} "
+                              f"after the projection)")
         total = sum(len(s) for s in seen)
         if findings:
             print("\n".join(findings[:40]))

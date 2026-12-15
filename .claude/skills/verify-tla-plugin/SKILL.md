@@ -94,6 +94,12 @@ The journey `choice-lowered` loads `pick.use`, whose process adds elements to a 
 
 Both expectations were read against the U7 spec before they were copied. On a jar whose `Prelude` gives `0` instead of `Undef` to `AnyOf` when no element matches, `choice-lowered` fails. The run exits 2 with `INVARIANT_VIOLATED emptyMatch after 0 steps`, and the spec files differ from the expected sha256. On a jar whose `BodyLowering` has no row for `MEitherStatement`, `choice-refused` fails. The transcript has `UNKNOWN_STATEMENT World::setup: statement MEitherStatement is not supported.` in place of the refusal. Each journey passes on the other broken jar and on the unbroken one. Both broken jars were compiled in a scratch folder, and the checkout stayed unchanged. The formal check of what a lowered `either` or `with` means is `verify-tla-plugin-process`.
 
+## Live check of procedures
+
+The journey `procedure-lowered` loads `u9b-proc.use`, where two processes call the procedures `acquire`, `add` and `release` of one lock. `tla -check` prints nothing and exits 0. `Proc.tla` and `Proc.cfg` stay, which the sha256 sums prove. TLC on that folder finds no error in 39 distinct states (measured), the count of the PlusCal probe `Proc.tla`. The journey `procedure-recursive-refused` loads `refuse-recursive-procedure.use`, where `Lock::rec` can call itself. `tla out` prints `RECURSIVE_PROCEDURE Lock::rec: ...` and exits 2, and no file is written.
+
+Both expectations were read against the U8 spec before they were copied. On a jar whose `Emitter` returns from a procedure to the end of the process (`verify-tla-plugin-process/make-broken-jar.sh ... return-done`), `procedure-lowered` fails. The run exits 2 and the spec files differ from the expected sha256. `procedure-recursive-refused` passes on that jar. Both pass on the unbroken jar. The formal check of what a lowered call and return mean is `verify-tla-plugin-process`.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
@@ -118,7 +124,7 @@ Both expectations were read against the U7 spec before they were copied. On a ja
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `f8e27ac1`. U7 added the lowering of `either`, `with` and `any` to `BodyLowering`, `ExprLowering`, `StateLowering` and `Emitter`, and the refusal `CHOICE_OUTSIDE_PROCESS`. The journeys `choice-lowered` and `choice-refused` were added, and the sha256 sums of the seven journeys whose spec text changed were refreshed from the U7 jar. The model's steps for this skill did not change, and the 18 journeys pass on the U7 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `fa774140`. U8 added the lowering of procedure calls to `BodyLowering`, `StateLowering`, `ModelAnalysis` and `Emitter`, and the refusals `RECURSIVE_PROCEDURE` and `PROCEDURE_RESULT`, and of a procedure call inside an `either` branch or a `with` body as `UNKNOWN_STATEMENT`. The journeys `procedure-lowered` and `procedure-recursive-refused` were added. The model's steps for this skill did not change, and the 20 journeys pass on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use

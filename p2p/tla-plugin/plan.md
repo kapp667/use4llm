@@ -146,13 +146,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U8 Procedures
 
-- [ ] Depends on: U6.
-- [ ] Files: as U3.
-- [ ] Change: refusals 2.9, 2.10 and the call half of 2.11. "Recursion" means a recursive procedure, so b-2's recursive query stays legal (#242, N8). Recursion is found before `InlineCall` runs, so inlining cannot loop (#241, M7). Judges for nested calls, a return to a loop label and a `goto` after a call, or a refusal of each form (#204). A toy with an undefined receiver (inventory 1.13).
-- [ ] Unit: `gate.sh` passes with `live=43`.
-- [ ] Live: `u9b-proc.use`, then `tla -check out`. Pass: `NoError` with 39 states.
-- [ ] Formal: maintain `verify-tla-plugin-process` with procedure calls.
-- [ ] Perf: binding 6.4 (39 and 19).
+- [x] Depends on: U6. Evidence: U6 is closed (`units/plugin-U6/`), and the U8 branch holds the U7 head (decisions.tsv, deviation row of U8).
+- [x] Files: as U3. Evidence: `units/plugin-U8/evidence/fix-8.diff`, `fix-8-tests.diff` and `fix-8b.diff`.
+- [x] Change: refusals 2.9, 2.10 and the call half of 2.11. "Recursion" means a recursive procedure, so b-2's recursive query stays legal (#242, N8). Recursion is found before `InlineCall` runs, so inlining cannot loop (#241, M7). Judges for nested calls, a return to a loop label and a `goto` after a call, or a refusal of each form (#204). A toy with an undefined receiver (inventory 1.13). Evidence: commits 1faf5769 and fa774140. A recursive procedure is `RECURSIVE_PROCEDURE`, found in `ModelAnalysis` before any inlining. The tail call, the call forms of 2.11 and a procedure call inside an `either` branch or a `with` body are `UNKNOWN_STATEMENT`. Judge `evidence/judges/Nest.tla` covers nested calls, and `evidence/models/` holds the refused forms and the undefined receiver (`units/plugin-U8/evidence/spec-8.md`, `spec-8b.md`).
+- [x] Unit: `gate.sh` passes with `live=43`. Evidence: `ClaimHarnessTest` asserts `claims live=43 pending=33 failed=0 surviving-mutants=0`, and `units/plugin-U8/evidence/totd.txt` (`ALL PASS`).
+- [x] Live: `u9b-proc.use`, then `tla -check out`. Pass: `NoError` with 39 states. Evidence: `units/plugin-U8/hidden/live-base.txt` (fails on the U7 head) and `hidden/live-final.txt` (`PASS NoError with 39 states`).
+- [x] Formal: maintain `verify-tla-plugin-process` with procedure calls. Evidence: `verify-tla-plugin-process` passes 78 cases, 1567 states and 2076 transitions, and its broken jar `return-done` fails it with 1659 findings and `choice-call` with 3 findings for each refused pair (decisions.tsv, gate row of U8).
+- [x] Perf: binding 6.4 (39 and 19). Evidence: the process check counts 19 distinct states for `proc-race` and 39 for `proc` on both sides, and the hidden live check reads 39 (`units/plugin-U8/hidden/live-final.txt`).
 
 ### U9 Refinement
 

@@ -70,14 +70,21 @@ final class Emitter {
 
 	/** closed: the initial state, where every value is a literal and nothing is primed. op names the body in messages. */
 	/** rec: the name prefix of the call records that run the body, null outside one. */
-	private record Ctx(boolean closed, String op, String rec) {
+	/** frame: the name prefix of the body's local variables. proc: the procedure that the body is, or null. */
+	private record Ctx(boolean closed, String op, String rec, String frame, Ir.Procedure proc) {
 		Ctx(boolean closed, String op) {
 			this(closed, op, null);
+		}
+
+		Ctx(boolean closed, String op, String rec) {
+			this(closed, op, rec, rec, null);
 		}
 	}
 
 	private final Ir.Model m;
 	private final Names names;
+	/** The procedures of the processes, by operation. */
+	private final Map<org.tzi.use.tla.api.OpRef, Ir.Procedure> procs = new HashMap<>();
 	private final List<String> vars = new ArrayList<>();
 	private final Map<String, Integer> poolSize = new HashMap<>();
 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
@@ -109,8 +116,23 @@ final class Emitter {
 			if (a instanceof Ir.Processes pr) {
 				vars.add(base(pr.op()) + "_pc");
 				frames(pr.body()).forEach(n -> vars.add(base(pr.op()) + "_" + n));
+				if (!pr.procedures().isEmpty()) {
+					vars.add(base(pr.op()) + "_stack");
+				}
+				for (Ir.Procedure q : pr.procedures()) {
+					procs.put(q.op(), q);
+					frames(q).forEach(n -> vars.add(base(pr.op()) + "_" + base(q.op()) + "_" + n));
+				}
 			}
 		}
+	}
+
+	/** The receiver, the parameters and the locals of a procedure, each a frame variable [pool -> value] per process. */
+	private static Set<String> frames(Ir.Procedure q) {
+		Set<String> out = new java.util.TreeSet<>(q.params());
+		out.add("self");
+		q.body().steps().forEach(s -> locals(s.stmts(), out));
+		return out;
 	}
 
 	/** The locals of a process, each a frame variable [pool -> value]. */
@@ -143,6 +165,23 @@ final class Emitter {
 			String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
 			s.append(n).append("(r) == (r \\in ").append(cls).append(") /\\ (").append(b).append("_pc[r] = ").append(quote(step.label().name()))
 					.append(") /\\ (").append(await).append(run(step.stmts(), st, new Ctx(false, p.op().toString(), b))).append(")\n");
+		}
+		for (Ir.Procedure q : p.procedures()) {
+			String qb = b + "_" + base(q.op());
+			for (Ir.Step step : q.body().steps()) {
+				String n = b + "_" + step.label().name();
+				stepNames.add(n + "(r)");
+				St st = base();
+				st.locals.put("self", new Loc(qb + "_self[r]", false));
+				for (String f : frames(q)) {
+					if (!f.equals("self")) {
+						st.locals.put(f, new Loc(qb + "_" + f + "[r]", true));
+					}
+				}
+				String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
+				s.append(n).append("(r) == (r \\in ").append(cls).append(") /\\ (").append(b).append("_pc[r] = ").append(quote(step.label().name()))
+						.append(") /\\ (").append(await).append(run(step.stmts(), st, new Ctx(false, q.op().toString(), b, qb, q))).append(")\n");
+			}
 		}
 		s.append(b).append("(r) == ").append(String.join(" \\/ ", stepNames)).append('\n');
 		actionNames.add("(\\E r \\in " + cls + " : " + b + "(r))");
@@ -468,6 +507,12 @@ final class Emitter {
 				String pool = poolSet(p.op().cls().name());
 				st.cur.put(base(p.op()) + "_pc", "[r \\in " + pool + " |-> " + quote(p.body().steps().get(0).label().name()) + "]");
 				frames(p.body()).forEach(n -> st.cur.put(base(p.op()) + "_" + n, "[r \\in " + pool + " |-> Undef]"));
+				if (!p.procedures().isEmpty()) {
+					st.cur.put(base(p.op()) + "_stack", "[r \\in " + pool + " |-> <<>>]");
+				}
+				for (Ir.Procedure q : p.procedures()) {
+					frames(q).forEach(n -> st.cur.put(base(p.op()) + "_" + base(q.op()) + "_" + n, "[r \\in " + pool + " |-> Undef]"));
+				}
 			}
 		}
 		return st;
@@ -602,7 +647,7 @@ final class Emitter {
 			boolean undef = undef(a.value(), st);
 			if (c.rec() != null) {
 				// A local of a call record lives across its steps: one frame variable per local, indexed by record.
-				String fv = c.rec() + "_" + a.v().name();
+				String fv = c.frame() + "_" + a.v().name();
 				st.locals.put(a.v().name(), new Loc("(" + value + ")", undef));
 				return bind(st, fv, "[" + cur(st, fv) + " EXCEPT ![r] = " + value + "]", c, rest);
 			}
@@ -633,6 +678,12 @@ final class Emitter {
 		if (s instanceof Ir.Create cr) {
 			return create(cr, st, c, rest);
 		}
+		if (s instanceof Ir.ProcCall call) {
+			return call(call, (Ir.Goto) rest.get(0), st, c);
+		}
+		if (s instanceof Ir.Goto g && c.proc() != null && g.target().name().equals("Done")) {
+			return ret(c.proc(), st, c);
+		}
 		if (s instanceof Ir.Goto g) {
 			if (c.rec() == null) {
 				throw new PluginError("a goto outside a body run by call records");
@@ -641,6 +692,56 @@ final class Emitter {
 			return bind(st, v, "[" + cur(st, v) + " EXCEPT ![r] = " + quote(g.target().name()) + "]", c, List.of());
 		}
 		throw new PluginError("a statement lands in a later unit");
+	}
+
+	/**
+	 * A procedure call (1.12): push a frame with the return point and the callee's frame variables, bind the receiver
+	 * and the parameters, reset the locals, and go to the callee's first label. An undefined receiver disables the step,
+	 * so the process stays at its label (1.13).
+	 */
+	private String call(Ir.ProcCall call, Ir.Goto ret, St st, Ctx c) {
+		Ir.Procedure q = procs.get(call.callee());
+		String qb = c.rec() + "_" + base(q.op());
+		Map<String, String> next = new java.util.LinkedHashMap<>();
+		List<String> saved = new ArrayList<>(List.of("pc |-> " + quote(ret.target().name())));
+		for (String f : frames(q)) {
+			saved.add(f + " |-> " + cur(st, qb + "_" + f) + "[r]");
+			next.put(qb + "_" + f, "Undef");
+		}
+		next.put(qb + "_self", ex(call.receiver(), st));
+		for (int i = 0; i < q.params().size(); i++) {
+			next.put(qb + "_" + q.params().get(i), ex(call.args().get(i), st));
+		}
+		String stack = c.rec() + "_stack";
+		next.put(stack, "<<[" + String.join(", ", saved) + "]>> \\o " + cur(st, stack) + "[r]");
+		next.put(c.rec() + "_pc", quote(q.body().steps().get(0).label().name()));
+		String guard = definedGuard(st, call.receiver());
+		String body = assignAt(next, st, c);
+		return guard == null ? body : "(" + guard + " /\\ " + body + ")";
+	}
+
+	/** The end of a procedure: pop the frame, go back to its return point and restore the callee's frame variables. */
+	private String ret(Ir.Procedure q, St st, Ctx c) {
+		String stack = c.rec() + "_stack";
+		String head = "Head(" + cur(st, stack) + "[r])";
+		Map<String, String> next = new java.util.LinkedHashMap<>();
+		next.put(c.rec() + "_pc", head + ".pc");
+		for (String f : frames(q)) {
+			next.put(c.frame() + "_" + f, head + "." + f);
+		}
+		next.put(stack, "Tail(" + cur(st, stack) + "[r])");
+		return assignAt(next, st, c);
+	}
+
+	/** Set each variable at the process r to its value, all read in the state before, and end the step. */
+	private String assignAt(Map<String, String> next, St st, Ctx c) {
+		Map<String, String> values = new java.util.LinkedHashMap<>();
+		next.forEach((v, x) -> values.put(v, "[" + cur(st, v) + " EXCEPT ![r] = " + x + "]"));
+		values.forEach((v, x) -> {
+			st.cur.put(v, x);
+			st.written.add(v);
+		});
+		return finish(st, c);
 	}
 
 	/** A conjunct that is false when one of the expressions can be undefined and is, or null when none can be. */

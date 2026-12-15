@@ -84,10 +84,15 @@ public final class ChoiceJudges {
 		List<Map<String, String>> states = new ArrayList<>();
 		for (String block : dump.split("State \\d+:\\n")) {
 			Map<String, String> values = new LinkedHashMap<>();
+			String last = null;
 			for (String line : block.lines().toList()) {
 				Matcher m = VAR.matcher(line.strip());
 				if (m.matches()) {
-					values.put(m.group(1), m.group(2));
+					last = m.group(1);
+					values.put(last, m.group(2));
+				} else if (last != null && !line.isBlank()) {
+					// TLC wraps a long value over several lines: the continuation belongs to the variable above.
+					values.put(last, values.get(last) + " " + line.strip());
 				}
 			}
 			if (!values.isEmpty()) {

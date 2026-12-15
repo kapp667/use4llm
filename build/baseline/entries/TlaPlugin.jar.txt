@@ -70,6 +70,8 @@ org/tzi/use/tla/api/Ir$Model.class
 org/tzi/use/tla/api/Ir$Multiplicity.class
 org/tzi/use/tla/api/Ir$ObjT.class
 org/tzi/use/tla/api/Ir$Pool.class
+org/tzi/use/tla/api/Ir$ProcCall.class
+org/tzi/use/tla/api/Ir$Procedure.class
 org/tzi/use/tla/api/Ir$Processes.class
 org/tzi/use/tla/api/Ir$Quant.class
 org/tzi/use/tla/api/Ir$QuantKind.class

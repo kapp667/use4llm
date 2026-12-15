@@ -109,7 +109,34 @@ public final class Ir {
 	 * The process operation of a class: every object of the class in the initial state runs the body once, step by
 	 * step. The first step's label is each process's first program counter. Each step ends each path with a Goto.
 	 */
-	public record Processes(OpRef op, Body body) implements Action {
+	public record Processes(OpRef op, Body body, List<Procedure> procedures) implements Action {
+		public Processes {
+			procedures = List.copyOf(procedures);
+		}
+
+		public Processes(OpRef op, Body body) {
+			this(op, body, List.of());
+		}
+	}
+
+	/**
+	 * An operation that a process calls as a PlusCal procedure: its parameters in order and its steps, cut as a
+	 * process body. A Goto to Done returns to the caller.
+	 */
+	public record Procedure(OpRef op, List<String> params, Body body) {
+		public Procedure {
+			params = List.copyOf(params);
+		}
+	}
+
+	/**
+	 * A call, in a process step, of an operation whose body holds a label: a PlusCal procedure call. The lowering
+	 * puts the Goto to the return point right after it, so the call ends its step.
+	 */
+	public record ProcCall(OpRef callee, Expr receiver, List<Expr> args) implements Stmt {
+		public ProcCall {
+			args = List.copyOf(args);
+		}
 	}
 
 	/** An invariant of a class. */
@@ -129,6 +156,29 @@ public final class Ir {
 	public record Body(List<Step> steps) {
 		public Body {
 			steps = List.copyOf(steps);
+		}
+
+		/** The procedure calls of the body, at any depth of its steps. */
+		public List<ProcCall> calls() {
+			List<ProcCall> out = new java.util.ArrayList<>();
+			steps.forEach(s -> calls(s.stmts(), out));
+			return out;
+		}
+
+		private static void calls(List<Stmt> stmts, List<ProcCall> out) {
+			for (Stmt s : stmts) {
+				switch (s) {
+					case ProcCall c -> out.add(c);
+					case If i -> {
+						calls(i.then(), out);
+						calls(i.otherwise(), out);
+					}
+					case Either e -> e.branches().forEach(b -> calls(b.stmts().stream().filter(Stmt.class::isInstance).map(Stmt.class::cast).toList(), out));
+					case With w -> calls(w.stmts().stream().filter(Stmt.class::isInstance).map(Stmt.class::cast).toList(), out);
+					default -> {
+					}
+				}
+			}
 		}
 	}
 
@@ -180,7 +230,7 @@ public final class Ir {
 	}
 
 	/** A statement of a body. */
-	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto, Either, With {
+	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto, Either, With, ProcCall {
 	}
 
 	/** receiver.attr := value. */

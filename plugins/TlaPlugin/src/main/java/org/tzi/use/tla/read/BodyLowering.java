@@ -34,6 +34,10 @@ import org.tzi.use.uml.sys.soil.MStatement;
 import org.tzi.use.uml.sys.soil.MVariableAssignmentStatement;
 import org.tzi.use.uml.sys.soil.MWhileStatement;
 import org.tzi.use.uml.sys.soil.MWithStatement;
+import org.tzi.use.uml.sys.soil.MObjectOperationCallStatement;
+import org.tzi.use.uml.sys.soil.MRValueOperationCall;
+import org.tzi.use.uml.mm.MOperation;
+import org.tzi.use.tla.api.ClassRef;
 
 /** Lowers the SOIL body of one operation into one step of statements. Each statement class has one row. */
 final class BodyLowering {
@@ -236,6 +240,10 @@ final class BodyLowering {
 							await ? "an await inside a nested begin ... end block" : "a nested begin ... end block", s, out);
 					return out;
 				}
+				case MObjectOperationCallStatement c when process -> {
+					call(c, after, cont, out);
+					return out;
+				}
 				default -> statement(s, false, out);
 			}
 		}
@@ -243,18 +251,80 @@ final class BodyLowering {
 		return out;
 	}
 
+	/**
+	 * A call in a process step: a procedure call, then the Goto to its return point, which ends the step (1.12).
+	 * Only an operation whose body holds a label is a procedure. A statement after the call in its step breaks
+	 * PlusCal labelling rule 18 or 19 (2.11).
+	 */
+	private void call(MObjectOperationCallStatement c, List<MStatement> after, List<Ir.Stmt> cont, List<Ir.Stmt> out) {
+		MOperation op = c.getOperation();
+		OpRef callee = new OpRef(new ClassRef(op.cls().name()), op.name());
+		if (!op.hasStatement() || !endsStep(op.getStatement())) {
+			refusals.refuse(RefusalCode.UNKNOWN_STATEMENT, element, "a call of " + callee
+					+ " in a process step (only an operation whose body holds a label is called, as a procedure)");
+			return;
+		}
+		if (op.hasResultType()) {
+			refuseResult(callee);
+			return;
+		}
+		List<Ir.Stmt> rest = cut(after, cont);
+		if (rest.size() != 1 || !(rest.get(0) instanceof Ir.Goto ret)) {
+			refusals.refuse(RefusalCode.UNKNOWN_STATEMENT, element, "a statement after the call of " + callee
+					+ " in the same step (the statement after a procedure call needs a label)");
+			return;
+		}
+		Optional<Ir.Expr> receiver = exprs.lower(c.getObject());
+		List<Ir.Expr> args = new ArrayList<>();
+		for (org.tzi.use.uml.ocl.expr.Expression a : c.getArguments()) {
+			exprs.lower(a).ifPresent(args::add);
+		}
+		if (receiver.isPresent() && args.size() == c.getArguments().length) {
+			out.add(new Ir.ProcCall(callee, receiver.get(), args));
+			out.add(ret);
+		}
+	}
+
+	/** A labelled operation with a result type: a PlusCal procedure returns no value (2.9). */
+	private void refuseResult(OpRef callee) {
+		refusals.refuse(RefusalCode.PROCEDURE_RESULT, callee.toString(), "a labelled operation with a result type, " + callee
+				+ " (a procedure returns no value)");
+	}
+
 	/** The condition of an await that opens these statements, or empty. */
 	private Optional<Ir.Expr> opening(List<MStatement> from) {
 		return !from.isEmpty() && from.get(0) instanceof MAwaitStatement a ? exprs.lower(a.getCondition()) : Optional.empty();
 	}
 
-	/** A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). */
+	/**
+	 * A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). So no label, goto
+	 * or end of a turn follows a procedure call there, and USE fails such a call: it is refused too.
+	 */
 	private boolean inChoice(MStatement body, String where, List<Ir.Stmt> out) {
 		if (endsStep(body)) {
 			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a label or a goto inside " + where + " (a step cannot end inside either or with)", body, out);
 			return false;
 		}
+		if (callsProcedure(body)) {
+			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a procedure call inside " + where
+					+ " (a procedure call needs a label, a goto or the end of a loop turn or body after it)", body, out);
+			return false;
+		}
 		return true;
+	}
+
+	/** Whether s calls an operation whose body holds a label, which a process step runs as a procedure. */
+	private static boolean callsProcedure(MStatement s) {
+		return switch (s) {
+			case MObjectOperationCallStatement c -> c.getOperation().hasStatement() && endsStep(c.getOperation().getStatement());
+			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::callsProcedure);
+			case MBlockStatement b -> callsProcedure(b.getBody());
+			case MWhileStatement w -> callsProcedure(w.getBody());
+			case MConditionalExecutionStatement c -> callsProcedure(c.getThenStatement()) || (c.getElseStatement() != null && callsProcedure(c.getElseStatement()));
+			case MEitherStatement e -> e.getBranches().stream().anyMatch(BodyLowering::callsProcedure);
+			case MWithStatement w -> callsProcedure(w.getBody());
+			case null, default -> false;
+		};
 	}
 
 	private static boolean endsStep(MStatement s) {
@@ -361,6 +431,11 @@ final class BodyLowering {
 	private Optional<Ir.Expr> value(MRValue r) {
 		if (r instanceof MRValueExpression e) {
 			return exprs.lower(e.getExpression());
+		}
+		if (r instanceof MRValueOperationCall v && v.getOperationCallStatement() instanceof MObjectOperationCallStatement c
+				&& c.getOperation().hasStatement() && endsStep(c.getOperation().getStatement())) {
+			refuseResult(new OpRef(new ClassRef(c.getOperation().cls().name()), c.getOperation().name()));
+			return Optional.empty();
 		}
 		refusals.refuse(RefusalCode.UNKNOWN_STATEMENT, element, "statement value " + r.getClass().getSimpleName());
 		return Optional.empty();
