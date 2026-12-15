@@ -283,7 +283,9 @@ def base_env(home, **extra):
 
 
 class WritesOutside(unittest.TestCase):
-    """B12: `snap <file>` lists the working tree, ~/.java and /tmp to depth 2. `diff <before> <after>` reports the new ones."""
+    """B12: `snap <file>` lists the working tree, ~/.java and the temporary root (`$WRITES_OUTSIDE_TMP`, default /tmp) to
+    depth 2. `diff <before> <after>` reports the new ones. The tests own their temporary root, so no other process of the
+    machine can add an entry to it."""
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="wo-", dir=os.environ.get("TEST_TMPDIR"))
@@ -292,17 +294,17 @@ class WritesOutside(unittest.TestCase):
         os.makedirs(self.repo)
         os.makedirs(self.home)
         git_env = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
-        self.env = base_env(self.home, **git_env)
+        self.tmp = os.path.join(self.dir, "tmp")
+        os.makedirs(self.tmp)
+        self.env = base_env(self.home, WRITES_OUTSIDE_TMP=self.tmp, **git_env)
         subprocess.run(["git", "init", "-q"], cwd=self.repo, env=self.env, check=True)
         with open(os.path.join(self.repo, "tracked.txt"), "w") as f:
             f.write("x\n")
-        self.marks = []
-        self.rt = tempfile.mkdtemp(prefix="u6-rt-", dir="/tmp")
-        self.addCleanup(shutil.rmtree, self.rt, True)
+        self.rt = tempfile.mkdtemp(prefix="u6-rt-", dir=self.tmp)
         self.env["RUNNER_TEMP"] = self.rt
 
-    def snap(self, name):
-        code, out = sh([script("ci/writes-outside.sh"), "snap", os.path.join(self.dir, name)], self.repo, self.env)
+    def snap(self, name, env=None):
+        code, out = sh([script("ci/writes-outside.sh"), "snap", os.path.join(self.dir, name)], self.repo, env or self.env)
         self.assertEqual(code, 0, out)
 
     def diff(self):
@@ -310,9 +312,25 @@ class WritesOutside(unittest.TestCase):
                   self.repo, self.env)
 
     def mark(self):
-        p = tempfile.mkdtemp(prefix="u6-wo-", dir="/tmp")
-        self.addCleanup(shutil.rmtree, p, True)
-        return p
+        return tempfile.mkdtemp(prefix="u6-wo-", dir=self.tmp)
+
+    def listed(self, name):
+        with open(os.path.join(self.dir, name)) as f:
+            return f.read().splitlines()
+
+    def test_b12_the_temporary_root_is_the_one_the_environment_names(self):
+        p = self.mark()
+        self.snap("snap")
+        self.assertIn(p, self.listed("snap"))
+
+    def test_b12_the_temporary_root_is_tmp_when_the_environment_names_none(self):
+        env = {k: v for k, v in self.env.items() if k != "WRITES_OUTSIDE_TMP"}
+        entry = tempfile.mkdtemp(prefix="u6-wo-default-", dir="/tmp")
+        try:
+            self.snap("snap", env)
+        finally:
+            shutil.rmtree(entry, True)
+        self.assertIn(entry, self.listed("snap"))
 
     def test_b12_nothing_new_exits_0_and_prints_nothing(self):
         self.snap("before")
