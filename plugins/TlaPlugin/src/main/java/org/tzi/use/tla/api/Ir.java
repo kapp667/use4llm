@@ -16,7 +16,8 @@ public final class Ir {
 
 	/** The model's name and every element that the generated module is made of. */
 	public record Model(String useName, List<Constant> constants, List<Assume> assumes, StateShape state,
-			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants, List<Query> queries) {
+			Optional<InitCall> init, List<Action> actions, List<Invariant> invariants, List<Query> queries,
+			Optional<Refinement> refinement) {
 		public Model {
 			constants = List.copyOf(constants);
 			assumes = List.copyOf(assumes);
@@ -24,6 +25,17 @@ public final class Ir {
 			invariants = List.copyOf(invariants);
 			queries = List.copyOf(queries);
 		}
+	}
+
+	/** The map of refines atomic, one line per mapped attribute. An attribute with no line maps to itself. */
+	public record Refinement(List<Mapped> maps) {
+		public Refinement {
+			maps = List.copyOf(maps);
+		}
+	}
+
+	/** One map line: the abstract value of the attribute, an expression over self, the object that holds it. */
+	public record Mapped(AttrRef attr, Expr value) {
 	}
 
 	/** A Boolean query of a class that a temporal property names: its OCL body over self. */

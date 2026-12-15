@@ -60,7 +60,60 @@ final class ModelAnalysis {
 		in.model().init().ifPresent(i -> checkBody(i.op(), i.body(), out));
 		lateCreation(in.model(), out);
 		recursion(in.model(), out);
+		refinement(in.model(), out);
 		return out;
+	}
+
+	/**
+	 * Under refines atomic, USE checks process steps only (2.13, and 2.15 for a body of several steps), and the atomic
+	 * reading runs a process body as one straight step (2.12).
+	 */
+	private static void refinement(Ir.Model m, List<Refusal> out) {
+		if (m.refinement().isEmpty()) {
+			return;
+		}
+		for (Ir.Action a : m.actions()) {
+			switch (a) {
+				case Ir.CallStep c -> out.add(nonProcess(c.op().toString(), "the settings step " + c.op()));
+				case Ir.CallRecords r -> out.add(nonProcess(r.op().toString(), "the settings step " + r.op()));
+				case Ir.CreateStep c -> out.add(nonProcess(c.cls().name(), "the creation step of class " + c.cls().name()));
+				case Ir.Processes p -> {
+					if (!p.procedures().isEmpty() || !straight(p.body())) {
+						out.add(Refusal.of(RefusalCode.UNKNOWN_STATEMENT, Site.of(p.op().toString()), "the atomic reading of " + p.op()
+								+ " under refines atomic (a procedure call, either, with, a goto other than to the next label, or an await after the first label)"));
+					}
+				}
+			}
+		}
+	}
+
+	private static Refusal nonProcess(String element, String what) {
+		return Refusal.of(RefusalCode.REFINES_NON_PROCESS_STEP, Site.of(element), what + " under refines atomic (the atomic reading covers process steps only)");
+	}
+
+	/** Each step after the first has no await, and ends, if at all, with a goto to the next label (Done after the last). */
+	private static boolean straight(Ir.Body body) {
+		List<Ir.Step> steps = body.steps();
+		for (int i = 0; i < steps.size(); i++) {
+			Ir.Step step = steps.get(i);
+			List<Ir.Stmt> stmts = step.stmts();
+			String next = i + 1 < steps.size() ? steps.get(i + 1).label().name() : "Done";
+			boolean jump = !stmts.isEmpty() && stmts.get(stmts.size() - 1) instanceof Ir.Goto g && g.target().name().equals(next);
+			if ((i > 0 && step.await().isPresent()) || !plain(jump ? stmts.subList(0, stmts.size() - 1) : stmts)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean plain(List<Ir.Stmt> stmts) {
+		for (Ir.Stmt s : stmts) {
+			if (s instanceof Ir.Goto || s instanceof Ir.Either || s instanceof Ir.With || s instanceof Ir.ProcCall
+					|| (s instanceof Ir.If f && !(plain(f.then()) && plain(f.otherwise())))) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static void checkBody(OpRef op, Ir.Body body, List<Refusal> out) {
