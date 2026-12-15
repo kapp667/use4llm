@@ -15,7 +15,7 @@ index 71c1135c..820a57de 100644
      implementation = _tlc_chunk_impl,
      test = True,
      attrs = {
-+        "_planted_use_home": attr.label(default = "//use-assembly:use_home", allow_files = True),
++        "_planted_use_home": attr.label(default = "//use-assembly:use_home_tla", allow_files = True),
          "first": attr.int(mandatory = True),
          "last": attr.int(mandatory = True),
          "use_home": attr.label(default = "//use-assembly:use_home_tla"),
