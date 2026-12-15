@@ -15,6 +15,7 @@
 - `process-compile` refuses a process body that does not start with a label when the model loads.
 - `process-choice` runs `either S1 | S2 end` and `with v in S do T end` in a step, with the branch and the element named by the numbers of `step p c1 c2`.
 - `process-procedure` runs a call to an operation that holds a label, made in a process step, as a PlusCal procedure. Its labels and awaits end steps, its locals live in its own frame, and its end returns to the caller. A callee whose body does not start with a label, has a result type, or is already open is refused when the call runs, and the step is undone.
+- `process-undone` keeps the postconditions of the held calls after a step failed and was undone.
 
 ## How to get to it (user POV)
 
@@ -93,6 +94,16 @@ For the promise that the choices reach exactly the states TLC reaches on `Choice
 The refusals in a SOIL body and in an `await`, a step that fails other than through an undefined object, an `either` whose first branch fails, and the invariant `check` have no journey here. The spec's claims cover them.
 
 For the promise that `oclIsEnabled()` equals TLC's `ENABLED` in every reachable state of `Lock.tla` and `LockFail.tla`, run `verify-process`.
+
+## Postconditions after an undone step
+
+A step that fails at run time is undone, and the next `step p` must run as if the failed attempt never happened. The postconditions of the open calls, the procedure and the process operation, are checked when each call returns. A failed postcondition pauses the shell and prints its report. The command `c` continues and prints ``Error: postcondition false in operation call `C::bump(self:p)'. The step of p is undone.`` For the process call, the line has no `The step of p is undone.`
+
+- **Run.** `drive.sh .claude/skills/verify-use/journeys/process-undone <evidence>/process-undone` must print `PASS`. The model has `bump()` with `post Small: self.n < 5` and `process run()` with `post Few: self.m < 50`. A `reset` separates the two halves.
+- **Procedure.** With `n = 0` and `d = 0`, three steps reach `Process p at label P2 in C::bump.` The fourth `step p` prints ``Error: Assertion `(self.d > 0)' is false. The step of p is undone.`` and the query gives `Tuple{n=1,m=0}`. After `!p.d := 1`, `step p` pauses with the report of the failed `Small`, and `c` prints the postcondition error of `C::bump(self:p)`. The listing still shows `Process p at label P2 in C::bump.` and the query still gives `Tuple{n=1,m=0}`.
+- **Process.** With `n = -10` and `d = 1`, `step p` reaches `Process p at label C.` After `!p.d := 0`, the failed step is undone and the query gives `Tuple{n=-4,m=1}`. After `!p.d := 1`, `step p` prints `Process p at label D.` The next `step p` pauses with the report of the failed `Few`, and `c` prints the postcondition error of `C::run(self:p)`. The listing still shows `Process p at label D.` and the query gives `Tuple{n=-4,m=11}`. A step that skips `Few` prints `Process p is done.` and gives `m=111`.
+
+For the same promise over every schedule of steps, toggles of `d` and `oclIsEnabled()` trials, run `verify-process`.
 
 ## Gotchas
 
