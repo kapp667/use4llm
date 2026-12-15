@@ -983,6 +983,94 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_ExprClaimsTest",
+    test_lib = ":test_lib",
+    test_class = "org.tzi.use.tla.harness.ExprClaimsTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
+        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home",
+    "//p2p:tla-plugin/plan.md",
+    "//p2p:tla-plugin_handover",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_ExprRefusalsTest",
+    test_lib = ":test_lib",
+    test_class = "org.tzi.use.tla.harness.ExprRefusalsTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
+        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home",
+    "//p2p:tla-plugin/plan.md",
+    "//p2p:tla-plugin_handover",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_LivenessClaimsTest",
     test_lib = ":test_lib",
     test_class = "org.tzi.use.tla.harness.LivenessClaimsTest",
@@ -2015,6 +2103,8 @@ test_suite(
         ":it_CoverageTest",
         ":it_EnabledClaimsTest",
         ":it_EnabledRefusalsTest",
+        ":it_ExprClaimsTest",
+        ":it_ExprRefusalsTest",
         ":it_LivenessClaimsTest",
         ":it_ProcedureClaimsTest",
         ":it_ProcedureRefusalsTest",

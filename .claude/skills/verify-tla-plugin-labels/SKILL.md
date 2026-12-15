@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `1bab316d`. U10 made an invariant body a formula in `StateLowering` and `Emitter`, and added the `Formula` records to `Ir`. A model whose invariants hold no `oclIsEnabled()` lowers to the same `Holds`, and no labelled body of this skill's scope reads `oclIsEnabled()`, so its steps are unchanged. The model's steps for this skill did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `37a595d3`. U11 lowers the standard OCL operations and writes a guarded operation once when both operands share a guard, in `Emitter`, `Ir` and `StateLowering`. The call records and the labelled body steps are unchanged, and the 92 cases pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

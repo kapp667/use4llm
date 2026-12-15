@@ -26,6 +26,7 @@ org/tzi/use/tla/api/InvariantScope.class
 org/tzi/use/tla/api/InvariantSettings.class
 org/tzi/use/tla/api/InvariantViolated.class
 org/tzi/use/tla/api/Ir$Action.class
+org/tzi/use/tla/api/Ir$AllOf.class
 org/tzi/use/tla/api/Ir$And.class
 org/tzi/use/tla/api/Ir$AnyOf.class
 org/tzi/use/tla/api/Ir$Arith.class
@@ -38,6 +39,8 @@ org/tzi/use/tla/api/Ir$Assume.class
 org/tzi/use/tla/api/Ir$AttrRead.class
 org/tzi/use/tla/api/Ir$AttrRef.class
 org/tzi/use/tla/api/Ir$AttrVar.class
+org/tzi/use/tla/api/Ir$Binary.class
+org/tzi/use/tla/api/Ir$BinaryOp.class
 org/tzi/use/tla/api/Ir$Body.class
 org/tzi/use/tla/api/Ir$BoolKind.class
 org/tzi/use/tla/api/Ir$BoolLit.class
@@ -57,11 +60,14 @@ org/tzi/use/tla/api/Ir$EnabledOf.class
 org/tzi/use/tla/api/Ir$End.class
 org/tzi/use/tla/api/Ir$ExistsObj.class
 org/tzi/use/tla/api/Ir$Expr.class
+org/tzi/use/tla/api/Ir$Filter.class
+org/tzi/use/tla/api/Ir$FirstMatch.class
 org/tzi/use/tla/api/Ir$ForAllObj.class
 org/tzi/use/tla/api/Ir$Formula.class
 org/tzi/use/tla/api/Ir$Goto.class
 org/tzi/use/tla/api/Ir$Holds.class
 org/tzi/use/tla/api/Ir$If.class
+org/tzi/use/tla/api/Ir$IfThen.class
 org/tzi/use/tla/api/Ir$Implies.class
 org/tzi/use/tla/api/Ir$InitCall.class
 org/tzi/use/tla/api/Ir$IntLit.class
@@ -69,6 +75,7 @@ org/tzi/use/tla/api/Ir$IntT.class
 org/tzi/use/tla/api/Ir$Invariant.class
 org/tzi/use/tla/api/Ir$IsUndef.class
 org/tzi/use/tla/api/Ir$LabelRef.class
+org/tzi/use/tla/api/Ir$Let.class
 org/tzi/use/tla/api/Ir$LinkInsert.class
 org/tzi/use/tla/api/Ir$LocalRef.class
 org/tzi/use/tla/api/Ir$Mapped.class
@@ -84,11 +91,14 @@ org/tzi/use/tla/api/Ir$Processes.class
 org/tzi/use/tla/api/Ir$Quant.class
 org/tzi/use/tla/api/Ir$QuantKind.class
 org/tzi/use/tla/api/Ir$Query.class
+org/tzi/use/tla/api/Ir$QueryCall.class
+org/tzi/use/tla/api/Ir$Range.class
 org/tzi/use/tla/api/Ir$Refinement.class
 org/tzi/use/tla/api/Ir$SeqLit.class
 org/tzi/use/tla/api/Ir$SeqT.class
 org/tzi/use/tla/api/Ir$SetKind.class
 org/tzi/use/tla/api/Ir$SetLit.class
+org/tzi/use/tla/api/Ir$SetMap.class
 org/tzi/use/tla/api/Ir$SetOp.class
 org/tzi/use/tla/api/Ir$SetT.class
 org/tzi/use/tla/api/Ir$Skip.class
@@ -98,6 +108,8 @@ org/tzi/use/tla/api/Ir$Stmt.class
 org/tzi/use/tla/api/Ir$StrLit.class
 org/tzi/use/tla/api/Ir$StrT.class
 org/tzi/use/tla/api/Ir$TypeTag.class
+org/tzi/use/tla/api/Ir$Unary.class
+org/tzi/use/tla/api/Ir$UnaryOp.class
 org/tzi/use/tla/api/Ir$UndefLit.class
 org/tzi/use/tla/api/Ir$VarRead.class
 org/tzi/use/tla/api/Ir$With.class

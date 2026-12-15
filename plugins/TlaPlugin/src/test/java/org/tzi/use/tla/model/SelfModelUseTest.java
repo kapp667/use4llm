@@ -117,7 +117,7 @@ class SelfModelUseTest {
 		assertFalse(refusals.isEmpty(), "a model that the plugin cannot lower must be refused with an error: " + run.transcript());
 		assertTrue(refusals.stream().allMatch(l -> NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))),
 				refusals.toString());
-		for (String cls : List.of("Component", "Method", "Refusal", "Run")) {
+		for (String cls : List.of("Component", "Method", "Run")) {
 			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + "::")), "no refusal names class " + cls);
 		}
 		if (Files.exists(out)) {

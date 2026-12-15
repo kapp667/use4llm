@@ -38,3 +38,4 @@ Preconditions: doctor passes.
 - A failed `open` keeps the model that was loaded before. To reach `NO_MODEL`, start USE with no model file.
 - When a later unit lowers a construct, update `check-stops-before-tlc`, `self-model-refused` and this file.
 - A model with no element ends in `tla: INTERNAL_ERROR core: ...` in this unit. No journey covers it.
+- **A bare `pow`.** Run `scripts/drive.sh ... journeys/expr-refused <evidence>`. The journey loads `barepow.use` from `p2p/tla-plugin/handover/models/a/`, where the query `C::barePow` compares `pow` of two Integers with a Real. The transcript has one `Error:` line, `BARE_POW C::barePow: operation pow(Integer, Integer), whose result is a Real, is not supported.`, and the `-q` run exits 2. `out/` holds no file.

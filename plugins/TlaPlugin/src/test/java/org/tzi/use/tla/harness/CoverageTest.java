@@ -63,11 +63,11 @@ class CoverageTest {
 	}
 
 	@Test
-	void H2_fortyEightRowsAreLiveAndTwentyEightArePending() {
+	void H2_sixtyTwoRowsAreLiveAndFourteenArePending() {
 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62"), live);
-		assertEquals(28, rows.size() - live.size());
+		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1"), live);
+		assertEquals(14, rows.size() - live.size());
 		for (CoverageRow row : rows) {
 			if (live.contains(row.id().value())) {
 				assertTrue(row.mutation().isPresent(), row.id().value());
@@ -127,7 +127,7 @@ class CoverageTest {
 	}
 
 	@Test
-	void H11_theTwoNewClaimsHaveTheirUnitsAndPredicatesAndOnlyTheOneOfU7IsLive() {
+	void H11_theTwoNewClaimsHaveTheirUnitsAndPredicatesAndBothAreLive() {
 		var rows = ClaimParser.parse(COVERAGE);
 		CoverageRow n1 = rows.stream().filter(r -> r.id().value().equals("n-1")).findFirst().orElseThrow();
 		CoverageRow n2 = rows.stream().filter(r -> r.id().value().equals("n-2")).findFirst().orElseThrow();
@@ -135,7 +135,7 @@ class CoverageTest {
 		assertEquals(new UnitId(7), n2.unit());
 		assertEquals(new ClaimPredicate.ReachableValuesEqual("div-mod table"), n1.predicate());
 		assertEquals(new ClaimPredicate.ReachableValuesEqual("full state with pc"), n2.predicate());
-		assertFalse(CoverageCheck.isLive(n1, CLOSED));
+		assertTrue(CoverageCheck.isLive(n1, CLOSED));
 		assertTrue(CoverageCheck.isLive(n2, CLOSED));
 	}
 }

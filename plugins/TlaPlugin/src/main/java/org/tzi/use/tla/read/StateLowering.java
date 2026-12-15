@@ -95,10 +95,15 @@ final class StateLowering {
 				}
 			}
 		}
-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries(), refinement());
+		List<Ir.Invariant> invariants = invariants();
+		Optional<Ir.Refinement> refinement = refinement();
+		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
 	}
 
-	/** The Boolean queries that the temporal properties name, each once, in the order of first use. */
+	/**
+	 * The Boolean queries that the temporal properties name, then the queries that an expression calls, each once, in
+	 * the order of first use. Lowering a query's body can note more queries, so the loop runs until none is new.
+	 */
 	private List<Ir.Query> queries() {
 		java.util.Set<OpRef> named = new java.util.LinkedHashSet<>();
 		for (org.tzi.use.tla.api.TemporalProperty p : settings.properties()) {
@@ -114,10 +119,27 @@ final class StateLowering {
 		}
 		List<Ir.Query> out = new ArrayList<>();
 		for (OpRef ref : named) {
-			MOperation op = model.getClass(ref.cls().name()).operation(ref.name(), true);
-			new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, b)));
+			query(ref, model.getClass(ref.cls().name()).operation(ref.name(), true), out);
+		}
+		boolean grew = true;
+		while (grew) {
+			grew = false;
+			for (java.util.Map.Entry<OpRef, MOperation> e : List.copyOf(refusals.queries().entrySet())) {
+				if (named.add(e.getKey())) {
+					query(e.getKey(), e.getValue(), out);
+					grew = true;
+				}
+			}
 		}
 		return out;
+	}
+
+	private void query(OpRef ref, MOperation op, List<Ir.Query> out) {
+		List<String> params = new ArrayList<>();
+		for (int i = 0; i < op.paramList().size(); i++) {
+			params.add(op.paramList().varDecl(i).name());
+		}
+		new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, params, b)));
 	}
 
 	private static OpRef opRef(MClass cls, MOperation op) {

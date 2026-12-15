@@ -38,8 +38,14 @@ public final class Ir {
 	public record Mapped(AttrRef attr, Expr value) {
 	}
 
-	/** A Boolean query of a class that a temporal property names: its OCL body over self. */
-	public record Query(OpRef op, Expr body) {
+	/**
+	 * A query operation of a class: its OCL body over self and its parameters. A temporal property names it, or an
+	 * expression calls it. The generated operator also takes the state variables that the body reads.
+	 */
+	public record Query(OpRef op, List<String> params, Expr body) {
+		public Query {
+			params = List.copyOf(params);
+		}
 	}
 
 	/** A model constant, named as in USE, with its type and the value that the session holds. */
@@ -330,7 +336,8 @@ public final class Ir {
 
 	/** An expression. */
 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
-			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf {
+			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf, IfThen, Let, Unary, Binary, Range, Filter, SetMap, FirstMatch,
+			QueryCall, AllOf {
 	}
 
 	/** An Integer literal. */
@@ -377,10 +384,10 @@ public final class Ir {
 
 	/** The arithmetic operators of Integer. */
 	public enum ArithOp {
-		ADD, SUB, MUL
+		ADD, SUB, MUL, DIV, MOD
 	}
 
-	/** a op b on two Integers. */
+	/** a op b on two Integers. DIV and MOD truncate toward zero and are undefined for b = 0, as USE's div and mod. */
 	public record Arith(ArithOp op, Expr a, Expr b) implements Expr {
 	}
 
@@ -395,7 +402,7 @@ public final class Ir {
 
 	/** The Boolean operators. */
 	public enum BoolKind {
-		AND, OR, NOT, IMPLIES
+		AND, OR, NOT, IMPLIES, XOR
 	}
 
 	/** op over its arguments, in Kleene logic. */
@@ -432,5 +439,58 @@ public final class Ir {
 	 * and an explicit TLC error naming where with several. Undefined when s is.
 	 */
 	public record AnyOf(LocalRef v, Expr s, Expr body, String where) implements Expr {
+	}
+
+	/** if cond then a else b endif: undefined when cond is. */
+	public record IfThen(Expr cond, Expr then, Expr otherwise) implements Expr {
+	}
+
+	/** let v = value in body. */
+	public record Let(LocalRef v, Expr value, Expr body) implements Expr {
+	}
+
+	/** The one-operand operations: size of a Set, of a Sequence or of a String, emptiness, and first and last. */
+	public enum UnaryOp {
+		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST
+	}
+
+	/** op(e): undefined when e is. FIRST and LAST are also undefined on the empty Sequence. */
+	public record Unary(UnaryOp op, Expr e) implements Expr {
+	}
+
+	/** The two-operand operations of collections and Strings. */
+	public enum BinaryOp {
+		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT
+	}
+
+	/** a->op(b), or a.concat(b): undefined when a is, and when b is for UNION, INTERSECTION, INCLUDES_ALL and CONCAT. */
+	public record Binary(BinaryOp op, Expr a, Expr b) implements Expr {
+	}
+
+	/** Set{lo..hi} or Sequence{lo..hi}: empty when hi < lo, and the one element Undef when a bound is undefined. */
+	public record Range(Expr lo, Expr hi, boolean seq) implements Expr {
+	}
+
+	/** s->select(v | body), or s->reject(v | body): the elements whose body is true, or is not true. */
+	public record Filter(LocalRef v, Expr s, Expr body, boolean reject, boolean seq) implements Expr {
+	}
+
+	/** s->collect(v | body)->asSet() on a Set: the set of the body's values. */
+	public record SetMap(LocalRef v, Expr s, Expr body) implements Expr {
+	}
+
+	/** s->any(v | body) on a Sequence: the first element whose body is true, undefined with none. */
+	public record FirstMatch(LocalRef v, Expr s, Expr body) implements Expr {
+	}
+
+	/** receiver.op(args) for a query operation. */
+	public record QueryCall(OpRef op, Expr receiver, List<Expr> args) implements Expr {
+		public QueryCall {
+			args = List.copyOf(args);
+		}
+	}
+
+	/** C.allInstances(): the objects of the class that exist. */
+	public record AllOf(ClassRef cls) implements Expr {
 	}
 }

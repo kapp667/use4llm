@@ -147,7 +147,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `1bab316d`. U10 made an invariant body a formula in `Emitter` and added the refusal of `oclIsEnabled()` outside an invariant to `ExprLowering`. A settings step of the scope has no `oclIsEnabled()`, and its rows emit the same text. The model's steps for this skill did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `37a595d3`. U11 lowers the standard OCL operations, writes queries as operators, defines `UseDiv` and `UseMod` in `Prelude`, and writes a guarded operation once when both operands share a guard. The steps of the scope mean what they meant, and all 7,524 cases pass on the U11 jar with every chunk judged. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
