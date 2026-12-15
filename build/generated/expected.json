@@ -72,7 +72,8 @@
       "errorprone_version": "2.41.0",
       "inputs": [
         "plugins/TlaPlugin/model/**",
-        "plugins/TlaPlugin/src/**",
+        "plugins/TlaPlugin/src/main/**",
+        "plugins/TlaPlugin/src/test/resources/**",
         "plugins/TlaPlugin/useplugin.xml"
       ],
       "javacopts": [
@@ -103,7 +104,7 @@
       "inputs": [
         ".claude/skills/verify-tla-plugin*/**",
         "plugins/TlaPlugin/model/**",
-        "plugins/TlaPlugin/src/**",
+        "plugins/TlaPlugin/src/main/**",
         "plugins/TlaPlugin/useplugin.xml",
         "p2p/tla-plugin/handover/**"
       ],
@@ -118,7 +119,14 @@
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/plugin-skills",
         "1",
-        "verify-tla-plugin-steps"
+        "verify-tla-plugin",
+        "verify-tla-plugin-expr",
+        "verify-tla-plugin-labels",
+        "verify-tla-plugin-liveness",
+        "verify-tla-plugin-model",
+        "verify-tla-plugin-pipeline",
+        "verify-tla-plugin-process",
+        "verify-tla-plugin-refines"
       ]
     },
     "plugins/assembly-checks": {

@@ -9,7 +9,7 @@ index 79b23604..468d0569 100644
 +
 +junit5_test(
 +    name = "unit_TlaCommandTest",
-+    test_lib = ":test_lib",
++    test_lib = ":test_TlaCommandTest",
 +    test_class = "org.tzi.use.tla.shell.TlaCommandTest",
 +    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
 +    sysprops = {

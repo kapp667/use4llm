@@ -25,10 +25,7 @@ java_library(
 java_library(
     name = "test_lib",
     testonly = True,
-    srcs = glob([
-        "src/test/java/**/*.java",
-    ]),
-    deps = [
+    exports = [
         ":ModelValidator",
         "//plugins/ModelValidator/trunk/lib:commons-collections-3.2.1",
         "//plugins/ModelValidator/trunk/lib:commons-configuration-1.10",
@@ -38,6 +35,17 @@ java_library(
         "//plugins/ModelValidator/trunk/lib:log4j-1.2.17",
         "//plugins/ModelValidator/trunk/lib:org.sat4j.core",
         "@m2_mv//:junit_junit",
+    ],
+)
+
+java_library(
+    name = "test_MvTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/example/MvTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -53,7 +61,7 @@ module_policy(
 
 junit5_test(
     name = "unit_MvTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MvTest",
     test_class = "org.example.MvTest",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",

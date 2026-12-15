@@ -18,12 +18,30 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
+    "src/test/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/mvchecks/ModelValidatorChecksIT.java",
     ]),
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    exports = [
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_library(
+    name = "test_ModelValidatorChecksIT",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/mvchecks/ModelValidatorChecksIT.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -99,7 +117,7 @@ module_policy(
 
 junit5_test(
     name = "it_ModelValidatorChecksIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelValidatorChecksIT",
     test_class = "org.tzi.use.mvchecks.ModelValidatorChecksIT",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {

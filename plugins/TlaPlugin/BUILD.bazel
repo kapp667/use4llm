@@ -51,8 +51,54 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
-        "src/test/fixtures/java/**/*.java",
+    "src/test/java/**/*.java",
+    "src/test/fixtures/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/tla/api/RefusalContractTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ArchRulesTableTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ArchitectureCaseTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ClosingRulesTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ComponentTableTest.java",
+        "src/test/java/org/tzi/use/tla/arch/ModelConformanceTest.java",
+        "src/test/java/org/tzi/use/tla/core/CoreStubsTest.java",
+        "src/test/java/org/tzi/use/tla/core/StepsCoreTest.java",
+        "src/test/java/org/tzi/use/tla/harness/CallRecordClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ChoiceClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ChoiceJudgesTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ChoiceRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java",
+        "src/test/java/org/tzi/use/tla/harness/CloneCheckTest.java",
+        "src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
+        "src/test/java/org/tzi/use/tla/harness/EnabledClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/EnabledRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ExprRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ProcedureClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ProcedureRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ProcessClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/RefinesClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/RefinesRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/model/DriftTest.java",
+        "src/test/java/org/tzi/use/tla/model/SelfModelGeneratorTest.java",
+        "src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java",
+        "src/test/java/org/tzi/use/tla/read/AllowListTest.java",
+        "src/test/java/org/tzi/use/tla/read/ModelReaderTest.java",
+        "src/test/java/org/tzi/use/tla/read/SettingsParserTest.java",
+        "src/test/java/org/tzi/use/tla/read/StepsIrTest.java",
+        "src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java",
+        "src/test/java/org/tzi/use/tla/shell/LivenessShellTest.java",
+        "src/test/java/org/tzi/use/tla/shell/StepsShellTest.java",
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandIoFailureTest.java",
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandTest.java",
+        "src/test/java/org/tzi/use/tla/store/SpecWriterIoFailureTest.java",
+        "src/test/java/org/tzi/use/tla/store/SpecWriterTest.java",
+        "src/test/java/org/tzi/use/tla/tlc/TemporalVerdictTest.java",
+        "src/test/java/org/tzi/use/tla/tlc/TlcRunnerStepsTest.java",
+        "src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java",
     ]),
     resources = glob([
         "src/test/resources/**",
@@ -65,6 +111,510 @@ java_library(
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_params",
         "@m2_tla//:org_opentest4j_opentest4j",
+    ],
+    exports = [
+        ":TlaPlugin",
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:com_tngtech_archunit_archunit",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_params",
+        "@m2_tla//:org_opentest4j_opentest4j",
+    ],
+)
+
+java_library(
+    name = "test_RefusalContractTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/api/RefusalContractTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ArchRulesTableTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ArchRulesTableTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ArchitectureCaseTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ArchitectureCaseTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ArchitectureTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ArchitectureTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ClosingRulesTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ClosingRulesTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ComponentTableTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ComponentTableTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ModelConformanceTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/arch/ModelConformanceTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CoreStubsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/core/CoreStubsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StepsCoreTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/core/StepsCoreTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CallRecordClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/CallRecordClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ChoiceClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ChoiceClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ChoiceJudgesTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ChoiceJudgesTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ChoiceRefusalsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ChoiceRefusalsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ClaimHarnessTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CloneCheckTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/CloneCheckTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CollectionClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CoverageTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_EnabledClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/EnabledClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_EnabledRefusalsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/EnabledRefusalsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExprClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExprRefusalsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ExprRefusalsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_LivenessClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ProcedureClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ProcedureClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ProcedureRefusalsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ProcedureRefusalsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ProcessClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ProcessClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_RefinesClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/RefinesClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_RefinesRefusalsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/RefinesRefusalsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StepClaimsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_DriftTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/model/DriftTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SelfModelGeneratorTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/model/SelfModelGeneratorTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SelfModelUseTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_AllowListTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/AllowListTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ModelReaderTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/ModelReaderTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SettingsParserTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/SettingsParserTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StepsIrTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/StepsIrTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StepsRefusalTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_LivenessShellTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/shell/LivenessShellTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StepsShellTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/shell/StepsShellTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TlaCommandIoFailureTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandIoFailureTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TlaCommandTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SpecWriterIoFailureTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/store/SpecWriterIoFailureTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SpecWriterTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/store/SpecWriterTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TemporalVerdictTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/tlc/TemporalVerdictTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TlcRunnerStepsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/tlc/TlcRunnerStepsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TlcRunnerTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/tlc/TlcRunnerTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -147,7 +697,7 @@ module_policy(
 
 junit5_test(
     name = "unit_DriftTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_DriftTest",
     test_class = "org.tzi.use.tla.model.DriftTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -165,7 +715,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -192,7 +743,7 @@ test_suite(
 
 junit5_test(
     name = "it_RefusalContractTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_RefusalContractTest",
     test_class = "org.tzi.use.tla.api.RefusalContractTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -216,7 +767,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -236,7 +788,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ArchRulesTableTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ArchRulesTableTest",
     test_class = "org.tzi.use.tla.arch.ArchRulesTableTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -260,7 +812,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -280,7 +833,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ArchitectureCaseTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ArchitectureCaseTest",
     test_class = "org.tzi.use.tla.arch.ArchitectureCaseTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -304,7 +857,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -324,7 +878,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ArchitectureTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ArchitectureTest",
     test_class = "org.tzi.use.tla.arch.ArchitectureTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -348,7 +902,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -368,7 +923,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ClosingRulesTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ClosingRulesTest",
     test_class = "org.tzi.use.tla.arch.ClosingRulesTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -392,7 +947,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -412,7 +968,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ComponentTableTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ComponentTableTest",
     test_class = "org.tzi.use.tla.arch.ComponentTableTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -436,7 +992,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -456,7 +1013,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ModelConformanceTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelConformanceTest",
     test_class = "org.tzi.use.tla.arch.ModelConformanceTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -480,7 +1037,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -500,7 +1058,7 @@ junit5_test(
 
 junit5_test(
     name = "it_CoreStubsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CoreStubsTest",
     test_class = "org.tzi.use.tla.core.CoreStubsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -524,7 +1082,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -544,7 +1103,7 @@ junit5_test(
 
 junit5_test(
     name = "it_StepsCoreTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StepsCoreTest",
     test_class = "org.tzi.use.tla.core.StepsCoreTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -568,7 +1127,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -588,7 +1148,7 @@ junit5_test(
 
 junit5_test(
     name = "it_CallRecordClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CallRecordClaimsTest",
     test_class = "org.tzi.use.tla.harness.CallRecordClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -612,7 +1172,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -632,7 +1193,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ChoiceClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ChoiceClaimsTest",
     test_class = "org.tzi.use.tla.harness.ChoiceClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -656,7 +1217,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -676,7 +1238,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ChoiceJudgesTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ChoiceJudgesTest",
     test_class = "org.tzi.use.tla.harness.ChoiceJudgesTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -700,7 +1262,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -720,7 +1283,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ChoiceRefusalsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ChoiceRefusalsTest",
     test_class = "org.tzi.use.tla.harness.ChoiceRefusalsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -744,7 +1307,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -764,7 +1328,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ClaimHarnessTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ClaimHarnessTest",
     test_class = "org.tzi.use.tla.harness.ClaimHarnessTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -788,7 +1352,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -808,7 +1373,7 @@ junit5_test(
 
 junit5_test(
     name = "it_CloneCheckTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CloneCheckTest",
     test_class = "org.tzi.use.tla.harness.CloneCheckTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -832,7 +1397,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -852,7 +1418,7 @@ junit5_test(
 
 junit5_test(
     name = "it_CollectionClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CollectionClaimsTest",
     test_class = "org.tzi.use.tla.harness.CollectionClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -876,7 +1442,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -896,7 +1463,7 @@ junit5_test(
 
 junit5_test(
     name = "it_CoverageTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CoverageTest",
     test_class = "org.tzi.use.tla.harness.CoverageTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -920,7 +1487,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -940,7 +1508,7 @@ junit5_test(
 
 junit5_test(
     name = "it_EnabledClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_EnabledClaimsTest",
     test_class = "org.tzi.use.tla.harness.EnabledClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -964,7 +1532,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -984,7 +1553,7 @@ junit5_test(
 
 junit5_test(
     name = "it_EnabledRefusalsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_EnabledRefusalsTest",
     test_class = "org.tzi.use.tla.harness.EnabledRefusalsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1008,7 +1577,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1028,7 +1598,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ExprClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExprClaimsTest",
     test_class = "org.tzi.use.tla.harness.ExprClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1052,7 +1622,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1072,7 +1643,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ExprRefusalsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExprRefusalsTest",
     test_class = "org.tzi.use.tla.harness.ExprRefusalsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1096,7 +1667,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1116,7 +1688,7 @@ junit5_test(
 
 junit5_test(
     name = "it_LivenessClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_LivenessClaimsTest",
     test_class = "org.tzi.use.tla.harness.LivenessClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1140,7 +1712,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1160,7 +1733,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ProcedureClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ProcedureClaimsTest",
     test_class = "org.tzi.use.tla.harness.ProcedureClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1184,7 +1757,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1204,7 +1778,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ProcedureRefusalsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ProcedureRefusalsTest",
     test_class = "org.tzi.use.tla.harness.ProcedureRefusalsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1228,7 +1802,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1248,7 +1823,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ProcessClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ProcessClaimsTest",
     test_class = "org.tzi.use.tla.harness.ProcessClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1272,7 +1847,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1292,7 +1868,7 @@ junit5_test(
 
 junit5_test(
     name = "it_RefinesClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_RefinesClaimsTest",
     test_class = "org.tzi.use.tla.harness.RefinesClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1316,7 +1892,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1336,7 +1913,7 @@ junit5_test(
 
 junit5_test(
     name = "it_RefinesRefusalsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_RefinesRefusalsTest",
     test_class = "org.tzi.use.tla.harness.RefinesRefusalsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1360,7 +1937,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1380,7 +1958,7 @@ junit5_test(
 
 junit5_test(
     name = "it_StepClaimsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StepClaimsTest",
     test_class = "org.tzi.use.tla.harness.StepClaimsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1404,7 +1982,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1424,7 +2003,7 @@ junit5_test(
 
 junit5_test(
     name = "it_SelfModelGeneratorTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SelfModelGeneratorTest",
     test_class = "org.tzi.use.tla.model.SelfModelGeneratorTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1448,7 +2027,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1468,7 +2048,7 @@ junit5_test(
 
 junit5_test(
     name = "it_SelfModelUseTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SelfModelUseTest",
     test_class = "org.tzi.use.tla.model.SelfModelUseTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1492,7 +2072,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1512,7 +2093,7 @@ junit5_test(
 
 junit5_test(
     name = "it_AllowListTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AllowListTest",
     test_class = "org.tzi.use.tla.read.AllowListTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1536,7 +2117,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1556,7 +2138,7 @@ junit5_test(
 
 junit5_test(
     name = "it_ModelReaderTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelReaderTest",
     test_class = "org.tzi.use.tla.read.ModelReaderTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1580,7 +2162,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1600,7 +2183,7 @@ junit5_test(
 
 junit5_test(
     name = "it_SettingsParserTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SettingsParserTest",
     test_class = "org.tzi.use.tla.read.SettingsParserTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1624,7 +2207,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1644,7 +2228,7 @@ junit5_test(
 
 junit5_test(
     name = "it_StepsIrTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StepsIrTest",
     test_class = "org.tzi.use.tla.read.StepsIrTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1668,7 +2252,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1688,7 +2273,7 @@ junit5_test(
 
 junit5_test(
     name = "it_StepsRefusalTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StepsRefusalTest",
     test_class = "org.tzi.use.tla.read.StepsRefusalTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1712,7 +2297,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1732,7 +2318,7 @@ junit5_test(
 
 junit5_test(
     name = "it_LivenessShellTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_LivenessShellTest",
     test_class = "org.tzi.use.tla.shell.LivenessShellTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1756,7 +2342,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1776,7 +2363,7 @@ junit5_test(
 
 junit5_test(
     name = "it_StepsShellTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StepsShellTest",
     test_class = "org.tzi.use.tla.shell.StepsShellTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1800,7 +2387,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1820,7 +2408,7 @@ junit5_test(
 
 junit5_test(
     name = "it_TlaCommandIoFailureTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TlaCommandIoFailureTest",
     test_class = "org.tzi.use.tla.shell.TlaCommandIoFailureTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1844,7 +2432,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1864,7 +2453,7 @@ junit5_test(
 
 junit5_test(
     name = "it_TlaCommandTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TlaCommandTest",
     test_class = "org.tzi.use.tla.shell.TlaCommandTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1888,7 +2477,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1908,7 +2498,7 @@ junit5_test(
 
 junit5_test(
     name = "it_SpecWriterIoFailureTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SpecWriterIoFailureTest",
     test_class = "org.tzi.use.tla.store.SpecWriterIoFailureTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1932,7 +2522,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1952,7 +2543,7 @@ junit5_test(
 
 junit5_test(
     name = "it_SpecWriterTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SpecWriterTest",
     test_class = "org.tzi.use.tla.store.SpecWriterTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1976,7 +2567,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -1996,7 +2588,7 @@ junit5_test(
 
 junit5_test(
     name = "it_TemporalVerdictTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TemporalVerdictTest",
     test_class = "org.tzi.use.tla.tlc.TemporalVerdictTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -2020,7 +2612,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -2040,7 +2633,7 @@ junit5_test(
 
 junit5_test(
     name = "it_TlcRunnerStepsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TlcRunnerStepsTest",
     test_class = "org.tzi.use.tla.tlc.TlcRunnerStepsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -2064,7 +2657,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -2084,7 +2678,7 @@ junit5_test(
 
 junit5_test(
     name = "it_TlcRunnerTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TlcRunnerTest",
     test_class = "org.tzi.use.tla.tlc.TlcRunnerTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -2108,7 +2702,8 @@ junit5_test(
     },
     inputs = glob([
     "model/**",
-    "src/**",
+    "src/main/**",
+    "src/test/resources/**",
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
@@ -2214,7 +2809,7 @@ filegroup(
     name = "exports",
     srcs = glob([
         "model/**",
-        "src/**",
+        "src/main/**",
         "useplugin.xml",
     ]),
     visibility = [

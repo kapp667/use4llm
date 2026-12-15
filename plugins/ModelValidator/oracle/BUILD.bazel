@@ -18,12 +18,42 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
+    "src/test/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/mvoracle/BoundsTest.java",
+        "src/test/java/org/tzi/use/mvoracle/OracleIT.java",
     ]),
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    exports = [
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_library(
+    name = "test_BoundsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/mvoracle/BoundsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_OracleIT",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/mvoracle/OracleIT.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -99,7 +129,7 @@ module_policy(
 
 junit5_test(
     name = "unit_BoundsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_BoundsTest",
     test_class = "org.tzi.use.mvoracle.BoundsTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -134,7 +164,7 @@ test_suite(
 
 junit5_test(
     name = "it_OracleIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_OracleIT",
     test_class = "org.tzi.use.mvoracle.OracleIT",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {

@@ -50,7 +50,7 @@ class Chunks(unittest.TestCase):
 class StepsStore(unittest.TestCase):
     def test_a14_the_skills_it_skips_the_steps_skill(self):
         it = next(m for m in model()["module"] if m["path"] == STEPS_MODULE)["tests"]["it"]
-        self.assertEqual(it["sysprops"].get("skip"), "verify-tla-plugin-steps")
+        self.assertEqual(it["each"].get("skip"), ["verify-tla-plugin-steps"])
 
     def test_a15_no_module_passes_a_steps_store_to_a_test(self):
         for m in model()["module"]:

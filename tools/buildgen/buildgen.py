@@ -285,6 +285,61 @@ def suite_files(root, m, which):
     return out
 
 
+# A test-source file read as javac resolves a simple name: comments dropped, then its package and imports.
+JAVA_COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+JAVA_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)\s*;", re.M)
+JAVA_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+?)(\.\*)?\s*;", re.M)
+
+
+def names_class(code, package, imports, fqn):
+    """Whether Java code of `package` with `imports` ((name, wildcard) pairs) names the class fqn."""
+    pkg, simple = fqn.rsplit(".", 1)
+    if re.search(r"\b" + re.escape(fqn) + r"\b", code):
+        return True
+    if any(n == fqn or n.startswith(fqn + ".") for n, _ in imports):
+        return True
+    visible = pkg == package or any(w and n == pkg for n, w in imports)
+    return visible and re.search(r"\b" + re.escape(simple) + r"\b", code) is not None
+
+
+def test_libraries(root, m):
+    """{file: (class name, [files it names])} of each test-source file that compiles in a library of its own.
+
+    A suite's test class compiles alone, so a change to it rebuilds and reruns that test only. A file that names
+    such a class compiles alone too, and depends on the library of the class; strict Java deps fails the build
+    when an edge is missing. The other test sources form :test_lib, which every one of these libraries reads."""
+    base = os.path.join(root, m["path"])
+    roots = test_roots(m)
+    files = {}
+    for f in files_of(base, m["sources"]["test"] + m["sources"]["it"]):
+        if f.endswith(".java"):
+            with open(os.path.join(base, f), encoding="utf-8", errors="replace") as source:
+                code = JAVA_COMMENT.sub(" ", source.read())
+            pkg = JAVA_PACKAGE.search(code)
+            rel = f[len(next(r for r in roots if f.startswith(r))):]
+            files[f] = (rel[: -len(".java")].replace("/", "."), code, pkg.group(1) if pkg else "",
+                        [(i.group(1), bool(i.group(2))) for i in JAVA_IMPORT.finditer(code)])
+    own = {f for which in ("unit", "it") for f, _ in suite_files(root, m, which)}
+    while True:
+        edges = {f: [g for g in sorted(own) if g != f and names_class(*files[f][1:], files[g][0])] for f in files}
+        grown = own | {f for f, named in edges.items() if named}
+        if grown == own:
+            break
+        own = grown
+    out = {f: (files[f][0], edges[f]) for f in sorted(own)}
+    for f in out:
+        seen, todo = set(), list(out[f][1])
+        while todo:
+            g = todo.pop()
+            if g == f:
+                refuse(f"module[{m['path']}].sources.test", f"{f} names a test class that names it back; "
+                       "move what they share into a class that holds no test")
+            if g not in seen:
+                seen.add(g)
+                todo += out[g][1]
+    return out
+
+
 def suite_classes(root, m, which):
     """(simple name, class name) of each class the suite selects, in path order."""
     return [(fqn.rsplit(".", 1)[-1], fqn) for _, fqn in suite_files(root, m, which)]
@@ -604,7 +659,19 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     for which in ("unit", "it"):
         sk = f"{key}.tests.{which}"
         s = req(tests, f"{key}.tests", which, dict)
-        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sizes", "sysprops", "jvm_args", "env"))
+        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sizes", "sysprops", "jvm_args", "env",
+                       "each"))
+        # `each`: one test target per folder that the glob `folders` matches, but those of `skip`. The target names its
+        # folder in the sysprop `sysprop` and reads that folder in place of the glob, plus its row of `inputs`.
+        each = opt(s, sk, "each", dict, None)
+        if each is not None:
+            closed(each, f"{sk}.each", ("folders", "sysprop", "skip", "inputs"))
+            req(each, f"{sk}.each", "sysprop", str)
+            if not req(each, f"{sk}.each", "folders", str).endswith("*"):
+                refuse(f"{sk}.each.folders", "expected a folder glob whose last name ends in *")
+            str_list(opt(each, f"{sk}.each", "skip", list, []), f"{sk}.each.skip")
+            for k, v in opt(each, f"{sk}.each", "inputs", dict, {}).items():
+                str_list(check_type(v, f"{sk}.each.inputs.{k}", list), f"{sk}.each.inputs.{k}")
         opt(s, sk, "writable_workdir", bool, False)
         # O2: the Bazel size of the test, which sets its timeout (https://bazel.build/versions/8.4.2/reference/be/common-definitions).
         if opt(s, sk, "size", str, None) not in (None, "small", "medium", "large", "enormous"):
@@ -1110,6 +1177,26 @@ def exported_label(M, g):
     return None
 
 
+def each_folder(root, m, suite, tname, sysprops, data, extra, M):
+    """(target name, sysprops, data) of each test target of one class. A suite with `each` has one target per folder,
+    so a change to one folder reruns the target of that folder only. A new folder changes the generated BUILD file,
+    so `check` refuses the tree until it is regenerated."""
+    each = suite.get("each")
+    if each is None:
+        return [(tname, sysprops, data)]
+    parent, pattern = posixpath.split(each["folders"])
+    folders = sorted(d for d in os.listdir(os.path.join(root, parent)) if fnmatch.fnmatchcase(d, pattern)
+                     and os.path.isdir(os.path.join(root, parent, d)) and d not in each.get("skip", []))
+    if not folders:
+        refuse(f"module[{m['path']}].tests.each.folders", f"{each['folders']} matches no folder")
+    out = []
+    for d in folders:
+        inputs = [g for g in m["inputs"] if g != each["folders"] + "/**"] + [f"{parent}/{d}/**"]
+        out.append((f"{tname}_{d}", dict(sysprops, **{each["sysprop"]: d}),
+                    module_data(root, dict(m, inputs=inputs + each.get("inputs", {}).get(d, [])), extra, M)))
+    return out
+
+
 def module_data(root, m, extra=(), M=None):
     """The data of a suite's test targets: the module's `inputs` and what its sysprops and env name (B2, C6).
 
@@ -1249,17 +1336,43 @@ def render_module(root, m, console, local_jars, M):
     # Maven puts a module's test resources on its test classpath: src/test/resources, and src/it/resources for Failsafe.
     test_res = [g for g in ("src/test/resources/**", "src/it/resources/**")
                 if files_of(os.path.join(root, path), [g])]
+    # Each test class compiles in a library of its own (test_libraries), so a change to one test class reruns that
+    # test and the tests whose classes name it, not every test of the module.
+    libs = test_libraries(root, m) if has_test else {}
+    simple_count = {}
+    for cls, _ in libs.values():
+        simple_count[cls.rsplit(".", 1)[-1]] = simple_count.get(cls.rsplit(".", 1)[-1], 0) + 1
+    lib_of = {f: "test_" + (cls.rsplit(".", 1)[-1] if simple_count[cls.rsplit(".", 1)[-1]] == 1 else cls.replace(".", "_"))
+              for f, (cls, _) in libs.items()}
+    # Every test of the module reads its inputs, so an input that holds the source of one test class would make a
+    # change to that class rerun every test of the module.
+    for g in m["inputs"] if len(libs) > 1 else []:
+        held = sorted(set(files_of(root, [g])) & {posixpath.join(path, f) for f in libs})
+        if held:
+            refuse(f"module[{path}].inputs", f"{g} holds the test class source {held[0]}; name only the files that "
+                   "the tests read, such as src/main/** or src/test/resources/**")
     if has_test:
         java_used.add("java_library")
-        deps = (([":" + name] if has_main else []) + ([":provided"] if prov else [])
-                + ([":optional"] if buckets["optional"] else []) + uniq(buckets["compile"]) + uniq(buckets["test"]))
+        deps = uniq(([":" + name] if has_main else []) + ([":provided"] if prov else [])
+                    + ([":optional"] if buckets["optional"] else []) + uniq(buckets["compile"]) + uniq(buckets["test"]))
+        shared = any(f.endswith(".java") and f not in libs
+                     for f in files_of(os.path.join(root, path), src["test"] + src["it"]))
+        # :test_lib exports its deps, so a test class library reads them as direct deps (strict Java deps). Bazel
+        # refuses `deps` on a java_library with no sources.
         targets.append(call("java_library", [
-            ("name", "test_lib"), ("testonly", True), ("srcs", Glob(src["test"] + src["it"])),
+            ("name", "test_lib"), ("testonly", True),
+            ("srcs", None if not shared else Raw(f"glob({fmt(src['test'] + src['it'])}, exclude = {fmt(sorted(libs), 4)})")
+             if libs else Glob(src["test"] + src["it"])),
             ("resources", Glob(src["resources"]) if m["resource_root"] is not None else
              Glob(test_res) if test_res else None),
             ("resource_strip_prefix", posixpath.join(path, m["resource_root"]) if m["resource_root"] is not None else None),
-            ("deps", uniq(deps))]))
+            ("deps", deps if shared else None), ("exports", deps)]))
         names.append("test_lib")
+        for f, (_, named) in libs.items():
+            targets.append(call("java_library", [
+                ("name", lib_of[f]), ("testonly", True), ("srcs", [f]),
+                ("deps", [":test_lib"] + [":" + lib_of[g] for g in named])]))
+            names.append(lib_of[f])
     # A test-only module has no library: its policy compares the test classpath alone (B7). Its Maven test classpath
     # also holds the release artifacts that a [[deferred]] classpath row names, and U4 carries those, so it has no policy.
     release_classpath = any(d["module"] == path and d["item"].startswith("classpath/") for d in M["deferred"])
@@ -1312,16 +1425,19 @@ def render_module(root, m, console, local_jars, M):
             # The simple name, unless another class of the suite has it: then the whole class name.
             tname = f"{which}_{simple}" if counts[simple] == 1 else f"{which}_" + fqn.replace(".", "_")
             skips = [x for x in m["allowed_skips"] if x.split("#")[0] == fqn]
-            targets.append(call("junit5_test", [
-                ("name", tname), ("test_lib", ":test_lib"), ("test_class", fqn),
-                ("console", console), ("sysprops", sysprops),
-                ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
-                ("inputs", data), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
-                ("writable_workdir", True if suite.get("writable_workdir") else None),
-                ("size", suite.get("sizes", {}).get(fqn, suite.get("size"))),
-                ("tags", tags)]))
-            members.append(":" + tname)
-            names.append(tname)
+            for target, props, inputs in each_folder(root, m, suite, tname, sysprops, data, extra, M):
+                mapped |= set(props.values())
+                targets.append(call("junit5_test", [
+                    ("name", target), ("test_lib", ":" + next(lib_of[f] for f, (c, _) in libs.items() if c == fqn)),
+                    ("test_class", fqn),
+                    ("console", console), ("sysprops", props),
+                    ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
+                    ("inputs", inputs), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
+                    ("writable_workdir", True if suite.get("writable_workdir") else None),
+                    ("size", suite.get("sizes", {}).get(fqn, suite.get("size"))),
+                    ("tags", tags)]))
+                members.append(":" + target)
+                names.append(target)
         targets.append(call("test_suite", [("name", which), ("tests", members)]))
         names.append(which)
     if m["gate"] is not None:

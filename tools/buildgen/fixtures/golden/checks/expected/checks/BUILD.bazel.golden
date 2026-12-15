@@ -5,12 +5,20 @@ load("//build:rules/policy.bzl", "module_policy")
 java_library(
     name = "test_lib",
     testonly = True,
-    srcs = glob([
-        "src/test/java/**/*.java",
-    ]),
-    deps = [
+    exports = [
         "@m2_checks//:org_tzi_use_use_assembly",
         "@m2_checks//:junit_junit",
+    ],
+)
+
+java_library(
+    name = "test_ChecksTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/example/ChecksTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -26,7 +34,7 @@ module_policy(
 
 junit5_test(
     name = "unit_ChecksTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ChecksTest",
     test_class = "org.example.ChecksTest",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",

@@ -18,12 +18,42 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
+    "src/test/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/skillchecks/ScriptTest.java",
+        "src/test/java/org/tzi/use/skillchecks/UseSkillChecksIT.java",
     ]),
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    exports = [
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_library(
+    name = "test_ScriptTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/skillchecks/ScriptTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UseSkillChecksIT",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/skillchecks/UseSkillChecksIT.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -118,7 +148,7 @@ module_policy(
 
 junit5_test(
     name = "unit_ScriptTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ScriptTest",
     test_class = "org.tzi.use.skillchecks.ScriptTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -160,7 +190,7 @@ test_suite(
 
 junit5_test(
     name = "it_UseSkillChecksIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_UseSkillChecksIT",
     test_class = "org.tzi.use.skillchecks.UseSkillChecksIT",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {

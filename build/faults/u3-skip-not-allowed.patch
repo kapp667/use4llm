@@ -29,7 +29,7 @@ index b3c9eb5..68c3481 100644
 +
  junit5_test(
      name = "unit_MAssociationClassTest",
-     test_lib = ":test_lib",
+     test_lib = ":test_MAssociationClassTest",
 @@ -1348,6 +1369,7 @@ test_suite(
          ":unit_ProcessOperationTest",
          ":unit_RefinementTest",

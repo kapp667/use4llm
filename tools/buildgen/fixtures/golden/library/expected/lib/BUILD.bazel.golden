@@ -48,14 +48,22 @@ java_library(
 java_library(
     name = "test_lib",
     testonly = True,
-    srcs = glob([
-        "src/test/java/**/*.java",
-    ]),
-    deps = [
+    exports = [
         ":lib",
         ":provided",
         "@m2_lib//:org_apiguardian_apiguardian_api",
         "@m2_lib//:junit_junit",
+    ],
+)
+
+java_library(
+    name = "test_LibTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/example/LibTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -76,7 +84,7 @@ module_policy(
 
 junit5_test(
     name = "unit_LibTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_LibTest",
     test_class = "org.example.LibTest",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",

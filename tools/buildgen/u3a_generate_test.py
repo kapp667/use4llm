@@ -202,5 +202,47 @@ class ItLeftOut(unittest.TestCase):
         refusal(self, lambda m: lib(m)["tests"]["it"].update(includes=[]), "LeftOutIT", files=files)
 
 
+NAMES = """package org.example;
+
+import org.junit.Test;
+
+public class %s {
+    @Test
+    public void works() { new %s(); }
+}
+"""
+
+
+class TestClassLibraries(unittest.TestCase):
+    """Each test class compiles in a library of its own, so a change to one test class reruns that test only."""
+
+    FILES = {
+        "OneTest.java": TEST_BODY % "OneTest",
+        "TwoTest.java": NAMES % ("TwoTest", "OneTest"),
+        "Helper.java": "package org.example;\n\npublic class Helper {\n}\n",
+    }
+
+    def test_each_test_target_runs_a_library_of_its_test_class_alone(self):
+        b = generated(self.FILES)
+        tests = junit_tests(b)
+        one = b[tests["unit_OneTest"]["test_lib"][1:]]
+        self.assertEqual(one["srcs"], ["src/test/java/org/example/OneTest.java"])
+        self.assertEqual(one["deps"], [":test_lib"])
+        self.assertIn("exclude", b["test_lib"]["srcs"])
+        self.assertNotIn("Helper.java", b["test_lib"]["srcs"])
+
+    def test_a_test_class_that_names_another_depends_on_its_library(self):
+        b = generated(self.FILES)
+        two = b[junit_tests(b)["unit_TwoTest"]["test_lib"][1:]]
+        self.assertEqual(two["deps"], [":test_lib", ":test_OneTest"])
+
+    def test_an_input_that_holds_a_test_class_source_is_refused(self):
+        refusal(self, lambda m: lib(m).update(inputs=["lib/src/**"]), "holds the test class source", files=self.FILES)
+
+    def test_two_test_classes_that_name_each_other_are_refused(self):
+        files = dict(self.FILES, **{"OneTest.java": NAMES % ("OneTest", "TwoTest")})
+        refusal(self, None, "names a test class that names it back", files=files)
+
+
 if __name__ == "__main__":
     unittest.main()
