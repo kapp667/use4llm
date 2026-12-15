@@ -1,0 +1,41 @@
+@tla(init="World::setup", invariants="every-state")
+model Bump
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+operations
+  @tla(step="call")
+  bump()
+  begin
+    self.n := self.n + 1
+  end
+end
+
+@tla(objects="1")
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    label A: self.c.n := self.c.n + 1;
+    label B: self.c.n := self.c.n + 1
+  end
+end
+
+refines atomic
