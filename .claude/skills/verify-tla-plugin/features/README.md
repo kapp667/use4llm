@@ -5,9 +5,9 @@ This folder is the maintained source for verifying what a user of the TLA+ plugi
 | Feature | File | Journeys |
 | --- | --- | --- |
 | The `tla` command and its arguments | `tla-command.md` | `usage` |
-| Refusals before any file is written | `refusals.md` | `no-model-parse-error`, `constants-unset`, `check-stops-before-tlc`, `self-model-refused`, `await-in-block-refused`, `process-refused` |
+| Refusals before any file is written | `refusals.md` | `no-model-parse-error`, `constants-unset`, `check-stops-before-tlc`, `self-model-refused`, `await-in-block-refused`, `process-refused`, `choice-refused` |
 | Files the command deletes or keeps | `output-files.md` | `generated-deleted`, `hand-written-kept`, `no-model-keeps-generated`, `output-unwritable` |
-| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes`, `property-violated`, `deadlock`, `labelled-body-lowered`, `process-lowered` |
+| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes`, `property-violated`, `deadlock`, `labelled-body-lowered`, `process-lowered`, `choice-lowered` |
 
 ## Baseline preconditions
 
