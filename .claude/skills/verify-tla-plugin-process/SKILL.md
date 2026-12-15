@@ -11,7 +11,7 @@ The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-a
 
 For every pair of process bodies of the scope, the states that USE reaches by `step p1` and `step p2` in every order are the states of TLC's graph of the generated spec. The same holds for the moves between states. TLC reports a deadlock in a state exactly when USE has a state where both processes are not done and neither can step.
 
-The harm if it breaks: the user checks an invariant on a spec that reaches a state USE never reaches, or that misses one USE reaches, and TLC says the invariant holds or fails when the opposite is true. A spec without its final stutter makes TLC report a deadlock on every run that ends well, and the user learns to ignore the report. Nothing on the console says so.
+If it breaks, the user checks an invariant on a spec that reaches a state USE never reaches, or that misses one USE reaches. TLC then says the invariant holds or fails when the opposite is true. A spec without its final stutter makes TLC report a deadlock on every run that ends well, and the user learns to ignore the report. Nothing on the console says so.
 
 ## Tools and why
 
@@ -34,13 +34,13 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 
 It prints `PASS <n> cases, <s> states, <t> transitions and <d> deadlock states in USE's graphs` with exit 0, or one finding per difference, then `FAIL <n> findings in <m> cases`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent, or `FAIL <case>: USE: unreadable ...` when the shell output cannot be read. `--only` runs one pair (`race`, `locked`, ...). `--keep DIR` keeps the generated models, commands and the shell transcripts. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 is required.
 
-Measured on 4 cores with `--jobs 4`, at the commit that created this skill: 23 s and 22 s wall in two runs, for 30 cases, 412 states, 488 transitions and 17 deadlock states. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
+Measured at the commit that created this skill, two runs on 4 cores with `--jobs 4` took 23 s and 22 s wall. Each run covered 30 cases, 412 states, 488 transitions and 17 deadlock states. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
 
 Read each failure with the pstack `/statechart` skill when you need the path of steps behind a state.
 
 ## The scope
 
-- Two processes over one object `c` with `Integer n` and `Boolean free`. Process `p1` is the object of class `A<i>`, `p2` of class `B<i>`, each with `c : Counter` and `t : Integer`, and one `process run()`. `p1` and `p2` may have different bodies. The model that the plugin reads builds the objects in `World::setup`, the one the shell reads builds them with commands. The model text is generated from the same body.
+- Two processes over one object `c` with `Integer n` and `Boolean free`. Process `p1` is the object of class `A<i>`, `p2` of class `B<i>`, each with `c : Counter` and `t : Integer`, and one `process run()`. `p1` and `p2` may have different bodies. The model that the plugin reads builds the objects in `World::setup`. The model that the shell reads builds them with commands. Both model texts are generated from the same body.
 - A body is a list of steps `label L: [await G;] statements`. USE requires a process body to start with a label. The statements are assignments to `n`, `free` and `t`, `if ... then goto L end`, and several statements in one step.
 - The bodies, with `N` for `self.c.n` and `FREE` for `self.c.free`:
   - `race`: `Read: t := N` then `Write: N := t + 1`. The lost update.
@@ -53,7 +53,7 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
   - `atomic`: one step `A: N := N + 1; t := N`.
 - Pairs: `race` with `race`, `locked` with itself and with `race`, `wait` with itself and with `open`, `goto-loop` with itself, `await-loop` with itself and with `goto-loop`, `two-awaits` with itself, `atomic` with `race`: 10 pairs.
 - Start values `(n, free)`: `(0, false)`, `(0, true)`, `(1, true)`. 30 cases in all. In each case USE's search tries `step p1` and `step p2` in every state, so every order of the steps is covered, up to the state graph's own bound (every loop ends by its condition).
-- Deadlocks occur (measured, on USE's side) with the gate closed in `locked`, `locked-race` and `wait`, in `await-loop` and `await-loop-goto` once `n` reaches 2, and in `two-awaits`. The other pairs have none, and their finished runs must not count as deadlocks.
+- Deadlocks occur, measured on USE's side, with the gate closed in `locked`, `locked-race` and `wait`. They also occur in `await-loop` and `await-loop-goto` once `n` reaches 2, and in `two-awaits`. The other pairs have none, and their finished runs must not count as deadlocks.
 
 ### Cuts
 
@@ -72,8 +72,8 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
 python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> <broken jar> <tla2tools.jar> --jobs 4
 ```
 
-- `terminating` (the default) leaves `Terminating` out of `Next`. The spec parses and TLC runs. Measured: exit 1 with `FAIL 55 findings in 30 cases`. On the race alone (`--only race`): `race/n=0/free=false: TLC reports a deadlock in (2, False, 0, 1, 'Done', 'Done'), a process of USE can step or both are done`, 9 findings in 3 cases, one for each state where both processes are done. In words: a run that ends well is a deadlock for TLC. The states and transitions still match, so only the deadlock comparison catches it.
-- `await` drops the await of every process step. A blocked process steps. Measured: exit 1 with `FAIL 499 findings in 30 cases`. Example: `locked/n=0/free=false: TLC reaches (2, False, 0, 1, 'Rel', 'Rel'), USE has no such state`: both processes took the lock.
+- `terminating` (the default) leaves `Terminating` out of `Next`. The spec parses and TLC runs. Measured, the check exits 1 with `FAIL 55 findings in 30 cases`. With `--only race` it prints `race/n=0/free=false: TLC reports a deadlock in (2, False, 0, 1, 'Done', 'Done'), a process of USE can step or both are done`, with 9 findings in 3 cases, one for each state where both processes are done. A run that ends well is then a deadlock for TLC. The states and transitions still match, so only the deadlock comparison catches it.
+- `await` drops the await of every process step, so a blocked process steps. Measured, the check exits 1 with `FAIL 499 findings in 30 cases`. One finding is `locked/n=0/free=false: TLC reaches (2, False, 0, 1, 'Rel', 'Rel'), USE has no such state`. Both processes took the lock.
 
 The unbroken jar passes both runs.
 
@@ -84,10 +84,10 @@ The unbroken jar passes both runs.
 - `USE moves A to B, TLC has no such transition` and the reverse: both have the states but a step goes somewhere else.
 - `TLC reports a deadlock in S, a process of USE can step or both are done`: a state with no step in the spec. Both done and no `Terminating` stutter is the usual cause. `no process of USE can step in S, TLC finds a step` is the reverse: the spec lets a process through where USE blocks it.
 - `the plugin wrote no spec`: the plugin refused the body. The line after it is the shell's own error. A body of the scope that the plugin refuses is a finding.
-- `the cfg does not check deadlock`: the generated cfg lost `CHECK_DEADLOCK TRUE`. TLC would report no deadlock.
+- `the cfg does not check deadlock`: the generated cfg lost `CHECK_DEADLOCK TRUE`, so TLC would report no deadlock.
 - `TLC failed`: TLC could not parse or run the spec. The end of its output is in the message.
 
-A reference state can be wrong too. USE's side is the real shell, so a USE bug shows as a difference too: `verify-process` checks `step p` alone against PlusCal probes, and `verify-await` and `verify-goto` check await and goto. Run them when the difference is in USE.
+A reference state can be wrong too. USE's side is the real shell, so a USE bug also shows as a difference. `verify-process` checks `step p` alone against PlusCal probes, and `verify-await` and `verify-goto` check await and goto. Run them when the difference is in USE.
 
 ## Not covered
 
@@ -113,4 +113,4 @@ Sync commit: `14c4f1e4`. The check passes on the jar built at the commit that ho
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
 ```
 
-When it shows a change, read the change, run the check, and extend the scope if the change adds a construct (U7 adds `either` and `with`, U8 procedures). Move the sync commit only after the check passes on the new commit, or after every finding is known.
+When it shows a change, read the change and run the check. Extend the scope if the change adds a construct. U7 adds `either` and `with`, and U8 adds procedures. Move the sync commit only after the check passes on the new commit, or after every finding is known.
