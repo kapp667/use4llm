@@ -3,10 +3,13 @@
 # Usage: ci/writes-outside.sh snap <file>        write the sorted list of entries to <file>
 #        ci/writes-outside.sh diff <before> <after>
 # The list holds the tracked and untracked paths of the working tree (git status, ignored files included), the entries
-# under ~/.java and the entries of /tmp to depth 2. diff prints "new entry outside Bazel's output tree: <path>" for each
+# under ~/.java and the entries of the temporary root to depth 2. The temporary root is $WRITES_OUTSIDE_TMP, or /tmp when
+# that variable is unset. diff prints "new entry outside Bazel's output tree: <path>" for each
 # path of <after> that <before> lacks, and exits 1 when it printed one. The convenience symlinks bazel-* at the root and
 # the paths under $RUNNER_TEMP are not reported.
 set -euo pipefail
+
+tmp_root="${WRITES_OUTSIDE_TMP:-/tmp}"
 
 case "${1:-}" in
 	snap)
@@ -14,7 +17,7 @@ case "${1:-}" in
 		{
 			git status --porcelain --ignored --untracked-files=all | cut -c4-
 			[ ! -d "$HOME/.java" ] || find "$HOME/.java" -mindepth 1
-			find /tmp -mindepth 1 -maxdepth 2 2>/dev/null || true
+			find "$tmp_root" -mindepth 1 -maxdepth 2 2>/dev/null || true
 		} | LC_ALL=C sort -u >"$2"
 		;;
 	diff)
@@ -27,7 +30,7 @@ case "${1:-}" in
 			case "$path" in
 				bazel-*) [[ "$path" != */* ]] && continue ;;
 				# The JVM of the Bazel server and of its workers lists itself here; no script or action writes it.
-				/tmp/hsperfdata_*) continue ;;
+				"$tmp_root"/hsperfdata_*) continue ;;
 			esac
 			if [ -n "$runner_temp" ] && { [ "$path" = "$runner_temp" ] || [[ "$path" == "$runner_temp"/* ]]; }; then continue; fi
 			echo "new entry outside Bazel's output tree: $path"
