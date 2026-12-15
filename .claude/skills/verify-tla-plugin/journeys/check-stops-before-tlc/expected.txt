@@ -2,7 +2,7 @@ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of 
 cmds.cmd> tla -check -tlc <tla2tools.jar> out
 Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
 Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
-Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: a parameter of a settings step with no domain: loaded of Run::start is not lowered yet
 Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
 Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
 Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
