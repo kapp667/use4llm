@@ -117,11 +117,11 @@ Each release publishes these three scores and the number of claims in each statu
 
 **Measured results.** The proof of concept holds on the measured scope. A hand-written spec or a replay in USE confirms each generated verdict. At commit `50a2ed0` of branch `TLA+`, [the TLA+ protocol](../prototypes/use-to-tla/TLA-PROTOCOL.md) records 80 of the 81 in-scope modeling constructs of its inventory as complete.
 
-**Done when** the production plugin translates the model, runs TLC, and refuses with a named code each construct it cannot handle.
+**Done when** the production plugin translates the model, runs TLC, and refuses with a named code each construct it cannot handle. Every pass states its scope, and a run in which no step can fire is not a full pass. Unit U14 of `p2p/tla-plugin/plan.md` delivers both.
 
 ### Stage 1: cover plain UML
 
-**Intuition.** The chain is worth only as much as the models it accepts. Today the production plugin refuses inheritance, enumerations, postconditions, derived attributes, ordered ends, `for` loops, and existential or negated invariants. Models of real applications use all of them. useCore and the checker already handle these constructs, so the work is in the plugin alone.
+**Intuition.** The chain is worth only as much as the models it accepts. Today the production plugin refuses inheritance, enumerations, postconditions, derived attributes, ordered ends, `for` loops, and existential or negated invariants. Models of real applications use all of them, and navigation, data types and state machines as well. useCore and the checker already handle these constructs, so the work is in the plugin alone. Acceptance is measured by running the plugin on the shipped USE examples and on the plugin's own model, with `docs/proof-chain/metrics/corpus.py`. 38 of the 43 shipped examples with operations have no SOIL body, so the measure counts actions, postconditions and translated elements, not only accepted models.
 
 **Hypothesis.** The plugin can translate these constructs without a change to useCore. Each translation can be judged like the earlier ones, against a hand-written spec and by a replay in USE.
 
@@ -135,7 +135,9 @@ Each release publishes these three scores and the number of claims in each statu
 
 **Hypothesis.** The verdicts of USE, the ModelValidator and TLC map onto the statuses of the status table, with no special case. The model can carry the role and the requirement id of each claim as annotations, without a change to useCore.
 
-**Confirmed if** each claim of the reference models gets a status, and two vacuity checks work. The plugin fails when the set of initial states is empty, and the ModelValidator detects a model whose invariants contradict each other. The gaps in question are G16 to G19.
+**Confirmed if** each claim of the reference models gets a status, and two vacuity checks work. The plugin fails when the set of initial states is empty or when no step can fire, and the ModelValidator detects a model whose invariants contradict each other. The gaps in question are G16 to G19.
+
+Each outcome of the plugin also has its own exit status and a verdict file (unit U15). Only then does the plugin translate a slice of a model instead of refusing the whole model (unit U16), and a judge replays TLC's traces of the slice in USE.
 
 **Decision to make (G19).** The ModelValidator does not know the fork's constructs, such as `Map`, constants or `powerset`. One option gives it only the structural part of the model. The other extends it once the TLA+ work is done. With the first option, the registry must flag the invariants that the vacuity check did not see.
 
