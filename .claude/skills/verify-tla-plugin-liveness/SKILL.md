@@ -93,7 +93,7 @@ A reference verdict can be wrong too. `reference_violations` quotes the TLA+ def
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the reading of TLC's violated-property and deadlock messages |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the `PROPERTY_VIOLATED` and `DEADLOCK` lines |
 
-Sync commit: `37a595d3`. U11 writes each query as an operator that takes the state variables it reads, and a temporal property compares that operator with `TRUE`. The fairness conjunct and the properties mean what they meant, and the 32 pairs and 100 verdicts pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `bcdff459`. U12 adds expression nodes to `Emitter` and `StateLowering`, and reads TLC's message 2111 with an `Assert` line in `TlcRunner` as an evaluation error. The fairness conjunct, the properties and every other TLC message mean what they meant. `it_TlaPluginSkillsIT` runs the check on the U12 jar and it passes. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java

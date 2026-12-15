@@ -108,7 +108,7 @@ A reference value can be wrong too. USE's side is the real shell, so a USE bug a
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | TLC's message 2111 with an `Assert` line, read as `EvaluationError` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Expr` and its cases, `ArithOp`, `BoolKind`, `Query` |
 
-Sync commit: `26fc21bc`. U11 added the lowering of the standard OCL operations, query operators and `UseDiv` and `UseMod`, and this skill checks them. The check passes on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `bcdff459`. U12 adds the lowering of sequences, tuples, bags, maps, `powerset()` and `functions()` with their limit guards, and this skill checks them: the grammar gains those operations and each limit at the empty input, the limit and the limit plus one. The check passes on the U12 jar, and the broken variant `bag-union` fails it. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java

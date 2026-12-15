@@ -99,7 +99,7 @@ A reference verdict can be wrong too. USE's side is the real shell, so a USE bug
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the report of a violated `Abs!Spec` as `Refines` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Refinement`, `Mapped` |
 
-Sync commit: `37a595d3`. U11 changes how an expression and a query are written. The lock models of this skill hold no query, so the atomic module and the `Abs` instance are unchanged, and the 12 cases pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `bcdff459`. U12 adds expression nodes and the lowering of settings step parameters. The lock models of this skill hold no collection and no parameter, so the atomic module and the `Abs` instance are unchanged. `it_TlaPluginSkillsIT` runs the check on the U12 jar and it passes. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

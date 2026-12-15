@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `37a595d3`. U11 lowers the standard OCL operations and writes a guarded operation once when both operands share a guard, in `Emitter`, `Ir` and `StateLowering`. The call records and the labelled body steps are unchanged, and the 92 cases pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `bcdff459`. U12 adds `Ir` nodes for collections, maps and tuples, lowers the parameters of a settings step, and removes the refusal of those parameters from `ModelAnalysis`. The call records and the labelled body steps are unchanged, because no model of this skill has a settings step with parameters. `it_TlaPluginSkillsIT` runs the check on the U12 jar and it passes. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
