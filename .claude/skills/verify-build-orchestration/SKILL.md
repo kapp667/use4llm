@@ -1,6 +1,6 @@
 ---
 name: verify-build-orchestration
-description: Check that this repository's Bazel build gives a true verdict at the cost of the change, against the official Bazel 8.4.2 documentation. A change reruns only the tests that read it, and its verdict waits for no test longer than 300 s. Each test's timeout fits its CI time. A test outside the sandbox is never cached, and an undeclared input fails in the sandbox. A check that ignores the diff has a declared moment and reason. No test or planted fault of the base is lost. --test_filter and shard_count reach the JUnit runner. Every test has one gate-level tag. A rerun does no work, and a cached result equals a clean run. The build definition is generated. Run once a day and on demand, never as a pull-request gate.
+description: Check that this repository's Bazel build gives a true verdict at the cost of the change, against the official Bazel 8.4.2 documentation. A change reruns only the tests that read it, and its verdict waits for no test longer than 300 s. Each test's timeout fits its CI time. A test outside the sandbox is never cached, and an undeclared input fails in the sandbox. A check that ignores the diff has a declared moment and reason. No test or planted fault of the base is lost. --test_filter and shard_count reach the JUnit runner. Every test has one gate-level tag. A rerun does no work, and a cached result equals a clean run. The build definition is generated. Run on demand only, never as a pull-request gate.
 ---
 
 # Verify the build orchestration
@@ -44,13 +44,13 @@ on its own. A promise with no guard holds only while someone runs this skill.
 
 ## When to run
 
-- Run every journey once a day, and on demand. The skill never gates a pull request: work lands in
-  many small pull requests, and a per-PR run would slow each of them. A regression is caught within
-  a day instead of at its pull request. This was decided on 2026-12-15.
+- Run the skill on demand only. No schedule runs it, and it never gates a pull request. Work lands
+  in many small pull requests, and a per-PR run would slow each of them. This was decided on
+  2026-12-15.
 - Drive `wait-per-change` and `size-fits-ci` on the log of the latest Full run. A test gets slower
   without any change to a build file, so only a CI log shows it.
-- When `ci/verification-sync.sh` prints `STALE verify-build-orchestration`, the daily run moves the
-  sync commit after its journeys pass.
+- When `ci/verification-sync.sh` prints `STALE verify-build-orchestration`, run the skill, and move
+  the sync commit once its journeys pass.
 
 ## Launch
 
