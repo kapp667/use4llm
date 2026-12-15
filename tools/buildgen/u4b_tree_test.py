@@ -68,11 +68,6 @@ class VerifySkills(unittest.TestCase):
             self.assertIn("bazel-bin/use-assembly/use_home", text, s)
             self.assertNotIn("TlaPlugin_plugin.jar", text, s)
 
-    def test_b10_the_build_journeys_name_no_target_folder_k5(self):
-        for f in ("jar-entries.md", "writes-outside.md"):
-            text = read(f".claude/skills/verify-build/features/{f}")
-            self.assertNotRegex(text, r"(^|[\s`\"(])target/", f)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,8 @@
 # launcher (O1: a test runs the runner of its own resolution). build/rules/junit.bzl names runner_<resolution>
 # for each test, so a resolution added to build/model.toml needs its line here, and a test of it fails at
 # analysis until it has one. Logged as a deviation in plugins/docs/bazel-migration/run/decisions.tsv.
-load("@rules_java//java:defs.bzl", "java_library")
+load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//build:rules/file_tree.bzl", "file_tree", "repo_tree")
 
 java_library(
@@ -43,4 +44,33 @@ repo_tree(
     name = "use_tests",
     srcs = ["@use4llm_historic//:files"],
     visibility = ["//visibility:public"],
+)
+
+# Proves what the runner does with TESTBRIDGE_TEST_ONLY and with shards (issue #210): runner_test.sh runs it on the four
+# cases of fixture/Cases.java.
+java_library(
+    name = "fixture",
+    testonly = True,
+    srcs = ["fixture/Cases.java"],
+    deps = ["@m2_tla//:org_junit_jupiter_junit_jupiter_api"],
+)
+
+java_binary(
+    name = "runner_bin",
+    testonly = True,
+    main_class = "build.junit.Runner",
+    runtime_deps = [
+        ":fixture",
+        ":runner_m2_tla",
+        "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    ],
+)
+
+sh_test(
+    name = "runner_test",
+    srcs = ["runner_test.sh"],
+    args = ["$(rlocationpath :runner_bin)"],
+    data = [":runner_bin"],
+    size = "small",
+    tags = ["gate-pr"],
 )

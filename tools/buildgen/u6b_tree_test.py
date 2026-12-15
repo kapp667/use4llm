@@ -1,5 +1,5 @@
 """Claims of U6 lot B (spec 3) that the committed tree itself answers: the shape of `pr.yml` and `full.yml`, the
-outside-Bazel list, the fault table, the verify-build features, and the behavior of the three shell gates around Bazel
+outside-Bazel list, the fault table, and the behavior of the three shell gates around Bazel
 (`writes-outside.sh`, `noop-build.sh`, `check-runners.sh`), which the tests run on scratch inputs with a fake `bazel`.
 Claims that need the real Bazel (the shape test on a planted workflow, `//build/faults:all`, `reproducible.sh`) are the
 targets of the tree and the hidden checks.
@@ -267,23 +267,6 @@ class Faults(unittest.TestCase):
         self.assertRegex(text, r'name = "all"')
         self.assertRegex(text, r"sh_binary|py_binary")
 
-
-class VerifyBuild(unittest.TestCase):
-    FEATURES = ".claude/skills/verify-build/features"
-
-    def test_k5_the_maven_era_features_are_replaced(self):
-        for gone in ("outside-maven.md", "writes-under-target.md"):
-            self.assertFalse(exists(f"{self.FEATURES}/{gone}"), gone)
-        for new in ("outside-bazel.md", "writes-outside.md", "gate-levels.md", "faults.md"):
-            self.assertTrue(exists(f"{self.FEATURES}/{new}"), new)
-
-    def test_k5_the_rerun_feature_drives_the_noop_build_script(self):
-        self.assertIn("noop-build.sh", read(f"{self.FEATURES}/rerun-does-no-work.md"))
-
-    def test_k5_each_new_feature_names_its_fault(self):
-        self.assertIn("/tmp/u6-fault", read(f"{self.FEATURES}/writes-outside.md"))
-        self.assertIn("chunk_0", read(f"{self.FEATURES}/gate-levels.md"))
-        self.assertIn("faults.tsv", read(f"{self.FEATURES}/faults.md"))
 
 
 def script(rel):

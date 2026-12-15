@@ -222,7 +222,7 @@ py_test(
     ],
 )
 
-# Lot B of U6: the workflows, the outside-Bazel list, the fault table, the verify-build features and the shell gates.
+# Lot B of U6: the workflows, the outside-Bazel list, the fault table and the shell gates.
 py_test(
     name = "u6b_tree_test",
     srcs = [
@@ -268,7 +268,7 @@ py_test(
     deps = [":testlib"],
 )
 
-# Lot A of U7: the committed tree (model table, sync binary and step, fault row, verify-build script).
+# Lot A of U7: the committed tree (model table, sync binary and step, fault row).
 py_test(
     name = "u7a_tree_test",
     srcs = [

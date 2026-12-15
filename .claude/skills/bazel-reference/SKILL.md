@@ -60,6 +60,10 @@ The Java rules ship in rules_java, and Bazel 8.4.2 still documents them on its o
 | CI: `.bazelrc` configs such as `--config=ci`, flags for scripts, exit codes | https://bazel.build/versions/8.4.2/configure/best-practices <br> https://bazel.build/versions/8.4.2/run/bazelrc <br> https://bazel.build/versions/8.4.2/run/scripts |
 | Any other flag: its meaning, default, and whether it is a no-op | https://bazel.build/versions/8.4.2/reference/command-line-reference |
 
+## The JUnit runner
+
+`build/junit/Runner.java` reads `TESTBRIDGE_TEST_ONLY` (`--test_filter`) as a regular expression searched in `class#method`, with `$` added when it holds a `#`, as contrib_rules_jvm's junit5 `PatternFilter` does (https://github.com/bazel-contrib/rules_jvm/blob/v0.35.0/java/src/com/github/bazel_contrib/contrib_rules_jvm/junit5/PatternFilter.java). A filter that matches no case fails the test. rules_java 9.9.0 ships no JUnit runner.
+
 ## Mistakes that pass in silence
 
 Each of these mistakes leaves a green build that is wrong. Read the page before you touch the area.
