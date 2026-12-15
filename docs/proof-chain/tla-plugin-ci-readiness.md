@@ -50,7 +50,7 @@ At U12 the plugin has 6,376 lines of main code, 14,341 lines of tests and checks
 
 ## Open issues
 
-The repository has 83 open issues. Read with `gh api` at the time of writing. Each one falls into one class:
+The repository has 84 open issues. Read with `gh api` at the time of writing. Each one falls into one class:
 
 - **a**: it can give a wrong verdict, or let a check pass, with no error.
 - **b**: it blocks or degrades use in a real CI: exit statuses, run time, report, install, or docs.
@@ -62,6 +62,7 @@ The rows run worst first: class a, then b, then c. Within class a, the plugin co
 
 | Issue | Class | What it means for a user |
 |---|---|---|
+| #256 | a | Plugin. A model where no operation can fire passes `tla -check` with exit 0 and one state, and the verdict does not say that nothing was checked |
 | #233 | a | Plugin. Item 1: a stale atomic module is outside the `OUTPUT_MIXED` digest, so TLC can check `Refines` against an old file |
 | #238 | a | Plugin. An `@tla` key on an attribute, an association, a condition or an enumeration is dropped with no refusal |
 | #241 | a | Plugin check. The steps judge accepts any TLC `Assert` for a USE `error` case, so a wrong message passes |
@@ -158,7 +159,7 @@ A project can run the plugin in CI when the conditions below hold. Each conditio
 | F4. A pass, a violated property, a refusal and a partial pass have distinct exit statuses | No. Refusal and violation both exit 2. Measured | Four journeys, one per status |
 | F5. The run time is bounded by a timeout that the user sets | No. The timeout never fires (#209). Read | A journey on an unbounded spec ends with `TLC_TIMEOUT` before the timeout plus 5 seconds |
 | F6. The verdict is also a file in a stated format | No. Console text only. Measured | A journey checks the file's sha256 and a schema check reads it |
-| F7. No open plugin issue of class a | No. 7 open. Read | The issues table above |
+| F7. No open plugin issue of class a | No. 8 open. Read | The issues table above |
 | F8. Install and docs: a release archive with the plugin and the pinned `tla2tools.jar`, supported platforms, and a CI how-to that this repository runs | No. The README names no platform (#245) | A workflow of this repository runs the how-to on a sample model |
 
 F2, F3 and F7 are guarantee conditions. A CI job that trusts a pass needs them. F1, F4, F5, F6 and F8 are usability conditions. Without them the plugin is safe but hard to adopt.
