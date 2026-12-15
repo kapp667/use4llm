@@ -2,7 +2,7 @@ package org.tzi.use.tla.harness;
 
 import java.util.function.Function;
 
-/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice) and of U8 (procedures). */
+/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures) and of U9 (refinement). */
 public final class AllClaims implements Function<CoverageRow, LiveClaim> {
 	private final RefusalClaims u1 = new RefusalClaims();
 	private final StepClaims u3 = new StepClaims();
@@ -11,6 +11,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
 	private final ProcessClaims u6 = new ProcessClaims();
 	private final ChoiceClaims u7 = new ChoiceClaims();
 	private final ProcedureClaims u8 = new ProcedureClaims();
+	private final RefinesClaims u9 = new RefinesClaims();
 
 	@Override
 	public LiveClaim apply(CoverageRow row) {
@@ -21,6 +22,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
 			case 6 -> u6.apply(row);
 			case 7 -> u7.apply(row);
 			case 8 -> u8.apply(row);
+			case 9 -> u9.apply(row);
 			default -> u1.apply(row);
 		};
 	}

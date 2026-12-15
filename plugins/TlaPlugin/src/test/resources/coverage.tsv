@@ -28,9 +28,9 @@ b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	Consta
 b-4	PROVED	CheckPlanner	U3	VerdictEquals	ConstRefEmptied	INVARIANT
 b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	AssumesEmptied	ASSUME, AssumptionFalse
 b-7	REFUSED	SessionReader	U1	Refused(CONSTANTS_UNSET, ConstProbe)	DisableConstantsUnset	CONSTANTS_UNSET
-b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	-	INSTANCE ... WITH and PROPERTY Refines
-b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	-	Empty map
-b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	-	REFINES_NON_PROCESS_STEP (2.13)
+b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	RefinementMapDropped	INSTANCE ... WITH and PROPERTY Refines
+b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	AtomicAnyChange	Empty map
+b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	DisableRefinesNonProcessStep	REFINES_NON_PROCESS_STEP (2.13)
 b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	WriteAppended	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
 b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	BranchesSwapped	As b-12
 b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12

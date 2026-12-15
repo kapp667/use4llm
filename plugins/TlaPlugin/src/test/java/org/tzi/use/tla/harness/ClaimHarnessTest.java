@@ -65,7 +65,7 @@ class ClaimHarnessTest {
 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
 		ClaimHarness.write(summary, Env.work());
-		assertEquals("claims live=43 pending=33 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+		assertEquals("claims live=46 pending=30 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
 		assertTrue(summary.ok());
 	}
 }
