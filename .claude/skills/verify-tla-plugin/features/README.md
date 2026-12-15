@@ -7,7 +7,7 @@ This folder is the maintained source for verifying what a user of the TLA+ plugi
 | The `tla` command and its arguments | `tla-command.md` | `usage` |
 | Refusals before any file is written | `refusals.md` | `no-model-parse-error`, `constants-unset`, `check-stops-before-tlc`, `self-model-refused`, `await-in-block-refused`, `process-refused`, `choice-refused`, `procedure-recursive-refused`, `enabled-refused`, `expr-refused` |
 | Files the command deletes or keeps | `output-files.md` | `generated-deleted`, `hand-written-kept`, `no-model-keeps-generated`, `output-unwritable` |
-| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes`, `property-violated`, `deadlock`, `labelled-body-lowered`, `process-lowered`, `choice-lowered`, `procedure-lowered`, `enabled-invariant-violated`, `expr-core-checked` |
+| The TLC run of `tla -check` | `tlc-run.md` | `check-stops-before-tlc`, `constants-check-passes`, `property-violated`, `deadlock`, `labelled-body-lowered`, `process-lowered`, `choice-lowered`, `procedure-lowered`, `enabled-invariant-violated`, `expr-core-checked`, `map-checked`, `powerset-limit` |
 
 ## Baseline preconditions
 
