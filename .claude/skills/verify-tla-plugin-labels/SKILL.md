@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `fa774140`. U8 added the lowering of procedure calls in a process step to `BodyLowering`, `StateLowering`, `Emitter`, `ModelAnalysis` and `Ir`, with the refusal of a recursive procedure. A labelled call record holds no procedure call in this skill's scope, so its steps are unchanged. The model's steps for this skill did not change, and the check passes on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `9ca4ca7a`. U9 added the lowering of a `refines atomic` map to `StateLowering` and `Emitter`, and refusals under it to `ModelAnalysis`. A model with no `refines` clause takes none of the new paths, and no labelled call record of this skill's scope holds one, so its steps are unchanged. The model's steps for this skill did not change, and the check passes on the U9 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
