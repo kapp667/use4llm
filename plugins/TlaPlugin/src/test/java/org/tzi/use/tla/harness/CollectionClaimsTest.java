@@ -251,7 +251,7 @@ class CollectionClaimsTest {
 			var run = UseShell.run(Env.tempDir("u12-step"), Optional.of(model), false, CHECK);
 			assertEquals(List.of(), run.matching("Error:"), resource + "\n" + run.transcript());
 			TlcVerdict verdict = StepRun.checked(ClaimModels.lowered(Env.resource(resource), new NoConstants()), Optional.empty());
-			assertTrue(verdict instanceof NoError ok && ok.distinct() == 5, resource + ": " + verdict);
+			assertTrue(verdict instanceof NoError ok && ok.distinct() == 6, resource + ": " + verdict);
 		}
 		Path none = ChoiceJudges.modelFile("models/step-nodomain.use");
 		Path cwd = Env.tempDir("u12-step-none");
