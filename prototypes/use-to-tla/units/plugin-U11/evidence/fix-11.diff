@@ -1,0 +1,769 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index c0d58c49..7afe6d66 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -38,8 +38,14 @@ public final class Ir {
+ 	public record Mapped(AttrRef attr, Expr value) {
+ 	}
+ 
+-	/** A Boolean query of a class that a temporal property names: its OCL body over self. */
+-	public record Query(OpRef op, Expr body) {
++	/**
++	 * A query operation of a class: its OCL body over self and its parameters. A temporal property names it, or an
++	 * expression calls it. The generated operator also takes the state variables that the body reads.
++	 */
++	public record Query(OpRef op, List<String> params, Expr body) {
++		public Query {
++			params = List.copyOf(params);
++		}
+ 	}
+ 
+ 	/** A model constant, named as in USE, with its type and the value that the session holds. */
+@@ -330,7 +336,8 @@ public final class Ir {
+ 
+ 	/** An expression. */
+ 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
+-			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf {
++			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf, IfThen, Let, Unary, Binary, Range, Filter, SetMap, FirstMatch,
++			QueryCall, AllOf {
+ 	}
+ 
+ 	/** An Integer literal. */
+@@ -377,10 +384,10 @@ public final class Ir {
+ 
+ 	/** The arithmetic operators of Integer. */
+ 	public enum ArithOp {
+-		ADD, SUB, MUL
++		ADD, SUB, MUL, DIV, MOD
+ 	}
+ 
+-	/** a op b on two Integers. */
++	/** a op b on two Integers. DIV and MOD truncate toward zero and are undefined for b = 0, as USE's div and mod. */
+ 	public record Arith(ArithOp op, Expr a, Expr b) implements Expr {
+ 	}
+ 
+@@ -395,7 +402,7 @@ public final class Ir {
+ 
+ 	/** The Boolean operators. */
+ 	public enum BoolKind {
+-		AND, OR, NOT, IMPLIES
++		AND, OR, NOT, IMPLIES, XOR
+ 	}
+ 
+ 	/** op over its arguments, in Kleene logic. */
+@@ -433,4 +440,57 @@ public final class Ir {
+ 	 */
+ 	public record AnyOf(LocalRef v, Expr s, Expr body, String where) implements Expr {
+ 	}
++
++	/** if cond then a else b endif: undefined when cond is. */
++	public record IfThen(Expr cond, Expr then, Expr otherwise) implements Expr {
++	}
++
++	/** let v = value in body. */
++	public record Let(LocalRef v, Expr value, Expr body) implements Expr {
++	}
++
++	/** The one-operand operations: size of a Set, of a Sequence or of a String, emptiness, and first and last. */
++	public enum UnaryOp {
++		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST
++	}
++
++	/** op(e): undefined when e is. FIRST and LAST are also undefined on the empty Sequence. */
++	public record Unary(UnaryOp op, Expr e) implements Expr {
++	}
++
++	/** The two-operand operations of collections and Strings. */
++	public enum BinaryOp {
++		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT
++	}
++
++	/** a->op(b), or a.concat(b): undefined when a is, and when b is for UNION, INTERSECTION, INCLUDES_ALL and CONCAT. */
++	public record Binary(BinaryOp op, Expr a, Expr b) implements Expr {
++	}
++
++	/** Set{lo..hi} or Sequence{lo..hi}: empty when hi < lo, and the one element Undef when a bound is undefined. */
++	public record Range(Expr lo, Expr hi, boolean seq) implements Expr {
++	}
++
++	/** s->select(v | body), or s->reject(v | body): the elements whose body is true, or is not true. */
++	public record Filter(LocalRef v, Expr s, Expr body, boolean reject, boolean seq) implements Expr {
++	}
++
++	/** s->collect(v | body)->asSet() on a Set: the set of the body's values. */
++	public record SetMap(LocalRef v, Expr s, Expr body) implements Expr {
++	}
++
++	/** s->any(v | body) on a Sequence: the first element whose body is true, undefined with none. */
++	public record FirstMatch(LocalRef v, Expr s, Expr body) implements Expr {
++	}
++
++	/** receiver.op(args) for a query operation. */
++	public record QueryCall(OpRef op, Expr receiver, List<Expr> args) implements Expr {
++		public QueryCall {
++			args = List.copyOf(args);
++		}
++	}
++
++	/** C.allInstances(): the objects of the class that exist. */
++	public record AllOf(ClassRef cls) implements Expr {
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index 5bd180e6..fd4a2dfb 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -89,6 +89,7 @@ final class Emitter {
+ 	private final Map<String, Integer> poolSize = new HashMap<>();
+ 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
+ 	private final Set<String> setVars = new LinkedHashSet<>();
++	private final Map<org.tzi.use.tla.api.OpRef, List<String>> stateOf = new HashMap<>();
+ 	/** True for the emitter of the atomic module, whose variables are the state of the model only. */
+ 	private final boolean atomic;
+ 
+@@ -333,7 +334,22 @@ final class Emitter {
+ 		s.append("Next == ").append(next.isEmpty() ? "FALSE" : String.join(" \\/ ", next)).append('\n');
+ 		s.append("Spec == [][Next]_vars\n");
+ 		s.append("====\n");
+-		return s.toString();
++		return dropUnused(s.toString());
++	}
++
++	/**
++	 * The module without the prelude operators of xor, div and mod that it does not call, so that a model without them
++	 * keeps the text it had before they were added. UseMod goes first: its definition calls UseDiv.
++	 */
++	private static String dropUnused(String text) {
++		String out = text;
++		for (String op : List.of("UXor", "UseMod", "UseDiv")) {
++			int at = out.indexOf("\n" + op + "(a, b) == ");
++			if (at >= 0 && out.split(java.util.regex.Pattern.quote(op + "("), -1).length == 2) {
++				out = out.substring(0, at) + out.substring(out.indexOf('\n', at + 1));
++			}
++		}
++		return out;
+ 	}
+ 
+ 	/** Abs: the atomic module with each mapped attribute replaced by its map, for the objects that exist. */
+@@ -386,7 +402,7 @@ final class Emitter {
+ 		for (Ir.Assume a : m.assumes()) {
+ 			s.append("ASSUME ").append(a.name()).append(" == ").append(truth(a.body(), base)).append('\n');
+ 		}
+-		return actionsAndChecks(p, s);
++		return dropUnused(actionsAndChecks(p, s));
+ 	}
+ 
+ 	private void constantsAndPrelude(Program p, StringBuilder s) {
+@@ -413,6 +429,7 @@ final class Emitter {
+ 	private String actionsAndChecks(Program p, StringBuilder s) {
+ 		s.append("VARIABLES ").append(String.join(", ", vars)).append('\n');
+ 		s.append("vars == <<").append(String.join(", ", vars)).append(">>\n");
++		queries(s);
+ 		s.append("Init == ").append(init()).append('\n');
+ 		List<String> actionNames = new ArrayList<>();
+ 		for (Ir.Action a : m.actions()) {
+@@ -462,11 +479,6 @@ final class Emitter {
+ 				});
+ 		s.append(spec).append('\n');
+ 		m.refinement().ifPresent(r -> s.append(abs(r)).append('\n'));
+-		for (Ir.Query q : m.queries()) {
+-			St st = base();
+-			st.locals.put("self", new Loc("self", false));
+-			s.append(Names.call(q.op().cls().name(), q.op().name())).append("(self) == ").append(truth(q.body(), st)).append('\n');
+-		}
+ 		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
+ 		for (Ir.Invariant inv : m.invariants()) {
+ 			St st = base();
+@@ -504,14 +516,64 @@ final class Emitter {
+ 			case PropertyCheck.Angle a -> "[]<><<" + q(a.step()) + ">>_vars";
+ 			case PropertyCheck.Refines r -> "Abs!Spec";
+ 			case PropertyCheck.Temporal t -> switch (t.property()) {
+-				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + q(a.query()) + "(self))";
+-				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + q(e.query()) + "(self)))";
+-				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + q(l.from()) + "(self)) ~> (" + alive(l.to()) + " /\\ " + q(l.to()) + "(self)))";
++				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + holdsQuery(a.query()) + ")";
++				case org.tzi.use.tla.api.Eventually e -> "\\A self \\in " + poolSet(e.query().cls().name()) + " : [](" + alive(e.query()) + " => <>(" + alive(e.query()) + " /\\ " + holdsQuery(e.query()) + "))";
++				case org.tzi.use.tla.api.LeadsTo l -> "\\A self \\in " + poolSet(l.from().cls().name()) + " : ((" + alive(l.from()) + " /\\ " + holdsQuery(l.from()) + ") ~> (" + alive(l.to()) + " /\\ " + holdsQuery(l.to()) + "))";
+ 				case org.tzi.use.tla.api.InfinitelyOften i -> throw new PluginError("infinitelyOften lands in a later unit");
+ 			};
+ 		};
+ 	}
+ 
++	/**
++	 * Each query as a RECURSIVE operator over self, its parameters and the state variables its body reads, so that a
++	 * call inside an action passes the values that the action has computed so far. The state variables are found by
++	 * writing each body with every variable as a marker; a call passes its callee's variables, so the loop runs until
++	 * no query reads a new one.
++	 */
++	private void queries(StringBuilder s) {
++		Map<org.tzi.use.tla.api.OpRef, String> bodies = new java.util.LinkedHashMap<>();
++		boolean changed = true;
++		while (changed) {
++			changed = false;
++			for (Ir.Query q : m.queries()) {
++				St st = base();
++				vars.forEach(v -> st.cur.put(v, "v__" + v));
++				st.locals.put("self", new Loc("self", false));
++				q.params().forEach(x -> st.locals.put(x, new Loc("p__" + x, true)));
++				String body = ex(q.body(), st);
++				List<String> read = vars.stream().filter(v -> java.util.regex.Pattern.compile("\\bv__" + java.util.regex.Pattern.quote(v) + "\\b")
++						.matcher(body).find()).toList();
++				bodies.put(q.op(), body);
++				if (!read.equals(stateOf.put(q.op(), read))) {
++					changed = true;
++				}
++			}
++		}
++		for (Ir.Query q : m.queries()) {
++			int arity = 1 + q.params().size() + stateOf.get(q.op()).size();
++			s.append("RECURSIVE ").append(q(q.op())).append('(').append(String.join(", ", java.util.Collections.nCopies(arity, "_"))).append(")\n");
++		}
++		for (Ir.Query q : m.queries()) {
++			List<String> formals = new ArrayList<>(List.of("self"));
++			q.params().forEach(x -> formals.add("p__" + x));
++			stateOf.get(q.op()).forEach(v -> formals.add("v__" + v));
++			s.append(q(q.op())).append('(').append(String.join(", ", formals)).append(") == ").append(bodies.get(q.op())).append('\n');
++		}
++	}
++
++	/** A call of a query: the receiver, the arguments, then the current value of each state variable it reads. */
++	private String queryCall(org.tzi.use.tla.api.OpRef op, String receiver, List<String> args, St st) {
++		List<String> actuals = new ArrayList<>(List.of(receiver));
++		actuals.addAll(args);
++		stateOf.getOrDefault(op, List.of()).forEach(v -> actuals.add(cur(st, v)));
++		return q(op) + "(" + String.join(", ", actuals) + ")";
++	}
++
++	/** A Boolean query of self, in a temporal property: TRUE only when the query is. */
++	private String holdsQuery(org.tzi.use.tla.api.OpRef op) {
++		return "(" + queryCall(op, "self", List.of(), base()) + " = TRUE)";
++	}
++
+ 	private static String alive(org.tzi.use.tla.api.OpRef op) {
+ 		return "(self \\in " + op.cls().name() + ")";
+ 	}
+@@ -933,19 +995,133 @@ final class Emitter {
+ 		if (e instanceof Ir.BoolOp b) {
+ 			return b.args().stream().anyMatch(x -> undef(x, st));
+ 		}
+-		if (e instanceof Ir.AnyOf) {
++		if (e instanceof Ir.AnyOf || e instanceof Ir.QueryCall || e instanceof Ir.FirstMatch || e instanceof Ir.Let) {
+ 			return true;
+ 		}
++		if (e instanceof Ir.Arith a && (a.op() == Ir.ArithOp.DIV || a.op() == Ir.ArithOp.MOD)) {
++			return true;
++		}
++		if (e instanceof Ir.IfThen f) {
++			return undef(f.cond(), st) || undef(f.then(), st) || undef(f.otherwise(), st);
++		}
++		if (e instanceof Ir.Unary u) {
++			return u.op() == Ir.UnaryOp.FIRST || u.op() == Ir.UnaryOp.LAST || undef(u.e(), st);
++		}
++		if (e instanceof Ir.Binary b) {
++			return undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
++		}
++		if (e instanceof Ir.Filter f) {
++			return undef(f.s(), st);
++		}
++		if (e instanceof Ir.SetMap f) {
++			return undef(f.s(), st);
++		}
+ 		if (e instanceof Ir.SetOp s && s.op() != Ir.SetKind.IN) {
+ 			return undef(s.s(), st) || (s.op() == Ir.SetKind.MINUS && undef(s.x(), st));
+ 		}
+ 		return false;
+ 	}
+ 
++	private static boolean strictRight(Ir.BinaryOp op) {
++		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT;
++	}
++
++	/** body with v bound to bound, then v's earlier binding restored. */
++	private String bound(Ir.LocalRef v, String bound, St st, java.util.function.Supplier<String> body) {
++		Loc saved = st.locals.put(v.name(), new Loc(bound, false));
++		String text = body.get();
++		if (saved == null) {
++			st.locals.remove(v.name());
++		} else {
++			st.locals.put(v.name(), saved);
++		}
++		return text;
++	}
++
++	/** The new expressions of U11: the undefined rule guards each one whose operands can be undefined. */
++	private String exU11(Ir.Expr e, St st) {
++		return switch (e) {
++			case Ir.IfThen f -> {
++				String body = "(IF " + truth(f.cond(), st) + " THEN " + ex(f.then(), st) + " ELSE " + ex(f.otherwise(), st) + ")";
++				yield undef(f.cond(), st) ? "(IF (" + ex(f.cond(), st) + ") = Undef THEN Undef ELSE " + body + ")" : body;
++			}
++			case Ir.Let l -> {
++				String name = "l__" + l.v().name();
++				String value = ex(l.value(), st);
++				Loc saved = st.locals.put(l.v().name(), new Loc(name, true));
++				String body = ex(l.body(), st);
++				if (saved == null) {
++					st.locals.remove(l.v().name());
++				} else {
++					st.locals.put(l.v().name(), saved);
++				}
++				yield "(LET " + name + " == " + value + " IN " + body + ")";
++			}
++			case Ir.Unary u -> {
++				String x = ex(u.e(), st);
++				String body = switch (u.op()) {
++					case CARD -> "Cardinality(" + x + ")";
++					case LEN -> "Len(" + x + ")";
++					case SET_EMPTY -> "(" + x + " = {})";
++					case SET_NOT_EMPTY -> "(" + x + " # {})";
++					case SEQ_EMPTY -> "(" + x + " = <<>>)";
++					case SEQ_NOT_EMPTY -> "(" + x + " # <<>>)";
++					case FIRST -> "(IF " + x + " = <<>> THEN Undef ELSE Head(" + x + "))";
++					case LAST -> "(IF " + x + " = <<>> THEN Undef ELSE " + x + "[Len(" + x + ")])";
++				};
++				yield guarded(u.e(), u.e(), st, body);
++			}
++			case Ir.Binary b -> {
++				String a = ex(b.a(), st);
++				String x = ex(b.b(), st);
++				String body = switch (b.op()) {
++					case UNION -> "(" + a + " \\cup " + x + ")";
++					case INTERSECTION -> "(" + a + " \\cap " + x + ")";
++					case INCLUDES_ALL -> "(" + x + " \\subseteq " + a + ")";
++					case EXCLUDES -> "(" + x + " \\notin " + a + ")";
++					case COUNT -> "(IF " + x + " \\in " + a + " THEN 1 ELSE 0)";
++					case APPEND -> "Append(" + a + ", " + x + ")";
++					case CONCAT -> "(" + a + " \\o " + x + ")";
++				};
++				yield guarded(b.a(), strictRight(b.op()) ? b.b() : b.a(), st, body);
++			}
++			case Ir.Range r -> {
++				String lo = ex(r.lo(), st);
++				String hi = ex(r.hi(), st);
++				String body = r.seq() ? "[i__ \\in 1..(" + hi + " - " + lo + " + 1) |-> " + lo + " + i__ - 1]" : "(" + lo + ".." + hi + ")";
++				boolean maybe = undef(r.lo(), st) || undef(r.hi(), st);
++				yield maybe ? "(IF (" + lo + ") = Undef \\/ (" + hi + ") = Undef THEN " + (r.seq() ? "<<Undef>>" : "{Undef}") + " ELSE " + body + ")" : body;
++			}
++			case Ir.Filter f -> {
++				String it = "it__" + f.v().name();
++				String set = ex(f.s(), st);
++				String test = bound(f.v(), it, st, () -> truth(f.body(), st));
++				String keep = f.reject() ? "~" + test : test;
++				String body = f.seq() ? "SelectSeq(" + set + ", LAMBDA " + it + " : " + keep + ")" : "{" + it + " \\in " + set + " : " + keep + "}";
++				yield guarded(f.s(), f.s(), st, body);
++			}
++			case Ir.SetMap f -> {
++				String it = "it__" + f.v().name();
++				String set = ex(f.s(), st);
++				String value = bound(f.v(), it, st, () -> ex(f.body(), st));
++				yield guarded(f.s(), f.s(), st, "{" + value + " : " + it + " \\in " + set + "}");
++			}
++			case Ir.FirstMatch f -> {
++				String it = "it__" + f.v().name();
++				String seq = ex(f.s(), st);
++				String matches = "SelectSeq(" + seq + ", LAMBDA " + it + " : " + bound(f.v(), it, st, () -> truth(f.body(), st)) + ")";
++				yield guarded(f.s(), f.s(), st, "(IF " + matches + " = <<>> THEN Undef ELSE Head(" + matches + "))");
++			}
++			case Ir.QueryCall c -> queryCall(c.op(), ex(c.receiver(), st), c.args().stream().map(x -> ex(x, st)).toList(), st);
++			case Ir.AllOf a -> cur(st, a.cls().name());
++			default -> throw new PluginError("an expression lands in a later unit");
++		};
++	}
++
+ 	/** (IF a = Undef \/ b = Undef THEN Undef ELSE body), or the body when neither operand can be undefined. */
+ 	private String guarded(Ir.Expr a, Ir.Expr b, St st, String body) {
+ 		List<String> tests = new ArrayList<>();
+-		for (Ir.Expr x : List.of(a, b)) {
++		for (Ir.Expr x : a == b ? List.of(a) : List.of(a, b)) {
+ 			if (undef(x, st)) {
+ 				tests.add("((" + ex(x, st) + ") = Undef)");
+ 			}
+@@ -990,8 +1166,12 @@ final class Emitter {
+ 				case ADD -> "+";
+ 				case SUB -> "-";
+ 				case MUL -> "*";
++				case DIV -> "UseDiv";
++				case MOD -> "UseMod";
+ 			};
+-			return guarded(a.a(), a.b(), st, "(" + ex(a.a(), st) + " " + op + " " + ex(a.b(), st) + ")");
++			String body = a.op() == Ir.ArithOp.DIV || a.op() == Ir.ArithOp.MOD ? op + "(" + ex(a.a(), st) + ", " + ex(a.b(), st) + ")"
++					: "(" + ex(a.a(), st) + " " + op + " " + ex(a.b(), st) + ")";
++			return guarded(a.a(), a.b(), st, body);
+ 		}
+ 		if (e instanceof Ir.Compare c) {
+ 			String op = switch (c.op()) {
+@@ -1043,13 +1223,16 @@ final class Emitter {
+ 			}
+ 			return "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
+ 		}
+-		throw new PluginError("an expression lands in a later unit");
++		return exU11(e, st);
+ 	}
+ 
+ 	private String boolOp(Ir.BoolOp b, St st) {
+ 		if (b.op() == Ir.BoolKind.NOT) {
+ 			return "UNot(" + ex(b.args().get(0), st) + ")";
+ 		}
++		if (b.op() == Ir.BoolKind.XOR) {
++			return "UXor(" + ex(b.args().get(0), st) + ", " + ex(b.args().get(1), st) + ")";
++		}
+ 		if (b.op() == Ir.BoolKind.IMPLIES) {
+ 			return "UOr(UNot(" + ex(b.args().get(0), st) + "), " + ex(b.args().get(1), st) + ")";
+ 		}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+index 8c0d7926..37a484d6 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+@@ -1,6 +1,9 @@
+ package org.tzi.use.tla.core;
+ 
+-/** The operators that every generated module defines: the undefined value's logic and the pool's first free value. */
++/**
++ * The operators that every generated module defines: the undefined value's logic, the pool's first free value, and
++ * USE's div and mod, which truncate toward zero where TLA+'s \div and % round toward negative infinity.
++ */
+ public enum Prelude {
+ 	STANDARD;
+ 
+@@ -11,6 +14,9 @@ public enum Prelude {
+ 				UOr(a, b) == IF (a = TRUE) \\/ (b = TRUE) THEN TRUE ELSE IF (a = FALSE) /\\ (b = FALSE) THEN FALSE ELSE Undef
+ 				UAnd(a, b) == IF (a = FALSE) \\/ (b = FALSE) THEN FALSE ELSE IF (a = TRUE) /\\ (b = TRUE) THEN TRUE ELSE Undef
+ 				UNot(a) == IF a = Undef THEN Undef ELSE ~a
++				UXor(a, b) == IF (a = Undef) \\/ (b = Undef) THEN Undef ELSE a # b
++				UseDiv(a, b) == IF b = 0 THEN Undef ELSE LET q == (IF a >= 0 THEN a ELSE -a) \\div (IF b > 0 THEN b ELSE -b) IN IF (a >= 0) = (b > 0) THEN q ELSE -q
++				UseMod(a, b) == IF b = 0 THEN Undef ELSE a - b * UseDiv(a, b)
+ 				AnyOf(matches, where) == IF matches = {} THEN Undef ELSE IF \\E a, b \\in matches : a # b THEN Assert(FALSE, where) ELSE CHOOSE x \\in matches : TRUE
+ 				""";
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+index 7ad4b71f..3d57fb26 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+@@ -14,6 +14,7 @@ import org.tzi.use.uml.ocl.expr.ExpAllInstances;
+ import org.tzi.use.uml.ocl.expr.ExpAny;
+ import org.tzi.use.uml.ocl.expr.ExpAttrOp;
+ import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
++import org.tzi.use.uml.ocl.expr.ExpCollect;
+ import org.tzi.use.uml.ocl.expr.ExpCollectionLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpConstBoolean;
+ import org.tzi.use.uml.ocl.expr.ExpConstInteger;
+@@ -22,9 +23,16 @@ import org.tzi.use.uml.ocl.expr.ExpConstant;
+ import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
+ import org.tzi.use.uml.ocl.expr.ExpExists;
+ import org.tzi.use.uml.ocl.expr.ExpForAll;
++import org.tzi.use.uml.ocl.expr.ExpIf;
++import org.tzi.use.uml.ocl.expr.ExpLet;
++import org.tzi.use.uml.ocl.expr.ExpObjOp;
+ import org.tzi.use.uml.ocl.expr.ExpQuery;
++import org.tzi.use.uml.ocl.expr.ExpRange;
++import org.tzi.use.uml.ocl.expr.ExpReject;
++import org.tzi.use.uml.ocl.expr.ExpSelect;
+ import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
++import org.tzi.use.uml.ocl.expr.ExpSortedBy;
+ import org.tzi.use.uml.ocl.expr.ExpStdOp;
+ import org.tzi.use.uml.ocl.expr.ExpUndefined;
+ import org.tzi.use.uml.ocl.expr.ExpVariable;
+@@ -33,8 +41,9 @@ import org.tzi.use.uml.ocl.type.Type;
+ import org.tzi.use.uml.sys.MSystem;
+ 
+ /**
+- * Lowers an OCL expression into the intermediate model. The U3 rows of the standard operations are the cases of
++ * Lowers an OCL expression into the intermediate model. The rows of the standard operations are the cases of
+  * {@link #stdOp}: each row has its claim in the spec, and every other operation is refused with UNKNOWN_OPERATION.
++ * A call of a query operation lowers to a QueryCall, and the query is noted in Refusals for StateLowering to lower.
+  */
+ final class ExprLowering {
+ 	private final Refusals refusals;
+@@ -62,6 +71,18 @@ final class ExprLowering {
+ 			case ExpForAll f -> forAll(f);
+ 			case ExpExists x -> exists(x);
+ 			case ExpAny a -> any(a);
++			case ExpIf f -> all(List.of(f.getCondition(), f.getThenExpression(), f.getElseExpression()))
++					.map(x -> new Ir.IfThen(x.get(0), x.get(1), x.get(2)));
++			case ExpLet l -> all(List.of(l.getVarExpression(), l.getInExpression()))
++					.map(x -> new Ir.Let(new Ir.LocalRef(l.getVarname()), x.get(0), x.get(1)));
++			case ExpAllInstances a -> Optional.of(new Ir.AllOf(new ClassRef(a.getSourceType().name())));
++			case ExpSelect q -> filter(q, false);
++			case ExpReject q -> filter(q, true);
++			case ExpObjOp o -> query(o);
++			case ExpSortedBy q when q.getQueryExpression().type().isTypeOfString() -> {
++				refusals.refuse(RefusalCode.SORT_STRING_KEY, element, "sortedBy over " + q.getRangeExpression().type() + " with a String key");
++				yield Optional.empty();
++			}
+ 			default -> {
+ 				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + e.getClass().getSimpleName());
+ 				yield Optional.empty();
+@@ -75,8 +96,16 @@ final class ExprLowering {
+ 	}
+ 
+ 	private Optional<Ir.Expr> literal(ExpCollectionLiteral lit, boolean set) {
++		Expression[] parts = lit.getElemExpr();
++		if (parts.length == 1 && parts[0] instanceof ExpRange r) {
++			return all(List.of(r.getStart(), r.getEnd())).map(x -> new Ir.Range(x.get(0), x.get(1), !set));
++		}
+ 		List<Ir.Expr> elements = new ArrayList<>();
+-		for (Expression x : lit.getElemExpr()) {
++		for (Expression x : parts) {
++			if (x instanceof ExpRange) {
++				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression range next to other elements of a collection literal");
++				return Optional.empty();
++			}
+ 			Optional<Ir.Expr> one = lower(x);
+ 			if (one.isEmpty()) {
+ 				return Optional.empty();
+@@ -114,10 +143,50 @@ final class ExprLowering {
+ 				range.get(), body.get()));
+ 	}
+ 
++	/** Each expression lowered, in order, or empty after the first refusal. */
++	private Optional<List<Ir.Expr>> all(List<Expression> es) {
++		List<Ir.Expr> out = new ArrayList<>();
++		for (Expression e : es) {
++			Optional<Ir.Expr> one = lower(e);
++			if (one.isEmpty()) {
++				return Optional.empty();
++			}
++			out.add(one.get());
++		}
++		return Optional.of(out);
++	}
++
++	/** select or reject over a Set or a Sequence. */
++	private Optional<Ir.Expr> filter(ExpQuery q, boolean reject) {
++		Type range = q.getRangeExpression().type();
++		if (q.getVariableDeclarations().size() != 1 || !(range.isTypeOfSet() || range.isTypeOfSequence())) {
++			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression " + q.name() + " over " + range + " that is not a Set or a Sequence");
++			return Optional.empty();
++		}
++		return all(List.of(q.getRangeExpression(), q.getQueryExpression())).map(x -> new Ir.Filter(
++				new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1), reject, range.isTypeOfSequence()));
++	}
++
++	/** A call of a query operation, which StateLowering lowers once as an operator. An operation with a body of statements is refused. */
++	private Optional<Ir.Expr> query(ExpObjOp o) {
++		MOperation op = o.getOperation();
++		if (!op.hasExpression()) {
++			refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "call of the operation " + op.cls().name() + "::" + op.name() + " in an expression");
++			return Optional.empty();
++		}
++		OpRef ref = new OpRef(new ClassRef(op.cls().name()), op.name());
++		refusals.noteQuery(ref, op);
++		return all(List.of(o.getArguments())).map(x -> new Ir.QueryCall(ref, x.get(0), x.subList(1, x.size())));
++	}
++
+ 	/** any over a Set, a Bag literal or an undefined Bag. A Bag literal lowers to the set of its elements: any reads no count. */
+ 	private Optional<Ir.Expr> any(ExpAny a) {
+ 		Expression range = a.getRangeExpression();
+ 		Optional<Ir.Expr> source;
++		if (range.type().isTypeOfSequence()) {
++			return all(List.of(range, a.getQueryExpression()))
++					.map(x -> new Ir.FirstMatch(new Ir.LocalRef(a.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
++		}
+ 		if (range instanceof ExpBagLiteral bag) {
+ 			source = literal(bag, true);
+ 		} else if (range.type().isTypeOfSet() || (range instanceof ExpUndefined && range.type().isTypeOfBag())) {
+@@ -197,6 +266,8 @@ final class ExprLowering {
+ 			case "+" -> Ir.ArithOp.ADD;
+ 			case "-" -> Ir.ArithOp.SUB;
+ 			case "*" -> Ir.ArithOp.MUL;
++			case "div" -> Ir.ArithOp.DIV;
++			case "mod" -> Ir.ArithOp.MOD;
+ 			default -> null;
+ 		};
+ 		Ir.CompareOp cmp = switch (name) {
+@@ -212,6 +283,25 @@ final class ExprLowering {
+ 			refusals.refuse(RefusalCode.ENABLED_OUTSIDE_INVARIANT, element, "oclIsEnabled()");
+ 			return Optional.empty();
+ 		}
++		if (name.equals("pow")) {
++			return barePow(s);
++		}
++		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
++				&& c.getVariableDeclarations().size() == 1) {
++			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
++					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
++		}
++		if (name.equals("-") && args.length == 1 && isInt(args[0])) {
++			return lower(args[0]).map(x -> new Ir.Arith(Ir.ArithOp.SUB, new Ir.IntLit(0), x));
++		}
++		Optional<Ir.UnaryOp> unary = args.length == 1 ? unaryOp(name, args[0].type()) : Optional.empty();
++		if (unary.isPresent()) {
++			return lower(args[0]).map(x -> new Ir.Unary(unary.get(), x));
++		}
++		Optional<Ir.BinaryOp> binary = args.length == 2 ? binaryOp(name, args[0].type(), args[1].type()) : Optional.empty();
++		if (binary.isPresent()) {
++			return all(List.of(args)).map(x -> new Ir.Binary(binary.get(), x.get(0), x.get(1)));
++		}
+ 		boolean fits = false;
+ 		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
+ 		if (setMinus) {
+@@ -222,12 +312,12 @@ final class ExprLowering {
+ 		} else if (cmp != null) {
+ 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
+ 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));
+-		} else if (name.equals("and") || name.equals("or") || name.equals("implies")) {
++		} else if (name.equals("and") || name.equals("or") || name.equals("implies") || name.equals("xor")) {
+ 			fits = args.length == 2;
+ 		} else if (name.equals("not") || name.equals("isUndefined")) {
+ 			fits = args.length == 1;
+ 		} else if (name.equals("includes")) {
+-			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
++			fits = args.length == 2 && args[0].type().isTypeOfSet();
+ 		} else if (name.equals("including")) {
+ 			fits = args.length == 2 && args[0].type().isTypeOfSet() && isInt(args[1]);
+ 		}
+@@ -253,6 +343,7 @@ final class ExprLowering {
+ 			case "or" -> new Ir.BoolOp(Ir.BoolKind.OR, lowered);
+ 			case "not" -> new Ir.BoolOp(Ir.BoolKind.NOT, lowered);
+ 			case "implies" -> new Ir.BoolOp(Ir.BoolKind.IMPLIES, lowered);
++			case "xor" -> new Ir.BoolOp(Ir.BoolKind.XOR, lowered);
+ 			case "-" -> new Ir.SetOp(Ir.SetKind.MINUS, lowered.get(1), lowered.get(0));
+ 			case "including" -> new Ir.SetOp(Ir.SetKind.INCLUDING, lowered.get(1), lowered.get(0));
+ 			case "isUndefined" -> new Ir.IsUndef(lowered.get(0));
+@@ -260,7 +351,46 @@ final class ExprLowering {
+ 		});
+ 	}
+ 
++	private static Optional<Ir.UnaryOp> unaryOp(String name, Type t) {
++		boolean set = t.isTypeOfSet();
++		boolean seq = t.isTypeOfSequence();
++		return Optional.ofNullable(switch (name) {
++			case "size" -> set ? Ir.UnaryOp.CARD : seq || t.isTypeOfString() ? Ir.UnaryOp.LEN : null;
++			case "isEmpty" -> set ? Ir.UnaryOp.SET_EMPTY : seq ? Ir.UnaryOp.SEQ_EMPTY : null;
++			case "notEmpty" -> set ? Ir.UnaryOp.SET_NOT_EMPTY : seq ? Ir.UnaryOp.SEQ_NOT_EMPTY : null;
++			case "first" -> seq ? Ir.UnaryOp.FIRST : null;
++			case "last" -> seq ? Ir.UnaryOp.LAST : null;
++			default -> null;
++		});
++	}
++
++	private static Optional<Ir.BinaryOp> binaryOp(String name, Type a, Type b) {
++		boolean sets = a.isTypeOfSet() && b.isTypeOfSet();
++		return Optional.ofNullable(switch (name) {
++			case "union" -> sets ? Ir.BinaryOp.UNION : null;
++			case "intersection" -> sets ? Ir.BinaryOp.INTERSECTION : null;
++			case "includesAll" -> sets ? Ir.BinaryOp.INCLUDES_ALL : null;
++			case "excludes" -> a.isTypeOfSet() ? Ir.BinaryOp.EXCLUDES : null;
++			case "count" -> a.isTypeOfSet() ? Ir.BinaryOp.COUNT : null;
++			case "append" -> a.isTypeOfSequence() ? Ir.BinaryOp.APPEND : null;
++			case "concat" -> a.isTypeOfString() && b.isTypeOfString() ? Ir.BinaryOp.CONCAT : null;
++			default -> null;
++		});
++	}
++
++	/** pow gives a Real, which has no TLA+ value: refused wherever it stands, naming pow. */
++	private Optional<Ir.Expr> barePow(ExpStdOp s) {
++		refusals.refuse(RefusalCode.BARE_POW, element, "operation pow(" + s.args()[0].type().shortName() + ", " + s.args()[1].type().shortName()
++				+ "), whose result is a Real,");
++		return Optional.empty();
++	}
++
+ 	private Optional<Ir.Expr> unknownOperation(ExpStdOp s) {
++		for (Expression a : s.args()) {
++			if (a instanceof ExpStdOp p && p.opname().equals("pow")) {
++				return barePow(p);
++			}
++		}
+ 		StringBuilder text = new StringBuilder(s.opname()).append('(');
+ 		Expression[] args = s.args();
+ 		for (int i = 0; i < args.length; i++) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
+index 032b74c0..f0838683 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Refusals.java
+@@ -1,18 +1,23 @@
+ package org.tzi.use.tla.read;
+ 
+ import java.util.ArrayList;
++import java.util.LinkedHashMap;
+ import java.util.LinkedHashSet;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Set;
++import org.tzi.use.tla.api.OpRef;
+ import org.tzi.use.tla.api.Refusal;
+ import org.tzi.use.tla.api.RefusalCode;
+ import org.tzi.use.tla.api.Site;
++import org.tzi.use.uml.mm.MOperation;
+ 
+ /** The refusals of one lowering run, in the order raised, without repeats. A disabled code raises nothing. */
+ final class Refusals {
+ 	private final Set<RefusalCode> disabled;
+ 	private final Set<String> seen = new LinkedHashSet<>();
+ 	private final List<Refusal> list = new ArrayList<>();
++	private final Map<OpRef, MOperation> queries = new LinkedHashMap<>();
+ 
+ 	Refusals(Set<RefusalCode> disabled) {
+ 		this.disabled = disabled;
+@@ -37,6 +42,16 @@ final class Refusals {
+ 		return list.stream().anyMatch(r -> r.site().element().equals(element));
+ 	}
+ 
++	/** Notes a query operation that an expression calls, so that StateLowering lowers it once. */
++	void noteQuery(OpRef ref, MOperation op) {
++		queries.putIfAbsent(ref, op);
++	}
++
++	/** The noted queries, in the order first noted. */
++	Map<OpRef, MOperation> queries() {
++		return queries;
++	}
++
+ 	List<Refusal> all() {
+ 		return list;
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index d10850ba..4189d4e2 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -95,10 +95,15 @@ final class StateLowering {
+ 				}
+ 			}
+ 		}
+-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries(), refinement());
++		List<Ir.Invariant> invariants = invariants();
++		Optional<Ir.Refinement> refinement = refinement();
++		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
+ 	}
+ 
+-	/** The Boolean queries that the temporal properties name, each once, in the order of first use. */
++	/**
++	 * The Boolean queries that the temporal properties name, then the queries that an expression calls, each once, in
++	 * the order of first use. Lowering a query's body can note more queries, so the loop runs until none is new.
++	 */
+ 	private List<Ir.Query> queries() {
+ 		java.util.Set<OpRef> named = new java.util.LinkedHashSet<>();
+ 		for (org.tzi.use.tla.api.TemporalProperty p : settings.properties()) {
+@@ -114,12 +119,29 @@ final class StateLowering {
+ 		}
+ 		List<Ir.Query> out = new ArrayList<>();
+ 		for (OpRef ref : named) {
+-			MOperation op = model.getClass(ref.cls().name()).operation(ref.name(), true);
+-			new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, b)));
++			query(ref, model.getClass(ref.cls().name()).operation(ref.name(), true), out);
++		}
++		boolean grew = true;
++		while (grew) {
++			grew = false;
++			for (java.util.Map.Entry<OpRef, MOperation> e : List.copyOf(refusals.queries().entrySet())) {
++				if (named.add(e.getKey())) {
++					query(e.getKey(), e.getValue(), out);
++					grew = true;
++				}
++			}
+ 		}
+ 		return out;
+ 	}
+ 
++	private void query(OpRef ref, MOperation op, List<Ir.Query> out) {
++		List<String> params = new ArrayList<>();
++		for (int i = 0; i < op.paramList().size(); i++) {
++			params.add(op.paramList().varDecl(i).name());
++		}
++		new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, params, b)));
++	}
++
+ 	private static OpRef opRef(MClass cls, MOperation op) {
+ 		return new OpRef(new ClassRef(cls.name()), op.name());
+ 	}

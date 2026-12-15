@@ -1,0 +1,51 @@
+Error: tla: UNKNOWN_EXPRESSION C::s: expression ExpSelect is not supported.
+Error: tla: UNKNOWN_OPERATION C::inc: operation append(Sequence(Integer), Integer) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::letIn: expression ExpLet is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::ifThenElse: expression ExpIf is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::nestedIf: expression ExpIf is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::overlapFirst: expression ExpIf is not supported.
+Error: tla: UNKNOWN_OPERATION C::boolOps: operation xor(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::emptyQuant: expression ExpSelect is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::anySeq: expression any over Sequence(Integer) that is not a Set or a Bag literal is not supported.
+Error: tla: UNKNOWN_OPERATION C::setLiteral: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::membership: operation excludes(Set(Integer), Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::setAlgebra: operation union(Set(Integer), Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::subset: operation includesAll(Set(Integer), Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::filter: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::collectSet: operation asSet(Bag(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::strings: operation concat(String, String) is not supported.
+Error: tla: UNKNOWN_OPERATION C::arith: operation div(Integer, Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::range: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::unaryMinus: operation -(Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::seqOps: operation size(Sequence(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::cardinality: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::recursion: expression ExpObjOp is not supported.
+Error: tla: UNKNOWN_OPERATION C::seqAttribute: operation size(Sequence(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::everyObject: operation size(Set(C)) is not supported.
+core: exit 2
+USE check: 3 of 3 states with 0 failures
+Error: tla: UNKNOWN_EXPRESSION C::s: expression ExpSelect is not supported.
+Error: tla: UNKNOWN_OPERATION C::inc: operation append(Sequence(Integer), Integer) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::letIn: expression ExpLet is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::ifThenElse: expression ExpIf is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::nestedIf: expression ExpIf is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::overlapFirst: expression ExpIf is not supported.
+Error: tla: UNKNOWN_OPERATION C::boolOps: operation xor(Boolean, Boolean) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::emptyQuant: expression ExpSelect is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::anySeq: expression any over Sequence(Integer) that is not a Set or a Bag literal is not supported.
+Error: tla: UNKNOWN_OPERATION C::setLiteral: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::membership: operation excludes(Set(Integer), Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::setAlgebra: operation union(Set(Integer), Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::subset: operation includesAll(Set(Integer), Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::filter: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::collectSet: operation asSet(Bag(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::strings: operation concat(String, String) is not supported.
+Error: tla: UNKNOWN_OPERATION C::arith: operation div(Integer, Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::range: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::unaryMinus: operation -(Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION C::seqOps: operation size(Sequence(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::cardinality: operation size(Set(Integer)) is not supported.
+Error: tla: UNKNOWN_EXPRESSION C::recursion: expression ExpObjOp is not supported.
+Error: tla: UNKNOWN_OPERATION C::seqAttribute: operation size(Sequence(Integer)) is not supported.
+Error: tla: UNKNOWN_OPERATION C::everyObject: operation size(Set(C)) is not supported.
+LIVE FAIL
