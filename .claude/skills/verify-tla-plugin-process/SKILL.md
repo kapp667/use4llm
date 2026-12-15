@@ -144,7 +144,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java` | the check plan of a process model, deadlock checking on |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Processes`, `Goto`, `Step`, `Either`, `Branch`, `With`, `Procedure`, `ProcCall` |
 
-Sync commit: `LEAD-SETS`. U8 added procedure calls to this skill's scope, and the check passes on the U8 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `fa774140`. U8 added procedure calls to this skill's scope, and the check passes on the U8 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

@@ -147,7 +147,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `f8e27ac1`. U7 added `either` and `with` to a process step and the expressions `any`, `exists`, `implies`, set difference and `including` to `BodyLowering`, `ExprLowering`, `Emitter` and `Prelude`. A settings step of the scope holds none of them, and the rows of the scope emit the same text. The model's steps for this skill did not change, and the check passes on the U7 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `fa774140`. U8 added the lowering of a procedure call in a process step to `BodyLowering` and `Emitter`. A settings step of the scope holds no procedure call, and its rows emit the same text, because the frame prefix of a body that is no procedure equals the record name it had. The model's steps for this skill did not change, and the check passes on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
