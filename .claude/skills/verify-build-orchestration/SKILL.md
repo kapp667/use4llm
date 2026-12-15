@@ -95,5 +95,7 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite |
 | `.github/workflows/full.yml` | The planted-fault step and the uncached test step that the CI-proved features cite |
 
-Sync commit: `32691cde`. The three journeys passed on the commit that follows it, which changes only this skill.
+Sync commit: `0bfa4af2`. The commit changed `.bazelrc` and `pr.yml` outside the covered parts: the comment of the disk-cache
+row and a cache-shrink step. No journey covers either, and the CI steps that the features cite are unchanged. No journey ran.
+The three journeys passed on the commit that follows the earlier sync commit `32691cde`, which changes only this skill.
 The fixes of issue #210 and of the TlaPlugin test sizes landed in the commits up to it.
