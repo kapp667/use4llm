@@ -18,7 +18,7 @@ index 71c1135c..820a57de 100644
 +        "_planted_use_home": attr.label(default = "//use-assembly:use_home", allow_files = True),
          "first": attr.int(mandatory = True),
          "last": attr.int(mandatory = True),
-         "use_home": attr.label(default = "//use-assembly:use_home"),
+         "use_home": attr.label(default = "//use-assembly:use_home_tla"),
 diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
 index acc1248f..a6ea2eb1 100644
 --- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
