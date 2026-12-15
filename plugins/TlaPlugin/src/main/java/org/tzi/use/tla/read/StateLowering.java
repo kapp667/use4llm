@@ -305,6 +305,33 @@ final class StateLowering {
 		return Optional.of(new Ir.End(e.name(), new ClassRef(e.cls().name()), new Ir.Multiplicity(r.getLower(), upper)));
 	}
 
+	/**
+	 * The procedures that the body reaches through its calls, each lowered once, so a recursive call graph ends here
+	 * and ModelAnalysis refuses it (2.9). An operation with a calls line is refused as a procedure (2.10).
+	 */
+	private List<Ir.Procedure> procedures(Ir.Body body) {
+		Map<OpRef, Ir.Procedure> out = new java.util.LinkedHashMap<>();
+		java.util.Deque<Ir.ProcCall> todo = new java.util.ArrayDeque<>(body.calls());
+		while (!todo.isEmpty()) {
+			OpRef callee = todo.pop().callee();
+			if (out.containsKey(callee)) {
+				continue;
+			}
+			MOperation op = model.getClass(callee.cls().name()).operation(callee.name(), true);
+			if (settings.ops().get(callee) instanceof ConcurrentCalls) {
+				refusals.refuse(RefusalCode.SETTING_TWO_ROLES, callee.toString(), "calls", "procedure");
+			}
+			List<String> params = new ArrayList<>();
+			for (int i = 0; i < op.paramList().size(); i++) {
+				params.add(op.paramList().varDecl(i).name());
+			}
+			Ir.Procedure p = new Ir.Procedure(callee, params, BodyLowering.lowerProcess(refusals, callee, op.getStatement()));
+			out.put(callee, p);
+			todo.addAll(p.body().calls());
+		}
+		return List.copyOf(out.values());
+	}
+
 	/** One CallStep per settings step. Other roles are refused or, with none, left alone: nothing can call them. */
 	private Optional<Ir.Action> operation(MClass cls, MOperation op) {
 		OpRef ref = opRef(cls, op);
@@ -337,7 +364,8 @@ final class StateLowering {
 						+ " (no caller binds or checks them)");
 				return Optional.empty();
 			}
-			return Optional.of(new Ir.Processes(ref, BodyLowering.lowerProcess(refusals, ref, op.getStatement())));
+			Ir.Body body = BodyLowering.lowerProcess(refusals, ref, op.getStatement());
+			return Optional.of(new Ir.Processes(ref, body, procedures(body)));
 		}
 		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
 			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);

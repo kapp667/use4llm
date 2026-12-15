@@ -59,6 +59,7 @@ final class ModelAnalysis {
 		}
 		in.model().init().ifPresent(i -> checkBody(i.op(), i.body(), out));
 		lateCreation(in.model(), out);
+		recursion(in.model(), out);
 		return out;
 	}
 
@@ -81,11 +82,65 @@ final class ModelAnalysis {
 				case Ir.CreateStep c when procs.contains(c.cls().name()) -> out.add(late(c.cls().name(), "the environment step that creates", c.cls().name()));
 				case Ir.CallStep c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
 				case Ir.CallRecords c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
-				case Ir.Processes c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
+				case Ir.Processes c -> {
+					creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
+					c.procedures().forEach(p -> creates(p.body(), procs).ifPresent(cls -> out.add(late(p.op().toString(), "a step that can create", cls))));
+				}
 				default -> {
 				}
 			}
 		}
+	}
+
+	/** A procedure that can call itself, directly or through others, is refused: its frame and stack are not translated. */
+	private static void recursion(Ir.Model m, List<Refusal> out) {
+		java.util.Set<OpRef> refused = new java.util.TreeSet<>(java.util.Comparator.comparing(OpRef::toString));
+		for (Ir.Action a : m.actions()) {
+			if (a instanceof Ir.Processes p) {
+				java.util.Map<OpRef, Ir.Procedure> byOp = new java.util.HashMap<>();
+				p.procedures().forEach(q -> byOp.put(q.op(), q));
+				for (Ir.Procedure q : p.procedures()) {
+					if (reaches(byOp, q.op(), q.op(), new java.util.HashSet<>()) && refused.add(q.op())) {
+						out.add(Refusal.of(RefusalCode.RECURSIVE_PROCEDURE, Site.of(q.op().toString()), "a recursive procedure, " + q.op()
+								+ " (a procedure that can call itself)"));
+					}
+					if (q.body().steps().stream().anyMatch(s -> tailCall(s.stmts())) && refused.add(q.op())) {
+						out.add(Refusal.of(RefusalCode.UNKNOWN_STATEMENT, Site.of(q.op().toString()), "a call that ends the body of the procedure "
+								+ q.op() + " (a tail call)"));
+					}
+				}
+			}
+		}
+	}
+
+	/** A call followed by the Goto to Done ends the procedure: its return point would end the process. */
+	private static boolean tailCall(List<Ir.Stmt> stmts) {
+		for (int i = 0; i < stmts.size(); i++) {
+			boolean found = switch (stmts.get(i)) {
+				case Ir.ProcCall c -> i + 1 < stmts.size() && stmts.get(i + 1) instanceof Ir.Goto g && g.target().name().equals("Done");
+				case Ir.If f -> tailCall(f.then()) || tailCall(f.otherwise());
+				case Ir.Either e -> e.branches().stream().anyMatch(b -> tailCall(stmts(b.stmts())));
+				case Ir.With w -> tailCall(stmts(w.stmts()));
+				default -> false;
+			};
+			if (found) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static List<Ir.Stmt> stmts(List<?> xs) {
+		return xs.stream().filter(Ir.Stmt.class::isInstance).map(Ir.Stmt.class::cast).toList();
+	}
+
+	private static boolean reaches(java.util.Map<OpRef, Ir.Procedure> byOp, OpRef from, OpRef target, java.util.Set<OpRef> seen) {
+		for (Ir.ProcCall c : byOp.get(from).body().calls()) {
+			if (c.callee().equals(target) || (seen.add(c.callee()) && byOp.containsKey(c.callee()) && reaches(byOp, c.callee(), target, seen))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static Refusal late(String element, String what, String cls) {
