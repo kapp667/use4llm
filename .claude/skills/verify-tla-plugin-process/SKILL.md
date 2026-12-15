@@ -160,7 +160,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java` | the check plan of a process model, deadlock checking on |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Processes`, `Goto`, `Step`, `Either`, `Branch`, `With`, `Procedure`, `ProcCall`, `Formula`, `EnabledOf` |
 
-Sync commit: `9ca4ca7a`. U9 added the atomic reading of a process body to `Emitter` and the refusals of a body that is not straight to `ModelAnalysis`, both only under a `refines` clause. The pairs of this skill have none, so the steps of a process body are unchanged, and the check passes on the U9 jar through `it_TlaPluginSkillsIT`. `verify-tla-plugin-refines` now covers `refines atomic`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `1bab316d`. U10 lowers `oclIsEnabled()` in an invariant to `ENABLED` of the process action, in `StateLowering`, `ExprLowering` and `Emitter`. The steps of a process body are unchanged. The check gained the two lock toys of `enabled/` and passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

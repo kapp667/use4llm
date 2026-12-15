@@ -97,7 +97,7 @@ The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the rout
 
 `plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
-Sync commit: `29917eb0`. The covered files there have the content they had at the previous sync commit, `cc4112e7`, under `plugins/`. To see whether the covered code changed since then, run this command.
+Sync commit: `1bab316d`. U10 added the refusals `ENABLED_OF_REFUSED_STEP` and `ENABLED_OUTSIDE_INVARIANT` with its new template to `tla-plugin.use`, and the skill counts 67 refusals. The steps of the model did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 	git diff 29917eb0 -- plugins/TlaPlugin/model/tla-plugin.use
