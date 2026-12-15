@@ -1,0 +1,8 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out
+Error: tla: ENABLED_OUTSIDE_INVARIANT W::run: oclIsEnabled() is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::SomeoneCanMove: the invariant reads oclIsEnabled() of W::run, whose process is refused
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP1: the invariant reads oclIsEnabled() of W::run, whose process is refused
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP2: the invariant reads oclIsEnabled() of W::run, whose process is refused
+cmds.cmd> 
+use> 

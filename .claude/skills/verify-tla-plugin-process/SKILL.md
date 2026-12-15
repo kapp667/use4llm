@@ -112,7 +112,7 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
 python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> <broken jar> <tla2tools.jar> --jobs 4
 ```
 
-Make the variant `enabled-first` with `make-broken-jar.sh <USE home> <plugin jar> <broken jar> enabled-first`.
+Make the variants `enabled-first`, `enabled-true` and `enabled-outside` the same way, with the name as the last argument of `make-broken-jar.sh`.
 
 - `terminating` (the default) leaves `Terminating` out of `Next`. The spec parses and TLC runs. Measured, the check exits 1 with `FAIL 150 findings in 51 cases` (`FAIL 55 findings in 30 cases` before U7). With `--only race` it prints `race/n=0/free=false: TLC reports a deadlock in (2, False, 0, 1, 'Done', 'Done'), a process of USE can step or both are done`, with 9 findings in 3 cases, one for each state where both processes are done. A run that ends well is then a deadlock for TLC. The states and transitions still match, so only the deadlock comparison catches it.
 - `await` drops the await of every process step, so a blocked process steps. Measured, the check exits 1 with `FAIL 499 findings in 51 cases`. One finding is `locked/n=0/free=false: TLC reaches (2, False, 0, 1, 'Rel', 'Rel'), USE has no such state`. Both processes took the lock.
@@ -122,6 +122,7 @@ Make the variant `enabled-first` with `make-broken-jar.sh <USE home> <plugin jar
 - `with-await` drops the await that opens a `with` body, so an element that USE refuses is chosen in the spec. Measured, the check exits 1 with `FAIL 58 findings in 51 cases`. With `--only with` it exits 1 with `FAIL 44 findings in 3 cases`: `with/n=0/free=true: TLC moves (2, True, 0, 3, 'W', 'Done') to (1, True, 1, 3, 'X', 'Done'), USE has no such transition`.
 - `choice-call` removes the refusal of a procedure call inside an `either` or a `with` (`BodyLowering.inChoice`), so the plugin lowers a call that USE fails. Measured, the check exits 1 with `FAIL 3 findings in 3 cases` for each of `--only proc-either` and `--only proc-with`: `proc-either/n=0/free=false: the plugin wrote a spec, it must refuse with UNKNOWN_STATEMENT: USE fails the call`.
 - `enabled-first` makes `ENABLED` read only the first step of the process: `Emitter` writes `W_run_Acq` where it writes `W_run`. Measured, with `--only enabled` the check exits 1 with `FAIL 12 findings in 2 cases`. For `lock.use` the four states where a worker can move but not at `Acq` differ. One pair is `enabled-lock: USE has ('Crit', 'Acq', 0, False, True, False), TLC has no such row` and `TLC has ('Crit', 'Acq', 0, False, False, False), USE has no such row`. The unbroken jar passes the same run with 9 and 5 states.
+- `enabled-true` writes `TRUE` for `ENABLED`, and `enabled-outside` drops the refusal of `oclIsEnabled()` outside an invariant. Measured, `enabled-true` with `--only enabled` exits 1 with `FAIL 24 findings in 2 cases`, and one finding is `enabled-lock-fail: TLC has ('Crit', 'Acq', 0, False, True, True), USE has no such row`. The `verify-tla-plugin` journeys `enabled-invariant-violated` and `enabled-refused` fail on these two jars.
 
 The unbroken jar passes every run.
 

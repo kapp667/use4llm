@@ -106,6 +106,12 @@ The journey `refines-violated` loads `u9c-wrong.use`, two processes that take a 
 
 Both expectations were read against the U9 spec before they were copied. Each journey was run on a jar built in a scratch folder (`verify-tla-plugin-refines/make-broken-jar.sh`, which leaves the checkout unchanged). On the `settings` variant, whose atomic `Spec` is `[][TRUE]_vars`, `refines-violated` fails: the run exits 0 and the three files differ from the expected sha256. On the `refusal-off` variant, where `ModelAnalysis` skips the refusals under refines atomic, `refines-non-process-step` fails: the run exits 0 and writes the three files of `Bump`. Each journey passes on the other broken jar and on the unbroken one. The formal check of what a refinement verdict means is `verify-tla-plugin-refines`.
 
+## Live check of ENABLED
+
+The journey `enabled-refused` loads `refuse-enabled-body.use`, the lock toy whose step `Rel` assigns `self.oclIsEnabled()`. `tla out` prints four lines and exits 2, and no file is written. The first is `ENABLED_OUTSIDE_INVARIANT W::run: ...` for the step. The next three are `ENABLED_OF_REFUSED_STEP Lock::<invariant>: ...` for `SomeoneCanMove`, `EnP1` and `EnP2`, because each reads `oclIsEnabled()` of the refused process. The journey `enabled-invariant-violated` loads `u7-lock.use`, whose invariants read `oclIsEnabled()` under `exists` over `W.allInstances()`. `tla -check` prints `INVARIANT_VIOLATED EnP2 after 1 steps` and exits 2. After `p1` takes the lock, `p2` is blocked at `Acq`, so `EnP2` is false. `Lock.tla` and `Lock.cfg` stay, which the sha256 sums show.
+
+Both expectations were read against the U10 spec before they were copied. Each journey was run on a jar built in a scratch folder (`verify-tla-plugin-process/make-broken-jar.sh`, which leaves the checkout unchanged). On the `enabled-true` variant, where `Emitter` writes `TRUE` for `ENABLED`, `enabled-invariant-violated` fails: TLC reports `DEADLOCK after 4 steps` in place of the violation, and the spec files differ from the expected sha256. On the `enabled-outside` variant, where `ExprLowering` skips the refusal of `oclIsEnabled()`, `enabled-refused` fails: the first line reads `UNKNOWN_OPERATION W::run: operation oclIsEnabled(W) is not supported.` Each journey passes on the unbroken jar. The formal check that `oclIsEnabled()` equals `ENABLED` in every state is `verify-tla-plugin-process`.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
@@ -126,8 +132,8 @@ Both expectations were read against the U9 spec before they were copied. Each jo
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable` and the generated header |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes` |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusal `REFINES_NON_PROCESS_STEP`, printed by `refines-non-process-step` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes`, and `ENABLED` in an invariant, proved by the sha256 of the files of `enabled-invariant-violated` |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals `REFINES_NON_PROCESS_STEP`, printed by `refines-non-process-step`, and `ENABLED_OF_REFUSED_STEP`, printed by `enabled-refused` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the report of a violated refinement, printed by `refines-violated` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
