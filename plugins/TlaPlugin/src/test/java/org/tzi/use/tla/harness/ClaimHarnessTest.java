@@ -13,7 +13,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.support.Env;
 
-/** Claims H8 to H10 and H12. H8, H9 and H12 run the real USE shell with the plugin jar. */
+/** Claims H8 to H10, H12 and H13. H8, H9 and H13 run the real USE shell with the plugin jar. */
 class ClaimHarnessTest {
 	private static final List<CoverageRow> ROWS = ClaimParser.parse(Env.resource("coverage.tsv"));
 	private static final Set<UnitId> CLOSED = ClaimParser.closedUnits(Env.resource("closed-units.txt"));
@@ -61,9 +61,13 @@ class ClaimHarnessTest {
 		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(stringForNumber)));
 	}
 
+	/**
+	 * The run counts every row and writes the gate line. Each claim holds and each mutant dies here, so the line is the
+	 * one the real run gives. ClaimRunPart0Test to ClaimRunPart2Test run the real claims and their mutants.
+	 */
 	@Test
 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
-		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+		Summary summary = ClaimHarness.run(ROWS, CLOSED, r -> mutant -> mutant.isEmpty());
 		ClaimHarness.write(summary, Env.work());
 		assertEquals("claims live=72 pending=4 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
 		assertTrue(summary.ok());

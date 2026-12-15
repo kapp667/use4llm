@@ -195,6 +195,25 @@ class ClassSizes(unittest.TestCase):
                 "module[lib].tests.unit.sizes.org.example.LibTest")
 
 
+class ClassSysprops(unittest.TestCase):
+    """The suite key `class_sysprops`: sysprops, and the files they name, that only one test class reads."""
+
+    def test_only_the_listed_class_gets_the_sysprop_and_its_file(self):
+        files = {"PlanTest.java": TEST_BODY % "PlanTest", "plan.txt": "plan\n"}
+
+        def own(m):
+            lib(m)["tests"]["unit"].update(class_sysprops={"org.example.PlanTest": {"plan": "src/test/java/org/example/plan.txt"}})
+        b = junit_tests(generated(files, own))
+        self.assertIn("plan", b["unit_PlanTest"]["sysprops"])
+        self.assertIn("plan.txt", str(b["unit_PlanTest"]["inputs"]))
+        self.assertNotIn("plan", b["unit_LibTest"]["sysprops"])
+        self.assertNotIn("plan.txt", str(b["unit_LibTest"].get("inputs", "")))
+
+    def test_a_class_that_is_not_in_the_suite_is_refused(self):
+        refusal(self, lambda m: lib(m)["tests"]["unit"].update(class_sysprops={"org.example.NoSuchTest": {"x": "y"}}),
+                "module[lib].tests.unit.class_sysprops.org.example.NoSuchTest")
+
+
 class ItLeftOut(unittest.TestCase):
     def test_c10_a_tracked_it_class_that_no_suite_selects_is_refused(self):
         """The predicate of `ci/check-failsafe-reports.sh`: an `*IT.java` with no `it` target."""

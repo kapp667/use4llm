@@ -68,6 +68,9 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/ChoiceJudgesTest.java",
         "src/test/java/org/tzi/use/tla/harness/ChoiceRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart0Test.java",
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart1Test.java",
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart2Test.java",
         "src/test/java/org/tzi/use/tla/harness/CloneCheckTest.java",
         "src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
@@ -271,6 +274,39 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ClaimRunPart0Test",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart0Test.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ClaimRunPart1Test",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart1Test.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ClaimRunPart2Test",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ClaimRunPart2Test.java",
     ],
     deps = [
         ":test_lib",
@@ -704,7 +740,6 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -720,7 +755,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -753,7 +787,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -772,7 +805,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -798,7 +830,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -817,7 +848,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -843,7 +873,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -862,7 +891,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -888,7 +916,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -907,7 +934,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -933,7 +959,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -952,7 +977,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -978,7 +1002,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -997,7 +1020,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1023,7 +1045,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1042,7 +1063,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1068,7 +1088,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1087,7 +1106,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1113,7 +1131,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1132,7 +1149,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1158,7 +1174,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1177,7 +1192,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1203,7 +1217,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1222,7 +1235,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1248,7 +1260,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1267,7 +1278,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1293,7 +1303,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1312,7 +1321,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1338,7 +1346,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1357,7 +1364,135 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
+    "//p2p:tla-plugin_handover",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_ClaimRunPart0Test",
+    test_lib = ":test_ClaimRunPart0Test",
+    test_class = "org.tzi.use.tla.harness.ClaimRunPart0Test",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+    "//p2p:tla-plugin_handover",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_ClaimRunPart1Test",
+    test_lib = ":test_ClaimRunPart1Test",
+    test_class = "org.tzi.use.tla.harness.ClaimRunPart1Test",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+    "//p2p:tla-plugin_handover",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_ClaimRunPart2Test",
+    test_lib = ":test_ClaimRunPart2Test",
+    test_class = "org.tzi.use.tla.harness.ClaimRunPart2Test",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1383,7 +1518,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1402,7 +1536,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1428,7 +1561,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1447,7 +1579,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1473,9 +1604,9 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
     },
     env = {
         "TMPDIR": "$TEST_TMPDIR",
@@ -1492,8 +1623,8 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
+    "//p2p:tla-plugin/plan.md",
 ],
     runtime_deps = [
         "//use-core:use-core",
@@ -1518,7 +1649,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1537,7 +1667,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1563,7 +1692,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1582,7 +1710,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1608,7 +1735,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1627,7 +1753,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1653,7 +1778,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1672,7 +1796,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1698,7 +1821,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1717,7 +1839,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1743,7 +1864,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1762,7 +1882,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1788,7 +1907,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1807,7 +1925,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1833,7 +1950,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1852,7 +1968,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1878,7 +1993,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1897,7 +2011,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1923,7 +2036,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1942,7 +2054,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -1968,7 +2079,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -1987,7 +2097,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2013,7 +2122,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2032,7 +2140,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2058,7 +2165,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2077,7 +2183,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2103,7 +2208,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2122,7 +2226,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2148,7 +2251,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2167,7 +2269,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2193,7 +2294,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2212,7 +2312,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2238,7 +2337,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2257,7 +2355,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2283,7 +2380,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2302,7 +2398,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2328,7 +2423,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2347,7 +2441,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2373,7 +2466,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2392,7 +2484,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2418,7 +2509,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2437,7 +2527,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2463,7 +2552,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2482,7 +2570,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2508,7 +2595,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2527,7 +2613,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2553,7 +2638,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2572,7 +2656,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2598,7 +2681,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2617,7 +2699,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2643,7 +2724,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2662,7 +2742,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2688,7 +2767,6 @@ junit5_test(
         "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
-        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
     },
@@ -2707,7 +2785,6 @@ junit5_test(
     "useplugin.xml",
 ]) + [
     "//use-assembly:use_home_tla",
-    "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
     runtime_deps = [
@@ -2738,6 +2815,9 @@ test_suite(
         ":it_ChoiceJudgesTest",
         ":it_ChoiceRefusalsTest",
         ":it_ClaimHarnessTest",
+        ":it_ClaimRunPart0Test",
+        ":it_ClaimRunPart1Test",
+        ":it_ClaimRunPart2Test",
         ":it_CloneCheckTest",
         ":it_CollectionClaimsTest",
         ":it_CoverageTest",

@@ -659,8 +659,8 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     for which in ("unit", "it"):
         sk = f"{key}.tests.{which}"
         s = req(tests, f"{key}.tests", which, dict)
-        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sizes", "sysprops", "jvm_args", "env",
-                       "each"))
+        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sizes", "sysprops", "class_sysprops",
+                       "jvm_args", "env", "each"))
         # `each`: one test target per folder that the glob `folders` matches, but those of `skip`. The target names its
         # folder in the sysprop `sysprop` and reads that folder in place of the glob, plus its row of `inputs`.
         each = opt(s, sk, "each", dict, None)
@@ -690,6 +690,13 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
             check_type(v, f"{sk}.sysprops.{k}", str)
             if is_under(v, root):
                 refuse(f"{sk}.sysprops.{k}", "names the checkout by absolute path; use @runfiles")
+        # `class_sysprops` maps a class name to the sysprops that only that class reads, so the files they name are data
+        # of that class's target only, and a change to one reruns that class only. The class is checked at generation.
+        for cls_name, props in opt(s, sk, "class_sysprops", dict, {}).items():
+            for k, v in check_type(props, f"{sk}.class_sysprops.{cls_name}", dict).items():
+                check_type(v, f"{sk}.class_sysprops.{cls_name}.{k}", str)
+                if is_under(v, root):
+                    refuse(f"{sk}.class_sysprops.{cls_name}.{k}", "names the checkout by absolute path; use @runfiles")
         str_list(req(s, sk, "jvm_args", list), f"{sk}.jvm_args")
 
     mod = dict(m)
@@ -1417,15 +1424,25 @@ def render_module(root, m, console, local_jars, M):
         data = module_data(root, m, extra, M)
         mapped |= set(sysprops.values()) | set(env.values())
         members = []
-        for named in suite.get("sizes", {}):
-            if named not in {fqn for _, fqn in classes}:
-                refuse(f"module[{path}].tests.{which}.sizes.{named}", "not a test class of this suite")
+        for key_name in ("sizes", "class_sysprops"):
+            for named in suite.get(key_name, {}):
+                if named not in {fqn for _, fqn in classes}:
+                    refuse(f"module[{path}].tests.{which}.{key_name}.{named}", "not a test class of this suite")
         counts = {simple: sum(1 for x, _ in classes if x == simple) for simple, _ in classes}
         for simple, fqn in classes:
             # The simple name, unless another class of the suite has it: then the whole class name.
             tname = f"{which}_{simple}" if counts[simple] == 1 else f"{which}_" + fqn.replace(".", "_")
             skips = [x for x in m["allowed_skips"] if x.split("#")[0] == fqn]
-            for target, props, inputs in each_folder(root, m, suite, tname, sysprops, data, extra, M):
+            own = suite.get("class_sysprops", {}).get(fqn, {})
+            cprops, cextra = dict(sysprops), list(extra)
+            for k, v in own.items():
+                value, x = test_value(root, m, v, f"module[{path}].tests.{which}.class_sysprops.{fqn}.{k}")
+                if x and x[0] == "download":
+                    refuse(f"module[{path}].tests.{which}.class_sysprops.{fqn}.{k}", "a download goes in the suite sysprops")
+                cprops[k] = value
+                cextra += [x] if x else []
+            cdata = module_data(root, m, cextra, M) if own else data
+            for target, props, inputs in each_folder(root, m, suite, tname, cprops, cdata, cextra, M):
                 mapped |= set(props.values())
                 targets.append(call("junit5_test", [
                     ("name", target), ("test_lib", ":" + next(lib_of[f] for f, (c, _) in libs.items() if c == fqn)),
