@@ -11,10 +11,13 @@ before you drive it or cite it.
 
 ## Features
 
-Three promises have a journey, because no CI check proves them:
+These promises have a journey, because no CI check proves them:
 
-- [A change to one module reruns only its dependents](granularity.md). Journey `granularity-upward-edge`.
-- [Each test's size and timeout fit its run time](test-size-timeout.md). Journey `test-size-too-big`.
+- [A change reruns only the tests that read it, and its verdict waits for no long test](granularity.md). Journeys `rerun-scope`, `wait-per-change` and `granularity-upward-edge`.
+- [Each test's size and timeout fit its run time](test-size-timeout.md). Journeys `size-fits-ci` and `test-size-too-big`.
+- [A test outside the sandbox is never cached](hermetic-inputs.md#unsandboxed-is-uncached). Journey `unsandboxed-is-uncached`.
+- [A check that ignores the diff runs at a declared moment, with a reason](declared-moment.md). Journey `uncached-declared`.
+- [No check that CI ran before is lost](no-lost-guarantee.md). Journey `no-lost-guarantee`.
 - [--test_filter and shard_count reach the JUnit runner](filter-and-shard.md). Journey `filter-and-shard`. It passes since the fix of issue #210.
 
 Four promises are proved in CI. Their files cite the check and the planted-fault row, and you do not

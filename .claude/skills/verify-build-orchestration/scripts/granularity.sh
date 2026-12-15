@@ -3,6 +3,7 @@
 # plugin in the module graph of build/model.toml, and reaches only the tests that read the plugin. The clean tree
 # must pass first. The fault is a filegroup in use-core/BUILD.bazel that lists //plugins/TlaPlugin:TlaPlugin. A
 # second fault makes //use-gui read the USE home of both plugins, and the visibility of that home must refuse it.
+# Which tests a change to any probe file reruns is the journey rerun-scope of reruns.sh.
 # Usage: granularity.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 upward() { bz query --noshow_progress "//use-core/... intersect rdeps(//..., //plugins/TlaPlugin:TlaPlugin)" 2>/dev/null; }

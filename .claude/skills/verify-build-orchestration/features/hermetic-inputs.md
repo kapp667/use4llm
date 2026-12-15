@@ -8,6 +8,7 @@ The hermetic Linux sandbox gives an action only its declared inputs and the moun
 
 | Anchor | Fault | Expected | Proof |
 | --- | --- | --- | --- |
+| <a id="unsandboxed-is-uncached"></a>`unsandboxed-is-uncached` | Tag `no-sandbox` added to `//ci:role_split_test` | The journey names the test. Then the clean tree must name none | `scripts/test-tags.sh unsandboxed`. No CI check proves it |
 | <a id="undeclared-read"></a>`undeclared-read` | `declared.txt` dropped from the `data` of `//build/probe:undeclared_read_test` | The probe fails with `FAIL` | Row `u1-probe-declared-file.patch` of `build/faults/faults.tsv`, run by the step "Check that every planted fault is caught" of `full.yml` |
 
 ## How to get to it (user POV)
