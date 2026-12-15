@@ -63,11 +63,11 @@ class CoverageTest {
 	}
 
 	@Test
-	void H2_sixtyTwoRowsAreLiveAndFourteenArePending() {
+	void H2_seventyTwoRowsAreLiveAndFourArePending() {
 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1"), live);
-		assertEquals(14, rows.size() - live.size());
+		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1", "a-9", "a-10", "a-11", "a-12", "a-13", "a-15", "a-16", "a-18", "a-19", "a-20"), live);
+		assertEquals(4, rows.size() - live.size());
 		for (CoverageRow row : rows) {
 			if (live.contains(row.id().value())) {
 				assertTrue(row.mutation().isPresent(), row.id().value());
@@ -119,11 +119,11 @@ class CoverageTest {
 	}
 
 	@Test
-	void H7_closingU13WithAPendingRowFails() throws IOException {
+	void H7_closingU13WhileB25HasNoMutationFails() throws IOException {
 		Set<UnitId> closed = new LinkedHashSet<>(CLOSED);
 		closed.add(new UnitId(13));
 		var problems = CoverageCheck.problems(ClaimParser.parse(COVERAGE), claimIds(), closed);
-		assertTrue(problems.stream().anyMatch(p -> p.contains("U13")), problems.toString());
+		assertTrue(problems.contains("live row b-25 has no mutation"), problems.toString());
 	}
 
 	@Test
