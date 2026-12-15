@@ -1,0 +1,22 @@
+!create p : C
+!p.n := -10
+!p.d := 1
+!p.m := 0
+step p
+*Process p at label B.
+step p
+*Process p at label P1 in C::bump.
+step p
+*Process p at label P2 in C::bump.
+step p
+*Process p at label C.
+step
+*Process p at label C.
+!p.d := 0
+step p
+*Error: Assertion `(self.d > 0)' is false. The step of p is undone.
+step
+*Process p at label C.
+?Tuple{n = p.n, m = p.m}
+*-> Tuple{n=-4,m=1} : Tuple(n:Integer,m:Integer)
+exit
