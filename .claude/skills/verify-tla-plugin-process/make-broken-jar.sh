@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that the process check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done]
 # `terminating` (the default) leaves `Terminating` out of `Next`: a run whose processes are all done has no step, so
 # TLC reports a deadlock on every run that ends. `await` drops the await of a process step, so a blocked process
 # steps. `either` keeps only the first branch of an either, `branch-await` drops the await that opens an either
-# branch and `with-await` drops the await that opens a with body. The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a
+# branch, `with-await` drops the await that opens a with body and `return-done` sends the return of a procedure to the
+# end of the process instead of the label after the call. The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a
 # copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -27,6 +28,7 @@ terminating) sed '/actionNames.add("Terminating");/d' "$src" >"$patched" ;;
 await) awk '/String await = step.await\(\).map\(e -> truth\(e, st\)/ && !done { print "\t\t\tString await = \"\";"; done = 1; next } { print }' "$src" >"$patched" ;;
 either) sed 's/for (Ir.Branch b : e.branches()) {/for (Ir.Branch b : e.branches().subList(0, 1)) {/' "$src" >"$patched" ;;
 branch-await) sed 's/String await = b.await().map(x -> truth(x, st) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
+return-done) sed 's/next.put(c.rec() + "_pc", head + ".pc");/next.put(c.rec() + "_pc", quote("Done"));/' "$src" >"$patched" ;;
 with-await) sed 's/String await = w.await().map(x -> truth(x, inner) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
 *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
