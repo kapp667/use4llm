@@ -1,0 +1,32 @@
+id	type	cells	kind	step	depends	description
+G01	gap	R01.tla	plugin	1		Translate inheritance and abstract classes instead of refusing them.
+G02	gap	R02.tla	plugin	1		Translate enumerations to sets of values.
+G03	gap	R03.tla	plugin	1		Translate derived attributes and ordered ends.
+G04	gap	R04.tla	plugin	1		Translate existential and negated invariants.
+G05	gap	R05.tla	plugin	1		Translate for loops over a collection.
+G06	gap	R06.tla	plugin	1		Carry the prototype's translation of postconditions into the production plugin.
+G07	gap	R07.checker	checker	5		Make opexit check that only the elements listed in modifies changed.
+G08	gap	R07.filmstrip	filmstrip	5		Generate the frame conditions from modifies.
+G09	gap	R08.usecore	grammar	4		Add a SOIL statement that raises a named error.
+G10	gap	R08.checker	evaluator	4	G09	Evaluate that statement, and tell an expected error from a violation.
+G11	gap	R08.tla	plugin	4	G09;G10	Translate the expected error to an error variable, with an invariant that forbids undeclared errors.
+G12	gap	R08.filmstrip	filmstrip	5	G09	Take the declared errors into account in the contracts.
+G13	gap	R09.checker	evaluator	4		Evaluate the arithmetic declared for a type, for example bounded integers.
+G14	gap	R09.tla	plugin	4	G13	Translate the same arithmetic into the TLA+ spec.
+G15	gap	R16.tla	plugin	3		Generate a witness for each reachability target, with an invariant written to fail.
+G16	gap	R18.tla	plugin	2		Read the role and the requirement id of each claim, and carry them into the verdict.
+G17	gap	R19.tla	plugin	2		Read TLC's coverage report, and fail when an expected action never fires.
+G18	gap	R20.tla	plugin	2		Fail when the set of initial states is empty.
+G19	gap	R21.mv	decision	2		Choose between projecting the structural part of the model and extending the ModelValidator after the TLA+ work.
+G20	gap	R23.tla	plugin	3	P04	Accept an imported fault model, if useCore can import a model.
+G21	gap	R24.usecore	grammar	4		Declare that a process can restart.
+G22	gap	R24.checker	evaluator	4	G21	Restart a process in the evaluator.
+G23	gap	R24.tla	plugin	4	G21;G22	Translate the restart to an action that sets the program counter back to the start.
+G24	gap	R25.tla	plugin	3		Translate fairness on object creation instead of refusing it.
+G25	gap	R27.usecore	grammar	4		Accept an annotation on a SOIL statement, to link each label to a suspension point of the code.
+G26	gap	R30.filmstrip	filmstrip	5		Fix the redefined association ends, or decide to do without Filmstrip.
+P01	probe	R01.filmstrip;R02.filmstrip;R03.filmstrip;R04.filmstrip;R05.filmstrip	probe	5		Run a model that holds these constructs through Filmstrip, then through the ModelValidator.
+P02	probe	R03.mv;R04.mv;R09.mv	probe	2		Check whether the ModelValidator accepts derived attributes, ordered ends, and existential and negated invariants, and which arithmetic it applies.
+P03	probe	R16.filmstrip;R17.filmstrip;R22.filmstrip	probe	5		Ask Filmstrip for a sequence of snapshots that reaches a given state, then replay it in USE.
+P04	probe	R23.usecore	probe	3		Check whether useCore can import one model into another.
+P05	probe	R28.checker	probe	7		Check whether the checker evaluates the postcondition of a query called in an OCL expression.
