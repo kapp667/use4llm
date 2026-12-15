@@ -117,9 +117,10 @@ class ProcedureClaimsTest {
 		Mutation kept = ProcedureChanges.framesNotRestored();
 		assertMutantChangesTheSpec(lowered, kept);
 		assertFalse(reproducesTheJudge(s, kept));
-		Mutation noPop = ProcedureChanges.returnWithoutPop();
-		assertMutantChangesTheSpec(lowered, noPop);
-		assertFalse(reproducesTheJudge(s, noPop));
+		// A return that resumes at the end of the process instead of at the label after the call: the count differs.
+		Mutation toEnd = ProcedureChanges.returnToEnd();
+		assertMutantChangesTheSpec(lowered, toEnd);
+		assertFalse(reproducesTheJudge(s, toEnd));
 	}
 
 	@Test
@@ -136,10 +137,14 @@ class ProcedureClaimsTest {
 		State state = trace.get(0);
 		assertTrue(state.values().get("P_run_pc").contains("\"S\""), state.values().get("P_run_pc"));
 		assertTrue(state.values().get("P_run_stack").contains(":> <<>>"), state.values().get("P_run_stack"));
-		// A call that does not guard its receiver enters the procedure: the run is no deadlock at step 0.
+		// A call that does not guard its receiver enters the procedure: the run is no deadlock at step 0. The callee of the
+		// mutant's model reads no field of its receiver, so that TLC evaluates the entered procedure with the receiver Undef.
+		LoweredModel awaiting = ClaimModels.lowered(Env.resource("models/undef-receiver-await.use"), new NoConstants());
+		TlcVerdict guarded = StepRun.checked(awaiting, Optional.empty());
+		assertEquals(1, assertInstanceOf(Deadlock.class, guarded, guarded.toString()).trace().size());
 		Mutation unguarded = ProcedureChanges.receiverUnguarded();
-		assertMutantChangesTheSpec(lowered, unguarded);
-		TlcVerdict broken = StepRun.checked(lowered, change(unguarded));
-		assertFalse(broken instanceof Deadlock d && d.trace().size() == 1, broken.toString());
+		assertMutantChangesTheSpec(awaiting, unguarded);
+		TlcVerdict broken = StepRun.checked(awaiting, change(unguarded));
+		assertInstanceOf(NoError.class, broken, broken.toString());
 	}
 }

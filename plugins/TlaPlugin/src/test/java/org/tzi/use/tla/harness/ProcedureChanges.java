@@ -72,9 +72,24 @@ public final class ProcedureChanges {
 				"(\\w+)' = \\[\\1 EXCEPT !\\[(\\w+)\\] = Head\\(\\w+_stack\\[\\w+\\]\\)\\.(?!pc\\b)\\w+", "$1' = [$1 EXCEPT ![$2] = $1[$2]"));
 	}
 
-	/** A call does not guard its receiver: the process enters the procedure whether or not the receiver is defined. */
+	/**
+	 * A call does not guard its receiver: the process enters the procedure whether or not the receiver is defined. The guard
+	 * of a call step is the first conjunct of a step that sets the pc to a label and pushes a frame on a stack: it becomes
+	 * TRUE, so that the call step is enabled for an undefined receiver. The guards of other steps stay.
+	 */
 	public static SpecChange receiverUnguarded() {
-		return new SpecChange(spec -> edit("ReceiverUnguarded", spec, "\\n[ \\t]*/\\\\ [^\\n]*# Undef[^\\n]*", ""));
+		return new SpecChange(spec -> edit("ReceiverUnguarded", spec,
+				"\\(\\(\\w+\\[\\w+\\]\\) # Undef\\)(?= /\\\\ \\(\\(\\w+' = \\[\\w+ EXCEPT !\\[\\w+\\] = \"\\w+\"\\]\\)[^\\n]*?_stack' = \\[\\w+ EXCEPT !\\[\\w+\\] = <<\\[pc)",
+				"TRUE"));
+	}
+
+	/**
+	 * A call pushes a frame whose return point is the end of the process: every return resumes at Done instead of at the
+	 * label after the call, so the process stops at its first return. Unlike a return that leaves its frame on the stack,
+	 * the run stays one that TLC evaluates for any model.
+	 */
+	public static SpecChange returnToEnd() {
+		return new SpecChange(spec -> edit("ReturnToEnd", spec, "\\[pc \\|-> \"\\w+\"", "[pc |-> \"Done\""));
 	}
 
 	/** The one place where a mutant edits generated text with a pattern: an edit that leaves the text unchanged fails and names the mutation. */
