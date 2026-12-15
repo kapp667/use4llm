@@ -5,8 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import org.tzi.use.tla.api.ClassRef;
 import org.tzi.use.tla.api.Ir;
+import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MOperation;
+import org.tzi.use.uml.ocl.expr.ExpAllInstances;
 import org.tzi.use.uml.ocl.expr.ExpAny;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
 import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
@@ -18,6 +22,7 @@ import org.tzi.use.uml.ocl.expr.ExpConstant;
 import org.tzi.use.uml.ocl.expr.ExpEmptyCollection;
 import org.tzi.use.uml.ocl.expr.ExpExists;
 import org.tzi.use.uml.ocl.expr.ExpForAll;
+import org.tzi.use.uml.ocl.expr.ExpQuery;
 import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
 import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
 import org.tzi.use.uml.ocl.expr.ExpStdOp;
@@ -25,6 +30,7 @@ import org.tzi.use.uml.ocl.expr.ExpUndefined;
 import org.tzi.use.uml.ocl.expr.ExpVariable;
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.type.Type;
+import org.tzi.use.uml.sys.MSystem;
 
 /**
  * Lowers an OCL expression into the intermediate model. The U3 rows of the standard operations are the cases of
@@ -128,6 +134,58 @@ final class ExprLowering {
 				element + ": " + a + " has several matches"));
 	}
 
+	/**
+	 * The formula of an invariant body. oclIsEnabled() on a variable lowers to EnabledOf under and, or, not, implies, and
+	 * exists or forAll over allInstances(). A part without oclIsEnabled() lowers to Holds, so an invariant without it
+	 * keeps its text. oclIsEnabled() anywhere else reaches lower() and is refused there.
+	 */
+	Optional<Ir.Formula> formula(Expression e) {
+		if (e instanceof ExpStdOp s && s.args().length == 1 && s.opname().equals("oclIsEnabled")) {
+			if (!(s.args()[0] instanceof ExpVariable v)) {
+				refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression oclIsEnabled() on a receiver that is not a variable");
+				return Optional.empty();
+			}
+			MOperation op = MSystem.processOperation((MClass) v.type());
+			return Optional.of(new Ir.EnabledOf(new Ir.VarRead(v.getVarname()), new OpRef(new ClassRef(op.cls().name()), op.name())));
+		}
+		if (e instanceof ExpStdOp s && s.args().length == 1 && s.opname().equals("not")) {
+			return formula(s.args()[0]).map(f -> f instanceof Ir.Holds h ? new Ir.Holds(new Ir.BoolOp(Ir.BoolKind.NOT, List.of(h.expr()))) : new Ir.Not(f));
+		}
+		if (e instanceof ExpStdOp s && s.args().length == 2 && (s.opname().equals("and") || s.opname().equals("or") || s.opname().equals("implies"))) {
+			// As lower(): the second operand is not lowered after the first is refused.
+			Optional<Ir.Formula> a = formula(s.args()[0]);
+			if (a.isEmpty()) {
+				return Optional.empty();
+			}
+			Optional<Ir.Formula> b = formula(s.args()[1]);
+			if (b.isEmpty()) {
+				return Optional.empty();
+			}
+			Ir.BoolKind kind = switch (s.opname()) {
+				case "and" -> Ir.BoolKind.AND;
+				case "or" -> Ir.BoolKind.OR;
+				default -> Ir.BoolKind.IMPLIES;
+			};
+			if (a.get() instanceof Ir.Holds ha && b.get() instanceof Ir.Holds hb) {
+				return Optional.of(new Ir.Holds(new Ir.BoolOp(kind, List.of(ha.expr(), hb.expr()))));
+			}
+			return Optional.of(switch (kind) {
+				case AND -> new Ir.And(a.get(), b.get());
+				case OR -> new Ir.Or(a.get(), b.get());
+				default -> new Ir.Implies(a.get(), b.get());
+			});
+		}
+		if (e instanceof ExpQuery q && (q instanceof ExpExists || q instanceof ExpForAll) && q.getVariableDeclarations().size() == 1
+				&& q.getRangeExpression() instanceof ExpAllInstances all) {
+			Ir.LocalRef v = new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name());
+			ClassRef cls = new ClassRef(all.getSourceType().name());
+			// A range over allInstances() without oclIsEnabled() in the body stays an Expr, refused as before.
+			return formula(q.getQueryExpression()).flatMap(f -> f instanceof Ir.Holds ? lower(e).map(Ir.Holds::new)
+					: Optional.of(q instanceof ExpExists ? new Ir.ExistsObj(v, cls, f) : new Ir.ForAllObj(v, cls, f)));
+		}
+		return lower(e).map(Ir.Holds::new);
+	}
+
 	private static boolean isInt(Expression e) {
 		return e.type().isTypeOfInteger();
 	}
@@ -150,6 +208,10 @@ final class ExprLowering {
 			case ">=" -> Ir.CompareOp.GE;
 			default -> null;
 		};
+		if (name.equals("oclIsEnabled")) {
+			refusals.refuse(RefusalCode.ENABLED_OUTSIDE_INVARIANT, element, "oclIsEnabled()");
+			return Optional.empty();
+		}
 		boolean fits = false;
 		boolean setMinus = name.equals("-") && args.length == 2 && args[0].type().isTypeOfSet() && args[1].type().isTypeOfSet();
 		if (setMinus) {

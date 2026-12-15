@@ -156,12 +156,36 @@ public final class Ir {
 	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
 	}
 
-	/** What an invariant says. */
-	public sealed interface Formula permits Holds {
+	/** What an invariant says. Only a formula holds ENABLED, so an action body, which takes an Expr, cannot. */
+	public sealed interface Formula permits Holds, Not, And, Or, Implies, ForAllObj, ExistsObj, EnabledOf {
 	}
 
 	/** The expression is true. */
 	public record Holds(Expr expr) implements Formula {
+	}
+
+	public record Not(Formula f) implements Formula {
+	}
+
+	public record And(Formula a, Formula b) implements Formula {
+	}
+
+	public record Or(Formula a, Formula b) implements Formula {
+	}
+
+	public record Implies(Formula a, Formula b) implements Formula {
+	}
+
+	/** body holds for every object v of the class. */
+	public record ForAllObj(LocalRef v, ClassRef cls, Formula body) implements Formula {
+	}
+
+	/** body holds for some object v of the class. */
+	public record ExistsObj(LocalRef v, ClassRef cls, Formula body) implements Formula {
+	}
+
+	/** TLA+'s ENABLED of the receiver's process action: USE's receiver.oclIsEnabled(). */
+	public record EnabledOf(Expr receiver, OpRef process) implements Formula {
 	}
 
 	/** The body of an operation: its steps, the first one run when the call starts. */

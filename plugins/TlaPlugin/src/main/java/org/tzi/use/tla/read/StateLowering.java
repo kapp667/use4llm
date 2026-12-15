@@ -433,12 +433,38 @@ final class StateLowering {
 				refusals.refuse(RefusalCode.EXISTENTIAL_INVARIANT, element, "existential invariant " + element);
 				ok = false;
 			}
-			Optional<Ir.Expr> body = new ExprLowering(refusals, element).lower(inv.bodyExpression());
+			Optional<Ir.Formula> body = new ExprLowering(refusals, element).formula(inv.bodyExpression());
+			for (org.tzi.use.tla.api.OpRef process : body.map(StateLowering::processes).orElse(List.of())) {
+				if (refusals.refused(process.toString())) {
+					refusals.refuse(RefusalCode.ENABLED_OF_REFUSED_STEP, element, process);
+					ok = false;
+				}
+			}
 			if (ok && body.isPresent()) {
 				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
-				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get()), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
+				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), body.get(), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
 			}
 		}
+		return out;
+	}
+
+	/** The processes whose ENABLED the formula reads, in order, without repeats. */
+	private static List<org.tzi.use.tla.api.OpRef> processes(Ir.Formula f) {
+		return switch (f) {
+			case Ir.Holds h -> List.of();
+			case Ir.EnabledOf en -> List.of(en.process());
+			case Ir.Not n -> processes(n.f());
+			case Ir.And a -> union(processes(a.a()), processes(a.b()));
+			case Ir.Or o -> union(processes(o.a()), processes(o.b()));
+			case Ir.Implies i -> union(processes(i.a()), processes(i.b()));
+			case Ir.ForAllObj q -> processes(q.body());
+			case Ir.ExistsObj q -> processes(q.body());
+		};
+	}
+
+	private static List<org.tzi.use.tla.api.OpRef> union(List<org.tzi.use.tla.api.OpRef> a, List<org.tzi.use.tla.api.OpRef> b) {
+		List<org.tzi.use.tla.api.OpRef> out = new ArrayList<>(a);
+		b.stream().filter(x -> !out.contains(x)).forEach(out::add);
 		return out;
 	}
 
