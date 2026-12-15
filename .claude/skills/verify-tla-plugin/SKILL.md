@@ -84,6 +84,10 @@ The journey `constants-check-passes` loads `probe-constants.use`, sets `N = 3, K
 
 The reachable values of `n` come from `scripts/reachable.sh <tla2tools.jar> <out dir> ConstProbe Counter_n Counter`. It dumps TLC's states of the generated spec and prints `0,1,2,3`.
 
+## Live check of processes
+
+The journey `process-lowered` loads `u9a-locked.use`, a lock taken by `await` and shared by two `process run()` operations. `tla -check` prints nothing and exits 0, and `Locked.tla` and `Locked.cfg` stay, proved by sha256. TLC on that folder finds no error in 17 distinct states (measured). The journey `process-refused` loads `refuse-late-await.use`, where an `await` follows an assignment in a process step. `tla out` prints `AWAIT_NOT_FIRST Inc::run: ...` and exits 2, and no file is written. Both expectations were read against the U6 spec before they were copied. On a jar whose `Emitter` leaves `Terminating` out of `Next` (`verify-tla-plugin-process/make-broken-jar.sh`), `process-lowered` fails: the run exits 2 with a deadlock line, and the spec files differ from the expected sha256. `process-refused` is unaffected. Both pass on the unbroken jar, as do the other 14 journeys. The formal check of what the lowered process means is `verify-tla-plugin-process`.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
