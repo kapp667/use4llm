@@ -32,9 +32,8 @@ deps = [{ "dep" = "org.tzi.use:use-assembly", "scope" = "test" }, { "dep" = "jun
 classpath = { "runtime" = [], "test" = ["org.tzi.use:use-assembly:7.5.0", "junit:junit:4.13.2", "org.hamcrest:hamcrest-core:1.3"] }
 javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "processors" = [] }
 sources = { "main" = [], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [] }
-tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "@runfiles" }, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
+tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = { "repo" = "@runfiles", "use.home" = "@runfiles/use-assembly/use_home" }, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false
-use_home = true
 bundle_lib = false
 
 [release]

@@ -6,24 +6,31 @@ import unittest
 from tools.buildgen.u3a_generate_test import TEST_BODY, generated, lib
 
 IT = {"LibIT.java": TEST_BODY % "LibIT"}
-USE_HOME = "//use-assembly:use_home"
-
-
 def outside_sysprops(rule):
     return {k: v for k, v in rule.items() if k not in ("sysprops", "env", "name")}
 
 
 class UseHome(unittest.TestCase):
-    def targets(self, use_home):
-        return generated(IT, lambda m: lib(m).update(use_home=use_home))
+    def targets(self, sysprops):
+        def mutate(m):
+            lib(m)["tests"]["it"]["sysprops"] = sysprops
+        return generated(IT, mutate)
 
-    def test_c6_an_it_target_of_a_use_home_module_has_the_use_home_as_data(self):
-        self.assertIn(USE_HOME, str(outside_sysprops(self.targets(True)["it_LibIT"])))
+    def test_c6_an_it_target_gets_the_use_home_that_its_sysprop_names_and_no_other(self):
+        rule = str(outside_sysprops(self.targets({"use.home": "@runfiles/use-assembly/use_home_tla"})["it_LibIT"]))
+        self.assertIn("'//use-assembly:use_home_tla'", rule)
+        for other in ("use_home", "use_home_core", "use_home_mv"):
+            self.assertNotIn(f"'//use-assembly:{other}'", rule)
 
-    def test_c6_a_module_without_use_home_has_none(self):
-        b = self.targets(False)
-        self.assertNotIn(USE_HOME, str(b["it_LibIT"]))
-        self.assertNotIn(USE_HOME, str(b["unit_LibTest"]))
+    def test_c6_a_file_of_a_use_home_names_that_home(self):
+        jar = "@runfiles/use-assembly/use_home_mv/lib/plugins/ModelValidatorPlugin.jar"
+        rule = str(outside_sysprops(self.targets({"mv.jar": jar})["it_LibIT"]))
+        self.assertIn("'//use-assembly:use_home_mv'", rule)
+
+    def test_c6_a_target_whose_sysprops_name_no_use_home_has_none(self):
+        b = self.targets({})
+        self.assertNotIn("use-assembly:use_home", str(b["it_LibIT"]))
+        self.assertNotIn("use-assembly:use_home", str(b["unit_LibTest"]))
 
 
 class DownloadedJars(unittest.TestCase):

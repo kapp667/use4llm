@@ -34,7 +34,6 @@ javac = { "errorprone" = true, "ep_flags" = ["-XepOpt:CheckReturnValue:Packages=
 sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [] }
 tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false
-use_home = false
 bundle_lib = false
 
 [[module]]
@@ -47,7 +46,6 @@ javac = { "errorprone" = false, "ep_flags" = [], "ep_path" = [], "lint_werror" =
 sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java"], "it" = [], "resources" = [] }
 tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false
-use_home = false
 bundle_lib = false
 
 [release]

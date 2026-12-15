@@ -153,7 +153,7 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
@@ -168,7 +168,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -198,8 +198,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -219,7 +219,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -242,8 +242,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -263,7 +263,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -286,8 +286,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -307,7 +307,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -330,8 +330,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -351,7 +351,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -374,8 +374,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -395,7 +395,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -418,8 +418,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -439,7 +439,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -462,8 +462,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -483,7 +483,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -506,8 +506,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -527,7 +527,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -550,8 +550,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -571,7 +571,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -594,8 +594,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -615,7 +615,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -638,8 +638,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -659,7 +659,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -682,8 +682,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -703,7 +703,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -726,8 +726,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -747,7 +747,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -770,8 +770,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -791,7 +791,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -814,8 +814,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -835,7 +835,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -858,8 +858,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -879,7 +879,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -902,8 +902,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -923,7 +923,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -946,8 +946,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -967,7 +967,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -990,8 +990,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1011,7 +1011,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1034,8 +1034,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1055,7 +1055,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1078,8 +1078,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1099,7 +1099,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1122,8 +1122,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1143,7 +1143,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1166,8 +1166,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1187,7 +1187,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1210,8 +1210,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1231,7 +1231,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1254,8 +1254,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1275,7 +1275,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1298,8 +1298,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1319,7 +1319,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1342,8 +1342,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1363,7 +1363,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1386,8 +1386,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1407,7 +1407,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1430,8 +1430,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1451,7 +1451,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1474,8 +1474,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1495,7 +1495,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1518,8 +1518,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1539,7 +1539,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1562,8 +1562,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1583,7 +1583,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1606,8 +1606,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1627,7 +1627,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1650,8 +1650,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1671,7 +1671,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1694,8 +1694,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1715,7 +1715,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1738,8 +1738,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1759,7 +1759,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1782,8 +1782,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1803,7 +1803,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1826,8 +1826,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1847,7 +1847,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1870,8 +1870,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1891,7 +1891,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1914,8 +1914,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1935,7 +1935,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -1958,8 +1958,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -1979,7 +1979,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -2002,8 +2002,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -2023,7 +2023,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -2046,8 +2046,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -2067,7 +2067,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],
@@ -2090,8 +2090,8 @@ junit5_test(
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
-        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "tla.work": "$TEST_TMPDIR/work",
         "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
@@ -2111,7 +2111,7 @@ junit5_test(
     "src/**",
     "useplugin.xml",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_tla",
     "//p2p:tla-plugin/plan.md",
     "//p2p:tla-plugin_handover",
 ],

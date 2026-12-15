@@ -9,6 +9,7 @@
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
+        "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_TMPDIR"
       ]
     }

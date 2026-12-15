@@ -51,10 +51,10 @@ DEFERRED_UNITS = ("U2", "U3", "U4", "U5", "U6", "U7", "none")
 BAZEL_KEYS = ("version", "rules_java", "rules_jvm_external", "rules_python", "rules_shell", "rules_pkg")
 MODULE_KEYS = (
     "path", "coords", "resolution", "deps", "classpath", "javac", "sources", "tests", "jpms",
-    "use_home", "bundle_lib", "allowed_skips", "checkstyle", "inputs", "gate",
+    "bundle_lib", "allowed_skips", "checkstyle", "inputs", "gate",
     "runtime_extra", "exports", "resource_root", "plugin_class", "plugin_manifest",
 )
-KEPT_ON_IMPORT = ("use_home", "bundle_lib", "plugin_class", "plugin_manifest", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
+KEPT_ON_IMPORT = ("bundle_lib", "plugin_class", "plugin_manifest", "inputs", "allowed_skips", "gate", "runtime_extra", "exports")
 UNIT_DEFAULTS = ["**/Test*.java", "**/*Test.java", "**/*Tests.java", "**/*TestCase.java"]
 IT_DEFAULTS = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"]
 TMPDIR_PROPS = ("java.io.tmpdir", "java.util.prefs.userRoot")
@@ -637,7 +637,6 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         refuse(f"{key}.jpms", "true with no module-info.java under sources.main")
     if not jpms and descriptors:
         refuse(f"{key}.jpms", f"{descriptors[0]} is a module descriptor: set jpms = true")
-    req(m, key, "use_home", bool)
     req(m, key, "bundle_lib", bool)
     mod["plugin_class"] = opt(m, key, "plugin_class", str, "")
     if mod["plugin_class"] and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*", mod["plugin_class"]):
@@ -938,15 +937,16 @@ def test_values(root, m, suite, key):
                 downloads[f"DOWNLOAD_{extra[1].upper()}"] = extra[1]
             elif extra:
                 data.append(extra)
-    if m.get("use_home"):
-        data.append(("labels", [USE_HOME]))
     return sysprops, env, downloads, data
 
 
-USE_HOME = "//use-assembly:use_home"
-# The runfiles folders that a sysprop may name, with the target that builds each one.
+# The runfiles folders that a sysprop may name, with the target that builds each one. A test names the USE home
+# that holds the plugins it reads, so a change to another plugin does not rerun it (use-assembly/BUILD.bazel).
 RUNFILES_LABELS = {
-    "use-assembly/use_home": USE_HOME,
+    "use-assembly/use_home": "//use-assembly:use_home",
+    "use-assembly/use_home_core": "//use-assembly:use_home_core",
+    "use-assembly/use_home_mv": "//use-assembly:use_home_mv",
+    "use-assembly/use_home_tla": "//use-assembly:use_home_tla",
     "use-assembly/use-7.5.0-use-bin.zip": "//use-assembly:release_zip",
     "plugins/ModelValidator/ModelValidator_plugin.jar": "//plugins/ModelValidator:ModelValidator_plugin",
     "plugins/TlaPlugin/TlaPlugin_plugin.jar": "//plugins/TlaPlugin:TlaPlugin_plugin",
@@ -1086,9 +1086,17 @@ def render_gate(name, module_labels, script):
 
 
 def outside_inputs(root, g):
-    """The labels of an input glob that no module owns: one filegroup for a `<folder>/**` glob, else a label a file."""
-    if g.endswith("/**") and os.path.isdir(os.path.join(root, g[:-3])):
-        return outside_labels(root, g[:-3], True)
+    """The labels of an input glob that no module owns: one filegroup for a `<folder>/**` glob, one filegroup per
+    folder for a `<parent>/<pattern>/**` glob whose last folder holds a `*`, else a label a file. A new folder that
+    the pattern matches changes the generated BUILD file, so `check` refuses the tree until it is regenerated."""
+    folder = g[:-3] if g.endswith("/**") else None
+    if folder is not None and "*" in posixpath.basename(folder) and "*" not in posixpath.dirname(folder):
+        parent = posixpath.dirname(folder)
+        names = sorted(d for d in os.listdir(os.path.join(root, parent))
+                       if fnmatch.fnmatchcase(d, posixpath.basename(folder)) and os.path.isdir(os.path.join(root, parent, d)))
+        return [x for d in names for x in outside_labels(root, posixpath.join(parent, d), True)]
+    if folder is not None and os.path.isdir(os.path.join(root, folder)):
+        return outside_labels(root, folder, True)
     return [x for f in files_of(root, [g]) for x in outside_labels(root, f, False)]
 
 
@@ -2081,7 +2089,7 @@ def map_pom(root, path, pom_file, cp_dir, raw, M):
         "classpath": cp, "javac": javac, "sources": sources,
         "tests": {"unit": suite("maven-surefire-plugin", UNIT_DEFAULTS),
                   "it": suite("maven-failsafe-plugin", IT_DEFAULTS)},
-        "jpms": jpms, "use_home": False, "bundle_lib": False,
+        "jpms": jpms, "bundle_lib": False,
         "deferred": [{"module": path, "item": i, "unit": u, "reason": r} for i, u, r in deferred],
     }
     # Checkstyle: the configLocation of the plugin level or of one execution.

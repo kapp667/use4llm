@@ -32,6 +32,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
     },
     inputs = [
         "//use-assembly:use_home",

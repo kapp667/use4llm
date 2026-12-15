@@ -5,6 +5,8 @@
 #        USE_RELEASE an unpacked USE 7.5.0 release
 #        TLA2TOOLS   the path of tla2tools.jar
 #        TLA_CI_KEEP set to keep each step's folder after it passes (default: delete it; the log stays)
+#        TLA_CI_ONLY the steps to run, separated by spaces (default: every step); a name with no step fails
+#        TLA_CI_SKIP the steps to leave out, which another run lists in its TLA_CI_ONLY
 # Each step writes its log to <out dir>/<step>.log and its own files to <out dir>/<step>/.
 # Prints one PASS or FAIL line per step; the last line is `ALL TLA CHECKS PASS` only if every
 # step exited 0. Any other last line, or a non-zero exit, is a failure.
@@ -21,8 +23,17 @@ prune() { # <name>: delete a passed step's folder (about 3.5 GB in all) unless T
 	[ -n "${TLA_CI_KEEP:-}" ] || rm -rf "${out:?}/${1:?}"
 }
 
+ran=" "
+selected() { # <name>: true when TLA_CI_ONLY and TLA_CI_SKIP select the step
+	case " ${TLA_CI_SKIP:-} " in *" $1 "*) return 1 ;; esac
+	[ -z "${TLA_CI_ONLY:-}" ] && return 0
+	case " $TLA_CI_ONLY " in *" $1 "*) return 0 ;; esac
+	return 1
+}
 step() { # <name> <command...>: run in the out dir, log to <name>.log
 	local name="$1"; shift
+	selected "$name" || return 0
+	ran="$ran$name "
 	local t=$SECONDS rc=0
 	touch "$out/.step-start"
 	(cd "$out" && "$@") >"$out/$name.log" 2>&1 || rc=$?
@@ -72,5 +83,8 @@ step u2 "$an/phase-s/run-u2.sh" "$out/u2"
 step e3 "$an/phase-e/run-e3.sh" "$out/e3"
 step g1 "$an/phase-g/run-g1.sh" "$out/g1"
 
+for name in ${TLA_CI_ONLY:-}; do
+	case "$ran" in *" $name "*) ;; *) echo "FAIL $name: TLA_CI_ONLY names no step of tla-ci.sh"; exit 1 ;; esac
+done
 echo "total $((SECONDS - start)) s"
 echo "ALL TLA CHECKS PASS"

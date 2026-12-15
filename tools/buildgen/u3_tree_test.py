@@ -197,9 +197,13 @@ class LotC(unittest.TestCase):
         self.assertTrue(exists("build/rules/use_home.bzl"))
         self.assertEqual(rules(read("use-assembly/BUILD.bazel"))["use_home"]["_rule"], "use_home")
 
-    def test_c6_the_model_marks_the_modules_whose_sysprops_name_a_use_home(self):
-        for m in model()["module"]:
-            self.assertEqual(m["use_home"], m["path"] in self.HOME_MODULES, m["path"])
+    def test_c6_each_use_home_that_a_test_names_is_a_use_home_target_of_use_assembly(self):
+        homes = {n for n, r in rules(read("use-assembly/BUILD.bazel")).items() if r["_rule"] == "use_home"}
+        named = {h for m in model()["module"] for suite in m["tests"].values()
+                 for v in list(suite["sysprops"].values()) + list(suite.get("env", {}).values())
+                 for h in re.findall(r"@runfiles/use-assembly/(use_home\w*)", v)}
+        self.assertTrue(named, "no test names a use_home")
+        self.assertLessEqual(named, homes)
 
     def test_c6_each_it_target_of_such_a_module_carries_the_use_home_and_names_it_in_the_runfiles(self):
         found = 0

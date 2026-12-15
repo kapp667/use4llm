@@ -115,7 +115,6 @@ junit5_test(
     },
     inputs = [
         "//ci:oracle",
-        "//use-assembly:use_home",
     ],
     runtime_deps = [
         "//use-gui:use-gui",
@@ -142,7 +141,7 @@ junit5_test(
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
-        "use": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "use": "$TEST_SRCDIR/_main/use-assembly/use_home_mv",
         "use.tests": "$TEST_SRCDIR/_main/build/junit/use_tests",
         "evidence": "$TEST_TMPDIR",
     },
@@ -153,7 +152,7 @@ junit5_test(
     },
     inputs = [
         "//ci:oracle",
-        "//use-assembly:use_home",
+        "//use-assembly:use_home_mv",
         "//build/junit:use_tests",
     ],
     runtime_deps = [
