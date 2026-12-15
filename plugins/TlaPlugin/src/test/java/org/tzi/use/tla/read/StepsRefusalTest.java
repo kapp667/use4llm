@@ -73,9 +73,9 @@ class StepsRefusalTest {
 				row("R27", withOp(stepOp("op_for", "for x in self.q do self.n := self.n + x end")), "FOR_LOOP", "C::op_for"),
 				row("R28", withOp(stepOp("op_nested", "if self.b then begin self.n := 1 end end")), "NESTED_BLOCK", "C::op_nested"),
 				row("R29", withOp(stepOp("op_destroy", "declare d : D; d := new D; destroy d")), "UNKNOWN_STATEMENT", "C::op_destroy"),
-				row("R30", withOp("  query_one() : Integer = self.n + 1\n" + stepOp("op_result", "self.n := self.query_one()")),
-						"UNKNOWN_EXPRESSION", "C::op_result"),
-				row("R31", withOp(stepOp("op_size", "self.n := self.st->size()")), "UNKNOWN_OPERATION", "C::op_size"));
+				row("R30", withOp(stepOp("op_iterate", "self.n := self.q->iterate(x; acc : Integer = 0 | acc + x)")),
+						"UNKNOWN_EXPRESSION", "C::op_iterate"),
+				row("R31", withOp(stepOp("op_abs", "self.n := self.n.abs()")), "UNKNOWN_OPERATION", "C::op_abs"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -139,17 +139,17 @@ class StepsRefusalTest {
 
 	@Test
 	void R30_theMessageNamesTheExpressionClass() {
-		Refusal r = find(Steps.read(withOp("  query_one() : Integer = self.n + 1\n" + stepOp("op_result", "self.n := self.query_one()"))),
-				code("UNKNOWN_EXPRESSION"), "C::op_result");
+		Refusal r = find(Steps.read(withOp(stepOp("op_iterate", "self.n := self.q->iterate(x; acc : Integer = 0 | acc + x)"))),
+				code("UNKNOWN_EXPRESSION"), "C::op_iterate");
 		assertNotNull(r);
-		assertTrue(r.message().contains("ExpObjOp"), r.message());
+		assertTrue(r.message().contains("ExpIterate"), r.message());
 	}
 
 	@Test
 	void R31_theMessageNamesTheOperation() {
-		Refusal r = find(Steps.read(withOp(stepOp("op_size", "self.n := self.st->size()"))), code("UNKNOWN_OPERATION"), "C::op_size");
+		Refusal r = find(Steps.read(withOp(stepOp("op_abs", "self.n := self.n.abs()"))), code("UNKNOWN_OPERATION"), "C::op_abs");
 		assertNotNull(r);
-		assertTrue(r.message().contains("size"), r.message());
+		assertTrue(r.message().contains("abs"), r.message());
 	}
 
 	/** The refinement of a lowered model as attribute to value, read by name so that the test compiles before the model holds one. */
