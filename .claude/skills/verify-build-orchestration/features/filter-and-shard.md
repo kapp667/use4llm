@@ -11,7 +11,7 @@ https://bazel.build/versions/8.4.2/reference/command-line-reference#flag--incomp
 
 | Anchor | Fault | Expected | Journey |
 | --- | --- | --- | --- |
-| <a id="filter-and-shard"></a>`filter-and-shard` | Today's `build/junit/Runner.java`, which selects the class only (issue #210) | With a runner that supports both, `--test_filter=<class>#<method>` runs one of the five cases of `//plugins/TlaPlugin:it_SpecWriterTest`, and `--test_sharding_strategy=forced=2` runs the five cases once across two shards | `scripts/filter-and-shard.sh` |
+| <a id="filter-and-shard"></a>`filter-and-shard` | A `build/junit/Runner.java` that selects the class only, as before the fix of issue #210 | With a runner that supports both, `--test_filter=<class>#<method>` runs one of the five cases of `//plugins/TlaPlugin:it_SpecWriterTest`, and `--test_sharding_strategy=forced=2` runs the five cases once across two shards | `scripts/filter-and-shard.sh` |
 
 ## How to get to it (user POV)
 
@@ -23,7 +23,8 @@ Run `bash scripts/filter-and-shard.sh`. It counts the `<testcase` elements of ea
 
 ## Gotchas
 
-- Until issue #210 is fixed, the journey fails with both refusals. The filter is ignored in silence
+- With the class-only runner, the journey fails with both refusals. The filter is ignored in silence
   and runs all five cases. The forced shards fail, because the runner never touches the status file.
+  `//build/junit:runner_test` checks the same two behaviors on a four-case fixture.
 - Once the runner is fixed, the planted fault for this journey is the runner without its
   `TESTBRIDGE_TEST_ONLY` handling.

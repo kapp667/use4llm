@@ -15,7 +15,7 @@ Three promises have a journey, because no CI check proves them:
 
 - [A change to one module reruns only its dependents](granularity.md). Journey `granularity-upward-edge`.
 - [Each test's size and timeout fit its run time](test-size-timeout.md). Journey `test-size-too-big`.
-- [--test_filter and shard_count reach the JUnit runner](filter-and-shard.md). Journey `filter-and-shard`. It fails today, on the fault of issue #210.
+- [--test_filter and shard_count reach the JUnit runner](filter-and-shard.md). Journey `filter-and-shard`. It passes since the fix of issue #210.
 
 Four promises are proved in CI. Their files cite the check and the planted-fault row, and you do not
 drive them:

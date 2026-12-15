@@ -8,7 +8,8 @@ smaller size or timeout. `--test_verbose_timeout_warnings` prints a warning for 
 https://bazel.build/versions/8.4.2/reference/command-line-reference#flag--test_verbose_timeout_warnings).
 
 A test of a `junit5_test` suite takes its size from the suite's `size` key in `build/model.toml`.
-Without the key, the size is medium.
+Without the key, the size is medium. The suite's `sizes` key maps a class name to its own size, for the classes
+that run longer than the rest.
 
 ## Sub-features
 
