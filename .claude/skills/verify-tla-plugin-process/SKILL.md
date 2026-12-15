@@ -9,7 +9,7 @@ The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-a
 
 ## The promise
 
-For every pair of process bodies of the scope, the states that USE reaches by `step p1` and `step p2` in every order are the states of TLC's graph of the generated spec. The same holds for the moves between states. A step with `either` or `with` is run by `step p c1 c2 ...`, and every choice list that USE accepts is a move, so every branch and every element of a range is tried. TLC reports a deadlock in a state exactly when USE has a state where both processes are not done and neither can step.
+For every pair of process bodies of the scope, the states that USE reaches by `step p1` and `step p2` in every order are the states of TLC's graph of the generated spec. The same holds for the moves between states. USE runs a step with `either` or `with` as `step p c1 c2 ...`. Every choice list that USE accepts is a move, so the check tries every branch and every element of a range. TLC reports a deadlock in a state exactly when USE has a state where both processes are not done and neither can step.
 
 If it breaks, the user checks an invariant on a spec that reaches a state USE never reaches, or that misses one USE reaches. TLC then says the invariant holds or fails when the opposite is true. A spec without its final stutter makes TLC report a deadlock on every run that ends well, and the user learns to ignore the report. Nothing on the console says so.
 
@@ -24,7 +24,7 @@ The projection is written from the USE model, not from the plugin. A state is `(
 
 A transition is a move from one state to another by one step. A step that leaves the state unchanged is not a transition, and the stutter that ends a finished run is not one either, on both sides.
 
-A step whose body has `either` or `with` is run once per list of choice numbers: every list of 0 to k numbers, k being the number of `either` and `with` in the step, over 1 to 2 for an `either` and 1 to 3 when the step has a `with`. USE refuses a list that is too short (`The step needs a choice`), too long (`Step of p used 1 of its 2 choices`), out of range, or whose chosen branch or body has a false `await` (`the chosen branch is disabled`). A refused list leaves the process at its label and changes nothing. So a step with choices ran when the process left its label, and its move is the state it reached. TLC's side needs no choice numbers: `\/` and `\E` give every successor.
+The check runs a step whose body has `either` or `with` once per list of choice numbers. A list holds 0 to k numbers, where k is the number of `either` and `with` in the step. Each number is 1 to 2 for an `either`, and 1 to 3 when the step has a `with`. USE refuses a list that is too short (`The step needs a choice`), too long (`Step of p used 1 of its 2 choices`) or out of range. It also refuses a list whose chosen branch or body has a false `await` (`the chosen branch is disabled`). A refused list leaves the process at its label and changes nothing. So a step with choices ran when the process left its label, and its move is the state it reached. TLC's side needs no choice numbers, because `\/` and `\E` give every successor.
 
 Local variables are out of scope, so the bodies keep their data in attributes (`t` is an attribute of the process class). Every state is then visible to USE's query.
 
@@ -36,7 +36,7 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 
 It prints `PASS <n> cases, <s> states, <t> transitions and <d> deadlock states in USE's graphs` with exit 0, or one finding per difference, then `FAIL <n> findings in <m> cases`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent, or `FAIL <case>: USE: unreadable ...` when the shell output cannot be read. `--only` runs one pair (`race`, `locked`, ...). `--keep DIR` keeps the generated models, commands and the shell transcripts. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 is required.
 
-Measured at the commit that created this skill, two runs on 4 cores with `--jobs 4` took 36 s and 34 s wall at the U7 head (`ci.sh`, which also uses 4 jobs on 4 cores). Each run covered 51 cases, 828 states, 1008 transitions and 26 deadlock states. Before U7 the 30 cases took 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
+Measured at the U7 head, two runs on 4 cores with `--jobs 4` took 36 s and 34 s wall. `ci.sh` also uses 4 jobs on 4 cores. Each run covered 51 cases, 828 states, 1008 transitions and 26 deadlock states. Before U7 the 30 cases took 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
 
 Read each failure with the pstack `/statechart` skill when you need the path of steps behind a state.
 
@@ -65,7 +65,7 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
 
 - Each await has its own guard text inside a body, so that USE's `blocked at await G` names the step. Two steps with the same guard text in one body are not in the scope.
 - No `declare` local, parameter, precondition, `fair process` or procedure call. The unit's claims judge fairness. Procedure calls are the scope of a later unit, which extends this skill.
-- A step holds one `either` or one `with` at most per level: an `either` inside a `with` body, two choices in a row inside one step and a `with` over an element that is itself a Set are not in the scope. The nested case is a `with` inside an `either` branch.
+- A step holds at most one `either` or one `with` per level. An `either` inside a `with` body, two choices in a row inside one step and a `with` over an element that is itself a Set are not in the scope. The nested case is a `with` inside an `either` branch.
 - A step with a choice has no step-level await (`await` first, then `either`). The await that opens a branch or a body is inside the choice.
 - The `any` expression (`AnyOf`) is not in the scope. The unit's claim C1 judges it with `pick.use` against a hand-written probe.
 - Every state of a spec is a state after `World::setup`. The set of processes is fixed: one object per process class.
@@ -83,7 +83,7 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 
 - `terminating` (the default) leaves `Terminating` out of `Next`. The spec parses and TLC runs. Measured, the check exits 1 with `FAIL 150 findings in 51 cases` (`FAIL 55 findings in 30 cases` before U7). With `--only race` it prints `race/n=0/free=false: TLC reports a deadlock in (2, False, 0, 1, 'Done', 'Done'), a process of USE can step or both are done`, with 9 findings in 3 cases, one for each state where both processes are done. A run that ends well is then a deadlock for TLC. The states and transitions still match, so only the deadlock comparison catches it.
 - `await` drops the await of every process step, so a blocked process steps. Measured, the check exits 1 with `FAIL 499 findings in 51 cases`. One finding is `locked/n=0/free=false: TLC reaches (2, False, 0, 1, 'Rel', 'Rel'), USE has no such state`. Both processes took the lock.
-- `either` keeps only the first branch of every `either`. Measured, the check exits 1 with `FAIL 469 findings in 51 cases`. With `--only either` it exits 1 with `FAIL 127 findings in 3 cases`, and the first finding is `either/n=0/free=false: USE reaches (1, False, 0, 0, 'E', 'R') (by p2 2), TLC has no such state`: choice 2 of USE takes the branch `N := N + 1`, which the spec lost.
+- `either` keeps only the first branch of every `either`. Measured, the check exits 1 with `FAIL 469 findings in 51 cases`. With `--only either` it exits 1 with `FAIL 127 findings in 3 cases`, and the first finding is `either/n=0/free=false: USE reaches (1, False, 0, 0, 'E', 'R') (by p2 2), TLC has no such state`. Choice 2 of USE takes the branch `N := N + 1`, which the spec lost.
 - `branch-await` drops the await that opens an `either` branch, so a branch that USE refuses runs in the spec. Measured, the check exits 1 with `FAIL 259 findings in 51 cases`. With `--only nested` it exits 1 with `FAIL 120 findings in 3 cases`: `nested/n=0/free=false: TLC moves (1, False, 0, 0, 'Q', 'P') to (3, False, 0, 2, 'Q', 'Q'), USE has no such transition`.
 - `with-await` drops the await that opens a `with` body, so an element that USE refuses is chosen in the spec. Measured, the check exits 1 with `FAIL 58 findings in 51 cases`. With `--only with` it exits 1 with `FAIL 44 findings in 3 cases`: `with/n=0/free=true: TLC moves (2, True, 0, 3, 'W', 'Done') to (1, True, 1, 3, 'X', 'Done'), USE has no such transition`.
 
@@ -103,7 +103,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 
 ## Not covered
 
-- Locals (`declare`), parameters, preconditions, `fair process` and liveness, procedure calls, `refines atomic` and `oclIsEnabled`. The `any` expression, two choices in one branch, and the order of the elements of a range (TLC's `\E` has none: the check compares sets of states, so USE's order only picks which list reaches which state). The unit's claims judge fairness and the loop with hand-written PlusCal.
+- Locals (`declare`), parameters, preconditions, `fair process` and liveness, procedure calls, `refines atomic` and `oclIsEnabled`. The `any` expression, two choices in one branch, and the order of the elements of a range. TLC's `\E` has no order, and the check compares sets of states, so USE's order only picks which list reaches which state. The unit's claims judge fairness and the loop with hand-written PlusCal.
 - More than two processes, more than one object per process class, and a process class created after the initial state (refused with `LATE_PROCESS_CREATION`).
 - The refusals `AWAIT_NOT_FIRST`, `PROCESS_WITHOUT_INIT` and `LATE_PROCESS_CREATION`: the `verify-tla-plugin` journeys drive the first two.
 - Whether TLC itself is right.
