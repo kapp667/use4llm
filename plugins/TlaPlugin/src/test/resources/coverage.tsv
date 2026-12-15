@@ -36,14 +36,14 @@ b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	Branches
 b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12
 b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	DisableOutputStatement	OUTPUT_STATEMENT. No spec is written, so it has no action for op_print
 b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
-b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(NONE)
-b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	-	ProcessBody(WEAK)
+b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	ProcessFairnessAdded	ProcessBody(NONE)
+b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	ProcessFairnessDropped	ProcessBody(WEAK)
 b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	WeakFairnessDropped	ConcurrentCalls, leads-to
 b-20	PROVED	BodyLowering	U5	VerdictEquals	LabelsDropped	
 b-21	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	<<A>>_v from angle
 b-22	PROVED	CheckPlanner	U4	VerdictEquals	AngleDropped	
 b-23	PROVED	CheckPlanner	U4	VerdictEquals	DeadlockOff	Deadlock checking
-b-24	PROVED	CheckPlanner,Emitter	U6	VerdictEquals	-	Terminating stutter (1.11)
+b-24	PROVED	CheckPlanner,Emitter	U6	VerdictEquals	TerminatingDropped	Terminating stutter (1.11)
 b-25	PROVED	CheckPlanner	U13	VerdictEquals	-	Viewed
 b-26	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with an action constraint
 b-27	PROVED	CheckPlanner	U13	VerdictEquals	-	Safety with a state constraint from bound_T
@@ -61,13 +61,13 @@ b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwa
 b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in an if branch
 b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysCuts	Holding await adds no step boundary (1.7)
 b-46	REFUSED	BodyLowering	U5	Refused(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	DisableAwaitInNestedBlock	AWAIT_IN_NESTED_BLOCK
-b-47	REFUSED	BodyLowering	U6	Refused(AWAIT_NOT_FIRST, -)	-	AWAIT_NOT_FIRST
+b-47	REFUSED	BodyLowering	U6	Refused(AWAIT_NOT_FIRST, -)	DisableAwaitNotFirst	AWAIT_NOT_FIRST
 b-48	PROVED	BodyLowering	U5	ReachableValuesEqual(n)	GotoDropped	
-b-50	PROVED	BodyLowering	U6	ReachableValuesEqual(n, pc)	-	
-b-51	PROVED	BodyLowering	U6	ReachableValuesEqual(n, free, pc, t)	-	
-b-52	PROVED	BodyLowering	U6	ReachableValuesEqual(all states)	-	
-b-53	REFUSED	ModelAnalysis	U6	Refused(LATE_PROCESS_CREATION, -)	-	LATE_PROCESS_CREATION
-b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	-	PROCESS_WITHOUT_INIT
+b-50	PROVED	BodyLowering	U6	ReachableValuesEqual(n, pc)	GotoEndsProcess	
+b-51	PROVED	BodyLowering	U6	ReachableValuesEqual(n, free, pc, t)	AwaitDropped	
+b-52	PROVED	BodyLowering	U6	ReachableValuesEqual(all states)	AwaitIgnored	
+b-53	REFUSED	ModelAnalysis	U6	Refused(LATE_PROCESS_CREATION, -)	DisableLateProcessCreation	LATE_PROCESS_CREATION
+b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	DisableProcessWithoutInit	PROCESS_WITHOUT_INIT
 b-55	PROVED	BodyLowering,ModelAnalysis	U8	ReachableValuesEqual(full state with call frames)	-	Procedures and their stacks
 b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	-	RECURSIVE_PROCEDURE
 b-58	REFUSED	ModelAnalysis	U8	Refused(PROCEDURE_RESULT, -)	-	PROCEDURE_RESULT

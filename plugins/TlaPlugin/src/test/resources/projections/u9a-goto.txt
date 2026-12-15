@@ -1,0 +1,8 @@
+n=0 pc=Start
+n=0 pc=Turn
+n=10 pc=Fin
+n=10 pc=Last
+n=110 pc=Done
+n=5 pc=Fin
+n=5 pc=Start
+n=5 pc=Turn

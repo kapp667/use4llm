@@ -40,7 +40,11 @@ public final class StepRun {
 		if (mutant.isPresent() && mutant.get() instanceof ProgramChange change) {
 			program = change.change().apply(program);
 		}
-		return Optional.of(CoreTestPort.emit(program));
+		GeneratedSpec spec = CoreTestPort.emit(program);
+		if (mutant.isPresent() && mutant.get() instanceof SpecChange change) {
+			spec = change.change().apply(spec);
+		}
+		return Optional.of(spec);
 	}
 
 	/** The verdict of TLC on the generated spec, with the state graph. Empty when a stage refuses. */
@@ -76,16 +80,19 @@ public final class StepRun {
 	/**
 	 * The verdict of TLC on the plugin's spec of a lowered model, with the mutant applied. A stage that refuses, a TLC that
 	 * fails, crashes or runs out of time each fail with their message. None of them is a verdict, so none of them kills a
-	 * mutant. A mutant that is a ProgramChange runs under MUTANT_DEPTH.
+	 * mutant. A mutant that is a ProgramChange or a SpecChange runs under MUTANT_DEPTH.
 	 */
 	public static TlcVerdict checked(LoweredModel lowered, Optional<Mutation> mutant) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
 		Program program = Out.ok(CoreTestPort.plan(lowered, disabled));
-		boolean broken = mutant.isPresent() && mutant.get() instanceof ProgramChange;
-		if (broken) {
-			program = ((ProgramChange) mutant.get()).change().apply(program);
+		boolean broken = mutant.isPresent() && (mutant.get() instanceof ProgramChange || mutant.get() instanceof SpecChange);
+		if (mutant.isPresent() && mutant.get() instanceof ProgramChange change) {
+			program = change.change().apply(program);
 		}
 		GeneratedSpec spec = CoreTestPort.emit(program);
+		if (mutant.isPresent() && mutant.get() instanceof SpecChange change) {
+			spec = change.change().apply(spec);
+		}
 		SpecFiles files = Out.ok(SpecWriter.write(broken ? bounded(spec) : spec, Env.tempDir("steprun")));
 		return Out.ok(TlcRunner.check(files, Env.tlcJar(), new TlcRunOptions(true, 120)));
 	}
