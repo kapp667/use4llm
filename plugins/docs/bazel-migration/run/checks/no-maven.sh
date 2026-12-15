@@ -17,9 +17,8 @@
 #     They are history. No build runs them.
 #   - `plugins/docs/ci-map/`: the CI map of the Maven-era commit 78c82915, as its README says.
 #     Nothing in the build runs it, and plans and records cite its data.
-#   - `ci/workflow_shape_test.py` and `.claude/skills/verify-build/scripts/u6-plants.py`, by
-#     path only. The first holds the `MAVEN` pattern that fails a workflow calling Maven. The
-#     second plants a Maven call to prove that pattern catches it. They name Maven to forbid it.
+#   - `ci/workflow_shape_test.py`, by path only. It holds the `MAVEN` pattern that fails a workflow
+#     calling Maven, so it names Maven to forbid it.
 # Broken variants: a clean tree with one `mvn` call in a script under `prototypes/` (`run-all.sh`
 #   runs it), and the repository before U10, where scripts under `prototypes/` called Maven.
 set -u
@@ -38,7 +37,7 @@ while IFS= read -r f; do
 	case "$f" in
 	pom.xml | */pom.xml | mvnw | mvnw.cmd | .mvn/*) echo "MAVEN FILE $f"; hits=$((hits + 1)) ;;
 	plugins/docs/bazel-migration/run/* | plugins/docs/ci-map/* | *.md) ;;
-	ci/workflow_shape_test.py | .claude/skills/verify-build/scripts/u6-plants.py) ;;
+	ci/workflow_shape_test.py) ;;
 	.github/* | ci/* | use-assembly/* | plugins/* | prototypes/* | .claude/skills/*)
 		runs "$f" || continue
 		n=$(grep -nE '(^|[^A-Za-z0-9_./-])(\./)?mvnw?([^A-Za-z0-9_.-]|$)' "$f" 2>/dev/null | grep -vE '^[0-9]+:[[:space:]]*(#|//)' | head -1)

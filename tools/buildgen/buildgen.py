@@ -604,11 +604,15 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
     for which in ("unit", "it"):
         sk = f"{key}.tests.{which}"
         s = req(tests, f"{key}.tests", which, dict)
-        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sysprops", "jvm_args", "env"))
+        closed(s, sk, ("includes", "excludes", "workdir", "writable_workdir", "size", "sizes", "sysprops", "jvm_args", "env"))
         opt(s, sk, "writable_workdir", bool, False)
         # O2: the Bazel size of the test, which sets its timeout (https://bazel.build/versions/8.4.2/reference/be/common-definitions).
         if opt(s, sk, "size", str, None) not in (None, "small", "medium", "large", "enormous"):
             refuse(f"{sk}.size", "expected small, medium, large or enormous")
+        # A suite may give one class its own size: `sizes` maps a class name to a size. The class is checked at generation.
+        for cls_name, v in opt(s, sk, "sizes", dict, {}).items():
+            if check_type(v, f"{sk}.sizes.{cls_name}", str) not in ("small", "medium", "large", "enormous"):
+                refuse(f"{sk}.sizes.{cls_name}", "expected small, medium, large or enormous")
         for k, v in opt(s, sk, "env", dict, {}).items():
             check_type(v, f"{sk}.env.{k}", str)
         str_list(req(s, sk, "includes", list), f"{sk}.includes")
@@ -1292,6 +1296,9 @@ def render_module(root, m, console, local_jars, M):
         data = module_data(root, m, extra, M)
         mapped |= set(sysprops.values()) | set(env.values())
         members = []
+        for named in suite.get("sizes", {}):
+            if named not in {fqn for _, fqn in classes}:
+                refuse(f"module[{path}].tests.{which}.sizes.{named}", "not a test class of this suite")
         counts = {simple: sum(1 for x, _ in classes if x == simple) for simple, _ in classes}
         for simple, fqn in classes:
             # The simple name, unless another class of the suite has it: then the whole class name.
@@ -1303,7 +1310,7 @@ def render_module(root, m, console, local_jars, M):
                 ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
                 ("inputs", data), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
                 ("writable_workdir", True if suite.get("writable_workdir") else None),
-                ("size", suite.get("size")),
+                ("size", suite.get("sizes", {}).get(fqn, suite.get("size"))),
                 ("tags", tags)]))
             members.append(":" + tname)
             names.append(tname)

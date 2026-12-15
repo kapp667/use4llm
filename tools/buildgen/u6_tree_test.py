@@ -181,12 +181,11 @@ class Deletes(unittest.TestCase):
         for f in DELETED:
             self.assertFalse(exists(f), f)
 
-    def test_a6_only_the_rewritten_verify_build_features_still_name_them(self):
+    def test_a6_no_live_file_names_them(self):
         names = [f.split("/")[-1] for f in DELETED]
         hits = git("grep", "-l", "-F", *sum((["-e", n] for n in names), []), "--", ".",
                    ":!plugins/docs", ":!prototypes/use-to-tla/tla-protocol-log.tsv", ":!tools/buildgen/u6_tree_test.py")
-        stray = [h for h in hits if not (h.startswith(".claude/skills/verify-build/features/") and h.endswith(".md"))]
-        self.assertEqual(stray, [])
+        self.assertEqual(hits, [])
 
 
 class Hooks(unittest.TestCase):

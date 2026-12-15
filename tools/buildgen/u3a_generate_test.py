@@ -174,6 +174,27 @@ class WritableWorkdir(unittest.TestCase):
         refusal(self, lambda m: lib(m)["tests"]["unit"].update(writable_workdir="yes"), "module[lib].tests.unit.writable_workdir")
 
 
+class ClassSizes(unittest.TestCase):
+    """The suite key `sizes`: the Bazel size of one test class, over the size of its suite."""
+
+    def test_a_class_listed_in_sizes_gets_its_own_size_and_the_others_keep_the_suite_size(self):
+        files = {"SlowTest.java": TEST_BODY % "SlowTest"}
+
+        def sized(m):
+            lib(m)["tests"]["unit"].update(size="small", sizes={"org.example.SlowTest": "large"})
+        b = junit_tests(generated(files, sized))
+        self.assertEqual(b["unit_SlowTest"]["size"], "large")
+        self.assertEqual(b["unit_LibTest"]["size"], "small")
+
+    def test_a_class_that_is_not_in_the_suite_is_refused(self):
+        refusal(self, lambda m: lib(m)["tests"]["unit"].update(sizes={"org.example.NoSuchTest": "large"}),
+                "module[lib].tests.unit.sizes.org.example.NoSuchTest")
+
+    def test_a_size_bazel_does_not_know_is_refused(self):
+        refusal(self, lambda m: lib(m)["tests"]["unit"].update(sizes={"org.example.LibTest": "huge"}),
+                "module[lib].tests.unit.sizes.org.example.LibTest")
+
+
 class ItLeftOut(unittest.TestCase):
     def test_c10_a_tracked_it_class_that_no_suite_selects_is_refused(self):
         """The predicate of `ci/check-failsafe-reports.sh`: an `*IT.java` with no `it` target."""
