@@ -1,0 +1,23 @@
+-- probe-clock.use with the connectives of U10 in four more invariants. None reads oclIsEnabled(), so each lowers as before.
+@tla(domain_Integer="0..4", invariants="every-state")
+model ClockProbe
+
+@tla(objects="1", step="new")
+class Clock
+attributes
+  now : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.now := self.now + 1
+  end
+  pre below: self.now < 3
+end
+
+constraints
+context Clock inv deadline: self.now <= 3
+context Clock inv both: self.now >= 0 and self.now <= 3
+context Clock inv either: self.now = 0 or self.now > 0
+context Clock inv implied: self.now > 2 implies self.now <= 3
+context Clock inv negated: not (self.now > 3)

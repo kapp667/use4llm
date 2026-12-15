@@ -71,7 +71,7 @@ b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	DisableProcessWit
 b-55	PROVED	BodyLowering,ModelAnalysis	U8	ReachableValuesEqual(full state with call frames)	ProcedureStepsMerged	Procedures and their stacks
 b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	DisableRecursiveProcedure	RECURSIVE_PROCEDURE
 b-58	REFUSED	BodyLowering	U8	Refused(PROCEDURE_RESULT, -)	DisableProcedureResult	PROCEDURE_RESULT
-b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	-	Formula.EnabledOf
-b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	-	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
+b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	EnabledFirstStepOnly	Formula.EnabledOf
+b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	DisableEnabledOutsideInvariant	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
 n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	-	div and mod table
 n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	EitherFirstBranchOnly	Either and With on full states
