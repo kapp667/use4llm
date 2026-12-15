@@ -1,0 +1,4 @@
+PASS use-core unit tests
+PASS ShellIT
+PASS //plugins/TlaPlugin/... //use-assembly:release_entries_test
+ALL PASS
