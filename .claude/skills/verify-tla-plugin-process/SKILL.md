@@ -38,7 +38,7 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 
 It prints `PASS <n> cases, <s> states, <t> transitions and <d> deadlock states in USE's graphs` with exit 0, or one finding per difference, then `FAIL <n> findings in <m> cases`, with exit 1. It exits 2 with `missing input: <path>` when an input is absent, or `FAIL <case>: USE: unreadable ...` when the shell output cannot be read. `--only` runs one pair (`race`, `locked`, ...). `--keep DIR` keeps the generated models, commands and the shell transcripts. It needs no privilege and writes only to a temporary folder, which it removes. Java 21 is required.
 
-Measured with the call-in-choice refusal, `ci.sh` on 4 cores took 50 s wall. It covers 78 cases, 1567 states, 2076 transitions and 33 deadlock states (the 6 refused cases each count their start state, where no process can step). At the U8 head before it, the 72 cases took 58 s. Before U8 the 51 cases took 36 s and 34 s, and before U7 the 30 cases took 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
+Measured, `ci.sh` on 4 cores took 50 s wall. It covers 78 cases, 1567 states, 2076 transitions and 33 deadlock states. Each of the 6 refused cases counts its start state, where no process can step. Without the refused cases, the 72 cases took 58 s. With only the first 51 cases, the run took 36 s and 34 s, and with the first 30 cases, 23 s and 22 s. In CI, `TlaPluginSkillsIT` runs `ci.sh` as one dynamic test. `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs it with `--jobs` set to the core count.
 
 Read each failure with the pstack `/statechart` skill when you need the path of steps behind a state.
 
@@ -63,15 +63,15 @@ Read each failure with the pstack `/statechart` skill when you need the path of 
   - `add(k)`: `declare l : Integer; Rd: l := self.n; Wr: self.n := l + k`. The lost update inside a procedure, as in `ProcRace.tla`.
   - `acquire()`: `Acq: await self.free; self.free := false`. `release()`: `Rel: self.free := true`.
   - `bump(k)`: `Bp: self.n := self.n + k`.
-  - `outer(k)`: `O1: self.inner(k); O2: self.n := self.n + 10`, and `inner(k)`: `I1: self.n := self.n + k`. A call from a procedure.
+  - `outer(k)`: `O1: self.inner(k); O2: self.n := self.n + 10`, and `inner(k)`: `I1: self.n := self.n + k`. These make a call from a procedure.
 - The process bodies that call them:
-  - `proc-race`: `Start: c.add(1)`. The call ends the process. Its judge is `ProcRace.tla`.
+  - `proc-race`: `Start: c.add(1)`. The call ends the process, and its judge is `ProcRace.tla`.
   - `proc-call`: `Start: c.add(1)`, then `End: t := N`. A return to the next label.
   - `proc`: `Start: c.acquire()`, `Crit: c.add(1)`, `Leave: c.release()`. Its judge is `Proc.tla`. A callee that opens with an await.
   - `proc-nested`: `Start: c.outer(1)`, then `End: t := N`. A call that makes a call, and the return of the inner call to `O2`.
   - `proc-loop`: `Call: c.bump(1)`, `Next: t := t + 1; if t < 2 then goto Call end`, `Fin: free := true`. A call in a loop.
   - `proc-branch`: `Pick: if n < 1 then c.bump(1) end`, then `End: t := N`. A call inside a branch.
-- Refused pairs: `proc-either` (`Alt: either self.c.bump(1) | self.c.bump(2) end`, then `End: t := N`) and `proc-with` (`Alt: with v in Set{1, 2} do self.c.bump(v) end`, then `End`), each with itself, from the 3 start values: 6 cases. The pair has no graph to compare. It agrees only when all of these hold, and each failure is a finding:
+- Refused pairs: `proc-either` (`Alt: either self.c.bump(1) | self.c.bump(2) end`, then `End: t := N`) and `proc-with` (`Alt: with v in Set{1, 2} do self.c.bump(v) end`, then `End`), each with itself, from the 3 start values: 6 cases. A refused pair has no graph to compare. It agrees only when all of these hold, and each failure is a finding:
   - The plugin refuses, with `UNKNOWN_STATEMENT` and the words `a procedure call inside an either branch` or `a procedure call inside a with body`. A pair that expects a refusal and gets a spec is a finding, and so is a refusal with another code or message.
   - Each of `p1` and `p2` has a step that USE fails with the call error. USE gives the other steps the error of a choice list that is too short or out of range, and none runs without an error.
   - USE makes no move: the search reaches one state, the start.
@@ -108,7 +108,7 @@ python3 -I .claude/skills/verify-tla-plugin-process/process_check.py <USE home> 
 - `branch-await` drops the await that opens an `either` branch, so a branch that USE refuses runs in the spec. Measured, the check exits 1 with `FAIL 259 findings in 51 cases`. With `--only nested` it exits 1 with `FAIL 120 findings in 3 cases`: `nested/n=0/free=false: TLC moves (1, False, 0, 0, 'Q', 'P') to (3, False, 0, 2, 'Q', 'Q'), USE has no such transition`.
 - `return-done` sends the return of a procedure to the end of the process instead of the label after the call (`Emitter.ret` sets the pc to `Done`). Measured, the check exits 1 with `FAIL 1659 findings in 72 cases`. With `--only proc-call` it exits 1 with `FAIL 252 findings in 3 cases`, and the first is `proc-call/n=0/free=false: USE reaches (1, False, 0, 0, 'End', 'End') (by p1 ; p1 ; p2 ; p2 ; p1 ; p2), TLC has no such state`. USE runs on to `End` and the spec ends the process. With `--only proc` it exits 1 with `FAIL 191 findings in 3 cases`. With `--only proc-race` it still passes, because the call ends the process and the label after it is `Done`. The unbroken jar passes each of these runs.
 - `with-await` drops the await that opens a `with` body, so an element that USE refuses is chosen in the spec. Measured, the check exits 1 with `FAIL 58 findings in 51 cases`. With `--only with` it exits 1 with `FAIL 44 findings in 3 cases`: `with/n=0/free=true: TLC moves (2, True, 0, 3, 'W', 'Done') to (1, True, 1, 3, 'X', 'Done'), USE has no such transition`.
-- `choice-call` removes the refusal of a procedure call inside an `either` or a `with` (`BodyLowering.inChoice`), the plugin before the U8 refusal. Measured, the check exits 1 with `FAIL 3 findings in 3 cases` for each of `--only proc-either` and `--only proc-with`: `proc-either/n=0/free=false: the plugin wrote a spec, it must refuse with UNKNOWN_STATEMENT: USE fails the call`.
+- `choice-call` removes the refusal of a procedure call inside an `either` or a `with` (`BodyLowering.inChoice`), so the plugin lowers a call that USE fails. Measured, the check exits 1 with `FAIL 3 findings in 3 cases` for each of `--only proc-either` and `--only proc-with`: `proc-either/n=0/free=false: the plugin wrote a spec, it must refuse with UNKNOWN_STATEMENT: USE fails the call`.
 
 The unbroken jar passes every run.
 
