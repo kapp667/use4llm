@@ -1,0 +1,18 @@
+-- The limits of powerset() and functions() at the empty input and at the limit (class 4.6).
+@tla(invariants="every-state")
+model Limits
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv psEmpty: Set{1}->select(x | x > 1)->powerset()->size() = 1
+  inv psLimit: Set{1..16}->powerset()->size() = 65536
+  inv fnEmptyDomain: Set{1}->select(x | x > 1)->functions(Set{1, 2})->size() = 1
+  inv fnEmptyRange: Set{1, 2}->functions(Set{1}->select(x | x > 1))->size() = 0
+  inv fnLimitDomain: Set{1..16}->functions(Set{1, 2})->size() = 65536
+  inv fnLimitRange: Set{1}->functions(Set{1..65536})->size() = 65536

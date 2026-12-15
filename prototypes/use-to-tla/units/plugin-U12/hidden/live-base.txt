@@ -1,0 +1,13 @@
+Error: tla: UNKNOWN_TYPE Sys::pc: type Map(Integer, String) of Sys::pc is not supported.
+Error: tla: UNKNOWN_EXPRESSION Sys::setup: expression ExpMapLiteral is not supported.
+Error: tla: UNKNOWN_MODEL_ELEMENT Sys::step: parameters of Sys::step is not lowered yet
+Error: tla: UNKNOWN_OPERATION Sys::keyOne: operation keys(Map(Integer, String)) is not supported.
+Error: tla: UNKNOWN_OPERATION Sys::keys: operation keys(Map(Integer, String)) is not supported.
+Error: tla: UNKNOWN_OPERATION Sys::values: operation keys(Map(Integer, String)) is not supported.
+Error: tla: UNKNOWN_OPERATION Sys::values: operation get(Map(Integer, String), Integer) is not supported.
+Error: tla: UNKNOWN_OPERATION Sys::missing: operation get(Map(Integer, String), Integer) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Sys::literal: expression ExpMapLiteral is not supported.
+map: exit 2
+no out/MapAttr.tla
+judge: 73 states generated, 12 distinct states found, 0 states left on queue.
+LIVE FAIL

@@ -1,0 +1,5 @@
+script.cmd> tla -check -tlc $SCRATCH/tla2tools.jar out
+Error: tla: EVALUATION_ERROR functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements; the limit is 65536 elements.
+script.cmd> 
+use> 
+exit(-q)=2

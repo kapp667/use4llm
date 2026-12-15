@@ -1,0 +1,2 @@
+checked structure in 1ms.
+checked 6 invariants in 8.399s, 0 failures.

@@ -1,0 +1,53 @@
+== s1
+checked structure in 0ms.
+checked 15 invariants in 0.015s, 0 failures.
+== s2
+checked structure in 0ms.
+checked 17 invariants in 0.012s, 0 failures.
+checked structure in 0ms.
+checked 17 invariants in 0.002s, 0 failures.
+checked structure in 0ms.
+checked 17 invariants in 0.003s, 0 failures.
+== s3
+checked structure in 0ms.
+checked 27 invariants in 0.010s, 0 failures.
+checked structure in 0ms.
+checked 27 invariants in 0.004s, 0 failures.
+checked structure in 0ms.
+checked 27 invariants in 0.002s, 0 failures.
+== powerset
+checked structure in 0ms.
+checking invariant (6) `C::limit': OK.
+checked 16 invariants in 1.039s, 0 failures.
+== powerset-limit
+powerset-limit.cmd> !create c : C
+powerset-limit.cmd> check -v
+checked structure in 0ms.
+checking invariant (1) `C::big': N/A
+checked 1 invariant in 0.008s, 0 failures.
+powerset-limit.cmd> ? Set{1..17}->powerset()->size()
+-> Could not evaluate. powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+powerset-limit.cmd> 
+== map
+checked structure in 0ms.
+checked 5 invariants in 0.010s, 0 failures.
+checked structure in 0ms.
+checked 5 invariants in 0.001s, 0 failures.
+-> true : Boolean
+== funset
+checked structure in 0ms.
+checked 3 invariants in 0.015s, 0 failures.
+checked structure in 0ms.
+checking invariant (1) `Sys::firstA': FAILED.
+  -> false : Boolean
+checked 3 invariants in 0.003s, 1 failure.
+== funundef
+checked structure in 1ms.
+checked 1 invariant in 0.008s, 0 failures.
+== funbig
+checked structure in 1ms.
+checking invariant (1) `C::funBig': N/A
+checked 1 invariant in 0.012s, 0 failures.
+-> Could not evaluate. functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements; the limit is 65536 elements.
+-> 65536 : Integer
+-> Could not evaluate. functions() from a set with 17 elements to a set with 2 elements would have 2^17 elements; the limit is 65536 elements.

@@ -1,0 +1,546 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index 7afe6d66..a1337aa3 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -106,9 +106,10 @@ public final class Ir {
+ 	}
+ 
+ 	/** The environment calls the operation on an object. The preconditions are in declaration order. */
+-	public record CallStep(OpRef op, List<Expr> pres, Body body) implements Action {
++	public record CallStep(OpRef op, List<Expr> pres, Body body, Map<String, Expr> params) implements Action {
+ 		public CallStep {
+ 			pres = List.copyOf(pres);
++			params = Map.copyOf(params);
+ 		}
+ 	}
+ 
+@@ -244,7 +245,7 @@ public final class Ir {
+ 	}
+ 
+ 	/** The types that a state variable or a constant can have. */
+-	public sealed interface TypeTag permits IntT, BoolT, StrT, ObjT, SetT, SeqT {
++	public sealed interface TypeTag permits IntT, BoolT, StrT, ObjT, SetT, SeqT, MapT, TupleT {
+ 	}
+ 
+ 	/** Integer. */
+@@ -271,6 +272,21 @@ public final class Ir {
+ 	public record SeqT(TypeTag elem) implements TypeTag {
+ 	}
+ 
++	/** Map from the key type to the value type: a TLA+ function. */
++	public record MapT(TypeTag key, TypeTag value) implements TypeTag {
++	}
++
++	/** Tuple with named parts, in declaration order: a TLA+ record. */
++	public record TupleT(List<Field<TypeTag>> parts) implements TypeTag {
++		public TupleT {
++			parts = List.copyOf(parts);
++		}
++	}
++
++	/** A named part of a tuple type or of a tuple literal. */
++	public record Field<T>(String name, T value) {
++	}
++
+ 	/** A statement of a body. */
+ 	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto, Either, With, ProcCall {
+ 	}
+@@ -337,7 +353,7 @@ public final class Ir {
+ 	/** An expression. */
+ 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
+ 			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf, IfThen, Let, Unary, Binary, Range, Filter, SetMap, FirstMatch,
+-			QueryCall, AllOf {
++			QueryCall, AllOf, SubSeq, SortBy, RecordLit, FieldRead, MapLit, MapPut {
+ 	}
+ 
+ 	/** An Integer literal. */
+@@ -451,7 +467,18 @@ public final class Ir {
+ 
+ 	/** The one-operand operations: size of a Set, of a Sequence or of a String, emptiness, and first and last. */
+ 	public enum UnaryOp {
+-		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST
++		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST,
++		/** Bag{...}: the bag of the elements of a Sequence, a function from element to count. */
++		BAG_OF,
++		/** A Set as a Bag: each element once. */
++		SET_TO_BAG,
++		/** The elements of a Sequence as a Set. */
++		SEQ_TO_SET,
++		BAG_SIZE, MAP_KEYS,
++		/** powerset() through PowersetGuard. */
++		POWERSET,
++		/** flatten() of a Set of Sets, of Sequences and of Bags: the union of the elements. */
++		FLATTEN_SETS, FLATTEN_SEQS, FLATTEN_BAGS
+ 	}
+ 
+ 	/** op(e): undefined when e is. FIRST and LAST are also undefined on the empty Sequence. */
+@@ -460,7 +487,16 @@ public final class Ir {
+ 
+ 	/** The two-operand operations of collections and Strings. */
+ 	public enum BinaryOp {
+-		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT
++		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT,
++		BAG_UNION, BAG_COUNT,
++		/** product(): the set of records [first |-> x, second |-> y]. */
++		PRODUCT,
++		/** functions() through FunctionsGuard: undefined when a set holds Undef. */
++		FUNCTIONS,
++		/** floor(pow(a, b)) and round(pow(a, b)) on Integers, through UsePow. */
++		POW,
++		/** get through MapGet: undefined on a missing key. */
++		MAP_GET
+ 	}
+ 
+ 	/** a->op(b), or a.concat(b): undefined when a is, and when b is for UNION, INTERSECTION, INCLUDES_ALL and CONCAT. */
+@@ -493,4 +529,35 @@ public final class Ir {
+ 	/** C.allInstances(): the objects of the class that exist. */
+ 	public record AllOf(ClassRef cls) implements Expr {
+ 	}
++
++	/** s->subSequence(lo, hi) through UseSubSeq: undefined unless 1 <= lo <= hi <= size. */
++	public record SubSeq(Expr s, Expr lo, Expr hi) implements Expr {
++	}
++
++	/** s->sortedBy(v | key) on a Sequence with an Integer key: stable on equal keys. */
++	public record SortBy(LocalRef v, Expr s, Expr key) implements Expr {
++	}
++
++	/** Tuple{a = e, ...}: a TLA+ record. */
++	public record RecordLit(List<Field<Expr>> parts) implements Expr {
++		public RecordLit {
++			parts = List.copyOf(parts);
++		}
++	}
++
++	/** t.name on a tuple. */
++	public record FieldRead(Expr t, String name) implements Expr {
++	}
++
++	/** Map{k1 |-> v1, ...}: a repeated key keeps its last value. */
++	public record MapLit(List<Expr> keys, List<Expr> values) implements Expr {
++		public MapLit {
++			keys = List.copyOf(keys);
++			values = List.copyOf(values);
++		}
++	}
++
++	/** m->put(k, v): m with k mapped to v, every other key kept. */
++	public record MapPut(Expr m, Expr k, Expr v) implements Expr {
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index fd4a2dfb..9386b7b7 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -343,8 +343,10 @@ final class Emitter {
+ 	 */
+ 	private static String dropUnused(String text) {
+ 		String out = text;
+-		for (String op : List.of("UXor", "UseMod", "UseDiv")) {
+-			int at = out.indexOf("\n" + op + "(a, b) == ");
++		for (String op : List.of("UXor", "UseMod", "UseDiv", "FunctionsGuard", "FunsOver", "PowersetGuard", "BagUnion", "BagSize", "BagCount",
++				"BagOf", "MapGet", "SortByKeys", "UseSubSeq", "UsePow")) {
++			java.util.regex.Matcher def = java.util.regex.Pattern.compile("\n" + op + "\\([^)]*\\) == ").matcher(out);
++			int at = def.find() ? def.start() : -1;
+ 			if (at >= 0 && out.split(java.util.regex.Pattern.quote(op + "("), -1).length == 2) {
+ 				out = out.substring(0, at) + out.substring(out.indexOf('\n', at + 1));
+ 			}
+@@ -674,12 +676,17 @@ final class Emitter {
+ 	private String callStep(Ir.CallStep c) {
+ 		St st = base();
+ 		st.locals.put("self", new Loc("self", false));
++		StringBuilder bound = new StringBuilder();
++		for (String p : new java.util.TreeSet<>(c.params().keySet())) {
++			st.locals.put(p, new Loc("p__" + p, false));
++			bound.append("\\E p__").append(p).append(" \\in ").append(ex(c.params().get(p), st)).append(" : ");
++		}
+ 		List<String> parts = new ArrayList<>();
+ 		for (Ir.Expr pre : c.pres()) {
+ 			parts.add(truth(pre, st));
+ 		}
+ 		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
+-		return "\\E self \\in " + c.op().cls().name() + " : (" + String.join(" /\\ ", parts) + ")";
++		return "\\E self \\in " + c.op().cls().name() + " : " + bound + "(" + String.join(" /\\ ", parts) + ")";
+ 	}
+ 
+ 	private void unchanged(List<String> parts, Set<String> written) {
+@@ -1008,7 +1015,19 @@ final class Emitter {
+ 			return u.op() == Ir.UnaryOp.FIRST || u.op() == Ir.UnaryOp.LAST || undef(u.e(), st);
+ 		}
+ 		if (e instanceof Ir.Binary b) {
+-			return undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
++			return b.op() == Ir.BinaryOp.MAP_GET || b.op() == Ir.BinaryOp.FUNCTIONS || undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
++		}
++		if (e instanceof Ir.SubSeq) {
++			return true;
++		}
++		if (e instanceof Ir.SortBy s) {
++			return undef(s.s(), st);
++		}
++		if (e instanceof Ir.FieldRead f) {
++			return undef(f.t(), st);
++		}
++		if (e instanceof Ir.MapPut m) {
++			return undef(m.m(), st);
+ 		}
+ 		if (e instanceof Ir.Filter f) {
+ 			return undef(f.s(), st);
+@@ -1023,7 +1042,8 @@ final class Emitter {
+ 	}
+ 
+ 	private static boolean strictRight(Ir.BinaryOp op) {
+-		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT;
++		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT
++				|| op == Ir.BinaryOp.BAG_UNION || op == Ir.BinaryOp.PRODUCT || op == Ir.BinaryOp.FUNCTIONS || op == Ir.BinaryOp.POW;
+ 	}
+ 
+ 	/** body with v bound to bound, then v's earlier binding restored. */
+@@ -1068,6 +1088,15 @@ final class Emitter {
+ 					case SEQ_NOT_EMPTY -> "(" + x + " # <<>>)";
+ 					case FIRST -> "(IF " + x + " = <<>> THEN Undef ELSE Head(" + x + "))";
+ 					case LAST -> "(IF " + x + " = <<>> THEN Undef ELSE " + x + "[Len(" + x + ")])";
++					case BAG_OF -> "BagOf(" + x + ")";
++					case SET_TO_BAG -> "[e__ \\in " + x + " |-> 1]";
++					case SEQ_TO_SET -> "{" + x + "[j__] : j__ \\in DOMAIN " + x + "}";
++					case BAG_SIZE -> "BagSize(" + x + ")";
++					case MAP_KEYS -> "(DOMAIN " + x + ")";
++					case POWERSET -> "PowersetGuard(" + x + ")";
++					case FLATTEN_SETS -> "(UNION " + x + ")";
++					case FLATTEN_SEQS -> "(UNION {{s__[j__] : j__ \\in DOMAIN s__} : s__ \\in " + x + "})";
++					case FLATTEN_BAGS -> "(UNION {DOMAIN b__ : b__ \\in " + x + "})";
+ 				};
+ 				yield guarded(u.e(), u.e(), st, body);
+ 			}
+@@ -1082,6 +1111,12 @@ final class Emitter {
+ 					case COUNT -> "(IF " + x + " \\in " + a + " THEN 1 ELSE 0)";
+ 					case APPEND -> "Append(" + a + ", " + x + ")";
+ 					case CONCAT -> "(" + a + " \\o " + x + ")";
++					case BAG_UNION -> "BagUnion(" + a + ", " + x + ")";
++					case BAG_COUNT -> "BagCount(" + a + ", " + x + ")";
++					case PRODUCT -> "{[first |-> p__, second |-> q__] : p__ \\in " + a + ", q__ \\in " + x + "}";
++					case FUNCTIONS -> "FunctionsGuard(" + a + ", " + x + ")";
++					case POW -> "UsePow(" + a + ", " + x + ")";
++					case MAP_GET -> "MapGet(" + a + ", " + x + ")";
+ 				};
+ 				yield guarded(b.a(), strictRight(b.op()) ? b.b() : b.a(), st, body);
+ 			}
+@@ -1114,6 +1149,22 @@ final class Emitter {
+ 			}
+ 			case Ir.QueryCall c -> queryCall(c.op(), ex(c.receiver(), st), c.args().stream().map(x -> ex(x, st)).toList(), st);
+ 			case Ir.AllOf a -> cur(st, a.cls().name());
++			case Ir.SubSeq s -> guarded(s.lo(), s.hi(), st, guarded(s.s(), s.s(), st, "UseSubSeq(" + ex(s.s(), st) + ", " + ex(s.lo(), st) + ", " + ex(s.hi(), st) + ")"));
++			case Ir.SortBy s -> {
++				String seq = ex(s.s(), st);
++				String key = bound(s.v(), seq + "[k__]", st, () -> ex(s.key(), st));
++				yield guarded(s.s(), s.s(), st, "SortByKeys(" + seq + ", [k__ \\in DOMAIN " + seq + " |-> " + key + "])");
++			}
++			case Ir.RecordLit r -> "[" + r.parts().stream().map(p -> p.name() + " |-> " + ex(p.value(), st)).collect(Collectors.joining(", ")) + "]";
++			case Ir.FieldRead f -> guarded(f.t(), f.t(), st, ex(f.t(), st) + "." + f.name());
++			case Ir.MapLit m -> {
++				List<String> pairs = new ArrayList<>();
++				for (int i = m.keys().size() - 1; i >= 0; i--) {
++					pairs.add("(" + ex(m.keys().get(i), st) + " :> " + ex(m.values().get(i), st) + ")");
++				}
++				yield "(" + String.join(" @@ ", pairs) + ")";
++			}
++			case Ir.MapPut m -> guarded(m.m(), m.m(), st, "((" + ex(m.k(), st) + " :> " + ex(m.v(), st) + ") @@ " + ex(m.m(), st) + ")");
+ 			default -> throw new PluginError("an expression lands in a later unit");
+ 		};
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+index 37a484d6..3f0c9ae0 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+@@ -18,6 +18,17 @@ public enum Prelude {
+ 				UseDiv(a, b) == IF b = 0 THEN Undef ELSE LET q == (IF a >= 0 THEN a ELSE -a) \\div (IF b > 0 THEN b ELSE -b) IN IF (a >= 0) = (b > 0) THEN q ELSE -q
+ 				UseMod(a, b) == IF b = 0 THEN Undef ELSE a - b * UseDiv(a, b)
+ 				AnyOf(matches, where) == IF matches = {} THEN Undef ELSE IF \\E a, b \\in matches : a # b THEN Assert(FALSE, where) ELSE CHOOSE x \\in matches : TRUE
++				UsePow(a, b) == IF b < 0 THEN Assert(FALSE, "pow() with a negative exponent is not supported.") ELSE IF b = 0 THEN 1 ELSE a ^ b
++				UseSubSeq(s, lo, hi) == IF 1 <= lo /\\ lo <= hi /\\ hi <= Len(s) THEN SubSeq(s, lo, hi) ELSE Undef
++				SortByKeys(s, k) == LET ps == SortSeq([i \\in DOMAIN s |-> <<k[i], i>>], LAMBDA x, y : x[1] < y[1] \\/ (x[1] = y[1] /\\ x[2] < y[2])) IN [j \\in DOMAIN ps |-> s[ps[j][2]]]
++				MapGet(m, k) == IF k \\in DOMAIN m THEN m[k] ELSE Undef
++				BagOf(s) == [x \\in {s[i] : i \\in DOMAIN s} |-> Cardinality({i \\in DOMAIN s : s[i] = x})]
++				BagCount(b, x) == IF x \\in DOMAIN b THEN b[x] ELSE 0
++				BagSize(b) == Cardinality(UNION {{<<x, i>> : i \\in 1..b[x]} : x \\in DOMAIN b})
++				BagUnion(a, b) == [x \\in DOMAIN a \\cup DOMAIN b |-> BagCount(a, x) + BagCount(b, x)]
++				PowersetGuard(S) == IF Cardinality(S) > 16 THEN Assert(FALSE, "powerset() of a set with " \\o ToString(Cardinality(S)) \\o " elements would have 2^" \\o ToString(Cardinality(S)) \\o " elements; the limit is 16 elements.") ELSE SUBSET S
++				FunsOver(s, t) == s > 0 /\\ t > 1 /\\ (s > 16 \\/ t > <<65536, 256, 40, 16, 9, 6, 4, 4, 3, 3, 2, 2, 2, 2, 2, 2>>[s])
++				FunctionsGuard(S, T) == IF Undef \\in S \\/ Undef \\in T THEN Undef ELSE IF FunsOver(Cardinality(S), Cardinality(T)) THEN Assert(FALSE, "functions() from a set with " \\o ToString(Cardinality(S)) \\o " elements to a set with " \\o ToString(Cardinality(T)) \\o " elements would have " \\o ToString(Cardinality(T)) \\o "^" \\o ToString(Cardinality(S)) \\o " elements; the limit is 65536 elements.") ELSE [S -> T]
+ 				""";
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+index 3d57fb26..0e7cf85b 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java
+@@ -12,6 +12,7 @@ import org.tzi.use.uml.mm.MClass;
+ import org.tzi.use.uml.mm.MOperation;
+ import org.tzi.use.uml.ocl.expr.ExpAllInstances;
+ import org.tzi.use.uml.ocl.expr.ExpAny;
++import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpAttrOp;
+ import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpCollect;
+@@ -25,6 +26,7 @@ import org.tzi.use.uml.ocl.expr.ExpExists;
+ import org.tzi.use.uml.ocl.expr.ExpForAll;
+ import org.tzi.use.uml.ocl.expr.ExpIf;
+ import org.tzi.use.uml.ocl.expr.ExpLet;
++import org.tzi.use.uml.ocl.expr.ExpMapLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpObjOp;
+ import org.tzi.use.uml.ocl.expr.ExpQuery;
+ import org.tzi.use.uml.ocl.expr.ExpRange;
+@@ -34,9 +36,13 @@ import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
+ import org.tzi.use.uml.ocl.expr.ExpSortedBy;
+ import org.tzi.use.uml.ocl.expr.ExpStdOp;
++import org.tzi.use.uml.ocl.expr.ExpTupleLiteral;
++import org.tzi.use.uml.ocl.expr.ExpTupleSelectOp;
+ import org.tzi.use.uml.ocl.expr.ExpUndefined;
+ import org.tzi.use.uml.ocl.expr.ExpVariable;
+ import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.type.CollectionType;
++import org.tzi.use.uml.ocl.type.MapType;
+ import org.tzi.use.uml.ocl.type.Type;
+ import org.tzi.use.uml.sys.MSystem;
+ 
+@@ -66,7 +72,8 @@ final class ExprLowering {
+ 			case ExpAttrOp a -> attr(a);
+ 			case ExpSetLiteral s -> literal(s, true);
+ 			case ExpSequenceLiteral s -> literal(s, false);
+-			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of()) : new Ir.SetLit(List.of()));
++			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of())
++					: c.type().isTypeOfBag() ? new Ir.Unary(Ir.UnaryOp.BAG_OF, new Ir.SeqLit(List.of())) : new Ir.SetLit(List.of()));
+ 			case ExpStdOp s -> stdOp(s);
+ 			case ExpForAll f -> forAll(f);
+ 			case ExpExists x -> exists(x);
+@@ -79,6 +86,13 @@ final class ExprLowering {
+ 			case ExpSelect q -> filter(q, false);
+ 			case ExpReject q -> filter(q, true);
+ 			case ExpObjOp o -> query(o);
++			case ExpTupleLiteral t -> tuple(t);
++			case ExpTupleSelectOp t -> lower(t.getTupleExp()).map(x -> new Ir.FieldRead(x, t.getPart().name()));
++			case ExpBagLiteral b -> bag(b);
++			case ExpMapLiteral m -> mapLiteral(m);
++			case ExpSortedBy q when q.getRangeExpression().type().isTypeOfSequence() && q.getQueryExpression().type().isTypeOfInteger()
++					&& q.getVariableDeclarations().size() == 1 -> all(List.of(q.getRangeExpression(), q.getQueryExpression()))
++					.map(x -> new Ir.SortBy(new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
+ 			case ExpSortedBy q when q.getQueryExpression().type().isTypeOfString() -> {
+ 				refusals.refuse(RefusalCode.SORT_STRING_KEY, element, "sortedBy over " + q.getRangeExpression().type() + " with a String key");
+ 				yield Optional.empty();
+@@ -286,6 +300,9 @@ final class ExprLowering {
+ 		if (name.equals("pow")) {
+ 			return barePow(s);
+ 		}
++		if (collectionRow(name, args)) {
++			return collection(name, args);
++		}
+ 		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
+ 				&& c.getVariableDeclarations().size() == 1) {
+ 			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
+@@ -378,6 +395,94 @@ final class ExprLowering {
+ 		});
+ 	}
+ 
++	private static boolean isMap(Expression e) {
++		return e.type() instanceof MapType;
++	}
++
++	private static Type elem(Expression e) {
++		return ((CollectionType) e.type()).elemType();
++	}
++
++	/** The U12 rows of sequences, tuples, bags, maps, powerset and functions. */
++	private static boolean collectionRow(String name, Expression[] args) {
++		Type a = args.length > 0 ? args[0].type() : null;
++		Type b = args.length > 1 ? args[1].type() : null;
++		return switch (name) {
++			case "subSequence" -> args.length == 3 && a.isTypeOfSequence();
++			case "union" -> args.length == 2 && ((a.isTypeOfSequence() && b.isTypeOfSequence()) || (a.isTypeOfBag() && (b.isTypeOfBag() || b.isTypeOfSet())));
++			case "count", "size" -> args.length >= 1 && a.isTypeOfBag();
++			case "flatten" -> args.length == 1 && a.isTypeOfSet();
++			case "floor", "round" -> args.length == 1 && args[0] instanceof ExpStdOp p && p.opname().equals("pow") && p.args().length == 2
++					&& isInt(p.args()[0]) && isInt(p.args()[1]);
++			case "powerset" -> args.length == 1 && a.isTypeOfSet();
++			case "functions" -> args.length == 2 && a.isTypeOfSet() && b.isTypeOfSet();
++			case "product" -> args.length == 2 && (a.isTypeOfSet() || a.isTypeOfSequence()) && (b.isTypeOfSet() || b.isTypeOfSequence());
++			case "get", "keys", "put" -> args.length >= 1 && isMap(args[0]);
++			default -> false;
++		};
++	}
++
++	private Optional<Ir.Expr> collection(String name, Expression[] args) {
++		if (name.equals("floor") || name.equals("round")) {
++			return all(List.of(((ExpStdOp) args[0]).args())).map(x -> new Ir.Binary(Ir.BinaryOp.POW, x.get(0), x.get(1)));
++		}
++		if (name.equals("flatten") && !elem(args[0]).isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID)) {
++			return lower(args[0]);
++		}
++		return all(List.of(args)).map(x -> switch (name) {
++			case "subSequence" -> new Ir.SubSeq(x.get(0), x.get(1), x.get(2));
++			case "union" -> args[0].type().isTypeOfSequence() ? new Ir.Binary(Ir.BinaryOp.CONCAT, x.get(0), x.get(1))
++					: new Ir.Binary(Ir.BinaryOp.BAG_UNION, x.get(0), args[1].type().isTypeOfSet() ? new Ir.Unary(Ir.UnaryOp.SET_TO_BAG, x.get(1)) : x.get(1));
++			case "count" -> new Ir.Binary(Ir.BinaryOp.BAG_COUNT, x.get(0), x.get(1));
++			case "size" -> new Ir.Unary(Ir.UnaryOp.BAG_SIZE, x.get(0));
++			case "flatten" -> new Ir.Unary(elem(args[0]).isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS
++					: elem(args[0]).isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, x.get(0));
++			case "powerset" -> new Ir.Unary(Ir.UnaryOp.POWERSET, x.get(0));
++			case "functions" -> new Ir.Binary(Ir.BinaryOp.FUNCTIONS, x.get(0), x.get(1));
++			case "product" -> new Ir.Binary(Ir.BinaryOp.PRODUCT, asSet(args[0], x.get(0)), asSet(args[1], x.get(1)));
++			case "get" -> new Ir.Binary(Ir.BinaryOp.MAP_GET, x.get(0), x.get(1));
++			case "keys" -> new Ir.Unary(Ir.UnaryOp.MAP_KEYS, x.get(0));
++			default -> new Ir.MapPut(x.get(0), x.get(1), x.get(2));
++		});
++	}
++
++	private static Ir.Expr asSet(Expression e, Ir.Expr lowered) {
++		return e.type().isTypeOfSequence() ? new Ir.Unary(Ir.UnaryOp.SEQ_TO_SET, lowered) : lowered;
++	}
++
++	/** Tuple{a = e, ...} as a record, the parts in their written order. */
++	private Optional<Ir.Expr> tuple(ExpTupleLiteral t) {
++		List<Ir.Field<Ir.Expr>> parts = new ArrayList<>();
++		for (ExpTupleLiteral.Part p : t.getParts()) {
++			Optional<Ir.Expr> one = lower(p.getExpression());
++			if (one.isEmpty()) {
++				return Optional.empty();
++			}
++			parts.add(new Ir.Field<>(p.getName(), one.get()));
++		}
++		return Optional.of(new Ir.RecordLit(parts));
++	}
++
++	/** Bag{...} as BagOf of the Sequence of its elements, a range part as Sequence{lo..hi}. */
++	private Optional<Ir.Expr> bag(ExpBagLiteral b) {
++		Ir.Expr seq = new Ir.SeqLit(List.of());
++		boolean first = true;
++		for (Expression part : b.getElemExpr()) {
++			Optional<Ir.Expr> piece = part instanceof ExpRange r ? all(List.of(r.getStart(), r.getEnd())).map(x -> new Ir.Range(x.get(0), x.get(1), true))
++					: lower(part).map(x -> new Ir.SeqLit(List.of(x)));
++			if (piece.isEmpty()) {
++				return Optional.empty();
++			}
++			seq = first ? piece.get() : new Ir.Binary(Ir.BinaryOp.CONCAT, seq, piece.get());
++			first = false;
++		}
++		return Optional.of(new Ir.Unary(Ir.UnaryOp.BAG_OF, seq));
++	}
++
++	private Optional<Ir.Expr> mapLiteral(ExpMapLiteral m) {
++		return all(List.of(m.getKeys())).flatMap(k -> all(List.of(m.getValues())).map(v -> new Ir.MapLit(k, v)));
++	}
++
+ 	/** pow gives a Real, which has no TLA+ value: refused wherever it stands, naming pow. */
+ 	private Optional<Ir.Expr> barePow(ExpStdOp s) {
+ 		refusals.refuse(RefusalCode.BARE_POW, element, "operation pow(" + s.args()[0].type().shortName() + ", " + s.args()[1].type().shortName()
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index 4189d4e2..64a94cdf 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -28,6 +28,8 @@ import org.tzi.use.uml.mm.MModel;
+ import org.tzi.use.uml.mm.MOperation;
+ import org.tzi.use.uml.mm.MPrePostCondition;
+ import org.tzi.use.uml.ocl.type.CollectionType;
++import org.tzi.use.uml.ocl.type.MapType;
++import org.tzi.use.uml.ocl.type.TupleType;
+ import org.tzi.use.uml.ocl.type.Type;
+ import org.tzi.use.uml.ocl.expr.Expression;
+ import org.tzi.use.uml.ocl.value.BooleanValue;
+@@ -269,6 +271,20 @@ final class StateLowering {
+ 		if (t.isTypeOfClass() && t instanceof MClass c) {
+ 			return Optional.of(new Ir.ObjT(new ClassRef(c.name())));
+ 		}
++		if (t instanceof MapType mt) {
++			return type(mt.keyType(), element).flatMap(k -> type(mt.valueType(), element).map(v -> new Ir.MapT(k, v)));
++		}
++		if (t instanceof TupleType tt) {
++			List<Ir.Field<Ir.TypeTag>> parts = new ArrayList<>();
++			for (TupleType.Part p : tt.getParts().values()) {
++				Optional<Ir.TypeTag> one = type(p.type(), element);
++				if (one.isEmpty()) {
++					return Optional.empty();
++				}
++				parts.add(new Ir.Field<>(p.name(), one.get()));
++			}
++			return Optional.of(new Ir.TupleT(parts));
++		}
+ 		if ((t.isTypeOfSet() || t.isTypeOfSequence()) && t instanceof CollectionType c && c.elemType().isTypeOfInteger()) {
+ 			return Optional.of(t.isTypeOfSet() ? new Ir.SetT(new Ir.IntT()) : new Ir.SeqT(new Ir.IntT()));
+ 		}
+@@ -414,16 +430,35 @@ final class StateLowering {
+ 			}
+ 			return Optional.empty();
+ 		}
+-		if (op.paramList().size() > 0) {
+-			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "parameters of " + element);
+-			return Optional.empty();
++		Map<String, Ir.Expr> params = new java.util.HashMap<>();
++		for (var p : op.paramList()) {
++			org.tzi.use.tla.api.FiniteDomain d = role instanceof SettingsStep step ? step.params().get(p.name()) : null;
++			if (d == null) {
++				d = basic(p.type()).map(b -> settings.model().domains().get(b)).orElse(null);
++			}
++			if (d == null) {
++				refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a parameter of a settings step with no domain: " + p.name() + " of " + element);
++				return Optional.empty();
++			}
++			params.put(p.name(), new Ir.SetLit(d.values().stream().map(StateLowering::literal).toList()));
+ 		}
+ 		ExprLowering exprs = new ExprLowering(refusals, element);
+ 		List<Ir.Expr> pres = new ArrayList<>();
+ 		for (MPrePostCondition pre : op.preConditions()) {
+ 			exprs.lower(pre.expression()).ifPresent(pres::add);
+ 		}
+-		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement())));
++		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement()), params));
++	}
++
++	/** The basic type of a parameter, whose domain_T setting gives its values. */
++	private static Optional<org.tzi.use.tla.api.BasicType> basic(Type t) {
++		if (t.isTypeOfInteger()) {
++			return Optional.of(org.tzi.use.tla.api.BasicType.INTEGER);
++		}
++		if (t.isTypeOfString()) {
++			return Optional.of(org.tzi.use.tla.api.BasicType.STRING);
++		}
++		return t.isTypeOfBoolean() ? Optional.of(org.tzi.use.tla.api.BasicType.BOOLEAN) : Optional.empty();
+ 	}
+ 
+ 	private static Ir.Expr literal(Object v) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
+index 8a816b0f..73d99a3e 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
+@@ -67,7 +67,7 @@ public final class TlcRunner {
+ 
+ 	/** What a message code means. Every code the plugin accepts has one row here. */
+ 	private enum Kind {
+-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY, ACTION_PROPERTY
++		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, INVARIANT_EVALUATION, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY, ACTION_PROPERTY
+ 	}
+ 
+ 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
+@@ -76,7 +76,7 @@ public final class TlcRunner {
+ 			Map.entry(2194, Kind.INFO), Map.entry(2199, Kind.COUNTS), Map.entry(2200, Kind.INFO),
+ 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
+ 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
+-			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
++			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION),
+ 			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
+ 			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2112, Kind.ACTION_PROPERTY), Map.entry(2264, Kind.INFO),
+ 			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
+@@ -233,6 +233,15 @@ public final class TlcRunner {
+ 					}
+ 				}
+ 				case ASSERT -> assertMessage = Optional.of(assertText(body));
++				case INVARIANT_EVALUATION -> {
++					// A guard's Assert inside an invariant: the message follows TLC's Assert line. Any other failure stays unknown.
++					int at = body.indexOf("The first argument of Assert evaluated to FALSE; the second argument was:");
++					if (at >= 0) {
++						assertMessage = Optional.of(assertText(body.subList(at, body.size())));
++					} else {
++						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
++					}
++				}
+ 				case ASSUMPTION -> {
+ 					Optional<String> name = assumptionName(first, mainModule, source);
+ 					if (name.isEmpty()) {
