@@ -112,10 +112,10 @@ The journey `process-lowered` loads `u9a-locked.use`, a lock taken by `await` an
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java` | every refusal message the journeys print. The file is generated from the self-model |
 | `plugins/TlaPlugin/model/tla-plugin.use` | the input of the journey `self-model-refused`, which `drive.sh` copies from the repository |
 
-Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
+Sync commit: `14c4f1e4`. U6 added the lowering of `process` operations to `BodyLowering`, `StateLowering` and `Emitter`; the model's steps for this skill did not change, and the check passes on the U6 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change, run every journey, and update an expectation only for an intended change. Then move the sync commit.

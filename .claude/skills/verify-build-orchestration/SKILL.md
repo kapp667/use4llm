@@ -95,5 +95,6 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite |
 | `.github/workflows/full.yml` | The planted-fault step and the uncached test step that the CI-proved features cite |
 
-Sync commit: `32691cde`. The three journeys passed on the commit that follows it, which changes only this skill.
-The fixes of issue #210 and of the TlaPlugin test sizes landed in the commits up to it.
+Sync commit: `14c4f1e4`. Since `32691cde`, U6 added `ProcessClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. No other promise of this skill changed.
+`scripts/test-timeouts.sh //plugins/TlaPlugin:it_ProcessClaimsTest` passes the test in 26.0 s and in 27.1 s alone. It warns that both are below the 30 s bound of a moderate test. This finding of `test-size-too-big` is open: the test fits `small`.
+At `32691cde`, the three journeys passed on the commit that follows it, which changes only this skill. The fixes of issue #210 and of the TlaPlugin test sizes landed in the commits up to it.

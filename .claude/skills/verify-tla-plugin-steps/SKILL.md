@@ -134,7 +134,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 
 ## Not covered
 
-- Calls between operations, loops, labels, `output` statements and processes: the plugin refuses them in U3.
+- Calls between operations, loops, labels, `output` statements and processes are outside this skill's scope. `verify-tla-plugin-labels` and `verify-tla-plugin-process` cover labels and processes.
 - Two objects of `C`, an `Integer` outside `0..3`, `String` and `Set` values, and a `Real`.
 - Whether TLC's verdicts on invariants are right. `verify-tla-plugin` covers the shell path, and the claims of the gate cover the checks.
 
@@ -147,10 +147,10 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `7cc4cef6`. U5 changed `BodyLowering`, `Emitter`, `StateLowering`, `CheckPlanner` and `ModelAnalysis` to cut labelled bodies into steps with a program counter per call record; the model's steps for this skill did not change, and the check passes on the U5 jar through `it_TlaPluginSkillsIT`.
+Sync commit: `14c4f1e4`. U6 added the lowering of `process` operations to `BodyLowering` and `Emitter`; the model's steps for this skill did not change, and the check passes on the U6 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-git diff f416cd65 -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
 ```
 
 When it shows a change, read the change, run the check, and extend the scope if the change adds a construct. Move the sync commit after the check passes, or after every finding is known, on the new commit.
