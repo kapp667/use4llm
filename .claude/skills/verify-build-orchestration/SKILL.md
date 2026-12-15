@@ -137,7 +137,7 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite, and the `bazel run` steps of `uncached-declared` |
 | `.github/workflows/full.yml` | The planted-fault step, the uncached test step, and the `bazel run` steps of `uncached-declared` |
 
-Sync commit: `65f39988`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+Sync commit: `878909db`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed. At
 `65f39988`, the journeys gave these verdicts. The Full log is job 152857725404, and the PR log is
 job 152788107929.
@@ -158,6 +158,27 @@ job 152788107929.
   start with `bazel run`, such as `//build/faults:all`, have no `[[gate]]` row.
 - `no-lost-guarantee` PASS from `bcdff459`.
 - `granularity-upward-edge` PASS.
+
+At `878909db`, after the merge of the refactor branch, the journeys that need no CI log gave these
+verdicts. `wait-per-change` and `size-fits-ci` need the log of a Full run of this tree, which does
+not exist yet.
+
+- `rerun-scope` FAIL, with 16 rows in place of the 8 tests, 47 tests and 4 tests above. A TLA+
+  plugin change reruns `//ci:check_inputs_test` only. A ModelValidator change reruns
+  `//ci:check_inputs_test`, the 8 `it_TlaPluginSkillsIT_*` targets, `tla_ci_plan_test` and
+  `tla_ci_test`. A change to one skill reruns `//ci:check_inputs_test` and `//ci:run_records_test`.
+- `granularity-upward-edge` PASS. The planted reader of `use_home` in `use-gui` fails with `is not visible`.
+- `no-lost-guarantee` PASS against `65f39988`.
+- `unsandboxed-is-uncached` PASS.
+- `uncached-declared` FAIL. 6 tests tagged `external` and the same 9 `bazel run` targets have no
+  `[[gate]]` row.
+
+The same commit gives the sysprop `tla.plan` to `CoverageTest` alone, under the suite key
+`class_sysprops`. `bazel query 'tests(rdeps(//..., set(p2p/tla-plugin/plan.md)) except kind(test_suite, //...))'`
+named 46 tests before it and 2 after it: `it_CoverageTest` and `//ci:run_records_test`. It splits
+the claim run of `ClaimHarnessTest`, which timed out at 300 s on the pull-request runs of #257 to
+#259, into `ClaimRunPart0Test` to `ClaimRunPart2Test`. In a parallel run of
+`//plugins/TlaPlugin:all` they passed in 61.5 s, 49.9 s and 54.0 s.
 
 Earlier notes of the refactor branch: Since `db2d494d`, each test class compiles in a library of its own, the TLA+ plugin tests read `src/main/**` and `src/test/resources/**` in place of `src/**`, and each TLA+ plugin skill runs as a target of its own. `scripts/granularity.sh` checks that a change to `ExprClaimsTest.java` reruns that test only, and that a change to one skill reruns that skill and the `//ci` checks. `bazel test //use-core/... //use-gui/... //plugins/TlaPlugin/...` passed 118 tests. After a one-line change to `ExprClaimsTest.java` and to `verify-tla-plugin-expr/expr_check.py`, the same command executed 2 of 118 tests. The skill targets keep the `enormous` size of the suite. Alone in a parallel run, the longest took 197.5 s. Earlier note: Since `bcdff459`, each test names the USE home that holds the plugins it reads (`use_home_core`, `use_home_mv`, `use_home_tla`, or `use_home` for both), each skill check names its skill folders, and the prototype CI is two tests split by the inputs of their steps. `scripts/granularity.sh` passed on the new graph. It lists the tests outside `//plugins/TlaPlugin` that read the plugin, and a planted reader of `use_home` in `//use-gui` fails at analysis with `is not visible`. `tla_ci_plan_test` is medium: `bazel test --test_verbose_timeout_warnings //prototypes/use-to-tla:tla_ci_plan_test` passed it in 95.2 s, above the 60 s of `small`. The push run of `//build/faults:all` keeps only the rows that the push can move, and the nightly run keeps every row. The other promises did not change. Earlier note: Since `37a595d3`, U12 added `CollectionClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. `bazel test --nocache_test_results --test_verbose_timeout_warnings //plugins/TlaPlugin:it_CollectionClaimsTest`, the command of `scripts/test-timeouts.sh <target>`, passed it in 78.5 s alone with no warning. That is above the 60 s timeout of `small`, so the size stays medium. Earlier note: Since `1bab316d`, U11 added `ExprClaimsTest` and `ExprRefusalsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. `bazel test --nocache_test_results --test_verbose_timeout_warnings //plugins/TlaPlugin:it_ExprClaimsTest //plugins/TlaPlugin:it_ExprRefusalsTest`, the command of `scripts/test-timeouts.sh <target>`, passed them in 31.0 s and 4.7 s alone. `ExprClaimsTest` took 118.2 s in the uncached parallel run of `//plugins/TlaPlugin/...`, above the 60 s timeout of `small`, so it stays medium. Bazel warns that `ExprRefusalsTest` fits `small`, and it took 8.1 s in the parallel run. This finding of `test-size-too-big` is open. Since `9ca4ca7a`, U10 added `EnabledClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. `bazel test --nocache_test_results --test_verbose_timeout_warnings //plugins/TlaPlugin:it_EnabledClaimsTest`, the command of `scripts/test-timeouts.sh <target>`, passed it in 11.5 s alone and warned that it fits `small`. In the uncached parallel run of `//plugins/TlaPlugin/...` it took 22.2 s, about a third of the 60 s timeout of `small`, as `LivenessShellTest` (27.6 s) does, so the size stays medium. No other promise of this skill changed. Earlier note: Since `fa774140`, U9 added `RefinesClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. `bazel test --nocache_test_results --test_verbose_timeout_warnings //plugins/TlaPlugin:it_RefinesClaimsTest`, the command of `scripts/test-timeouts.sh <target>`, passed it in 15.7 s alone and warned that it fits `small`. In the uncached parallel run of `//plugins/TlaPlugin/...` it took 47.8 s, close to the 60 s timeout of `small`, so the size stays medium, as for `ChoiceClaimsTest` at `8882160a`. No other promise of this skill changed.
 Since `8882160a`, U8 added `ProcedureClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. `bazel test --nocache_test_results --test_verbose_timeout_warnings //plugins/TlaPlugin:it_ProcedureClaimsTest`, the command of `scripts/test-timeouts.sh <target>`, passed it in 30.1 s alone with no timeout warning, so the size holds. No other promise of this skill changed.
