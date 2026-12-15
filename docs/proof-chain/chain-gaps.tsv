@@ -1,0 +1,31 @@
+id	group	element	usecore	checker	tla	mv	filmstrip	best	evidence	note
+R01	Model structure	Inheritance and abstract classes	ok	ok	missing	ok	unknown		use-core/src/main/resources/grammars/base/USEBase.gpart:157;refusal:GENERALIZATION;refusal:ABSTRACT_CLASS	
+R02	Model structure	Enumerations	ok	ok	missing	ok	unknown		use-core/src/main/resources/grammars/base/USEBase.gpart:114;refusal:ENUM_TYPE	
+R03	Model structure	Derived attributes and ordered ends	ok	ok	missing	unknown	unknown		use-core/src/main/resources/grammars/base/USEBase.gpart:279;use-core/src/main/resources/grammars/base/USEBase.gpart:391;refusal:DERIVED_ATTRIBUTE;refusal:ORDERED_END	
+R04	Model structure	Existential or negated invariants	ok	ok	missing	unknown	unknown		use-core/src/main/resources/grammars/base/USEBase.gpart:472;refusal:EXISTENTIAL_INVARIANT;refusal:NEGATED_INVARIANT	
+R05	Operations and contracts	for loops in a SOIL body	ok	ok	missing	na	unknown		use-core/src/main/resources/grammars/base/SoilBase.gpart:299;refusal:FOR_LOOP	
+R06	Operations and contracts	Postconditions	ok	ok	missing	na	ok		refusal:POSTCONDITION;plugins/FilmstripTransformation/trunk/src/org/tzi/use/plugin/filmstrip/logic/FilmstripMVCompatibleExpressionVisitor.java:63	The prototype translated postconditions in phase D3.
+R07	Operations and contracts	modifies clause	partial	missing	na	na	missing		prototypes/use-to-tla/analysis/coverage.tsv:10;absent:use-core/src/main/resources/grammars/base/USEBase.gpart:modifies	An operation with a SOIL body does not need one: the translation computes what does not change.
+R08	Operations and contracts	Expected errors	missing	missing	missing	na	missing		absent:use-core/src/main/resources/grammars/base/SoilBase.gpart:\b(raise|throw)\b	Today the only expected refusal is a false precondition.
+R09	Operations and contracts	Arithmetic aligned with the code, with overflow	partial	missing	missing	unknown	na		use-core/src/main/resources/grammars/base/USEBase.gpart:53	The information can be written as an annotation. No tool enforces it.
+R10	Behaviors	Explore every behavior from the initial state	na	na	ok	na	ok	TLA+ for small domains and long traces. Filmstrip for large value domains and short traces	prototypes/use-to-tla/TLA-PROTOCOL.md:157;plugins/FilmstripTransformation/trunk/src/org/tzi/use/plugin/filmstrip/logic/FilmstripTransformer.java	
+R11	Behaviors	Interleavings: labels, await, processes	ok	ok	ok	na	na	TLA+. Filmstrip does not model interleaving	use-core/src/main/resources/grammars/base/SoilBase.gpart:71;use-core/src/main/resources/grammars/base/SoilBase.gpart:74;prototypes/use-to-tla/TLA-PROTOCOL.md:183	
+R12	Behaviors	Liveness and fairness	partial	na	ok	na	na	TLA+. A finite sequence of snapshots does not show that an event eventually happens	prototypes/use-to-tla/TLA-PROTOCOL.md:149	
+R13	Behaviors	Refinement between two levels of model	ok	na	ok	na	na	TLA+	prototypes/use-to-tla/TLA-PROTOCOL.md:186	
+R14	Behaviors	Sequences of operations defined only by their contracts	ok	ok	na	na	ok	Filmstrip. A contract is a constraint that the SAT solver handles directly	use-core/src/main/java/org/tzi/use/uml/sys/soil/MEnterOperationStatement.java;plugins/FilmstripTransformation/trunk/src/org/tzi/use/plugin/filmstrip/logic/FilmstripMVCompatibleExpressionVisitor.java:63	The TLA+ plugin could translate them later, with a modifies frame.
+R15	Behaviors	One-step inductiveness, from any state	na	na	na	na	ok	Filmstrip. TLC explores only reachable states	prototypes/use-to-tla/analysis/recommendations.md:43	This will never be the role of TLC.
+R16	Behaviors	Witness that a state is reachable	partial	na	missing	partial	unknown	TLA+ for small domains, with a real path from the initial state. Filmstrip under constraints, for large domains	use-core/src/main/resources/grammars/base/USEBase.gpart:300	The ModelValidator finds a snapshot that satisfies the query, without proving that it is reachable.
+R17	Behaviors	Counterexample replayable in USE	na	ok	ok	na	unknown	TLA+. Replaying its traces in USE is shown	prototypes/use-to-tla/TLA-PROTOCOL.md:117	
+R18	Chain control	Role and requirement id of a claim	partial	na	missing	na	na		use-core/src/main/resources/grammars/base/USEBase.gpart:469	
+R19	Chain control	Expected coverage of the actions	partial	na	missing	na	na		prototypes/use-to-tla/analysis/recommendations.md:33	
+R20	Chain control	Empty set of initial states	na	na	missing	na	na		prototypes/use-to-tla/TLA-PROTOCOL.md:194	TLC prints "No error has been found" when no initial state exists.
+R21	Chain control	Vacuity of a model that uses Map, constants or powerset	na	na	na	missing	na		absent:plugins/ModelValidator:MapType|MConstant|MLabelledStatement|MAwaitStatement	A project rule forbids changing the ModelValidator during the TLA+ work.
+R22	Environment	Faults written by hand in the model	ok	ok	ok	na	unknown		prototypes/use-to-tla/TLA-PROTOCOL.md:184	
+R23	Environment	Reusable fault library	unknown	na	missing	na	na		refusal:IMPORTED_MODEL	
+R24	Environment	Process restart	missing	missing	missing	na	na		plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java:109	Each process runs its body only once.
+R25	Environment	Fairness of the environment	partial	na	missing	na	na		prototypes/use-to-tla/TLA-PROTOCOL.md:161;refusal:FAIR_ON_CREATION	
+R26	Link to the code and to Lean	Link to the code: classes, operations, attributes	partial	na	na	na	na		use-core/src/main/resources/grammars/base/USEBase.gpart:156	
+R27	Link to the code and to Lean	Link to the code: labels	missing	na	na	na	na		absent:use-core/src/main/resources/grammars/base/SoilBase.gpart:annotationSet	
+R28	Link to the code and to Lean	Postconditions on queries	ok	unknown	na	na	na		use-core/src/main/resources/grammars/base/USEBase.gpart:339	
+R29	Link to the code and to Lean	Termination measure of recursive queries	partial	na	na	na	na		use-core/src/main/resources/grammars/base/USEBase.gpart:300	
+R30	Operations and contracts	Transformed model accepted by the ModelValidator	na	na	na	na	missing		prototypes/use-to-tla/analysis/recommendations.md:46	Filmstrip produces redefined association ends that the ModelValidator rejects.
