@@ -6,7 +6,7 @@ This report covers the TLA+ plugin on the branch `TLA+` at commit `b6d76292`, th
 
 - The TLA+ plugin is the judge that every other part of the proof chain depends on. It explores every behavior of a model within finite bounds, and it returns a counterexample when a property fails.
 - The plugin accepts none of the 43 USE examples that ship with USE and have operations. Measured by running the plugin. The first version of this report gave 10 of 43, from a regular expression on the model text. That count did not run the plugin.
-- With the minimal annotation `@tla(objects="1")` on each class, the plugin accepts 3 of the 43. Measured. In all 3, TLC explores 1 state and runs no operation, because no operation has a step role. Measured. A green check on these models proves nothing about their operations.
+- With the minimal annotation `@tla(objects="1")` on each class, the plugin accepts 3 of the 43. Measured. In all 3, TLC explores 1 state and runs no operation, because no operation has a step role. Measured. A green check on these models proves nothing about their operations. Issue #256 tracks this silent pass.
 - Unit U12 changed no acceptance on this corpus. The plugin at `9bb186b9` and at `b6d76292` gives the same verdict, the same codes and the same 1,480 refusal lines on the 43 annotated models. Measured.
 - Postconditions are still the best next investment. They block 7 of the 43 annotated models on their own. Measured. Navigation, which unit U13a plans, is refused in 16 of the 43. Measured.
 - Inheritance is still a poor next investment. No annotated model is blocked by inheritance alone. Measured.
@@ -39,11 +39,11 @@ The proof chain is a sequence of automatic judges. Their verdicts, taken togethe
 
 Three decisions follow from this table.
 
-**TLC stays first.** TLC finds counterexamples, and a failed proof does not. A generator that tries to prove a false statement gets no signal. So the chain runs TLC before any prover, and the provers only work on statements that TLC did not refute.
+**TLC stays first.** TLC finds counterexamples. A failed proof gives none. A generator that tries to prove a false statement gets no signal. So the chain runs TLC before any prover, and the provers only work on statements that TLC did not refute.
 
 **TLAPS comes before Lean for the parts with state.** TLAPS proves the `.tla` file that the plugin already generates, so it needs no second translator. It handles invariants over sets and integers, and it handles refinement natively. Lean has a smaller trusted base, because its kernel checks every proof. Lean is the better tool for pure functions. One choice is still open. `recommendations.md` advises proving the pure functions of the code with LemmaScript or Thalès, and not translating the USE model to Lean. The roadmap proposes translating the pure part of the plugin's intermediate representation. The roadmap must pick one.
 
-**Lean does not make TLA+ obsolete.** Lean can express everything TLA+ expresses. But without TLC, the chain loses its automatic counterexamples. It also loses the cross-check between two independent translations of the same model, which is how the protocol finds translator bugs. Liveness stays on TLC in every option, because liveness proofs are still hard in TLAPS and in Lean.
+**Lean does not make TLA+ obsolete.** Lean can express everything TLA+ expresses. Without TLC, the chain loses its automatic counterexamples. It also loses the cross-check between two independent translations of the same model, which is how the protocol finds translator bugs. Liveness stays on TLC in every option, because liveness proofs are still hard in TLAPS and in Lean.
 
 ## What the plugin cost to build
 
@@ -66,11 +66,11 @@ The plan has 14 units and a guard unit: U1 to U13 and U13a. U13 (state reduction
 
 ### Every model needs settings before the plugin reads it
 
-The plugin refuses a class that has no `objects` setting, with `UNKNOWN_MODEL_ELEMENT` (`read/StateLowering.java`, line 200). A plain USE model has no `@tla` settings, so the plugin refuses all 43 examples. Measured. An operation with no step role is "left alone: nothing can call them" (`read/StateLowering.java`, line 388). The run then has no step, and TLC checks the initial state only. Measured on the 3 accepted models: each spec has `Next == FALSE`, and TLC reports 1 distinct state.
+The plugin refuses a class that has no `objects` setting, with `UNKNOWN_MODEL_ELEMENT` (`read/StateLowering.java`, line 200). A plain USE model has no `@tla` settings, so the plugin refuses all 43 examples. Measured. An operation with no step role is "left alone: nothing can call them" (`read/StateLowering.java`, line 388). The run then has no step, and TLC checks only the initial state. Measured on the 3 accepted models. Each spec has `Next == FALSE`, and TLC reports 1 distinct state. Issue #256 tracks this silent pass.
 
 ### Constructs that useCore supports and the plugin refuses
 
-The plugin refuses these constructs with a named code, although useCore and its checker already support them. The counts are annotated examples among the 43 that print the code. Measured with `live_acceptance.py`.
+The plugin refuses these constructs with a named code, although useCore and its checker already support them. Each count is the number of annotated examples, among the 43, that print the code. Measured with `live_acceptance.py`.
 
 | Code | Examples | What it refuses |
 |---|--:|---|
@@ -127,19 +127,19 @@ A fifth change, the restart of a process, is needed only if the chain must cover
 
 ### What only Filmstrip can do
 
-TLC only explores states that the initial state can reach. Filmstrip, with the ModelValidator, starts from any state that satisfies an invariant. So Filmstrip is the only tool here that can check whether an invariant is inductive in one step. That check should run before any TLAPS proof. Filmstrip has two known problems. Its output has redefined association ends that the ModelValidator rejects, as `recommendations.md` records. And `TLA-PROTOCOL.md` records Filmstrip as not convincing.
+TLC only explores states that the initial state can reach. Filmstrip, with the ModelValidator, starts from any state that satisfies an invariant. So Filmstrip is the only tool here that can check whether an invariant is inductive in one step. That check should run before any TLAPS proof. Filmstrip has two known problems. Its output has redefined association ends that the ModelValidator rejects, as `recommendations.md` records. `TLA-PROTOCOL.md` also records Filmstrip as not convincing.
 
 ### The gap annex
 
-`docs/proof-chain/chain-gaps.md` lists the status of 30 elements for each tool, with evidence that a script checks. Gap G18, "the initial state set is empty", is closed in the plugin. The code `VACUOUS_RUN` refuses such a run. The annex still lists 26 gaps instead of 25. Measured with `chain_gaps.py --check`.
+`docs/proof-chain/chain-gaps.md` lists the status of 30 elements for each tool, with evidence that a script checks. Gap G18, "the initial state set is empty", is closed in the plugin. The code `VACUOUS_RUN` refuses such a run. The annex still lists 26 gaps, where it should list 25. Measured with `chain_gaps.py --check`.
 
-G18 covers an empty set of initial states only. A run with initial states and no step passes. Measured on the 3 accepted examples. The annex has no gap for that case.
+G18 covers an empty set of initial states only. A run with initial states and no step passes. Measured on the 3 accepted examples. The annex has no gap for that case. Issue #256 tracks it.
 
 ## Cost against risk coverage
 
 ### Method
 
-The risk covered after each step is the sum, over seven risk categories, of the category's weight, the coverage rate of the tools in that category, and the share of models that the plugin accepts. The acceptance in `risk_model.py` comes from `use_corpus.py`, so it is static. The weights, the coverage rates, and the costs are estimates. They are constants in `risk_model.py`, so you can change them and rerun the table.
+The risk covered after each step is a sum over seven risk categories. Each category adds the product of its weight, the coverage rate of the tools in that category, and the share of models that the plugin accepts. The acceptance in `risk_model.py` comes from `use_corpus.py`, so it is static. The weights, the coverage rates, and the costs are estimates. They are constants in `risk_model.py`, so you can change them and rerun the table.
 
 | Risk category | Weight |
 |---|--:|
@@ -169,7 +169,7 @@ The cost unit is one production unit of the plugin, as measured above. The step 
 | Aligned arithmetic | 1.2 | 8.1 | 77 % | 25.9 | 98 % | 33.0 |
 | Verdict registry | 1.0 | 9.1 | 77 % | 26.5 | 98 % | 33.7 |
 
-The live acceptance is much lower than the static column. On the shipped examples, the plugin accepts 0 % of plain models and 7 % of annotated ones, against 23 % in the first row. Every acceptance in this table is therefore an upper bound. The order of the steps holds, because the live single-code counts give the same ranking: postconditions first, inheritance late.
+The live acceptance is much lower than the static acceptance in the table. On the shipped examples, the plugin accepts 0 % of plain models and 7 % of annotated ones, against 23 % in the first row. Every acceptance in this table is therefore an upper bound. The order of the steps holds, because the live single-code counts give the same ranking: postconditions first, inheritance late.
 
 ### Findings
 
@@ -205,7 +205,7 @@ The analysis was corrected five times. Each correction changed a number or a rec
 
 ## Recommended next steps
 
-1. Make every passing verdict state its scope, and refuse a run in which no step can fire. Today such a run exits 0. See `tla-plugin-ci-readiness.md`.
+1. Make every passing verdict state its scope, and refuse a run in which no step can fire. Today such a run exits 0 (issue #256). See `tla-plugin-ci-readiness.md`.
 2. Finish U13 and U13a, as `p2p/tla-plugin/plan.md` orders them. U13a lowers navigation.
 3. Lower postconditions, or omit them with an explicit "not checked by TLC" status. Then omit data types that nothing reads.
 4. Add expected errors. That step needs a SOIL statement, its evaluation in useCore, and its translation in the plugin.

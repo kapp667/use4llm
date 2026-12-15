@@ -1,6 +1,6 @@
 # From unit U12 to a TLA+ plugin that a project can run in CI
 
-Every tool of this project gives the right answer or refuses with an explicit message. It is never wrong in silence. This document asks what separates the TLA+ plugin at the merge of unit U12 (commit `b6d76292` of the branch `TLA+`) from a plugin that another project can run in its CI on its own USE model. It also asks how to close that distance without losing the guarantee.
+Every tool of this project gives the right answer or refuses with an explicit message. It is never wrong in silence. This document compares the TLA+ plugin at the merge of unit U12 (commit `b6d76292` of the branch `TLA+`) with a plugin that another project can run in its CI on its own USE model. It then shows how to close the distance between the two without losing the guarantee.
 
 Each number is labeled. Measured means a command run at `b6d76292`, with the commands in `tla-plugin-analysis.md`, section "Regenerate the numbers". Read means a file and a line. Inferred means a conclusion from measured or read facts. Estimated means a guess sized against measured unit costs.
 
@@ -9,9 +9,9 @@ The task hierarchy at the end is a proposal. It changes neither `p2p/tla-plugin/
 ## The answer in short
 
 - **The plugin cannot yet be a CI gate on an ordinary model.** It refuses all 43 shipped USE examples that have operations. With the minimal setting `@tla(objects="1")` on each class, it accepts 3. Measured.
-- **A green check can cover nothing.** The 3 accepted examples have no step role on any operation, so the spec has `Next == FALSE`. TLC explores 1 state, `tla -check` prints nothing, and USE exits 0 under `-q`. Measured. The plugin does not say that it checked no operation. That is the one measured gap in the guarantee, and it comes first.
-- **The shortest path has five steps.** State the scope of every pass and refuse a run with no step. Close three silent defects (#233 item 1, #238, #241). Make the TLC timeout fire (#209). Write a machine-readable verdict and split the exit statuses. Then widen acceptance: U13a with navigation, postconditions as "not checked", dead declarations, and an install and CI how-to. Estimated total: about 5 plugin units, of which 2 are U13 and U13a, already planned.
-- **Slicing waits.** The "total plugin" of `tla-plugin-block-refusal.md` keeps the guarantee only once each verdict states its scope and a partial pass has its own exit status. So it comes after those two steps.
+- **A green check can cover nothing.** The 3 accepted examples have no step role on any operation, so the spec has `Next == FALSE`. TLC explores 1 state, `tla -check` prints nothing, and USE exits 0 under `-q`. Measured. The plugin does not say that it checked no operation. Issue #256 tracks this silent pass. It is the one measured gap in the guarantee, and it comes first.
+- **The shortest path has five steps.** State the scope of every pass and refuse a run with no step. Close three silent defects (#233 item 1, #238, #241). Make the TLC timeout fire (#209). Write a machine-readable verdict and split the exit statuses. Then widen acceptance: U13a with navigation, postconditions as "not checked", dead declarations, and an install and CI how-to. The estimated total is about 5 plugin units. Two of them are U13 and U13a, which the plan already holds.
+- **Slicing waits.** The "total plugin" of `tla-plugin-block-refusal.md` keeps the guarantee only once each verdict states its scope and a partial pass has its own exit status. So slicing comes after those two steps.
 
 ## What U5 to U12 delivered
 
@@ -36,7 +36,7 @@ At U12 the plugin has 6,376 lines of main code, 14,341 lines of tests and checks
 
 **Acceptance of ordinary models did not move.** U5 to U10 lowered concurrency constructs that the shipped examples do not use. U11 and U12 lowered expressions. The plugin at U11 and at U12 gives the same verdict, the same codes and the same 1,480 refusal lines on the 43 annotated examples. Measured.
 
-**The verdict does not state its scope.** A pass prints nothing (issue #220, item 1). The same item reports that such a pass exits 1 under `-q`. That no longer holds for a command file without an explicit `exit`. The 3 passes measured here exit 0. It does not name the operations that it left out, and it does not report the number of states. Measured on 3 examples, and read at `read/StateLowering.java`, line 388.
+**The verdict does not state its scope.** A pass prints nothing (issue #220, item 1). The same item reports that such a pass exits 1 under `-q`. That no longer holds for a command file without an explicit `exit`. The 3 passes measured here exit 0. A pass also does not name the operations that it left out or report the number of states. Measured on 3 examples, and read at `read/StateLowering.java`, line 388. Issue #256 tracks the pass with no step.
 
 **The report is console text only.** `shell/Reporter.java` writes lines with `Log.error`. The output folder holds the spec and the cfg, and nothing else. Measured. A CI job must parse console text, and #206 shows that this text can be malformed.
 
@@ -102,8 +102,8 @@ The rows run worst first: class a, then b, then c. Within class a, the plugin co
 | #41 | b | USE. `info model` does not print the `refines` clause |
 | #218 | b | USE. The undo of a failed process step misses a line and copies state shallowly |
 | #255 | c | full.yml: the planted-fault step builds each of its 42 exports cold, because FAULT_BAZEL_FLAGS is never set |
-| #251 | c | Hook, build-rule and module scripts outside ci/ are not linted; build/junit/tool_path.sh has no shebang |
-| #250 | c | prototypes/use-to-tla/ci is outside the lint targets; tests-on-tried-diff.sh runs on after a failed cd |
+| #251 | c | Hook, build-rule and module scripts outside `ci/` are not linted. `build/junit/tool_path.sh` has no shebang |
+| #250 | c | `prototypes/use-to-tla/ci` is outside the lint targets. `tests-on-tried-diff.sh` runs on after a failed `cd` |
 | #249 | c | Verification skill scripts outside verify-build are outside the ruff and shellcheck targets |
 | #248 | c | tools/buildgen is outside every lint target and has 28 ruff findings |
 | #247 | c | TLA+ plugin: no build check rejects justification comments in the main sources |
@@ -153,8 +153,8 @@ A project can run the plugin in CI when the conditions below hold. Each conditio
 | Condition | Today | Check |
 |---|---|---|
 | F1. A plain UML model with operations is accepted after documented settings | 3 of 43 shipped examples. Measured | `live_acceptance.py` reports at least a target share, raised as the translator grows |
-| F2. Every pass states its scope: steps checked, operations left out, invariants and properties checked, distinct states | No. A pass prints nothing. Measured | A journey on `Cars.use` expects the scope line |
-| F3. A run with no step that can fire is never a full pass | No. 3 of 3 accepted examples pass with 1 state. Measured | The same journey expects a refusal or a partial status |
+| F2. Every pass states its scope: steps checked, operations left out, invariants and properties checked, distinct states | No. A pass prints nothing (#256). Measured | A journey on `Cars.use` expects the scope line |
+| F3. A run with no step that can fire is never a full pass | No. 3 of 3 accepted examples pass with 1 state (#256). Measured | The same journey expects a refusal or a partial status |
 | F4. A pass, a violated property, a refusal and a partial pass have distinct exit statuses | No. Refusal and violation both exit 2. Measured | Four journeys, one per status |
 | F5. The run time is bounded by a timeout that the user sets | No. The timeout never fires (#209). Read | A journey on an unbounded spec ends with `TLC_TIMEOUT` before the timeout plus 5 seconds |
 | F6. The verdict is also a file in a stated format | No. Console text only. Measured | A journey checks the file's sha256 and a schema check reads it |
@@ -167,7 +167,7 @@ F2, F3 and F7 are guarantee conditions. A CI job that trusts a pass needs them. 
 
 Each step ends with a check that a broken variant must fail, as every plugin unit does today.
 
-1. **State the scope, and refuse a run with no step.** `Reporter` prints the scope of each pass. `TlcRunner` reads TLC's distinct-state count and fixes #239. A spec whose `Next` is `FALSE` gets a refusal, a widened `VACUOUS_RUN` or a new code, unless the user declares that the model has no steps. This closes F2 and F3.
+1. **State the scope, and refuse a run with no step.** `Reporter` prints the scope of each pass. `TlcRunner` reads TLC's distinct-state count and fixes #239. A spec whose `Next` is `FALSE` gets a refusal, a widened `VACUOUS_RUN` or a new code, unless the user declares that the model has no steps. This closes F2, F3 and issue #256.
 2. **Close the silent defects.** Add the atomic module to the digest (#233, item 1). Refuse an `@tla` key on an element that the settings table does not name (#238). Make the steps judge compare the `Assert` message (#241). This closes F7 for the plugin.
 3. **Bound the run time.** Drain TLC's output on a separate thread, kill TLC at the timeout, and take the timeout from a command option (#209). This closes F5.
 4. **Write a machine-readable verdict and split the exit statuses.** `SpecWriter` writes the verdict, the scope and the refusals to a file next to the spec. USE's shell gains distinct exit statuses for a refusal, a violation and a partial pass, and an explicit `exit` stops reporting 1 after a clean run (#232). The shell change is a change to USE, so it follows the full procedure for USE changes. This closes F4 and F6.
@@ -187,7 +187,7 @@ Step 1 comes first because steps 2 to 5 each widen what a pass covers or how a C
 
 ## Urgencies
 
-- **Now.** The no-step pass (step 1). It is measured on every accepted shipped example.
+- **Now.** The no-step pass (step 1, issue #256). It is measured on every accepted shipped example.
 - **Before a first outside user.** #233 item 1 and #238 (step 2), and #209 (step 3). Each one can give a wrong or a missing verdict with no message.
 - **Before a first outside CI.** The verdict file and the exit statuses (step 4), and the how-to (step 5).
 
@@ -198,7 +198,7 @@ This hierarchy is a proposal. Efficiency is the gain divided by the cost. A guar
 | Rank | Task | Gain | Cost in units | Basis of the gain |
 |--:|---|---|--:|---|
 | 1 | Add the atomic module to the `OUTPUT_MIXED` digest (#233, item 1) | Guarantee: a stale file can no longer change a refinement verdict | 0.05 | Read in #233 |
-| 2 | Scope line, distinct-state count, and refusal of a run with no step (#239 included) | Guarantee: closes the measured silent pass | 0.3 | Measured on 3 of 3 accepted examples |
+| 2 | Scope line, distinct-state count, and refusal of a run with no step (#256, with #239 included) | Guarantee: closes the measured silent pass | 0.3 | Measured on 3 of 3 accepted examples |
 | 3 | Refuse `@tla` keys on unvisited elements (#238) | Guarantee: a written setting is never ignored | 0.2 | Read in #238 |
 | 4 | Compare the `Assert` message in the steps judge (#241) | Guarantee of the check: a wrong error message fails the judge | 0.1 | Read in #241 |
 | 5 | TLC timeout that fires, set by a command option (#209) | Usability: bounded run time, no hung CI job | 0.15 | Read at `tlc/TlcRunner.java`, lines 103 to 109 |

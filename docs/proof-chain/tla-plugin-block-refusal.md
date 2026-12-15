@@ -1,10 +1,10 @@
 # The TLA+ plugin refuses whole models
 
-The TLA+ plugin refuses a whole USE model as soon as the model holds one element that the plugin cannot translate. This document explains why, what that does to the proof chain and to end-to-end tests, and what target would remove it without a wrong verdict. It describes the branch `TLA+` at commit `b6d76292`, the merge of unit U12. File paths are relative to `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/` unless they start at the repository root. Each number is labeled measured, read or inferred.
+The TLA+ plugin refuses a whole USE model as soon as the model holds one element that the plugin cannot translate. This document explains why the plugin does this and what it does to the proof chain and to end-to-end tests. It then proposes a target that removes whole-model refusal without a wrong verdict. It describes the branch `TLA+` at commit `b6d76292`, the merge of unit U12. File paths are relative to `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/` unless they start at the repository root. Each number is labeled measured, read or inferred.
 
 ## Summary
 
-The plugin refuses the whole model whenever any element is refused. One element that it cannot translate, even an unused one, stops the spec from being written. This choice meets the exit criterion of stage 0 in `docs/proof-chain-roadmap.md`. It has three consequences:
+The plugin refuses the whole model whenever it refuses any element. One element that it cannot translate, even an unused one, stops it from writing the spec. This choice meets the exit criterion of stage 0 in `docs/proof-chain-roadmap.md`. It has three consequences:
 
 - An end-to-end test that uses USE's checker as its oracle needs postconditions, and the plugin refuses every model that has one.
 - A CI job, or a contributor who wants a green check, is pushed to delete properties from the reference model.
@@ -12,7 +12,7 @@ The plugin refuses the whole model whenever any element is refused. One element 
 
 The proposed target is a plugin that is total on the language that USE's checker accepts. For every model that USE accepts, the plugin returns a translated slice and a report that gives each element a status.
 
-The target keeps the project's guarantee, that a tool gives the right answer or refuses with an explicit message, only under the rules in "Rules that keep the guarantee". The most important rule already applies at U12, before any slicing. A pass must state what it checked. Today a pass can check one state and no operation, and it exits 0. Measured.
+The project's guarantee is that a tool gives the right answer or refuses with an explicit message. The target keeps that guarantee only under the rules in "Rules that keep the guarantee". The most important rule already applies at U12, before any slicing. A pass must state what it checked. Today a pass can check one state and no operation, and it exits 0. Measured. Issue #256 tracks this silent pass.
 
 ## What the code does
 
@@ -45,7 +45,7 @@ The plugin collects every refusal of a stage in one pass. Each refusal has a cod
 
 The first version of this diagnostic concluded that the plugin is not resilient, but never gives a wrong verdict. Two facts at U12 qualify that conclusion:
 
-- **A pass can check nothing the model does.** An operation with no step role is "left alone: nothing can call them" (`read/StateLowering.java`, line 388). With no role in the model, the spec has `Next == FALSE`. TLC checks the initial state, finds no error, and `tla -check` prints nothing and exits 0 under `-q`. Measured on the 3 annotated examples that the plugin accepts: `Cars`, `CallSequence` and `RecursiveOperations`. Each run explored 1 distinct state. The verdict is true for what TLC explored. Nothing tells the user that it explored no operation.
+- **A pass can check nothing the model does.** An operation with no step role is "left alone: nothing can call them" (`read/StateLowering.java`, line 388). With no role in the model, the spec has `Next == FALSE`. TLC checks the initial state, finds no error, and `tla -check` prints nothing and exits 0 under `-q`. Measured on the 3 annotated examples that the plugin accepts: `Cars`, `CallSequence` and `RecursiveOperations`. Each run explored 1 distinct state. The verdict is true for what TLC explored. Nothing tells the user that TLC explored no operation. Issue #256 tracks this silent pass.
 - **Two open defects can change a verdict in silence.** A stale atomic module is not part of the digest that `OUTPUT_MIXED` checks (issue #233, item 1). An `@tla` annotation on an attribute, an association, a condition or an enumeration is dropped with no refusal (issue #238).
 
 ## Consequences
@@ -58,7 +58,7 @@ An end-to-end test design for the chain uses USE's checker as its oracle. That o
 
 When a plugin refusal blocks a CI job or an acceptance criterion, the shortest way to a green check is to delete from the model what the plugin refuses. Postconditions go first, then enumerations, inheritance and existential invariants. The judge itself stays untouched, because the chain's rules forbid changing a judge.
 
-This result contradicts principle 1 of the roadmap, which says that the amended USE model is the only source of the specification. Stage 1 of the roadmap says it too. "The chain is worth only as much as the models it accepts." With whole-model refusal, models adapt to the translator.
+This result contradicts principle 1 of the roadmap, which says that the amended USE model is the only source of the specification. Stage 1 of the roadmap says the same: "The chain is worth only as much as the models it accepts." With whole-model refusal, models adapt to the translator.
 
 The settings make the pressure worse. A plain model must gain an `objects` setting on each class and a step role on each operation before TLC explores anything. Measured above.
 
@@ -68,7 +68,7 @@ The settings make the pressure worse. A plain model must gain an `objects` setti
 
 ## What an omission does to the behaviors
 
-A resilient plugin omits elements. The useful question is not "can the plugin translate this element?" but "what does the omission do to the set of behaviors of the spec?". The table sorts omissions into four categories.
+A resilient plugin omits elements. So the useful question is what each omission does to the set of behaviors of the spec. Whether the plugin can translate the element matters less. The table sorts omissions into four categories.
 
 | Category | Examples | Effect on behaviors | TLC verdicts that stay valid | Traces usable in end-to-end tests |
 |---|---|---|---|---|
@@ -81,7 +81,7 @@ Categories 1, 2 and 3 are safe. Category 4 never is. A flag that "builds from wh
 
 Category 4 reduces to category 3. When an element that the plugin cannot translate sits in the body of an operation, the plugin removes the whole operation and everything that depends on it. The only failure left is an empty slice, for example when the element sits in `Init`. The code `VACUOUS_RUN` already reports an empty set of initial states.
 
-An operation with no step role is already a closed slice of category 3 at U12. The plugin removes it, and the report does not say so. The target below turns that silent removal into a stated one.
+An operation with no step role is already a closed slice of category 3 at U12. The plugin removes it, and the report does not say so (issue #256). The target below turns that silent removal into a stated one.
 
 ## The target: a total plugin
 
@@ -94,7 +94,7 @@ The plugin never refuses a model whole again.
 
 ## Rules that keep the guarantee
 
-A slice changes what a green verdict means. "Holds within bounds, on slice T" is not "holds within bounds". The target keeps the guarantee only if every rule below holds. The first four rules come from the first version of this diagnostic. The last four are added for the U12 state.
+A slice changes what a green verdict means. "Holds within bounds, on slice T" is not "holds within bounds". The target keeps the guarantee only if every rule below holds. The first four rules come from the first version of this diagnostic. The last four are new at U12.
 
 1. The plugin omits only categories 1, 2 and 3.
 2. The plugin treats a category 4 element inside a kept element as a removal of the kept element. If that element is `Init`, the slice is empty, and the run is refused with `VACUOUS_RUN`.
@@ -127,7 +127,7 @@ The changes go from the smallest to the most structural. Each one stays in the p
 
 | Order | Change | Effect |
 |---|---|---|
-| 1 | Every pass states its scope: steps, operations left alone, invariants and properties checked, distinct states. A run with no step is not a full pass | The silent pass measured on 3 of 3 accepted examples becomes explicit |
+| 1 | Every pass states its scope: steps, operations left alone, invariants and properties checked, distinct states. A run with no step is not a full pass | The silent pass measured on 3 of 3 accepted examples becomes explicit (issue #256) |
 | 2 | Postconditions delegated to USE. `operation()` lists them in the report with the status "not checked" and does not refuse | The full model becomes translatable for operations that have a body. TLC paths and the USE oracle coexist |
 | 3 | The key `@tla skip` implemented on invariants | A skipped invariant has the status "not attempted" and never counts as validated |
 | 4 | Dead declarations omitted | An enumeration or a data type that nothing translated uses no longer blocks. Three annotated examples are blocked by `DATA_TYPE` alone |
@@ -139,7 +139,7 @@ Change 1 is new at U12. It comes first because changes 2 to 5 each add a way for
 
 ## How to measure usefulness
 
-Once the plugin is total, its usefulness is a translation coverage, the share of the actions and properties of the reference model that the slice holds. Each construct added to the translator, for example gaps G01 to G06 of stage 1, raises that number instead of unlocking whole models.
+Once the plugin is total, its translation coverage measures its usefulness. Translation coverage is the share of the actions and properties of the reference model that the slice holds. Each construct added to the translator, for example gaps G01 to G06 of stage 1, raises that number instead of unlocking whole models.
 
 The way to raise that number is to improve the translator. Deleting a property from the model no longer raises it.
 
