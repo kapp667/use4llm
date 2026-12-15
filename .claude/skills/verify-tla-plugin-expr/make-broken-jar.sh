@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that the expression check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [div-floor|mod-sign]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [div-floor|mod-sign|bag-union]
 # `div-floor` (the default) defines the prelude operator UseDiv as TLA+'s `\div`, which rounds toward negative
 # infinity. USE's `div` rounds toward zero, so every `div` and `mod` with a negative operand differs.
 # `mod-sign` defines UseMod as TLA+'s `%`, which is never negative. USE's `mod` takes the sign of the dividend.
+# `bag-union` defines BagUnion as the union of the two domains with a count of 1, a set union, so the counts of an element
+# in both operands are not added.
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy
 # of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [div-floor|mod-sign]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [div-floor|mod-sign|bag-union]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -25,6 +27,7 @@ patched=$scratch/src/$rel
 case "$variant" in
 div-floor) sed 's/^\(\t*\)UseDiv(a, b) == .*/\1UseDiv(a, b) == IF b = 0 THEN Undef ELSE a \\\\div b/' "$src" >"$patched" ;;
 mod-sign) sed 's/^\(\t*\)UseMod(a, b) == .*/\1UseMod(a, b) == IF b = 0 THEN Undef ELSE a % (IF b > 0 THEN b ELSE -b)/' "$src" >"$patched" ;;
+bag-union) sed 's/^\(\t*BagUnion(a, b) == .*|-> \)BagCount(a, x) + BagCount(b, x)\]/\11]/' "$src" >"$patched" ;;
 *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
 if cmp -s "$src" "$patched"; then
