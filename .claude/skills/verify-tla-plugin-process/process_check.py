@@ -47,6 +47,7 @@ class Case(NamedTuple):
     raw: Optional[int] = None  # the number of distinct states that TLC must report, when the case states it
 
 
+CALL_REFUSED = "which no label, goto or end of a loop turn or body follows"  # USE's refusal of a call inside a choice
 N, T, FREE = "self.c.n", "self.t", "self.c.free"
 RACE = (Step("Read", None, f"{T} := {N}"), Step("Write", None, f"{N} := {T} + 1"))
 LOCKED = (Step("Acq", FREE, f"{FREE} := false"), Step("Read", None, f"{T} := {N}"),
@@ -83,6 +84,10 @@ PNEST = (Step("Start", None, "self.c.@outer(1)"), Step("End", None, f"{T} := {N}
 PLOOP = (Step("Call", None, "self.c.@bump(1)"), Step("Next", None, f"{T} := {T} + 1; if {T} < 2 then goto Call end"),
          Step("Fin", None, f"{FREE} := true"))
 PBRANCH = (Step("Pick", None, f"if {N} < 1 then self.c.@bump(1) end"), Step("End", None, f"{T} := {N}"))
+# A call inside a choice: USE fails it when the step runs (no label, goto or end of a loop turn or body follows it
+# inside an either branch or a with body), so the plugin must refuse with the message and USE must make no move.
+PEITHER = (Step("Alt", None, "either self.c.@bump(1) | self.c.@bump(2) end"), Step("End", None, f"{T} := {N}"))
+PWITH = (Step("Alt", None, "with v in Set{1, 2} do self.c.@bump(v) end"), Step("End", None, f"{T} := {N}"))
 PAIRS = [("race", RACE, RACE), ("locked", LOCKED, LOCKED), ("locked-race", LOCKED, RACE), ("wait", WAIT, WAIT),
          ("wait-open", WAIT, OPEN), ("goto-loop", LOOP, LOOP), ("await-loop", AWLOOP, AWLOOP),
          ("await-loop-goto", AWLOOP, LOOP), ("two-awaits", TWOAW, TWOAW), ("atomic-race", ATOMIC, RACE),
@@ -93,7 +98,11 @@ PAIRS = [("race", RACE, RACE), ("locked", LOCKED, LOCKED), ("locked-race", LOCKE
 PROC_PAIRS = [("proc-race", PCALL, PCALL, (ADD,), 19), ("proc-call", PCALL_END, PCALL_END, (ADD,), None),
               ("proc", PLOCK, PLOCK, (ACQ, ADD, REL), 39), ("proc-nested", PNEST, PNEST, (OUTER, INNER), None),
               ("proc-nested-race", PNEST, RACE, (OUTER, INNER), None), ("proc-loop", PLOOP, PLOOP, (BUMP,), None),
-              ("proc-branch", PBRANCH, PBRANCH, (BUMP,), None)]
+              ("proc-branch", PBRANCH, PBRANCH, (BUMP,), None),
+              ("proc-either", PEITHER, PEITHER, (BUMP,), None), ("proc-with", PWITH, PWITH, (BUMP,), None)]
+# The pairs where agreement is a refusal: the code and the words the plugin's message must carry.
+REFUSED = {"proc-either": ("UNKNOWN_STATEMENT", "a procedure call inside an either branch"),
+           "proc-with": ("UNKNOWN_STATEMENT", "a procedure call inside a with body")}
 STARTS = ((0, False), (0, True), (1, True))  # (n, free) at the start
 
 
@@ -168,8 +177,8 @@ def run_use(home, model, cmds, work, tag):
     with open(cpath, "w", encoding="utf-8") as fh:
         fh.write(cmds)
     r = subprocess.run(["java", "-jar", os.path.join(home, "lib", "use-gui.jar"), f"-H={home}", "-nogui", "-nr",
-                        mpath, cpath], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=900)
-    return r.stdout + r.stderr
+                        mpath, cpath], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
+    return r.stdout
 
 
 # ---------------------------------------------------------------- the projection
@@ -307,6 +316,7 @@ def use_graph(shell_home, cases, work):
     behaviour = [dict() for _ in cases]  # node -> the steps that ran from it, with the state each reached
     moves = [set() for _ in cases]
     enabled = [dict() for _ in cases]
+    fails = [{"call": set(), "silent": []} for _ in cases]  # what USE said to each step: see `refusal_findings`
     errors = []
     frontier = []
     for i, c in enumerate(cases):
@@ -349,6 +359,11 @@ def use_graph(shell_home, cases, work):
             # A step with choices runs when the process leaves its label: a refused list leaves it where it was.
             ran = node.state[4 + idx] != "Done" and (pos[p][0] != node.state[4 + idx] if choice else not pos[p][1])
             behaviour[i].setdefault((node.state, node.traces), set()).add((text, state if ran else None))
+            said = [x for x in out[:sep] if x.startswith("Error:")]
+            if any(CALL_REFUSED in x for x in said):
+                fails[i]["call"].add(p)
+            elif not said and pos[p][0] != "Done":
+                fails[i]["silent"].append(text)
             seen_run = enabled[i].setdefault(node.state, {})
             seen_run[p] = seen_run.get(p, False) or ran
             if ran:
@@ -365,7 +380,7 @@ def use_graph(shell_home, cases, work):
                     seen[i][key] = node.cmds + (text,)
                     frontier.append(Node(i, node.cmds + (text,), state, tuple(traces)))
         level += 1
-    return reached, moves, enabled, errors, behaviour
+    return reached, moves, enabled, errors, behaviour, fails
 
 
 def read_blocks(transcript):
@@ -384,6 +399,25 @@ def read_blocks(transcript):
 def stuck_states(enabled):
     """The states of USE where no process can step and not both are done: the deadlocks."""
     return {s for s, e in enabled.items() if (s[4] != "Done" or s[5] != "Done") and not any(e.get(p) for p in ("p1", "p2"))}
+
+
+def refusal_findings(case, err, seen, moves, enabled, fails):
+    """The findings for a pair of REFUSED: the plugin must refuse with the code and the words, and USE must fail every
+    step that reaches the call and make no move. No finding means the two agree."""
+    code, words = REFUSED[case.name.split("/")[0]]
+    if err is None:
+        return [f"{case.name}: the plugin wrote a spec, it must refuse with {code}: USE fails the call"]
+    found = []
+    if not (code in err and words in err):
+        found.append(f"{case.name}: the plugin refused without {code} and {words!r}: {err[:200]}")
+    for p in ("p1", "p2"):
+        if p not in fails["call"]:
+            found.append(f"{case.name}: no step of {p} reached the call and failed with the refusal USE gives")
+    if fails["silent"]:
+        found.append(f"{case.name}: USE ran without an error: {fails['silent'][:3]}")
+    if moves or any(any(e.values()) for e in enabled.values()) or len(seen) != 1:
+        found.append(f"{case.name}: USE made a move, {len(seen)} states reached")
+    return found
 
 
 def check_case(case, seen, moves, enabled, tla):
@@ -426,7 +460,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work, "main")
     try:
-        seen, moves, enabled, errors, behaviour = use_graph(home, cases, work)
+        seen, moves, enabled, errors, behaviour, fails = use_graph(home, cases, work)
         if errors:
             for i, e in errors[:5]:
                 print(f"FAIL {cases[i].name}: {e}")
@@ -438,7 +472,13 @@ def main():
         findings = []
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             for i, (states, tmoves, sinks, (err, raw)) in pool.map(one, range(len(cases))):
-                if err:
+                if cases[i].name.split("/")[0] in REFUSED:
+                    f = refusal_findings(cases[i], err, seen[i], moves[i], enabled[i], fails[i])
+                    findings += f
+                    if not f:
+                        code = REFUSED[cases[i].name.split("/")[0]][0]
+                        print(f"{cases[i].name}: the plugin refuses with {code} and USE fails every call")
+                elif err:
                     findings.append(f"{cases[i].name}: {err}")
                 else:
                     findings += check_case(cases[i], seen[i], moves[i], enabled[i], (states, tmoves, sinks, raw))
