@@ -1,0 +1,44 @@
+model	plain_exit	plain_status	annotated_exit	annotated_status	annotated_codes	annotated_refusals
+use-core/src/main/resources/examples/Documentation/Cars/Cars.use	2	refused	0	accepted		0
+use-core/src/main/resources/examples/Documentation/CoffeeDispenser/CoffeeDispenser.use	2	refused	2	refused	STATE_MACHINE	1
+use-core/src/main/resources/examples/Documentation/Datatypes/Currency.use	2	refused	2	refused	AGGREGATION,DATA_TYPE,DERIVED_ATTRIBUTE,ENUM_TYPE,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_TYPE	9
+use-core/src/main/resources/examples/Documentation/Employee/Employee.use	2	refused	2	refused	POSTCONDITION,REAL_TYPE	4
+use-core/src/main/resources/examples/Documentation/Fruits/Fruits.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,ASSOCIATION_CLASS,END_CONSTRAINT,ENUM_TYPE,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,UNKNOWN_TYPE	11
+use-core/src/main/resources/examples/Documentation/Graph/Graph.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Documentation/HowToCheckUMLAndOCLModelsWithUSE/civstat.use	2	refused	2	refused	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	12
+use-core/src/main/resources/examples/Documentation/Imports/Dates.use	2	refused	2	refused	DATA_TYPE	1
+use-core/src/main/resources/examples/Documentation/Imports/Time.use	2	refused	2	refused	DATA_TYPE	1
+use-core/src/main/resources/examples/Documentation/NestedOperationCalls/NestedOperationCalls.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Documentation/Shapes/Shapes.use	2	refused	2	refused	DATA_TYPE	4
+use-core/src/main/resources/examples/Documentation/tollcoll/tollcoll.use	2	refused	2	refused	POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	13
+use-core/src/main/resources/examples/Metamodels/OCL2MM/OCL2MM.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,GENERALIZATION,ORDERED_END	35
+use-core/src/main/resources/examples/Metamodels/UML13All/UML13All.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	329
+use-core/src/main/resources/examples/Metamodels/UML13Core/UML13Core.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	114
+use-core/src/main/resources/examples/Metamodels/UML23/UML2MM.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,DERIVED_ATTRIBUTE,DERIVED_END,END_CONSTRAINT,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	285
+use-core/src/main/resources/examples/Metamodels/actionsemantics/actionsemantics.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	458
+use-core/src/main/resources/examples/Others/AB/AB.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Others/CallSequence/CallSequence.use	2	refused	0	accepted		0
+use-core/src/main/resources/examples/Others/CarRental/CarRental2.use	2	refused	2	refused	ABSTRACT_CLASS,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	16
+use-core/src/main/resources/examples/Others/CarRental/CarRental3.use	2	refused	2	refused	ABSTRACT_CLASS,DATA_TYPE,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	21
+use-core/src/main/resources/examples/Others/Date/Date.use	2	refused	2	refused	DATA_TYPE,UNKNOWN_TYPE	2
+use-core/src/main/resources/examples/Others/Lists/Lists.use	2	refused	2	refused	ABSTRACT_CLASS,GENERALIZATION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	14
+use-core/src/main/resources/examples/Others/Math/Math.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Others/Polygon/Polygon.use	2	refused	2	refused	GENERALIZATION,ORDERED_END,POSTCONDITION,REAL_TYPE	7
+use-core/src/main/resources/examples/Others/RecursiveOperations/RecursiveOperations.use	2	refused	0	accepted		0
+use-core/src/main/resources/examples/Others/Subsets/composition_2.use	2	refused	2	refused	ABSTRACT_CLASS,AGGREGATION,END_CONSTRAINT,GENERALIZATION,UNKNOWN_EXPRESSION	24
+use-core/src/main/resources/examples/Others/Sudoku/Sudoku.use	2	refused	2	refused	AGGREGATION,UNKNOWN_EXPRESSION	7
+use-core/src/main/resources/examples/Others/SwapLinks/SwapLinks.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Others/Tree/Tree.use	2	refused	2	refused	UNKNOWN_EXPRESSION	1
+use-core/src/main/resources/examples/Papers/1998/RichtersAndGogolla/CarRental.use	2	refused	2	refused	AGGREGATION,GENERALIZATION	3
+use-core/src/main/resources/examples/Papers/2001/RichtersPhDThesis/EmployeeExtended/EmployeeExtended.use	2	refused	2	refused	REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	6
+use-core/src/main/resources/examples/Papers/2001/RichtersPhDThesis/NestedOperationCalls/NestedOperationCalls.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/Papers/2003/Ziemann_2003_FMICS/bart.use	2	refused	2	refused	ENUM_TYPE,GENERALIZATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	21
+use-core/src/main/resources/examples/Papers/2005/GogollaBohlingRichters/percom.use	2	refused	2	refused	UNKNOWN_EXPRESSION	5
+use-core/src/main/resources/examples/Papers/2006/GogollaBuettnerRichters/civstat.use	2	refused	2	refused	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	12
+use-core/src/main/resources/examples/StateMachines/CoffeeDispenser/coffeedispenser.use	2	refused	2	refused	STATE_MACHINE	1
+use-core/src/main/resources/examples/generator/english/train.use	2	refused	2	refused	AGGREGATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	14
+use-core/src/main/resources/examples/generator/german/zug.use	2	refused	2	refused	AGGREGATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	14
+use-core/src/main/resources/examples/monitoring/Employee.use	2	refused	2	refused	POSTCONDITION,REAL_TYPE	4
+use-core/src/main/resources/examples/soil/civstat/civstat.use	2	refused	2	refused	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	12
+use-core/src/main/resources/examples/soil/ppc/fac/fac.use	2	refused	2	refused	POSTCONDITION	1
+use-core/src/main/resources/examples/soil/projectworld/projectworld.use	2	refused	2	refused	ENUM_TYPE,GENERALIZATION,POSTCONDITION,UNKNOWN_EXPRESSION	12

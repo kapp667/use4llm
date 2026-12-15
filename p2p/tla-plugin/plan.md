@@ -37,7 +37,7 @@ Skill folders are under `.claude/skills/`. "C" means the unit creates the skill 
 | U11 | Scalar and set expressions | `StdOps` rows of `core.use` and `probe-query.use`, queries as operators, `IntDiv` and `IntMod` with `UseDiv` and `UseMod`. ~~The plugin regenerates the self-model's spec~~ Moved to U13a | a-1, a-2, a-3, a-4, a-5, a-6, a-7, a-8, a-21, a-22, a-23, b-1, b-2, n-1 | | 62 | M `verify-tla-plugin` | C `verify-tla-plugin-expr` |
 | U12 | Collections and limits | `StdOps` rows of sequences, records, bags, maps and function sets. `Prelude` guards `PowersetGuard`, `FunctionsGuard` and `MapGet` | a-9, a-10, a-11, a-12, a-13, a-15, a-16, a-18, a-19, a-20 | #220, #223 | 72 | M `verify-tla-plugin` | M `verify-tla-plugin-expr` |
 | U13 | State reductions | `CheckPlanner` with `Viewed` and the reductions of `Safety`, for the settings `bound_T`, `symmetry`, the view and the action constraint | b-25, b-26, b-27, b-28 | kapp667/use4llm-plugins#239, kapp667/use4llm-plugins#241, kapp667/use4llm-plugins#242, #199, #200 | 76 | M `verify-tla-plugin` | C `verify-tla-plugin-cfg` |
-| U13a | Self-model regeneration | `Set(String)` attributes, a settings step with parameters and navigation in the USE adapter, then the self-model's spec, TLC on it and its conformance cases | | | 77 | M `verify-tla-plugin` | M `verify-tla-plugin-model` |
+| U13a | Self-model regeneration. **Abandoned**, see below | ~~`Set(String)` attributes, a settings step with parameters and navigation in the USE adapter, then the self-model's spec, TLC on it and its conformance cases~~ | | | | | |
 
 ## New claims
 
@@ -54,7 +54,7 @@ Every unit starts from a fresh `origin/TLA+` after the previous unit merges, so 
 
 - U2 needs U1. U3 needs U2. U4 needs U3.
 - U5 needs U4 (b-19 checks a leads-to property). U6 needs U5 (step cutting). U7 needs U6. U8 needs U6. U9 needs U6. U10 needs U7 (`u7-lock.use` holds `either` and `with`).
-- U11 needs U4. U12 needs U11. U13 needs U4. U13a needs U12.
+- U11 needs U4. U12 needs U11. U13 needs U4. U13a, abandoned, needed U12.
 - U11, U12, U13 and U13a do not depend on U5 to U10. They come last because they carry less risk.
 
 ## Units
@@ -295,6 +295,8 @@ Each row goes to `p2p/tla-plugin/decisions.tsv` with the plan. No row ran pstack
 - The CI time and disk use of `gate.sh` with 76 claims are not measured (trap 3.25).
 - fork#38, fork#39 and fork#45 need work in the fork before U6.
 ### U13a Self-model regeneration
+
+Abandoned on 2026-12-15, before it started. The plugin refuses a whole model when one element cannot be lowered, and U13a only widened the lowering until the self-model passed. `docs/proof-chain/tla-plugin-block-refusal.md` explains why that treats the symptom. The self-model's spec, its TLC run and its conformance cases wait for the replanning that `docs/proof-chain/tla-plugin-ci-readiness.md` proposes. The unchecked boxes below are kept as the record of what was planned.
 
 - [ ] Depends on: U12.
 - [ ] Files: as U3, `plugins/TlaPlugin/model/**`, `.claude/skills/verify-tla-plugin-model/`.
