@@ -10,7 +10,6 @@ import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.ProcessBody;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
-import org.tzi.use.tla.api.SettingsStep;
 import org.tzi.use.tla.api.Site;
 import org.tzi.use.tla.api.InfinitelyOften;
 import org.tzi.use.tla.api.At;
@@ -38,11 +37,7 @@ final class ModelAnalysis {
 			}
 		});
 		settings.ops().forEach((op, role) -> {
-			if (role instanceof SettingsStep s) {
-				if (!s.params().isEmpty()) {
-					out.add(later(op.toString(), "param"));
-				}
-			} else if (role instanceof ProcessBody && settings.model().init().isEmpty()) {
+			if (role instanceof ProcessBody && settings.model().init().isEmpty()) {
 				out.add(Refusal.of(RefusalCode.PROCESS_WITHOUT_INIT, Site.of(op.toString()), "a process operation in a model with no init operation (the process set is the instances of "
 						+ op.cls().name() + " in the initial state, so the model needs an init operation)"));
 			}

@@ -60,6 +60,8 @@ org/tzi/use/tla/api/Ir$EnabledOf.class
 org/tzi/use/tla/api/Ir$End.class
 org/tzi/use/tla/api/Ir$ExistsObj.class
 org/tzi/use/tla/api/Ir$Expr.class
+org/tzi/use/tla/api/Ir$Field.class
+org/tzi/use/tla/api/Ir$FieldRead.class
 org/tzi/use/tla/api/Ir$Filter.class
 org/tzi/use/tla/api/Ir$FirstMatch.class
 org/tzi/use/tla/api/Ir$ForAllObj.class
@@ -78,6 +80,9 @@ org/tzi/use/tla/api/Ir$LabelRef.class
 org/tzi/use/tla/api/Ir$Let.class
 org/tzi/use/tla/api/Ir$LinkInsert.class
 org/tzi/use/tla/api/Ir$LocalRef.class
+org/tzi/use/tla/api/Ir$MapLit.class
+org/tzi/use/tla/api/Ir$MapPut.class
+org/tzi/use/tla/api/Ir$MapT.class
 org/tzi/use/tla/api/Ir$Mapped.class
 org/tzi/use/tla/api/Ir$Model.class
 org/tzi/use/tla/api/Ir$Multiplicity.class
@@ -93,6 +98,7 @@ org/tzi/use/tla/api/Ir$QuantKind.class
 org/tzi/use/tla/api/Ir$Query.class
 org/tzi/use/tla/api/Ir$QueryCall.class
 org/tzi/use/tla/api/Ir$Range.class
+org/tzi/use/tla/api/Ir$RecordLit.class
 org/tzi/use/tla/api/Ir$Refinement.class
 org/tzi/use/tla/api/Ir$SeqLit.class
 org/tzi/use/tla/api/Ir$SeqT.class
@@ -102,11 +108,14 @@ org/tzi/use/tla/api/Ir$SetMap.class
 org/tzi/use/tla/api/Ir$SetOp.class
 org/tzi/use/tla/api/Ir$SetT.class
 org/tzi/use/tla/api/Ir$Skip.class
+org/tzi/use/tla/api/Ir$SortBy.class
 org/tzi/use/tla/api/Ir$StateShape.class
 org/tzi/use/tla/api/Ir$Step.class
 org/tzi/use/tla/api/Ir$Stmt.class
 org/tzi/use/tla/api/Ir$StrLit.class
 org/tzi/use/tla/api/Ir$StrT.class
+org/tzi/use/tla/api/Ir$SubSeq.class
+org/tzi/use/tla/api/Ir$TupleT.class
 org/tzi/use/tla/api/Ir$TypeTag.class
 org/tzi/use/tla/api/Ir$Unary.class
 org/tzi/use/tla/api/Ir$UnaryOp.class

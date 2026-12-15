@@ -106,9 +106,10 @@ public final class Ir {
 	}
 
 	/** The environment calls the operation on an object. The preconditions are in declaration order. */
-	public record CallStep(OpRef op, List<Expr> pres, Body body) implements Action {
+	public record CallStep(OpRef op, List<Expr> pres, Body body, Map<String, Expr> params) implements Action {
 		public CallStep {
 			pres = List.copyOf(pres);
+			params = Map.copyOf(params);
 		}
 	}
 
@@ -244,7 +245,7 @@ public final class Ir {
 	}
 
 	/** The types that a state variable or a constant can have. */
-	public sealed interface TypeTag permits IntT, BoolT, StrT, ObjT, SetT, SeqT {
+	public sealed interface TypeTag permits IntT, BoolT, StrT, ObjT, SetT, SeqT, MapT, TupleT {
 	}
 
 	/** Integer. */
@@ -269,6 +270,21 @@ public final class Ir {
 
 	/** Sequence of the element type. */
 	public record SeqT(TypeTag elem) implements TypeTag {
+	}
+
+	/** Map from the key type to the value type: a TLA+ function. */
+	public record MapT(TypeTag key, TypeTag value) implements TypeTag {
+	}
+
+	/** Tuple with named parts, in declaration order: a TLA+ record. */
+	public record TupleT(List<Field<TypeTag>> parts) implements TypeTag {
+		public TupleT {
+			parts = List.copyOf(parts);
+		}
+	}
+
+	/** A named part of a tuple type or of a tuple literal. */
+	public record Field<T>(String name, T value) {
 	}
 
 	/** A statement of a body. */
@@ -337,7 +353,7 @@ public final class Ir {
 	/** An expression. */
 	public sealed interface Expr permits IntLit, BoolLit, StrLit, UndefLit, SetLit, SeqLit, VarRead, AttrRead, ConstRef,
 			Arith, Compare, BoolOp, IsUndef, SetOp, Quant, AnyOf, IfThen, Let, Unary, Binary, Range, Filter, SetMap, FirstMatch,
-			QueryCall, AllOf {
+			QueryCall, AllOf, SubSeq, SortBy, RecordLit, FieldRead, MapLit, MapPut {
 	}
 
 	/** An Integer literal. */
@@ -451,7 +467,18 @@ public final class Ir {
 
 	/** The one-operand operations: size of a Set, of a Sequence or of a String, emptiness, and first and last. */
 	public enum UnaryOp {
-		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST
+		CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, FIRST, LAST,
+		/** Bag{...}: the bag of the elements of a Sequence, a function from element to count. */
+		BAG_OF,
+		/** A Set as a Bag: each element once. */
+		SET_TO_BAG,
+		/** The elements of a Sequence as a Set. */
+		SEQ_TO_SET,
+		BAG_SIZE, MAP_KEYS,
+		/** powerset() through PowersetGuard. */
+		POWERSET,
+		/** flatten() of a Set of Sets, of Sequences and of Bags: the union of the elements. */
+		FLATTEN_SETS, FLATTEN_SEQS, FLATTEN_BAGS
 	}
 
 	/** op(e): undefined when e is. FIRST and LAST are also undefined on the empty Sequence. */
@@ -460,7 +487,16 @@ public final class Ir {
 
 	/** The two-operand operations of collections and Strings. */
 	public enum BinaryOp {
-		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT
+		UNION, INTERSECTION, INCLUDES_ALL, EXCLUDES, COUNT, APPEND, CONCAT,
+		BAG_UNION, BAG_COUNT,
+		/** product(): the set of records [first |-> x, second |-> y]. */
+		PRODUCT,
+		/** functions() through FunctionsGuard: undefined when a set holds Undef. */
+		FUNCTIONS,
+		/** floor(pow(a, b)) and round(pow(a, b)) on Integers, through UsePow. */
+		POW,
+		/** get through MapGet: undefined on a missing key. */
+		MAP_GET
 	}
 
 	/** a->op(b), or a.concat(b): undefined when a is, and when b is for UNION, INTERSECTION, INCLUDES_ALL and CONCAT. */
@@ -492,5 +528,36 @@ public final class Ir {
 
 	/** C.allInstances(): the objects of the class that exist. */
 	public record AllOf(ClassRef cls) implements Expr {
+	}
+
+	/** s->subSequence(lo, hi) through UseSubSeq: undefined unless 1 <= lo <= hi <= size. */
+	public record SubSeq(Expr s, Expr lo, Expr hi) implements Expr {
+	}
+
+	/** s->sortedBy(v | key) on a Sequence with an Integer key: stable on equal keys. */
+	public record SortBy(LocalRef v, Expr s, Expr key) implements Expr {
+	}
+
+	/** Tuple{a = e, ...}: a TLA+ record. */
+	public record RecordLit(List<Field<Expr>> parts) implements Expr {
+		public RecordLit {
+			parts = List.copyOf(parts);
+		}
+	}
+
+	/** t.name on a tuple. */
+	public record FieldRead(Expr t, String name) implements Expr {
+	}
+
+	/** Map{k1 |-> v1, ...}: a repeated key keeps its last value. */
+	public record MapLit(List<Expr> keys, List<Expr> values) implements Expr {
+		public MapLit {
+			keys = List.copyOf(keys);
+			values = List.copyOf(values);
+		}
+	}
+
+	/** m->put(k, v): m with k mapped to v, every other key kept. */
+	public record MapPut(Expr m, Expr k, Expr v) implements Expr {
 	}
 }

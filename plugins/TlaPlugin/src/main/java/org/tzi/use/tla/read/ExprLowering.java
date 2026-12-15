@@ -12,6 +12,7 @@ import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.ocl.expr.ExpAllInstances;
 import org.tzi.use.uml.ocl.expr.ExpAny;
+import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
 import org.tzi.use.uml.ocl.expr.ExpAttrOp;
 import org.tzi.use.uml.ocl.expr.ExpBagLiteral;
 import org.tzi.use.uml.ocl.expr.ExpCollect;
@@ -25,6 +26,7 @@ import org.tzi.use.uml.ocl.expr.ExpExists;
 import org.tzi.use.uml.ocl.expr.ExpForAll;
 import org.tzi.use.uml.ocl.expr.ExpIf;
 import org.tzi.use.uml.ocl.expr.ExpLet;
+import org.tzi.use.uml.ocl.expr.ExpMapLiteral;
 import org.tzi.use.uml.ocl.expr.ExpObjOp;
 import org.tzi.use.uml.ocl.expr.ExpQuery;
 import org.tzi.use.uml.ocl.expr.ExpRange;
@@ -34,9 +36,13 @@ import org.tzi.use.uml.ocl.expr.ExpSequenceLiteral;
 import org.tzi.use.uml.ocl.expr.ExpSetLiteral;
 import org.tzi.use.uml.ocl.expr.ExpSortedBy;
 import org.tzi.use.uml.ocl.expr.ExpStdOp;
+import org.tzi.use.uml.ocl.expr.ExpTupleLiteral;
+import org.tzi.use.uml.ocl.expr.ExpTupleSelectOp;
 import org.tzi.use.uml.ocl.expr.ExpUndefined;
 import org.tzi.use.uml.ocl.expr.ExpVariable;
 import org.tzi.use.uml.ocl.expr.Expression;
+import org.tzi.use.uml.ocl.type.CollectionType;
+import org.tzi.use.uml.ocl.type.MapType;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.sys.MSystem;
 
@@ -66,7 +72,8 @@ final class ExprLowering {
 			case ExpAttrOp a -> attr(a);
 			case ExpSetLiteral s -> literal(s, true);
 			case ExpSequenceLiteral s -> literal(s, false);
-			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of()) : new Ir.SetLit(List.of()));
+			case ExpEmptyCollection c -> Optional.of(c.type().isTypeOfSequence() ? new Ir.SeqLit(List.of())
+					: c.type().isTypeOfBag() ? new Ir.Unary(Ir.UnaryOp.BAG_OF, new Ir.SeqLit(List.of())) : new Ir.SetLit(List.of()));
 			case ExpStdOp s -> stdOp(s);
 			case ExpForAll f -> forAll(f);
 			case ExpExists x -> exists(x);
@@ -79,6 +86,13 @@ final class ExprLowering {
 			case ExpSelect q -> filter(q, false);
 			case ExpReject q -> filter(q, true);
 			case ExpObjOp o -> query(o);
+			case ExpTupleLiteral t -> tuple(t);
+			case ExpTupleSelectOp t -> lower(t.getTupleExp()).map(x -> new Ir.FieldRead(x, t.getPart().name()));
+			case ExpBagLiteral b -> bag(b);
+			case ExpMapLiteral m -> mapLiteral(m);
+			case ExpSortedBy q when q.getRangeExpression().type().isTypeOfSequence() && q.getQueryExpression().type().isTypeOfInteger()
+					&& q.getVariableDeclarations().size() == 1 -> all(List.of(q.getRangeExpression(), q.getQueryExpression()))
+					.map(x -> new Ir.SortBy(new Ir.LocalRef(q.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
 			case ExpSortedBy q when q.getQueryExpression().type().isTypeOfString() -> {
 				refusals.refuse(RefusalCode.SORT_STRING_KEY, element, "sortedBy over " + q.getRangeExpression().type() + " with a String key");
 				yield Optional.empty();
@@ -286,6 +300,9 @@ final class ExprLowering {
 		if (name.equals("pow")) {
 			return barePow(s);
 		}
+		if (collectionRow(name, args)) {
+			return collection(name, args);
+		}
 		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
 				&& c.getVariableDeclarations().size() == 1) {
 			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
@@ -376,6 +393,94 @@ final class ExprLowering {
 			case "concat" -> a.isTypeOfString() && b.isTypeOfString() ? Ir.BinaryOp.CONCAT : null;
 			default -> null;
 		});
+	}
+
+	private static boolean isMap(Expression e) {
+		return e.type() instanceof MapType;
+	}
+
+	private static Type elem(Expression e) {
+		return ((CollectionType) e.type()).elemType();
+	}
+
+	/** The U12 rows of sequences, tuples, bags, maps, powerset and functions. */
+	private static boolean collectionRow(String name, Expression[] args) {
+		Type a = args.length > 0 ? args[0].type() : null;
+		Type b = args.length > 1 ? args[1].type() : null;
+		return switch (name) {
+			case "subSequence" -> args.length == 3 && a.isTypeOfSequence();
+			case "union" -> args.length == 2 && ((a.isTypeOfSequence() && b.isTypeOfSequence()) || (a.isTypeOfBag() && (b.isTypeOfBag() || b.isTypeOfSet())));
+			case "count", "size" -> args.length >= 1 && a.isTypeOfBag();
+			case "flatten" -> args.length == 1 && a.isTypeOfSet();
+			case "floor", "round" -> args.length == 1 && args[0] instanceof ExpStdOp p && p.opname().equals("pow") && p.args().length == 2
+					&& isInt(p.args()[0]) && isInt(p.args()[1]);
+			case "powerset" -> args.length == 1 && a.isTypeOfSet();
+			case "functions" -> args.length == 2 && a.isTypeOfSet() && b.isTypeOfSet();
+			case "product" -> args.length == 2 && (a.isTypeOfSet() || a.isTypeOfSequence()) && (b.isTypeOfSet() || b.isTypeOfSequence());
+			case "get", "keys", "put" -> args.length >= 1 && isMap(args[0]);
+			default -> false;
+		};
+	}
+
+	private Optional<Ir.Expr> collection(String name, Expression[] args) {
+		if (name.equals("floor") || name.equals("round")) {
+			return all(List.of(((ExpStdOp) args[0]).args())).map(x -> new Ir.Binary(Ir.BinaryOp.POW, x.get(0), x.get(1)));
+		}
+		if (name.equals("flatten") && !elem(args[0]).isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID)) {
+			return lower(args[0]);
+		}
+		return all(List.of(args)).map(x -> switch (name) {
+			case "subSequence" -> new Ir.SubSeq(x.get(0), x.get(1), x.get(2));
+			case "union" -> args[0].type().isTypeOfSequence() ? new Ir.Binary(Ir.BinaryOp.CONCAT, x.get(0), x.get(1))
+					: new Ir.Binary(Ir.BinaryOp.BAG_UNION, x.get(0), args[1].type().isTypeOfSet() ? new Ir.Unary(Ir.UnaryOp.SET_TO_BAG, x.get(1)) : x.get(1));
+			case "count" -> new Ir.Binary(Ir.BinaryOp.BAG_COUNT, x.get(0), x.get(1));
+			case "size" -> new Ir.Unary(Ir.UnaryOp.BAG_SIZE, x.get(0));
+			case "flatten" -> new Ir.Unary(elem(args[0]).isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS
+					: elem(args[0]).isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, x.get(0));
+			case "powerset" -> new Ir.Unary(Ir.UnaryOp.POWERSET, x.get(0));
+			case "functions" -> new Ir.Binary(Ir.BinaryOp.FUNCTIONS, x.get(0), x.get(1));
+			case "product" -> new Ir.Binary(Ir.BinaryOp.PRODUCT, asSet(args[0], x.get(0)), asSet(args[1], x.get(1)));
+			case "get" -> new Ir.Binary(Ir.BinaryOp.MAP_GET, x.get(0), x.get(1));
+			case "keys" -> new Ir.Unary(Ir.UnaryOp.MAP_KEYS, x.get(0));
+			default -> new Ir.MapPut(x.get(0), x.get(1), x.get(2));
+		});
+	}
+
+	private static Ir.Expr asSet(Expression e, Ir.Expr lowered) {
+		return e.type().isTypeOfSequence() ? new Ir.Unary(Ir.UnaryOp.SEQ_TO_SET, lowered) : lowered;
+	}
+
+	/** Tuple{a = e, ...} as a record, the parts in their written order. */
+	private Optional<Ir.Expr> tuple(ExpTupleLiteral t) {
+		List<Ir.Field<Ir.Expr>> parts = new ArrayList<>();
+		for (ExpTupleLiteral.Part p : t.getParts()) {
+			Optional<Ir.Expr> one = lower(p.getExpression());
+			if (one.isEmpty()) {
+				return Optional.empty();
+			}
+			parts.add(new Ir.Field<>(p.getName(), one.get()));
+		}
+		return Optional.of(new Ir.RecordLit(parts));
+	}
+
+	/** Bag{...} as BagOf of the Sequence of its elements, a range part as Sequence{lo..hi}. */
+	private Optional<Ir.Expr> bag(ExpBagLiteral b) {
+		Ir.Expr seq = new Ir.SeqLit(List.of());
+		boolean first = true;
+		for (Expression part : b.getElemExpr()) {
+			Optional<Ir.Expr> piece = part instanceof ExpRange r ? all(List.of(r.getStart(), r.getEnd())).map(x -> new Ir.Range(x.get(0), x.get(1), true))
+					: lower(part).map(x -> new Ir.SeqLit(List.of(x)));
+			if (piece.isEmpty()) {
+				return Optional.empty();
+			}
+			seq = first ? piece.get() : new Ir.Binary(Ir.BinaryOp.CONCAT, seq, piece.get());
+			first = false;
+		}
+		return Optional.of(new Ir.Unary(Ir.UnaryOp.BAG_OF, seq));
+	}
+
+	private Optional<Ir.Expr> mapLiteral(ExpMapLiteral m) {
+		return all(List.of(m.getKeys())).flatMap(k -> all(List.of(m.getValues())).map(v -> new Ir.MapLit(k, v)));
 	}
 
 	/** pow gives a Real, which has no TLA+ value: refused wherever it stands, naming pow. */
