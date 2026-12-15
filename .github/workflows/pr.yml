@@ -165,6 +165,22 @@ jobs:
       - name: Check that a second build runs no action
         run: ci/noop-build.sh --config=ci
 
+      # Bazel 8.4.2 collects the disk cache only after the server has idled for --experimental_disk_cache_gc_idle_delay
+      # (5m by default), and the next command interrupts the collection, so the steps above never let it run
+      # (https://bazel.build/versions/8.4.2/remote/caching#garbage-collection, and IdleTaskManager.java at tag 8.4.2).
+      # This step runs one collection with no idle delay, capped at the 3 GiB limit of ci/check-cache-size.sh minus the
+      # repository cache, waits until the caches are within the limit, and stops the server so that no collection runs
+      # while the cache is saved. The size step below stays the gate.
+      - name: Shrink the Bazel disk cache to the cache limit
+        run: |
+          cap_kb=$(ci/check-cache-size.sh --disk-cap-kb)
+          bazel build --config=ci --experimental_disk_cache_gc_max_size="${cap_kb}K" --experimental_disk_cache_gc_idle_delay=0 //ci:check_cache_size
+          for _ in $(seq 60); do
+            ci/check-cache-size.sh > /dev/null 2>&1 && break
+            sleep 5
+          done
+          bazel shutdown
+
       - name: Snapshot the files outside Bazel's output tree again
         run: ci/writes-outside.sh snap "$RUNNER_TEMP/writes-after.txt"
 
@@ -176,8 +192,8 @@ jobs:
       - name: Check that every action ran in the Linux sandbox or came from a cache
         run: ci/check-runners.sh "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"
 
-      # GitHub limits a repository's caches to 10 GB. The disk cache is kept under 3 GiB by its own
-      # garbage collection (.bazelrc), and this check fails the job if the caches are still larger.
+      # GitHub limits a repository's caches to 10 GB. The disk cache is shrunk by the step above so that the
+      # disk and repository caches together fit in 3 GiB, and this check fails the job if they are still larger.
       - name: Check the size of the Bazel caches
         run: ci/check-cache-size.sh
 
