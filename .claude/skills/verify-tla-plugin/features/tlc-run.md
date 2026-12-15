@@ -30,6 +30,8 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 
 - **A choice model that the plugin lowers.** Run `scripts/drive.sh ... journeys/choice-lowered <evidence> <tla2tools.jar>`. The journey loads `pick.use` from `p2p/tla-plugin/handover/models/a/`. A process adds elements to a set with `with`, one per step, and picks one with `any`. The transcript has no `Error:` line, and the shell prints nothing once TLC reports no error. The run exits 0, and `out/Pick.tla` and `out/Pick.cfg` stay, with `CHECK_DEADLOCK TRUE` in the cfg. Then run TLC on that `out/` folder with the same jar and cfg. TLC reports `No error has been found` and `8 distinct states found`.
 
+- **A procedure model that the plugin lowers.** Run `scripts/drive.sh ... journeys/procedure-lowered <evidence> <tla2tools.jar>`. The journey loads `u9b-proc.use` from `p2p/tla-plugin/handover/models/b/`. Two processes take a lock through the procedure `acquire`, add through `add` and release through `release`. The transcript has no `Error:` line and the shell prints nothing once TLC reports no error. The run exits 0, and `out/Proc.tla` and `out/Proc.cfg` stay. Then run TLC on that `out/` folder with the same jar and cfg. TLC reports `No error has been found` and `39 distinct states found`.
+
 ## Gotchas
 
 - Keep `check-stops-before-tlc` on a model that `Lowering` still refuses. The self-model refuses while it uses `Set(String)`, `allInstances` and navigation.
