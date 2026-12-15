@@ -1,0 +1,12 @@
+Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: a parameter of a settings step with no domain: loaded of Run::start is not lowered yet
+Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R4_NoTestPortUsed: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Component::R6_OneConstantsHome: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation substring(String, Integer, Integer) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Entry::R10_EntryInShell: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Entry::R10_CommandIsThePortAndItsUsage: expression ExpNavigation is not supported.
+Error: tla: UNKNOWN_EXPRESSION Method::UniqueMethod: expression ExpNavigation is not supported.
