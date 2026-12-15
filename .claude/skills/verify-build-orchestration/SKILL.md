@@ -95,6 +95,6 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite |
 | `.github/workflows/full.yml` | The planted-fault step and the uncached test step that the CI-proved features cite |
 
-Sync commit: `MERGE`. It merges U6 and the cache-shrink fix, which now stops the Bazel server by SIGKILL. U6 added `ProcessClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. The cache-shrink fix changed `.bazelrc` and `pr.yml` outside the covered parts: the comment of the disk-cache row and a cache-shrink step. No other promise of this skill changed.
+Sync commit: `88d75c4a`. It merges U6 and the cache-shrink fix, which now stops the Bazel server by SIGKILL. U6 added `ProcessClaimsTest` to the `sizes` of the TlaPlugin suite in `build/model.toml` as medium. The cache-shrink fix changed `.bazelrc` and `pr.yml` outside the covered parts: the comment of the disk-cache row and a cache-shrink step. No other promise of this skill changed.
 `scripts/test-timeouts.sh //plugins/TlaPlugin:it_ProcessClaimsTest` passes the test in 26.0 s and in 27.1 s alone. It warns that both are below the 30 s bound of a moderate test. This finding of `test-size-too-big` is open: the test fits `small`.
 At `32691cde`, the three journeys passed on the commit that follows it, which changes only this skill. The fixes of issue #210 and of the TlaPlugin test sizes landed in the commits up to it.
