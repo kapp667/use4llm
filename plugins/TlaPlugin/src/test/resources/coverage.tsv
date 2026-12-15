@@ -12,7 +12,7 @@ a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	-
 a-11	PROVED	ExprLowering	U12	VerdictEquals	-	
 a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Powerset
 a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	-	Guard stops TLC above 16 elements, and the runner reports EvaluationError
-a-14	PROVED	ExprLowering,BodyLowering,Prelude	U7	ReachableValuesEqual(s, ok, n)	-	AnyOf, and Either and With in a process step
+a-14	PROVED	ExprLowering,BodyLowering,Prelude	U7	ReachableValuesEqual(s, ok, n)	AnyOfZero	AnyOf, and Either and With in a process step
 a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	-	MapLit, MapPut as :> and @@
 a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	MapGet on a missing key is Undef
 a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE refuses the model, and tla refuses with NO_MODEL
@@ -56,7 +56,7 @@ b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
 b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
 b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	GotoDropped	Jump to the opening label
 b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	DisableUnlabelledWhileAwait	UNLABELLED_WHILE_AWAIT
-b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	-	CHOICE_OUTSIDE_PROCESS
+b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	DisableChoiceOutsideProcess	CHOICE_OUTSIDE_PROCESS
 b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in a labelled while
 b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in an if branch
 b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysCuts	Holding await adds no step boundary (1.7)
@@ -74,4 +74,4 @@ b-58	REFUSED	ModelAnalysis	U8	Refused(PROCEDURE_RESULT, -)	-	PROCEDURE_RESULT
 b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	-	Formula.EnabledOf
 b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	-	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
 n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	-	div and mod table
-n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	-	Either and With on full states
+n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	EitherFirstBranchOnly	Either and With on full states
