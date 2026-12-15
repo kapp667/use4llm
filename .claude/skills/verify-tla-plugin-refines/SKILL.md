@@ -11,7 +11,7 @@ The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-a
 
 Under `refines atomic`, USE refuses a process step whose mapped effect is neither a stutter nor one atomic run of some process (`Error: Step of p1 does not refine atomic: ...`), and undoes it. The plugin lowers the same map to `PROPERTY Refines`, with the atomic module `<Model>Atomic` instanced through the map. For every model and map of the scope, USE refuses some schedule exactly when `tla -check` reports `PROPERTY_VIOLATED Refines`. When it does, the trace of TLC has as many steps as the first refusing schedule of USE has steps up to and including the refused one.
 
-If it breaks, the plugin says a model refines its atomic reading when USE refuses a step of it, or reports a violation USE never finds. The user relies on a green `Refines` to say the lock hides the race, so a wrong verdict is silent in both directions.
+If it breaks, the plugin says a model refines its atomic reading when USE refuses a step of it, or reports a violation that USE never finds. A user reads a green `Refines` as "the lock hides the race", so a wrong verdict in either direction is silent.
 
 ## Tools and why
 
@@ -53,8 +53,7 @@ Measured, `ci.sh` on 4 cores took 17 s wall for the 12 cases (15 s with `--jobs 
 - Two processes, one object each, one shared `Counter`. A bound of 8 steps for the lock covers every step of both bodies, and so every state of TLC's graph.
 - Maps of Boolean and Integer attributes only. A map of an association end, a local or a program counter is refused by USE's compiler.
 - Settings steps, creation steps and the process bodies that are not straight are refused by the plugin (`REFINES_NON_PROCESS_STEP`, `UNKNOWN_STATEMENT`). The `verify-tla-plugin` journey `refines-non-process-step` drives the first, and the unit's claims cover the others. `make-broken-jar.sh ... refusal-off` shows that journey failing.
-- Maps of one class, `Counter`. A map on several classes is not in the scope.
-- Whether TLC itself is right.
+- Maps of one class, `Counter`.
 
 ## The broken variants
 
