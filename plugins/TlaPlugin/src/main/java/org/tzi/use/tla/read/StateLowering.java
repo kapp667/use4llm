@@ -344,6 +344,9 @@ final class StateLowering {
 			return Optional.empty();
 		}
 		if (!(role instanceof SettingsStep) || !op.hasStatement()) {
+			if (op.hasStatement() && !settings.model().init().equals(Optional.of(ref))) {
+				BodyLowering.refuseChoice(refusals, ref, op.getStatement());
+			}
 			return Optional.empty();
 		}
 		if (op.paramList().size() > 0) {

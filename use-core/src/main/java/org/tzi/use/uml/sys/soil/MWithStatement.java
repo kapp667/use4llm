@@ -28,6 +28,16 @@ public class MWithStatement extends MStatement {
 		fBody = body;
 	}
 
+	/** @return the name of the variable that the body binds */
+	public String getVarName() {
+		return fVarName;
+	}
+
+	/** @return the expression of the range */
+	public Expression getRange() {
+		return fSet;
+	}
+
 	public MStatement getBody() {
 		return fBody;
 	}

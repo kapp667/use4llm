@@ -18,6 +18,7 @@ import org.tzi.use.uml.sys.soil.MAttributeAssignmentStatement;
 import org.tzi.use.uml.sys.soil.MAwaitStatement;
 import org.tzi.use.uml.sys.soil.MBlockStatement;
 import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
+import org.tzi.use.uml.sys.soil.MEitherStatement;
 import org.tzi.use.uml.sys.soil.MEmptyStatement;
 import org.tzi.use.uml.sys.soil.MGotoStatement;
 import org.tzi.use.uml.sys.soil.MIterationStatement;
@@ -32,6 +33,7 @@ import org.tzi.use.uml.sys.soil.MSequenceStatement;
 import org.tzi.use.uml.sys.soil.MStatement;
 import org.tzi.use.uml.sys.soil.MVariableAssignmentStatement;
 import org.tzi.use.uml.sys.soil.MWhileStatement;
+import org.tzi.use.uml.sys.soil.MWithStatement;
 
 /** Lowers the SOIL body of one operation into one step of statements. Each statement class has one row. */
 final class BodyLowering {
@@ -50,6 +52,27 @@ final class BodyLowering {
 		BodyLowering lowering = new BodyLowering(refusals, op.toString());
 		List<Ir.Stmt> stmts = lowering.list(statement, true);
 		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)));
+	}
+
+	/** An operation that no role lowers still refuses an either or a with in its body (2.17): no step numbers it. */
+	static void refuseChoice(Refusals refusals, OpRef op, MStatement statement) {
+		if (holdsChoice(statement)) {
+			refusals.refuse(RefusalCode.CHOICE_OUTSIDE_PROCESS, op.toString(), "an either or a with outside a process step");
+		}
+	}
+
+	private static boolean holdsChoice(MStatement s) {
+		return switch (s) {
+			case MEitherStatement e -> true;
+			case MWithStatement w -> true;
+			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::holdsChoice);
+			case MBlockStatement b -> holdsChoice(b.getBody());
+			case MLabelledStatement l -> holdsChoice(l.getStatement());
+			case MWhileStatement w -> holdsChoice(w.getBody());
+			case MIterationStatement f -> holdsChoice(f.getBody());
+			case MConditionalExecutionStatement c -> holdsChoice(c.getThenStatement()) || (c.getElseStatement() != null && holdsChoice(c.getElseStatement()));
+			case null, default -> false;
+		};
 	}
 
 	/** The label at which a call record ends. */
@@ -181,6 +204,32 @@ final class BodyLowering {
 									: "a while loop with no label", s, out);
 					return out;
 				}
+				case MEitherStatement e when process -> {
+					List<Ir.Stmt> rest = cut(after, cont);
+					List<Ir.Branch> branches = new ArrayList<>();
+					for (MStatement branch : e.getBranches()) {
+						if (!inChoice(branch, "an either branch", out)) {
+							return out;
+						}
+						List<MStatement> from = flat(branch);
+						Optional<Ir.Expr> await = opening(from);
+						branches.add(new Ir.Branch(await, cut(await.isPresent() ? from.subList(1, from.size()) : from, rest)));
+					}
+					out.add(new Ir.Either(branches));
+					return out;
+				}
+				case MWithStatement w when process -> {
+					if (!inChoice(w.getBody(), "a with body", out)) {
+						return out;
+					}
+					List<Ir.Stmt> rest = cut(after, cont);
+					Optional<Ir.Expr> range = exprs.lower(w.getRange());
+					List<MStatement> from = flat(w.getBody());
+					Optional<Ir.Expr> await = opening(from);
+					List<Ir.Stmt> body = cut(await.isPresent() ? from.subList(1, from.size()) : from, rest);
+					range.ifPresent(r -> out.add(new Ir.With(new Ir.LocalRef(w.getVarName()), r, await, body)));
+					return out;
+				}
 				case MBlockStatement b -> {
 					boolean await = holdsAwait(b);
 					unsupported(await ? RefusalCode.AWAIT_IN_NESTED_BLOCK : RefusalCode.NESTED_BLOCK,
@@ -192,6 +241,34 @@ final class BodyLowering {
 		}
 		out.addAll(cont);
 		return out;
+	}
+
+	/** The condition of an await that opens these statements, or empty. */
+	private Optional<Ir.Expr> opening(List<MStatement> from) {
+		return !from.isEmpty() && from.get(0) instanceof MAwaitStatement a ? exprs.lower(a.getCondition()) : Optional.empty();
+	}
+
+	/** A step cannot end inside a choice: a label or a goto there is refused (PlusCal forbids it). */
+	private boolean inChoice(MStatement body, String where, List<Ir.Stmt> out) {
+		if (endsStep(body)) {
+			unsupported(RefusalCode.UNKNOWN_STATEMENT, "a label or a goto inside " + where + " (a step cannot end inside either or with)", body, out);
+			return false;
+		}
+		return true;
+	}
+
+	private static boolean endsStep(MStatement s) {
+		return switch (s) {
+			case MLabelledStatement l -> true;
+			case MGotoStatement g -> true;
+			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::endsStep);
+			case MBlockStatement b -> endsStep(b.getBody());
+			case MWhileStatement w -> endsStep(w.getBody());
+			case MConditionalExecutionStatement c -> endsStep(c.getThenStatement()) || (c.getElseStatement() != null && endsStep(c.getElseStatement()));
+			case MEitherStatement e -> e.getBranches().stream().anyMatch(BodyLowering::endsStep);
+			case MWithStatement w -> endsStep(w.getBody());
+			case null, default -> false;
+		};
 	}
 
 	/** The step that the label opens. A labelled while is the step's loop: its body goes back to the label. */
@@ -251,6 +328,8 @@ final class BodyLowering {
 			case MLibraryOperationCallStatement l -> unsupported(RefusalCode.OUTPUT_STATEMENT, "an input or output statement", s, out);
 			case MWhileStatement w -> unsupported(RefusalCode.UNLABELLED_WHILE, "a while loop with no label", s, out);
 			case MIterationStatement f -> unsupported(RefusalCode.FOR_LOOP, "a for loop", s, out);
+			case MEitherStatement e -> unsupported(RefusalCode.CHOICE_OUTSIDE_PROCESS, "an either outside a process step", s, out);
+			case MWithStatement w -> unsupported(RefusalCode.CHOICE_OUTSIDE_PROCESS, "a with outside a process step", s, out);
 			default -> unknown(s);
 		}
 	}
