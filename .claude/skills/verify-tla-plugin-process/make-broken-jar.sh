@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that the process check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done|choice-call]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done|choice-call|enabled-first]
 # `terminating` (the default) leaves `Terminating` out of `Next`: a run whose processes are all done has no step, so
 # TLC reports a deadlock on every run that ends. `await` drops the await of a process step, so a blocked process
 # steps. `either` keeps only the first branch of an either, `branch-await` drops the await that opens an either
 # branch, `with-await` drops the await that opens a with body and `return-done` sends the return of a procedure to the
 # end of the process instead of the label after the call. `choice-call` removes the refusal of a procedure call inside
-# an either or a with, in BodyLowering. The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a
+# an either or a with, in BodyLowering. `enabled-first` makes ENABLED read only the first step of the process (the
+# step `Acq` of the toys in enabled/) instead of the disjunction of its steps. The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a
 # copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done|choice-call]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [terminating|await|either|branch-await|with-await|return-done|choice-call|enabled-first]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -33,6 +34,7 @@ branch-await) sed 's/String await = b.await().map(x -> truth(x, st) + " \/\\\\ "
 return-done) sed 's/next.put(c.rec() + "_pc", head + ".pc");/next.put(c.rec() + "_pc", quote("Done"));/' "$src" >"$patched" ;;
 with-await) sed 's/String await = w.await().map(x -> truth(x, inner) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
 choice-call) sed 's/if (callsProcedure(body)) {/if (false \&\& callsProcedure(body)) {/' "$src" >"$patched" ;;
+enabled-first) sed 's/"(ENABLED " + base(en.process()) + "("/"(ENABLED " + base(en.process()) + "_Acq("/' "$src" >"$patched" ;;
 *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
 if cmp -s "$src" "$patched"; then
