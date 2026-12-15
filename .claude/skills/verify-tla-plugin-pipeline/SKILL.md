@@ -97,7 +97,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `fa774140`. U8 added the emission of the stack, the call and the return of a procedure to `Emitter`; the model's steps for this skill did not change, and the check passes on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `9ca4ca7a`. U9 split the module text of `Emitter` into shared parts and added the atomic module and the `Abs` instance, which it emits only for a model with a `refines` clause. The text of a model with none is the same, and so is its digest. The model's steps for this skill did not change, and the check passes on the U9 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java

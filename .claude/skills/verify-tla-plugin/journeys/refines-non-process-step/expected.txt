@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out
+Error: tla: REFINES_NON_PROCESS_STEP Counter::bump: the settings step Counter::bump under refines atomic (the atomic reading covers process steps only) is not supported.
+cmds.cmd> 
+use> 

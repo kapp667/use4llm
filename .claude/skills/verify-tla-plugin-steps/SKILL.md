@@ -147,7 +147,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `fa774140`. U8 added the lowering of a procedure call in a process step to `BodyLowering` and `Emitter`. A settings step of the scope holds no procedure call, and its rows emit the same text, because the frame prefix of a body that is no procedure equals the record name it had. The model's steps for this skill did not change, and the check passes on the U8 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `9ca4ca7a`. U9 split the module text of `Emitter` into shared parts and added the atomic module, and a settings step under `refines atomic` is now refused as `REFINES_NON_PROCESS_STEP`. A settings step of the scope has no `refines` clause, and its rows emit the same text. The model's steps for this skill did not change, and the check passes on the U9 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java

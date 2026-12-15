@@ -8,18 +8,22 @@ import static org.tzi.use.tla.support.Steps.find;
 import static org.tzi.use.tla.support.Steps.stepOp;
 import static org.tzi.use.tla.support.Steps.withOp;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
+import org.tzi.use.tla.core.CoreTestPort;
 import org.tzi.use.tla.support.Models;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Steps;
@@ -148,13 +152,27 @@ class StepsRefusalTest {
 		assertTrue(r.message().contains("size"), r.message());
 	}
 
+	/** The refinement of a lowered model as attribute to value, read by name so that the test compiles before the model holds one. */
+	private static Map<String, Object> loweredRefinement(LoweredModel lowered) throws ReflectiveOperationException {
+		Object model = lowered.model();
+		Optional<?> refinement = (Optional<?>) model.getClass().getMethod("refinement").invoke(model);
+		Object present = refinement.orElseThrow(() -> new AssertionError("the lowered model holds no refinement"));
+		Map<String, Object> maps = new LinkedHashMap<>();
+		for (Object mapped : (List<?>) present.getClass().getMethod("maps").invoke(present)) {
+			maps.put(String.valueOf(mapped.getClass().getMethod("attr").invoke(mapped)), mapped.getClass().getMethod("value").invoke(mapped));
+		}
+		return maps;
+	}
+
 	@Test
-	void R33_aRefinesClauseIsRefusedNamingTheModelElement() {
+	void R33_aRefinesClauseIsLoweredAndThePlanRefusesTheCreationStepUnderIt() throws ReflectiveOperationException {
 		var model = Models.compile("model M\n" + ONE + C0 + "end\n");
 		model.setRefinement(Map.of(model.getClass("C").attribute("n", false), new org.tzi.use.uml.ocl.expr.ExpConstInteger(1)));
-		Outcome<LoweredModel> out = Steps.read(model, new NoConstants(), Set.of());
-		assertTrue(Out.refusals(out).stream().anyMatch(r -> r.code() == RefusalCode.UNKNOWN_MODEL_ELEMENT
-				&& r.message().toLowerCase().contains("refine")), out.toString());
+		LoweredModel lowered = Out.ok(Steps.read(model, new NoConstants(), Set.of()));
+		assertEquals(Map.of("C::n", new Ir.IntLit(1)), loweredRefinement(lowered));
+		Refusal refusal = Out.onlyRefusal(CoreTestPort.plan(lowered, Set.of()));
+		assertEquals(RefusalCode.REFINES_NON_PROCESS_STEP, refusal.code());
+		assertEquals("C", refusal.site().element());
 	}
 
 	private static MClassInvariant invariant(org.tzi.use.uml.mm.MModel model, String name) {

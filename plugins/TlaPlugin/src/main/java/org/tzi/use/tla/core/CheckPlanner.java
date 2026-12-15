@@ -65,6 +65,7 @@ final class CheckPlanner {
 				}
 			}
 		}
+		in.model().refinement().ifPresent(r -> properties.add(new PropertyCheck.Refines()));
 		return new CheckPlan(fairness, safety(in), properties);
 	}
 

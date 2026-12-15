@@ -58,6 +58,8 @@ public final class TlcRunner {
 	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
+	/** TLC names the refinement property by its definition, Abs!Spec, which the cfg checks as PROPERTY Refines. */
+	private static final Pattern ACTION_PROPERTY = Pattern.compile("^Action property (.+) is violated\\.$");
 	private static final Pattern PROPERTY = Pattern.compile("^Temporal propert(?:y|ies) (.+) (?:was|were) violated\\.$");
 	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
 	private static final Pattern ASSUME_NAME = Pattern.compile("^\\s*ASSUME\\s+(\\w+)\\s*==.*$");
@@ -65,7 +67,7 @@ public final class TlcRunner {
 
 	/** What a message code means. Every code the plugin accepts has one row here. */
 	private enum Kind {
-		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY
+		INFO, COUNTS, INITIAL_STATES, NO_ERROR, INVARIANT_INITIAL, WARNING, INVARIANT_STEPS, ASSUMPTION, ASSERT, TRACE_STATE, TRACE_NOTE, DEADLOCK, PROPERTY, ACTION_PROPERTY
 	}
 
 	private static final Map<Integer, Kind> KNOWN = Map.ofEntries(
@@ -76,7 +78,7 @@ public final class TlcRunner {
 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
 			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT),
 			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
-			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2264, Kind.INFO),
+			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2112, Kind.ACTION_PROPERTY), Map.entry(2264, Kind.INFO),
 			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
 			Map.entry(2122, Kind.TRACE_NOTE), Map.entry(2218, Kind.TRACE_NOTE), Map.entry(2259, Kind.TRACE_NOTE));
 
@@ -210,6 +212,12 @@ public final class TlcRunner {
 				case NO_ERROR -> noError = true;
 				case TRACE_STATE, TRACE_NOTE -> { }
 				case DEADLOCK -> deadlock = true;
+				case ACTION_PROPERTY -> {
+					Matcher name = ACTION_PROPERTY.matcher(first);
+					if (name.matches()) {
+						property = Optional.of(name.group(1).equals("Abs!Spec") ? "Refines" : name.group(1));
+					}
+				}
 				case PROPERTY -> {
 					Matcher name = PROPERTY.matcher(first);
 					if (name.matches()) {

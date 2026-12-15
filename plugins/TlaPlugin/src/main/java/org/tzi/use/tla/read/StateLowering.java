@@ -95,7 +95,7 @@ final class StateLowering {
 				}
 			}
 		}
-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries());
+		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants(), queries(), refinement());
 	}
 
 	/** The Boolean queries that the temporal properties name, each once, in the order of first use. */
@@ -136,10 +136,25 @@ final class StateLowering {
 		model.dataTypes().forEach(d -> refusals.refuse(RefusalCode.DATA_TYPE, d.name(), "data type " + d.name()));
 		model.getSignals().forEach(s -> refusals.refuse(RefusalCode.SIGNAL, s.name(), "signal " + s.name()));
 		model.enumTypes().forEach(e -> refusals.refuse(RefusalCode.ENUM_TYPE, e.name(), "enum " + e.name()));
-		Map<MAttribute, Expression> refinement = model.refinement();
-		if (refinement != null && !refinement.isEmpty()) {
-			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, model.name(), "a refines clause");
+	}
+
+	/**
+	 * refines atomic: none when the model has no refines clause, else each map line lowered over self, ordered by class
+	 * and attribute. USE's compiler refuses a map of a local, a program counter or an association (2.14).
+	 */
+	private Optional<Ir.Refinement> refinement() {
+		Map<MAttribute, Expression> map = model.refinement();
+		if (map == null) {
+			return Optional.empty();
 		}
+		List<Ir.Mapped> out = new ArrayList<>();
+		List<MAttribute> attrs = new ArrayList<>(map.keySet());
+		attrs.sort(Comparator.comparing((MAttribute a) -> a.owner().name()).thenComparing(MAttribute::name));
+		for (MAttribute attr : attrs) {
+			Ir.AttrRef ref = new Ir.AttrRef(new ClassRef(attr.owner().name()), attr.name());
+			new ExprLowering(refusals, ref.cls().name() + "::" + attr.name()).lower(map.get(attr)).ifPresent(v -> out.add(new Ir.Mapped(ref, v)));
+		}
+		return Optional.of(new Ir.Refinement(out));
 	}
 
 	/** Rows A5 and A6: one class, its pool and its attributes. */

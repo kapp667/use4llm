@@ -156,13 +156,13 @@ Every unit runs use-mode's `playbooks/fix.md` and closes per `playbooks/close-un
 
 ### U9 Refinement
 
-- [ ] Depends on: U6.
-- [ ] Files: as U3, and `.claude/skills/verify-tla-plugin-refines/`.
-- [ ] Change: refusals 2.12 to 2.15. A refinement map that reads the state through `self` (#208).
-- [ ] Unit: `gate.sh` passes with `live=46`.
-- [ ] Live: `u9c-wrong.use`, then `tla -check out`. Pass: `PropertyViolated` naming `Refines` with a 2-state trace, and exit 2.
-- [ ] Formal: `verify-tla-plugin-refines` runs every map of a grammar (constant, identity, through `self`, a sum) over two-process lock models. Pass: USE's acceptance of each `step p` under `refines atomic` equals TLC's verdict on `PROPERTY Refines`. Broken variant: an atomic module that holds the settings steps must fail.
-- [ ] Perf: binding b-8 (17 states), b-9 (2-state trace).
+- [x] Depends on: U6. Evidence: U6 is closed (`units/plugin-U6/`), and the U9 branch holds the U8 head (decisions.tsv, deviation row of U9).
+- [x] Files: as U3, and `.claude/skills/verify-tla-plugin-refines/`. Evidence: `units/plugin-U9/evidence/fix-9.diff` and `fix-9-tests.diff`.
+- [x] Change: refusals 2.12 to 2.15. A refinement map that reads the state through `self` (#208). Evidence: commit 4bab2c75. `StateLowering` lowers the map to `Ir.Refinement`, `Emitter` writes the atomic module and `Abs == INSTANCE ... WITH`, and `CheckPlanner` adds `PROPERTY Refines`. A settings step, a call record and a creation step under `refines atomic` are `REFINES_NON_PROCESS_STEP`, found in `ModelAnalysis`. A process body that is not straight is `UNKNOWN_STATEMENT`. Judge `evidence/judges/LockedSelf.tla` covers the map through `self` (`units/plugin-U9/evidence/spec-9.md`).
+- [x] Unit: `gate.sh` passes with `live=46`. Evidence: `ClaimHarnessTest` asserts `claims live=46 pending=30 failed=0 surviving-mutants=0`, and `units/plugin-U9/evidence/totd.txt` (42 of 43 on the tried diff, 42 of 42 on the implementation).
+- [x] Live: `u9c-wrong.use`, then `tla -check out`. Pass: `PropertyViolated` naming `Refines` with a 2-state trace, and exit 2. Evidence: `units/plugin-U9/hidden/live-base.txt` (fails on the base) and `hidden/live-final.txt` (`PASS PropertyViolated Refines with a 2-state trace, exit 2`).
+- [x] Formal: `verify-tla-plugin-refines` runs every map of a grammar (constant, identity, through `self`, a sum) over two-process lock models. Pass: USE's acceptance of each `step p` under `refines atomic` equals TLC's verdict on `PROPERTY Refines`. Broken variant: an atomic module that holds the settings steps must fail. Evidence: `verify-tla-plugin-refines` passes 12 cases, and its broken jars `settings` and `map-dropped` fail it with 9 and 7 findings (decisions.tsv, gate row of U9).
+- [x] Perf: binding b-8 (17 states), b-9 (2-state trace). Evidence: `verify-tla-plugin-refines` fails when TLC counts another number than 17 distinct states for `u9c-locked.use` or a trace of another length than 2 states for `u9c-wrong.use`, and the hidden live check reads the 2-state trace (`units/plugin-U9/hidden/live-final.txt`).
 
 ### U10 ENABLED
 

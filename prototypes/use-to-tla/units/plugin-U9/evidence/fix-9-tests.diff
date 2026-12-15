@@ -1,0 +1,237 @@
+diff --git a/build/baseline/entries/TlaPlugin.jar.txt b/build/baseline/entries/TlaPlugin.jar.txt
+index f94fc910..63ca19de 100644
+--- a/build/baseline/entries/TlaPlugin.jar.txt
++++ b/build/baseline/entries/TlaPlugin.jar.txt
+@@ -66,6 +66,7 @@ org/tzi/use/tla/api/Ir$IsUndef.class
+ org/tzi/use/tla/api/Ir$LabelRef.class
+ org/tzi/use/tla/api/Ir$LinkInsert.class
+ org/tzi/use/tla/api/Ir$LocalRef.class
++org/tzi/use/tla/api/Ir$Mapped.class
+ org/tzi/use/tla/api/Ir$Model.class
+ org/tzi/use/tla/api/Ir$Multiplicity.class
+ org/tzi/use/tla/api/Ir$ObjT.class
+@@ -76,6 +77,7 @@ org/tzi/use/tla/api/Ir$Processes.class
+ org/tzi/use/tla/api/Ir$Quant.class
+ org/tzi/use/tla/api/Ir$QuantKind.class
+ org/tzi/use/tla/api/Ir$Query.class
++org/tzi/use/tla/api/Ir$Refinement.class
+ org/tzi/use/tla/api/Ir$SeqLit.class
+ org/tzi/use/tla/api/Ir$SeqT.class
+ org/tzi/use/tla/api/Ir$SetKind.class
+@@ -145,6 +147,7 @@ org/tzi/use/tla/core/Names.class
+ org/tzi/use/tla/core/Prelude.class
+ org/tzi/use/tla/core/Program.class
+ org/tzi/use/tla/core/PropertyCheck$Angle.class
++org/tzi/use/tla/core/PropertyCheck$Refines.class
+ org/tzi/use/tla/core/PropertyCheck$Temporal.class
+ org/tzi/use/tla/core/PropertyCheck.class
+ org/tzi/use/tla/core/Safety$InvariantRef.class
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+index 936c0bd6..4a77ebba 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+@@ -2,7 +2,7 @@ package org.tzi.use.tla.harness;
+ 
+ import java.util.function.Function;
+ 
+-/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice) and of U8 (procedures). */
++/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures) and of U9 (refinement). */
+ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefusalClaims u1 = new RefusalClaims();
+ 	private final StepClaims u3 = new StepClaims();
+@@ -11,6 +11,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final ProcessClaims u6 = new ProcessClaims();
+ 	private final ChoiceClaims u7 = new ChoiceClaims();
+ 	private final ProcedureClaims u8 = new ProcedureClaims();
++	private final RefinesClaims u9 = new RefinesClaims();
+ 
+ 	@Override
+ 	public LiveClaim apply(CoverageRow row) {
+@@ -21,6 +22,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 			case 6 -> u6.apply(row);
+ 			case 7 -> u7.apply(row);
+ 			case 8 -> u8.apply(row);
++			case 9 -> u9.apply(row);
+ 			default -> u1.apply(row);
+ 		};
+ 	}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+index 6753a5a2..e8587358 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+@@ -65,7 +65,7 @@ class ClaimHarnessTest {
+ 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+ 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+ 		ClaimHarness.write(summary, Env.work());
+-		assertEquals("claims live=43 pending=33 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
++		assertEquals("claims live=46 pending=30 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+ 		assertTrue(summary.ok());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+index b4c83906..4acb0d3d 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+@@ -66,8 +66,8 @@ class CoverageTest {
+ 	void H2_fortyThreeRowsAreLiveAndThirtyThreeArePending() {
+ 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
+ 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
+-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2"), live);
+-		assertEquals(33, rows.size() - live.size());
++		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11"), live);
++		assertEquals(30, rows.size() - live.size());
+ 		for (CoverageRow row : rows) {
+ 			if (live.contains(row.id().value())) {
+ 				assertTrue(row.mutation().isPresent(), row.id().value());
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/RefinesClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/RefinesClaims.java
+new file mode 100644
+index 00000000..2f076bfe
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/RefinesClaims.java
+@@ -0,0 +1,30 @@
++package org.tzi.use.tla.harness;
++
++import java.util.Set;
++import java.util.function.Function;
++import org.tzi.use.tla.api.NoError;
++import org.tzi.use.tla.api.PropertyViolated;
++import org.tzi.use.tla.api.RefusalCode;
++
++/**
++ * The 3 live claims of U9: refinement. b-8 and b-9 run the plugin's pipeline on the lock models of the spec and compare
++ * TLC's verdict with the hand-written judges: LockedRight.tla holds with 17 distinct states, and LockedWrong.tla is
++ * violated on a trace of 2 states. b-11 asks for the refusal of a settings step under refines atomic.
++ */
++public final class RefinesClaims implements Function<CoverageRow, LiveClaim> {
++	@Override
++	public LiveClaim apply(CoverageRow row) {
++		String id = row.id().value();
++		return mutant -> switch (id) {
++			case "b-8" -> ProcessClaims.verdict("u9c-locked.use", mutant) instanceof NoError ok && ok.distinct() == 17;
++			case "b-9" -> ProcessClaims.verdict("u9c-wrong.use", mutant) instanceof PropertyViolated v && v.name().equals("Refines")
++					&& v.trace().size() == 2;
++			case "b-11" -> {
++				Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
++				yield ProcessClaims.refusals("u9c-bump.use", disabled).stream()
++						.anyMatch(r -> r.code() == RefusalCode.REFINES_NON_PROCESS_STEP && r.site().element().equals("Counter::bump"));
++			}
++			default -> throw new IllegalStateException("no scenario for " + id);
++		};
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AtomicAnyChange.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AtomicAnyChange.java
+new file mode 100644
+index 00000000..d8696b00
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AtomicAnyChange.java
+@@ -0,0 +1,19 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.Module;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim b-9: the atomic reading lets any change through, so no step violates the refinement. */
++public final class AtomicAnyChange {
++	public static final Mutation MUTATION = new SpecChange(spec -> {
++		Module atomic = spec.atomic().orElseThrow(() -> new AssertionError("AtomicAnyChange: the spec has no atomic module"));
++		String edited = ClaimModels.edit("AtomicAnyChange", atomic.tla(), "Next == (\\E self \\in Inc : Inc_run(self))", "Next == TRUE");
++		return new GeneratedSpec(spec.main(), java.util.Optional.of(new Module(atomic.name(), edited)), spec.cfg());
++	});
++
++	private AtomicAnyChange() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRefinesNonProcessStep.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRefinesNonProcessStep.java
+new file mode 100644
+index 00000000..f7785728
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRefinesNonProcessStep.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.harness.DisableRule;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim b-11: the plugin does not refuse a settings step under refines atomic. */
++public final class DisableRefinesNonProcessStep {
++	public static final Mutation MUTATION = new DisableRule(RefusalCode.REFINES_NON_PROCESS_STEP);
++
++	private DisableRefinesNonProcessStep() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RefinementMapDropped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RefinementMapDropped.java
+new file mode 100644
+index 00000000..d9028d3d
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RefinementMapDropped.java
+@@ -0,0 +1,17 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.Module;
++import org.tzi.use.tla.harness.ClaimModels;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim b-8: Abs loses the map free = true, so free maps to itself and the first acquire refines nothing. */
++public final class RefinementMapDropped {
++	private static final String WITH = " WITH Counter_free <- [self \\in DOMAIN Counter_free |-> IF self \\in Counter THEN TRUE ELSE Counter_free[self]]";
++	public static final Mutation MUTATION = new SpecChange(spec -> new GeneratedSpec(
++			new Module(spec.main().name(), ClaimModels.edit("RefinementMapDropped", spec.main().tla(), WITH, "")), spec.atomic(), spec.cfg()));
++
++	private RefinementMapDropped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
+index 94358b92..670b0259 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
+@@ -149,12 +149,15 @@ class StepsRefusalTest {
+ 	}
+ 
+ 	@Test
+-	void R33_aRefinesClauseIsRefusedNamingTheModelElement() {
++	void R33_aRefinesClauseIsReadAndItsCreationStepIsRefusedByThePlan() {
+ 		var model = Models.compile("model M\n" + ONE + C0 + "end\n");
+ 		model.setRefinement(Map.of(model.getClass("C").attribute("n", false), new org.tzi.use.uml.ocl.expr.ExpConstInteger(1)));
+ 		Outcome<LoweredModel> out = Steps.read(model, new NoConstants(), Set.of());
+-		assertTrue(Out.refusals(out).stream().anyMatch(r -> r.code() == RefusalCode.UNKNOWN_MODEL_ELEMENT
+-				&& r.message().toLowerCase().contains("refine")), out.toString());
++		LoweredModel lowered = ((org.tzi.use.tla.api.Ok<LoweredModel>) out).value();
++		assertEquals("[Mapped[attr=C::n, value=IntLit[value=1]]]", lowered.model().refinement().orElseThrow().maps().toString());
++		var planned = org.tzi.use.tla.core.CoreTestPort.plan(lowered, Set.of());
++		assertTrue(Out.refusals(planned).stream().anyMatch(r -> r.code() == RefusalCode.REFINES_NON_PROCESS_STEP
++				&& r.site().element().equals("C")), planned.toString());
+ 	}
+ 
+ 	private static MClassInvariant invariant(org.tzi.use.uml.mm.MModel model, String name) {
+diff --git a/plugins/TlaPlugin/src/test/resources/closed-units.txt b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+index 700016af..da68e35b 100644
+--- a/plugins/TlaPlugin/src/test/resources/closed-units.txt
++++ b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+@@ -6,3 +6,4 @@ U5
+ U6
+ U7
+ U8
++U9
+diff --git a/plugins/TlaPlugin/src/test/resources/coverage.tsv b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+index 1fbd233f..dc2a7f87 100644
+--- a/plugins/TlaPlugin/src/test/resources/coverage.tsv
++++ b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+@@ -28,9 +28,9 @@ b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	Consta
+ b-4	PROVED	CheckPlanner	U3	VerdictEquals	ConstRefEmptied	INVARIANT
+ b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	AssumesEmptied	ASSUME, AssumptionFalse
+ b-7	REFUSED	SessionReader	U1	Refused(CONSTANTS_UNSET, ConstProbe)	DisableConstantsUnset	CONSTANTS_UNSET
+-b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	-	INSTANCE ... WITH and PROPERTY Refines
+-b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	-	Empty map
+-b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	-	REFINES_NON_PROCESS_STEP (2.13)
++b-8	PROVED	StateLowering,ModelAnalysis,Emitter,CheckPlanner	U9	VerdictEquals	RefinementMapDropped	INSTANCE ... WITH and PROPERTY Refines
++b-9	PROVED	Emitter,CheckPlanner	U9	VerdictEquals	AtomicAnyChange	Empty map
++b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	DisableRefinesNonProcessStep	REFINES_NON_PROCESS_STEP (2.13)
+ b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	WriteAppended	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
+ b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	BranchesSwapped	As b-12
+ b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12
