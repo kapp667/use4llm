@@ -232,7 +232,7 @@ The first version of this replan left seven choices to the project lead. Each ch
 
 - The specification settles a choice now when a line decides it. The specification is the goal, `docs/proof-chain/tla-plugin-u12-review.md` and the documents that it lists, `p2p/tla-plugin/shape.md`, and the procedures that use-mode's "Order of procedures" ranks above this plan.
 - An experiment settles a choice when only a measured result decides it. The choice is then a prototype question of the first unit where the evidence exists, and this section writes the rule that turns the result into the decision. The prototype applies the rule and asks nobody.
-- The owner settles only a choice that neither the specification nor an experiment decides, or one that falls in an owner topic of use-mode `decide.md`, section 2. Only part 2 of choice 6 is left, under "Left to the owner" below.
+- The owner settles only a choice that neither the specification nor an experiment decides, or one that falls in an owner topic of use-mode `decide.md`, section 2. Only part 2 of choice 6 was left. The owner settled it on 2026-12-15, under "Settled by the owner" below.
 
 Each choice has a `replan` row of 2026-12-15T23:50 in `decisions.tsv`, with its class and its triage.
 
@@ -248,12 +248,12 @@ Each choice has a `replan` row of 2026-12-15T23:50 in `decisions.tsv`, with its 
 5. **Where U18 stops.** The criterion is settled now by the specification, and the construct where U18 stops is settled by U18's prototype. A PR that moves no measured result is not planned ("The need", above), and U18 takes constructs in decreasing order of the elements that each one frees. So U18 stops at the first construct in its order that frees no corpus element at the head where the prototype measures it. A construct that has no encoding with USE's meaning, such as `Real`, stays refused, and U18 goes on to the next construct. No line of the specification states a fixed count or a threshold above one element, so the plan sets none. Budget paces U18 as it paces every wave: when the budget left does not cover the next construct, the lead shows the calculation and asks the owner for the amount.
 6. **The corpus.** The choice splits.
    - The corpus of the measures is settled now by the specification. It is the 43 shipped examples that have operations, and the self-model `plugins/TlaPlugin/model/tla-plugin.use`. The U12 review measured its baselines on those examples, at lines 12 and 42, and every target of this replan is a column of `corpus.tsv` over the same models. Ambition A4 of `decide.md` makes the self-model the plugin's own real model. Another corpus would break each comparison with its baseline.
-   - Models from outside this repository stay with the owner. See "Left to the owner".
+   - Models from outside this repository were left to the owner. See "Settled by the owner".
 7. **Constructs that change the state encoding.** Settled now by the specification, with their rank from U18's prototype. Point 5 of the review orders constructs by measured frequency and makes no exception for the state encoding. So generalization, aggregation, enumeration types, abstract classes and ordered ends enter U18's order at the rank that their measured count gives. The "Procedure weights" table sets their weight. Standard applies only to a lowering row that an existing formal skill already judges against USE. Each of these constructs therefore takes High weight and its own judge, and a construct whose encoding changes USE takes Full USE weight.
 
-### Left to the owner
+### Settled by the owner
 
-- **Models from outside this repository in the corpus (choice 6, part 2).** It falls in the Consent topic of `decide.md`, section 2. It widens the scope of the corpus, and it would bring third-party files into the repository. No line of the specification names a source of outside models. An experiment can measure whether outside models rank the constructs in another order, but it cannot decide whether the project may take them in. Recommended: keep the corpus of choice 6, part 1.
+- **Models from outside this repository in the corpus (choice 6, part 2).** It fell in the Consent topic of `decide.md`, section 2. On 2026-12-15 the owner kept the corpus of part 1: the 43 shipped examples that have operations, and the self-model. No model from outside this repository enters the corpus.
 
 ## What changes
 
