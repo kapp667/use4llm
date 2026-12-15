@@ -106,7 +106,46 @@ final class Emitter {
 				vars.add(selfVar(r));
 				frames(r).forEach(n -> vars.add(base(r) + "_" + n));
 			}
+			if (a instanceof Ir.Processes pr) {
+				vars.add(base(pr.op()) + "_pc");
+				frames(pr.body()).forEach(n -> vars.add(base(pr.op()) + "_" + n));
+			}
 		}
+	}
+
+	/** The locals of a process, each a frame variable [pool -> value]. */
+	private static Set<String> frames(Ir.Body body) {
+		Set<String> out = new java.util.TreeSet<>();
+		body.steps().forEach(s -> locals(s.stmts(), out));
+		return out;
+	}
+
+	private static String base(org.tzi.use.tla.api.OpRef op) {
+		return Names.call(op.cls().name(), op.name());
+	}
+
+	/**
+	 * One action per step of a process, keyed by its object r, and their disjunction. Each process starts at the first
+	 * step's label; a pool value that is no object of the class never steps.
+	 */
+	private void processes(StringBuilder s, Ir.Processes p, List<String> actionNames) {
+		String b = base(p.op());
+		String cls = p.op().cls().name();
+		List<String> stepNames = new ArrayList<>();
+		for (Ir.Step step : p.body().steps()) {
+			String n = b + "_" + step.label().name();
+			stepNames.add(n + "(r)");
+			St st = base();
+			st.locals.put("self", new Loc("r", false));
+			for (String f : frames(p.body())) {
+				st.locals.put(f, new Loc(b + "_" + f + "[r]", true));
+			}
+			String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
+			s.append(n).append("(r) == (r \\in ").append(cls).append(") /\\ (").append(b).append("_pc[r] = ").append(quote(step.label().name()))
+					.append(") /\\ (").append(await).append(run(step.stmts(), st, new Ctx(false, p.op().toString(), b))).append(")\n");
+		}
+		s.append(b).append("(r) == ").append(String.join(" \\/ ", stepNames)).append('\n');
+		actionNames.add("(\\E r \\in " + cls + " : " + b + "(r))");
 	}
 
 	/** The parameters and locals of a call record, each a frame variable [1..N -> value]. */
@@ -290,6 +329,10 @@ final class Emitter {
 				callRecords(s, r, actionNames);
 				done.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] = \"Done\")");
 			}
+			if (a instanceof Ir.Processes pr) {
+				processes(s, pr, actionNames);
+				done.add("(\\A r \\in " + pr.op().cls().name() + " : " + base(pr.op()) + "_pc[r] = \"Done\")");
+			}
 		}
 		if (!done.isEmpty()) {
 			// As PlusCal's Terminating: a run whose calls have all ended stutters, so it is no deadlock.
@@ -304,6 +347,11 @@ final class Emitter {
 					String n = Names.call(f.getKey().cls().name(), f.getKey().name());
 					Optional<Ir.CallRecords> rec = m.actions().stream().filter(a -> a instanceof Ir.CallRecords r && r.op().equals(f.getKey()))
 							.map(Ir.CallRecords.class::cast).findFirst();
+					if (rec.isEmpty() && m.actions().stream().anyMatch(a -> a instanceof Ir.Processes pr && pr.op().equals(f.getKey()))) {
+						// As PlusCal's fair process: one fairness conjunct per process.
+						spec.append(" /\\ (\\A r \\in ").append(poolSet(f.getKey().cls().name())).append(" : ").append(wf).append(n).append("(r)))");
+						return;
+					}
 					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + n + ")"));
 				});
 		s.append(spec).append('\n');
@@ -411,6 +459,11 @@ final class Emitter {
 				st.cur.put(pcVar(r), "[r \\in " + records(r) + " |-> \"Idle\"]");
 				st.cur.put(selfVar(r), "[r \\in " + records(r) + " |-> Undef]");
 				frames(r).forEach(n -> st.cur.put(base(r) + "_" + n, "[r \\in " + records(r) + " |-> Undef]"));
+			}
+			if (a instanceof Ir.Processes p) {
+				String pool = poolSet(p.op().cls().name());
+				st.cur.put(base(p.op()) + "_pc", "[r \\in " + pool + " |-> " + quote(p.body().steps().get(0).label().name()) + "]");
+				frames(p.body()).forEach(n -> st.cur.put(base(p.op()) + "_" + n, "[r \\in " + pool + " |-> Undef]"));
 			}
 		}
 		return st;

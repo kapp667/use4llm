@@ -331,6 +331,14 @@ final class StateLowering {
 			Ir.LabelRef end = cc.reuse() ? new Ir.LabelRef("Idle") : BodyLowering.DONE;
 			return Optional.of(new Ir.CallRecords(ref, cc.records(), pres, params, BodyLowering.lowerSteps(refusals, ref, op.getStatement(), end)));
 		}
+		if (role instanceof ProcessBody && op.hasStatement()) {
+			if (!op.preConditions().isEmpty() || op.paramList().size() > 0) {
+				refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a precondition or a parameter of the process operation " + element
+						+ " (no caller binds or checks them)");
+				return Optional.empty();
+			}
+			return Optional.of(new Ir.Processes(ref, BodyLowering.lowerProcess(refusals, ref, op.getStatement())));
+		}
 		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
 			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);
 			return Optional.empty();

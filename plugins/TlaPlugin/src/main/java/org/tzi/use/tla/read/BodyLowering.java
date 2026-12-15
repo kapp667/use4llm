@@ -56,6 +56,8 @@ final class BodyLowering {
 	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
 
 	private final Map<String, Ir.Step> steps = new LinkedHashMap<>();
+	/** A process step blocks at an await that opens it and never moves its program counter there. */
+	private boolean process;
 	private final IdentityHashMap<MAwaitStatement, String> awaits = new IdentityHashMap<>();
 
 	/**
@@ -77,6 +79,38 @@ final class BodyLowering {
 		all.add(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), first));
 		all.addAll(lowering.steps.values());
 		return new Ir.Body(all);
+	}
+
+	/**
+	 * The body of a process operation, cut into steps as PlusCal cuts a process. A body that opens with a label starts
+	 * there; otherwise the first step carries the operation's name. An await opens its step, or it is refused.
+	 */
+	static Ir.Body lowerProcess(Refusals refusals, OpRef op, MStatement statement) {
+		BodyLowering lowering = new BodyLowering(refusals, op.toString());
+		lowering.process = true;
+		MStatement root = statement instanceof MBlockStatement b ? b.getBody() : statement;
+		List<MStatement> nodes = flat(root);
+		List<Ir.Stmt> end = List.of(new Ir.Goto(DONE));
+		List<Ir.Step> all = new ArrayList<>();
+		if (nodes.isEmpty() || !(nodes.get(0) instanceof MLabelledStatement)) {
+			all.add(lowering.head(new Ir.LabelRef(op.name()), nodes, end));
+		}
+		for (int i = 0; i < nodes.size(); i++) {
+			if (nodes.get(i) instanceof MLabelledStatement l) {
+				lowering.step(l, nodes.subList(i + 1, nodes.size()), end);
+			}
+		}
+		all.addAll(lowering.steps.values());
+		return new Ir.Body(all);
+	}
+
+	/** A step whose statements start with these. In a process, an await at their head is the step's await. */
+	private Ir.Step head(Ir.LabelRef label, List<MStatement> from, List<Ir.Stmt> cont) {
+		if (process && !from.isEmpty() && from.get(0) instanceof MAwaitStatement a) {
+			Optional<Ir.Expr> cond = exprs.lower(a.getCondition());
+			return new Ir.Step(label, cond, cut(from.subList(1, from.size()), cont));
+		}
+		return new Ir.Step(label, Optional.empty(), cut(from, cont));
 	}
 
 	private static List<MStatement> flat(MStatement s) {
@@ -115,6 +149,10 @@ final class BodyLowering {
 				case MLabelledStatement l -> {
 					step(l, after, cont);
 					out.add(new Ir.Goto(new Ir.LabelRef(l.getName())));
+					return out;
+				}
+				case MAwaitStatement a when process -> {
+					unsupported(RefusalCode.AWAIT_NOT_FIRST, "an await that does not open its step (an await of a process must be the first statement of its step)", s, out);
 					return out;
 				}
 				case MAwaitStatement a -> {
@@ -172,7 +210,8 @@ final class BodyLowering {
 		} else {
 			List<MStatement> from = new ArrayList<>(flat(l.getStatement()));
 			from.addAll(after);
-			stmts = cut(from, cont);
+			steps.put(name, head(new Ir.LabelRef(name), from, cont));
+			return;
 		}
 		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), stmts));
 	}
