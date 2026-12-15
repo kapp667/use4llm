@@ -160,7 +160,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug a
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java` | the check plan of a process model, deadlock checking on |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `Processes`, `Goto`, `Step`, `Either`, `Branch`, `With`, `Procedure`, `ProcCall`, `Formula`, `EnabledOf` |
 
-Sync commit: `1bab316d`. U10 lowers `oclIsEnabled()` in an invariant to `ENABLED` of the process action, in `StateLowering`, `ExprLowering` and `Emitter`. The steps of a process body are unchanged. The check gained the two lock toys of `enabled/` and passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `37a595d3`. U11 lowers the standard OCL operations in a process body and writes queries as operators. The steps of a process body are unchanged, and the 80 cases pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

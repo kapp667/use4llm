@@ -97,7 +97,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
 
-Sync commit: `1bab316d`. U10 made an invariant body a formula in `Emitter`. The text of a model whose invariants hold no `oclIsEnabled()` is the same, and so is its digest. The model's steps for this skill did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `37a595d3`. U11 adds operators to the spec of a model that holds a query, and writes `UXor`, `UseDiv` and `UseMod` only when a module calls them. The refusals and the files that the command writes, deletes and keeps are unchanged, and the 24 cases pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java

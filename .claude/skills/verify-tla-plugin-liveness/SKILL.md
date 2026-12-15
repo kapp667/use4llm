@@ -93,7 +93,7 @@ A reference verdict can be wrong too. `reference_violations` quotes the TLA+ def
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the reading of TLC's violated-property and deadlock messages |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the `PROPERTY_VIOLATED` and `DEADLOCK` lines |
 
-Sync commit: `1bab316d`. U10 made an invariant body a formula in `StateLowering` and `Emitter`. The counter models of this skill's scope have no `oclIsEnabled()`, so their invariants lower to the same `Holds` and their fairness conjunct and properties are unchanged. The model's steps for this skill did not change, and the check passes on the U10 jar through `it_TlaPluginSkillsIT`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `37a595d3`. U11 writes each query as an operator that takes the state variables it reads, and a temporal property compares that operator with `TRUE`. The fairness conjunct and the properties mean what they meant, and the 32 pairs and 100 verdicts pass on the U11 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlan.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/PropertyCheck.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
