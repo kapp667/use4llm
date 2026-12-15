@@ -1,6 +1,6 @@
 ---
 name: verify-build-orchestration
-description: Check that this repository's Bazel build gives a true verdict at the cost of the change, against the official Bazel 8.4.2 documentation. A change reruns only the tests that read it, and its verdict waits for no test longer than 300 s. Each test's timeout fits its CI time. A test outside the sandbox is never cached, and an undeclared input fails in the sandbox. A check that ignores the diff has a declared moment and reason. No test or planted fault of the base is lost. --test_filter and shard_count reach the JUnit runner. Every test has one gate-level tag. A rerun does no work, and a cached result equals a clean run. The build definition is generated. Use when ci/verification-sync.sh prints STALE verify-build-orchestration, and on the log of each Full run for the journeys that read CI times.
+description: Check that this repository's Bazel build gives a true verdict at the cost of the change, against the official Bazel 8.4.2 documentation. A change reruns only the tests that read it, and its verdict waits for no test longer than 300 s. Each test's timeout fits its CI time. A test outside the sandbox is never cached, and an undeclared input fails in the sandbox. A check that ignores the diff has a declared moment and reason. No test or planted fault of the base is lost. --test_filter and shard_count reach the JUnit runner. Every test has one gate-level tag. A rerun does no work, and a cached result equals a clean run. The build definition is generated. Run once a day and on demand, never as a pull-request gate.
 ---
 
 # Verify the build orchestration
@@ -44,10 +44,13 @@ on its own. A promise with no guard holds only while someone runs this skill.
 
 ## When to run
 
-- When `ci/verification-sync.sh` prints `STALE verify-build-orchestration`, drive the journeys whose
-  covered files are on that line. When no covered file changed, do nothing.
-- After each Full run, drive `wait-per-change` and `size-fits-ci` on the log of its test step. A
-  test gets slower without any change to a covered file, so the STALE line never shows it.
+- Run every journey once a day, and on demand. The skill never gates a pull request: work lands in
+  many small pull requests, and a per-PR run would slow each of them. A regression is caught within
+  a day instead of at its pull request. This was decided on 2026-12-15.
+- Drive `wait-per-change` and `size-fits-ci` on the log of the latest Full run. A test gets slower
+  without any change to a build file, so only a CI log shows it.
+- When `ci/verification-sync.sh` prints `STALE verify-build-orchestration`, the daily run moves the
+  sync commit after its journeys pass.
 
 ## Launch
 
@@ -122,9 +125,6 @@ wrote outside the root stay.
 | `ci/check-runners.sh` | The runner check of [hermetic inputs](features/hermetic-inputs.md). CI proves it |
 | `build/model.toml` | The module graph of `granularity-upward-edge`, the suite sizes of `size-fits-ci` and `test-size-too-big`, the `[[gate]]` rows of `uncached-declared`, and the generated build of [generated build](features/generated-build.md) |
 | `use-assembly/BUILD.bazel` | `use_home`, which decides most of `rerun-scope` |
-| `use-gui/BUILD.bazel` | The package of the fault of `rerun-scope` |
-| `ci/BUILD.bazel` | `//ci:role_split_test`, which the faults of `unsandboxed-is-uncached`, `uncached-declared` and `no-lost-guarantee` change |
-| `.claude/BUILD.bazel` | The skill files that the skill probes of `rerun-scope` reach |
 | `build/rules/junit.bzl` | The size, the `_bin` target and the runner arguments of `junit5_test`: `size-fits-ci`, `no-lost-guarantee`, `test-size-too-big`, `filter-and-shard` |
 | `build/junit/Runner.java` | `filter-and-shard` |
 | `ci/gate_levels.py` | [Gate tags](features/gate-tags.md). CI proves it |
