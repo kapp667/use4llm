@@ -128,7 +128,7 @@ Both expectations were read against the U10 spec before they were copied. Each j
 
 The journey `expr-refused` loads `barepow.use`. `tla out` prints the one line `BARE_POW C::barePow: operation pow(Integer, Integer), whose result is a Real, is not supported.`, exits 2 and writes no file. The journey `expr-core-checked` loads `core.use`, the model of 27 invariants over the standard OCL operations. `tla -check -tlc` prints nothing and exits 0. `Core.tla` and `Core.cfg` stay, which the sha256 sums prove. TLC on that folder finds no error in 4 distinct states (measured).
 
-Both expectations were read against the U11 spec before they were copied. Each journey was run on a jar built in a scratch folder, and the checkout stayed unchanged. On a jar whose `ExprLowering` refuses `pow` with `UNKNOWN_OPERATION` in place of `BARE_POW`, `expr-refused` fails on that line. On a jar whose `Prelude` defines `UXor` as `a = b`, `expr-core-checked` fails: the run exits 2 and the spec files are missing from the transcript run. Each journey passes on the unbroken jar. The formal check of what a generated expression means is `verify-tla-plugin-expr`.
+Both expectations were read against the U11 spec before they were copied. Each journey was run on a jar built in a scratch folder, and the checkout stayed unchanged. On a jar whose `ExprLowering` refuses `pow` with `UNKNOWN_OPERATION` in place of `BARE_POW`, `expr-refused` fails on that line. On a jar whose `Prelude` defines `UXor` as `a = b`, `expr-core-checked` fails: the run exits 2 and the files under `out/` differ from the expected sha256. Each journey passes on the unbroken jar. The formal check of what a generated expression means is `verify-tla-plugin-expr`.
 
 ## Coverage record
 
