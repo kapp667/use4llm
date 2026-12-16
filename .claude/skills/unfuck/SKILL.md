@@ -1,3 +1,9 @@
+---
+name: unfuck
+description: "Break-glass mode for when you are stuck: the same gate keeps failing, or the method has swallowed the goal. Use for /unfuck."
+disable-model-invocation: true
+---
+
 # Unfuck
 
 The human just broke the glass. You're stuck, and whatever the fuck you're doing right now isn't getting you out. Stop.
