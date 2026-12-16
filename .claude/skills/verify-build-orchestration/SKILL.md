@@ -141,8 +141,14 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `fcc25f9e`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+Sync commit: `97e54ce8`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
+
+At `97e54ce8`, `build/model.toml` sizes `//plugins/ModelValidator:unit_TestSuite` large again. On the PR job of
+`f0a2ae42`, 153363679794, the suite timed out at the 300 s limit of the medium size that `350c6c52` gave it, and an
+earlier CI run took 395.3 s (`plugins/docs/bazel-migration/run/evidence/u3-ci.txt`). That is the first misfit of
+`size-fits-ci` in a CI run after the resize: a 20 % margin over a few logs misses this suite's spread. No journey's
+steps changed, so no journey was rerun.
 
 At `fcc25f9e`, the journeys gave these verdicts. The logs are the PR and Full jobs of `e6766261`, 153105625324 and
 153105588518, read together.
