@@ -212,7 +212,7 @@ junit5_test(
     ],
     workdir = "plugins/ModelValidator/trunk",
     writable_workdir = True,
-    size = "medium",
+    size = "large",
     tags = [
         "gate-pr",
     ],

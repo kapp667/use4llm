@@ -35,7 +35,7 @@ javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "process
 sources = { "main" = ["trunk/src/**/*.java"], "test" = ["trunk/test/**/*.java"], "it" = [], "resources" = ["trunk/log4j/**", "trunk/resources/**", "trunk/useplugin.xml"], "antlr3" = [] }
 resource_root = "trunk"
 exports = ["trunk/test/**"]
-tests = { "unit" = { "size" = "medium", "includes" = ["org/tzi/use/kodkod/transform/ocl/TestSuite.java"], "excludes" = [], "workdir" = "trunk", "writable_workdir" = true, "sysprops" = { "java.awt.headless" = "true" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
+tests = { "unit" = { "size" = "large", "includes" = ["org/tzi/use/kodkod/transform/ocl/TestSuite.java"], "excludes" = [], "workdir" = "trunk", "writable_workdir" = true, "sysprops" = { "java.awt.headless" = "true" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "includes" = ["**/IT*.java", "**/*IT.java", "**/*ITCase.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [], "env" = {} } }
 inputs = ["plugins/ModelValidator/trunk/test/**", "plugins/ModelValidator/trunk/useplugin.xml"]
 jpms = false
 bundle_lib = true
