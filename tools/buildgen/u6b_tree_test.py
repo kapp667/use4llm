@@ -162,7 +162,8 @@ class PrJob(unittest.TestCase):
             self.assertTrue(lo < self.index(marker) < hi, marker)
 
     def test_b9_the_testlogs_are_uploaded_even_after_a_failure(self):
-        s = self.steps[self.index("actions/upload-artifact")]
+        s = self.steps[self.index("name: Upload the test logs")]
+        self.assertIn("actions/upload-artifact", s)
         self.assertIn("bazel-testlogs", s)
         self.assertRegex(s, r"(?m)^\s+if: always\(\)")
 

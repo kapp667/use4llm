@@ -150,6 +150,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/ModelValidator/oracle",
+    size = "small",
     tags = [
         "gate-pr",
     ],

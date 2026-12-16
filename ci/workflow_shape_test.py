@@ -21,6 +21,7 @@ BAZELRC_FLAGS = [
     "--enable_platform_specific_config", "--experimental_use_hermetic_linux_sandbox",
     "--spawn_strategy=linux-sandbox", "--lockfile_mode=error", "--experimental_disk_cache_gc_max_size=3G",
 ]
+ATTEMPT_FLAGS = ("--build_metadata=RUN=", "--build_metadata=RUNNER=", '--build_event_json_file="$RUNNER_TEMP/attempts-')
 MAVEN = re.compile(r"(^|[\s/'\"])mvnw?(\s|$|')")
 
 
@@ -102,6 +103,13 @@ def check_workflow(path, text, errors, outside_rows):
             f = re.search(r"--test_tag_filters=(\S+)", line)
             if allowed is not None and (not f or f.group(1) not in allowed):
                 errors.append(f"{name}: job {job}: '{line.strip()}' selects no allowed tag filter")
+            # Issue #261: every test attempt of CI is kept, with its run and runner.
+            if allowed is not None and not all(x in line for x in ATTEMPT_FLAGS):
+                errors.append(f"{name}: job {job}: '{line.strip()}' does not record its test attempts ({', '.join(ATTEMPT_FLAGS)})")
+        if allowed is not None and re.search(r"\bbazel test\b", body) and not re.search(
+                r"(?ms)^      - name: Upload the record of every test attempt\n        if: always\(\)\n.*?path: \$\{\{ runner\.temp \}\}/attempts-\*\.json$",
+                body):
+            errors.append(f"{name}: job {job} does not upload the test attempts with if: always()")
         check_host_tests(name, job, body, errors)
         if name in ("pr.yml", "full.yml", "upstream-intake.yml"):
             for step in steps(body):

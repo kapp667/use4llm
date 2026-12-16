@@ -10,3 +10,4 @@ full.yml	full	Trust the checkout for git in the container	git config --global --
 full.yml	full	Check that the release zip is reproducible	ci/reproducible.sh --config=ci	builds two exports of HEAD with separate output roots, which one Bazel server cannot do	new
 upstream-intake.yml	pick	Trust the checkout for git in the container	git config --global --add safe.directory "$GITHUB_WORKSPACE"	git reads the checkout, which belongs to the runner user, as root	new
 upstream-intake.yml	pick	Push the branch	git push origin "HEAD:refs/heads/$BRANCH"	pushes the branch that the pick step cut, which no Bazel target does	new
+pr.yml	ci	Check what each class of change may rerun	ci/rerun-scope.sh --config=ci	runs one bazel query per row of ci/rerun-scope.tsv, which no Bazel target can do	new

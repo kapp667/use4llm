@@ -1,13 +1,13 @@
 diff --git a/.github/workflows/full.yml b/.github/workflows/full.yml
-index 9e4c4dc3..e486662e 100644
+index 57d842dc..0dfe8d02 100644
 --- a/.github/workflows/full.yml
 +++ b/.github/workflows/full.yml
 @@ -94,7 +94,7 @@ jobs:
          if: github.event_name != 'schedule' && inputs.nightly != true
          env:
            PROBE_SOURCE_ROOT: ${{ github.workspace }}
--        run: bazel test --config=ci --test_tag_filters=gate-pr,gate-full,-host //...
-+        run: bazel test --config=ci //...
+-        run: bazel test --config=ci --test_tag_filters=gate-pr,gate-full,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
++        run: bazel test --config=ci --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
  
        # The cron run and a dispatch with nightly set run every test again. A flag before --config=ci would be
        # overridden by the config, so both flags follow it.

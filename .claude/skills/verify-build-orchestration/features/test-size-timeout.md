@@ -9,19 +9,23 @@ https://bazel.build/versions/8.4.2/reference/command-line-reference#flag--test_v
 
 A test of a `junit5_test` suite takes its size from the suite's `size` key in `build/model.toml`.
 Without the key, the size is medium. The suite's `sizes` key maps a class name to its own size, for the classes
-that run longer than the rest.
+that run longer or shorter than the rest. In a suite with `each`, `each.sizes` maps a folder to the size of its target.
 
 ## Sub-features
 
 | Anchor | Fault | Expected | Journey |
 | --- | --- | --- | --- |
-| <a id="size-fits-ci"></a>`size-fits-ci` | `size = "enormous"` on `//build/probe:undeclared_read_test`, which runs in under a second | The journey names the probe below the 900 s lower bound. Then every test of the log must fit | `scripts/durations.sh <CI job log>` |
+| <a id="size-fits-ci"></a>`size-fits-ci` | `size = "enormous"` on `//build/probe:undeclared_read_test`, which runs in under a second | The journey names the probe as fitting the smaller 900 s timeout. Then every test of the log must fit | `scripts/durations.sh <CI job log>` |
 | <a id="test-size-too-big"></a>`test-size-too-big` | `size = "large"` on `//build/probe:undeclared_read_test`, which runs in about one second | Bazel prints `undeclared_read_test: Test execution time (...) outside of range for LONG tests`. With `size = "small"` first, it prints no warning | `scripts/test-timeouts.sh` |
 
 `size-fits-ci` judges every test of a CI log and runs none. It reads the timeout of each test with
 `bazel query 'attr(timeout, ...)'`. A test fails when it timed out, ran above 80% of its timeout, or
-ran below the lower bound of its timeout. Above 80%, a slower runner turns the green into a
-`TIMEOUT`. The 80% margin is the rule of this skill. The lower bound is the rule of Bazel.
+ran at or below 80% of the next smaller timeout. Above 80%, a slower runner turns the green into a
+`TIMEOUT`. Below the next smaller margin, a hung test runs longer than it needs to before it fails.
+With two logs, such as the PR and Full runs of one commit, the journey judges each test on its
+longer time. Bazel's lower bound (moderate 30 s, long 300 s, eternal 900 s) sits below 80% of the
+next smaller timeout (48 s, 240 s, 720 s), so a test that runs 250 s would fit no size under both
+rules. The margin decides, so such a test takes the larger size.
 
 ## How to get to it (user POV)
 

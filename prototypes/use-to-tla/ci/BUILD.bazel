@@ -28,6 +28,7 @@ py_test(
         "//build:chunks.tsv",
         "//.claude:skills/verify-tla-plugin-steps/steps_check.py",
     ],
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -37,6 +38,7 @@ tlc_chunk(
     name = "chunk_0",
     first = 0,
     last = 19,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -44,6 +46,7 @@ tlc_chunk(
     name = "chunk_1",
     first = 20,
     last = 39,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -51,6 +54,7 @@ tlc_chunk(
     name = "chunk_2",
     first = 40,
     last = 59,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -58,6 +62,7 @@ tlc_chunk(
     name = "chunk_3",
     first = 60,
     last = 79,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -65,6 +70,7 @@ tlc_chunk(
     name = "chunk_4",
     first = 80,
     last = 99,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -72,6 +78,7 @@ tlc_chunk(
     name = "chunk_5",
     first = 100,
     last = 119,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -79,6 +86,7 @@ tlc_chunk(
     name = "chunk_6",
     first = 120,
     last = 139,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -86,6 +94,7 @@ tlc_chunk(
     name = "chunk_7",
     first = 140,
     last = 159,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -93,6 +102,7 @@ tlc_chunk(
     name = "chunk_8",
     first = 160,
     last = 179,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -100,6 +110,7 @@ tlc_chunk(
     name = "chunk_9",
     first = 180,
     last = 199,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -107,6 +118,7 @@ tlc_chunk(
     name = "chunk_10",
     first = 200,
     last = 219,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -114,6 +126,7 @@ tlc_chunk(
     name = "chunk_11",
     first = 220,
     last = 239,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -121,6 +134,7 @@ tlc_chunk(
     name = "chunk_12",
     first = 240,
     last = 259,
+    size = "small",
     tags = ["gate-pr"],
 )
 
@@ -128,6 +142,7 @@ tlc_chunk(
     name = "chunk_13",
     first = 260,
     last = 278,
+    size = "small",
     tags = ["gate-pr"],
 )
 

@@ -18,6 +18,7 @@ filegroup(
 
 py_test(
     name = "release_entries_test",
+    size = "small",
     srcs = ["release_entries_test.py"],
     main = "release_entries_test.py",
     data = [

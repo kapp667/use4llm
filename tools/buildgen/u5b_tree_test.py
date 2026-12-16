@@ -67,7 +67,7 @@ class Workflow(unittest.TestCase):
         text = read(".github/workflows/pr.yml")
         jobs = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", text.split("\njobs:\n")[1], re.M)
         self.assertNotIn("tla-prototype", jobs)
-        self.assertRegex(text, r"bazel test .*--test_tag_filters=gate-pr,-host //\.\.\.", "B4: the PR gate filters gate-pr,-host")
+        self.assertRegex(text, r"bazel test .*--test_tag_filters=gate-pr,-host .*//\.\.\.", "B4: the PR gate filters gate-pr,-host")
 
 
 STUB = """#!/bin/sh

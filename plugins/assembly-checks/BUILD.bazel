@@ -62,6 +62,7 @@ junit5_test(
         "//plugins/TlaPlugin:TlaPlugin_plugin",
     ],
     workdir = "plugins/assembly-checks",
+    size = "small",
     tags = [
         "gate-pr",
     ],
