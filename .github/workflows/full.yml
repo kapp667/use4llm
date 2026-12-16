@@ -94,7 +94,7 @@ jobs:
         if: github.event_name != 'schedule' && inputs.nightly != true
         env:
           PROBE_SOURCE_ROOT: ${{ github.workspace }}
-        run: bazel test --config=ci --test_tag_filters=gate-pr,gate-full,-host //...
+        run: bazel test --config=ci --test_tag_filters=gate-pr,gate-full,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
 
       # The cron run and a dispatch with nightly set run every test again. A flag before --config=ci would be
       # overridden by the config, so both flags follow it.
@@ -102,12 +102,34 @@ jobs:
         if: github.event_name == 'schedule' || inputs.nightly == true
         env:
           PROBE_SOURCE_ROOT: ${{ github.workspace }}
-        run: bazel test --config=ci --nocache_test_results --disk_cache= --test_tag_filters=gate-pr,gate-full,-host //...
+        run: bazel test --config=ci --nocache_test_results --disk_cache= --test_tag_filters=gate-pr,gate-full,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
 
       - name: Run the tests that read the checkout on the host
         env:
           U1_SOURCE_ROOT: ${{ github.workspace }}
-        run: bazel test --config=ci --config=host --test_tag_filters=host //...
+        run: bazel test --config=ci --config=host --test_tag_filters=host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-host.json" //...
+
+      # The save follows the tests, so the next pull request finds this commit's results about 45 minutes before the
+      # planted faults end. The faults' exports also write their faulty actions into the disk cache, which the save then
+      # leaves out. The nightly run reads no disk cache and writes none, so it saves nothing: its copy of an older cache
+      # would become the newest one and hide the cache of a later push.
+      - name: Save the Bazel disk and repository caches
+        if: github.event_name != 'schedule' && inputs.nightly != true
+        uses: actions/cache/save@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+
+      - name: Upload the record of every test attempt
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: test-attempts
+          path: ${{ runner.temp }}/attempts-*.json
+          if-no-files-found: ignore
+          retention-days: 90
 
       # Each visible planted fault, on an export of HEAD, must fail its command with its text. A push runs the rows
       # whose result the push can move (build/faults/planted-fault.sh, --changes). The nightly run and a dispatch run
@@ -124,13 +146,6 @@ jobs:
       - name: Check that the release zip is reproducible
         run: ci/reproducible.sh --config=ci
 
-      - name: Save the Bazel disk and repository caches
-        uses: actions/cache/save@v4.2.3
-        with:
-          path: |
-            /var/cache/bazel/disk
-            /var/cache/bazel/repo
-          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
 
   report:
     needs: [full]
