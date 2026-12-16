@@ -21,11 +21,13 @@ When a gate fails in CI, follow these steps in order. Do not rerun the gate befo
 1. **Read the failure in the log.** Name the failing step, the test target or check, and the lines
    it printed. Write the failure in one line before you change anything. A cause you did not read
    in the log is a guess.
-2. **Prove the fix on what failed.** Run each failed test or check by hand, with the flags CI gives
-   it: `--config=host` for a host test, `--config=ci` for the others. Also run each fast check that
-   the fix touches: `ci/hygiene.sh`, `ci/verification-sync.sh`, and `buildgen check` after a change
-   to `build/model.toml`. A timeout is proved by the test's own time under its new limit, not by an
-   older time.
+2. **Prove the fix on what failed, and nothing wider.** Run by hand only the targets that failed,
+   named one by one, such as `bazel test //plugins/ModelValidator:unit_TestSuite`, with the flags CI
+   gives them: `--config=host` for a host test, `--config=ci` for the others. Then run only the
+   fast checks whose inputs the fix changed: `ci/hygiene.sh`, `ci/verification-sync.sh`, and
+   `buildgen check` after a change to `build/model.toml`. Never run a suite, a package pattern such
+   as `//...`, or a script that runs as long as the gate: that pays for the gate twice. A timeout is
+   proved by the test's own time under its new limit, not by an older time.
 3. **Rerun the gate.** Push only once every failed check passes by hand. Dispatch a Full run only
    once the PR gate is green on the fix. Rerun a gate unchanged only once, and only for a flake
    whose log shows a runner or network fault.
