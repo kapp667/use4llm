@@ -261,7 +261,7 @@ class PrWorkflow(unittest.TestCase):
     def test_d10_steps_in_order_b4_b9(self):
         steps = [r"actions/checkout", r"actions/cache/restore", r"sha256sum|shasum", r"command -v java",
                  r"//tools/buildgen -- check", r"bazel build --config=ci //\.\.\.",
-                 r"PROBE_SOURCE_ROOT:\s*\$\{\{\s*github\.workspace\s*\}\}(?s:.*?)bazel test --config=ci --test_tag_filters=gate-pr,-host //\.\.\.",
+                 r"PROBE_SOURCE_ROOT:\s*\$\{\{\s*github\.workspace\s*\}\}(?s:.*?)bazel test --config=ci --test_tag_filters=gate-pr,-host [^\n]*//\.\.\.",
                  r"ci/check-cache-size\.sh", r"actions/cache/save"]
         pos = 0
         for pattern in steps:
