@@ -137,8 +137,39 @@ wrote outside the root stay.
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite, and the `bazel run` steps of `uncached-declared` |
 | `.github/workflows/full.yml` | The planted-fault step, the uncached test step, and the `bazel run` steps of `uncached-declared` |
 
-Sync commit: `878909db`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
-`rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed. At
+Sync commit: `a51546fb`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+`rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
+
+At `a51546fb`, the journeys that need no CI log gave these verdicts. `wait-per-change` and
+`size-fits-ci` did not run: the Full run of `c45590ba` had not finished, and no other Full run of
+this tree exists.
+
+- `rerun-scope` FAIL. A TLA+ plugin source, a ModelValidator source and a USE skill each rerun
+  `//ci:check_inputs_test`. A change to one skill of either family also reruns
+  `//ci:run_records_test`. The ModelValidator row and the new handover row reach no other
+  unlisted test.
+- `granularity-upward-edge` PASS.
+- `no-lost-guarantee` PASS.
+- `unsandboxed-is-uncached` PASS.
+- `uncached-declared` FAIL, with the same list as at `878909db`. The 13 tests tagged `external`,
+  such as `//build/probe:undeclared_read_test` and the 12 `*_tree_test` targets of
+  `//tools/buildgen`, and the 9 `bazel run` targets have no `[[gate]]` row.
+
+The same commits narrow two inputs. The suite key `each.sysprops` gives `use_home`, the home with
+the ModelValidator, to `it_TlaPluginSkillsIT_verify-tla-plugin-model` alone. The other skill
+targets read `use_home_tla`. The sysprop `tla.handover` goes, through `class_sysprops`, to the 29
+TlaPlugin test classes that call `Env.handover`, `Env.model`, `Gen.handover` or `Steps.readFile`,
+directly or through a helper class. A class that reads the folder without the sysprop fails in
+`Env.require`. Of the skill targets, only `verify-tla-plugin` and `verify-tla-plugin-pipeline` read
+the folder. `bazel query 'tests(rdeps(//..., set(<file>)) except kind(test_suite, //...))'` named 7
+tests in place of 14 for `UseKodkodModelValidator.java`, and 33 in place of 58 for
+`p2p/tla-plugin/handover/claims-a.tsv`. The 27 tests that lost an input passed on the new inputs.
+The ModelValidator probe of `scripts/rerun-scope.tsv` now matches only jars of the main repository.
+It used to match the jar of the pinned USE 7.5.0 release, so the journey reported `tla_ci_test`
+and `tla_ci_plan_test` as reruns of a ModelValidator change.
+
+At `878909db`, before these commits, the journey `rerun-scope` reported a ModelValidator change as
+rerunning the 8 skill targets. At
 `65f39988`, the journeys gave these verdicts. The Full log is job 152857725404, and the PR log is
 job 152788107929.
 
