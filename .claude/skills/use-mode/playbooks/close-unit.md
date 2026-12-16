@@ -54,6 +54,8 @@ gate passes is wasted when the gate fails.
 - A PR runs only the checks whose inputs its diff changed. Dispatch a Full run only for a change
   to the build, or to files that only the Full run checks. Never dispatch one for a change to
   Markdown alone.
+- Collect changes to Markdown and skills on one docs branch while the work goes on. Open a single
+  docs PR when that round of changes is done, never one PR per document.
 - On an experimental branch, such as `TLA+`, the rules on branches, merges, PR
   targets and scope are in `prototypes/use-to-tla/TLA-PROTOCOL.md`, sections "Branches" and
   "Push guard".

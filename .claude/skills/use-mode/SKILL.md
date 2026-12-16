@@ -85,6 +85,7 @@ pstack paths are relative to the pstack root. A log row is a `ts` of `prototypes
 | A model, an effort or a budget | `reference/roles.md` |
 | A rule a check enforces | `reference/rules.md` |
 | Any work on the Bazel build, its design or its plan | `.claude/skills/bazel-reference/SKILL.md` |
+| The owner types `/unfuck`, a sub-skill of use-mode: the work is stuck, the same gate keeps failing, or the method has swallowed the goal | `unfuck/SKILL.md`. Until the thing works, it outranks levels 3 and 4 of the order of procedures. It never outranks the owner's word or the session's system instructions |
 
 ## Talking to the user
 
