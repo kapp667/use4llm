@@ -141,8 +141,18 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `a51546fb`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+Sync commit: `11d15ce2`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
+
+At `11d15ce2`, the journeys gave these verdicts. The logs are the PR and Full jobs of `e6766261`, 153105625324 and
+153105588518, read together.
+
+- `rerun-scope` is a CI check now. `ci/rerun-scope.sh` passed, and row `u6-rerun-scope.patch` passed.
+- `size-fits-ci` PASS after the sizes of `a36fcaa8`. The same logs gave 125 misfits before them. The sizes come from
+  these logs, so the next CI runs are the real test.
+- `wait-per-change` FAIL, as before: `it_OracleIT` (835.6 s), `it_UseSkillChecksIT` (800.0 s),
+  `it_ModelValidatorChecksIT` (379.5 s), `verify-tla-plugin-process` (304.5 s) and `it_CollectionClaimsTest` (300.3 s).
+- `no-lost-guarantee`, `granularity-upward-edge` and `unsandboxed-is-uncached` PASS.
 
 At `a51546fb`, the journeys that need no CI log gave these verdicts. `wait-per-change` and
 `size-fits-ci` did not run: the Full run of `c45590ba` had not finished, and no other Full run of
