@@ -74,6 +74,7 @@ pstack paths are relative to the pstack root. A log row is a `ts` of `prototypes
 | When | Read |
 | --- | --- |
 | You plan a wave, brief an agent, or an agent stops | `playbooks/lead.md` |
+| The owner turns on Autonomous Run | `playbooks/lead.md`, section Autonomous Run |
 | A bug or a feature, with three roles | `playbooks/fix.md` |
 | A change to USE, or to anything from the fork's `develop` | `playbooks/use-change.md` |
 | Prototype code under `prototypes/`, such as the TLA+ translator | `playbooks/translator-unit.md` |
@@ -94,6 +95,9 @@ left and what it costs.
   time the owner states or changes a goal, before you plan.
 - When the owner asks whether a limit is real, say whether it is a real constraint or a
   shortcut taken by an agent.
+- When the owner says "my custom mode", the owner means use-mode. A skill the owner hands over
+  stays a skill, with its own `SKILL.md` and frontmatter. Place it as a sub-skill of use-mode,
+  and link it from `.claude/skills/<name>` so that its slash command loads.
 - Everything committed is in idiomatic software-engineering English, whatever language the
   conversation uses.
 - Label each claim: measured (run in this session), read (file and line), inferred, or from

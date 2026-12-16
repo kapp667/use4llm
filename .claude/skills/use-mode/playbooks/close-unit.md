@@ -22,20 +22,21 @@ When a gate fails in CI, follow these steps in order. Do not rerun the gate befo
    it printed. Write the failure in one line before you change anything. A cause you did not read
    in the log is a guess.
 2. **Prove the fix on what failed, and nothing wider.** Run by hand only the targets that failed,
-   named one by one, such as `bazel test //plugins/ModelValidator:unit_TestSuite`, with the flags CI
-   gives them: `--config=host` for a host test, `--config=ci` for the others. Then run only the
-   fast checks whose inputs the fix changed: `ci/hygiene.sh`, `ci/verification-sync.sh`, and
-   `buildgen check` after a change to `build/model.toml`. Never run a suite, a package pattern such
-   as `//...`, or a script that runs as long as the gate: that pays for the gate twice. A timeout is
-   proved by the test's own time under its new limit, not by an older time.
+   named one by one, such as `bazel test //plugins/ModelValidator:unit_TestSuite`. Give each target
+   the flags that CI gives it: `--config=host` for a host test and `--config=ci` for the others.
+   Then run only the fast checks whose inputs the fix changed: `ci/hygiene.sh`,
+   `ci/verification-sync.sh`, and `buildgen check` after a change to `build/model.toml`. Never run
+   a suite, a package pattern such as `//...`, or a script that runs as long as the gate. Such a
+   run pays for the gate twice. Prove a timeout fix with the test's own time under its new limit,
+   not with an older time.
 3. **Rerun the gate.** Push only once every failed check passes by hand. Dispatch a Full run only
    once the PR gate is green on the fix. Rerun a gate unchanged only once, and only for a flake
    whose log shows a runner or network fault.
 
-Failure: a PR failed three times in a row. A test timed out, and the fix was pushed without
-running the test under its new limit. That fix changed a covered file, and `ci/verification-sync.sh`,
-which takes seconds, was not run, so the next gate failed on it. A Full run was dispatched after
-each fix, before the PR gate had passed.
+Failure mode: a timeout fix pushed without running the test under its new limit fails the gate
+again. A fix that changes a file a verification skill covers fails the gate on
+`ci/verification-sync.sh`, a check that takes seconds by hand. A Full run dispatched before the PR
+gate passes is wasted when the gate fails.
 
 ## Shipping
 
@@ -47,6 +48,12 @@ each fix, before the PR gate had passed.
   headings Why, Decision and reasons, What changed, Verification, Found, not fixed. CI on that PR
   is the unit's gate. Merge the PR once CI is green. A unit that changes both USE and a plugin
   is still one PR.
+- The commit is the unit of proof: a small change with the targeted check that proves it, run on
+  that commit alone. The PR is the unit of delivery. It groups commits that are already proved,
+  and its CI confirms them once. The number of PRs does not follow the number of commits.
+- A PR runs only the checks whose inputs its diff changed. Dispatch a Full run only for a change
+  to the build, or to files that only the Full run checks. Never dispatch one for a change to
+  Markdown alone.
 - On an experimental branch, such as `TLA+`, the rules on branches, merges, PR
   targets and scope are in `prototypes/use-to-tla/TLA-PROTOCOL.md`, sections "Branches" and
   "Push guard".
