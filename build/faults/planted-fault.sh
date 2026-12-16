@@ -54,12 +54,14 @@ target_files() { # <label>...
 }
 
 # The files and labels that a command, other than a build or test of labels, reads beyond its row's patch. The same
-# command also judges the clean tree on every push (noop-build.sh in pr.yml, reproducible.sh in full.yml), so a row's
+# command also judges the clean tree on every push (noop-build.sh and rerun-scope.sh in pr.yml, reproducible.sh in
+# full.yml), so a row's
 # result can move only through these. A command that is not listed reads the whole tree, and its rows run on every push.
 declared_reads() { # <command>
 	case "$1" in
 	"ci/reproducible.sh --config=ci") echo "ci/reproducible.sh //use-assembly:release_zip" ;;
 	"ci/noop-build.sh --config=ci") echo "ci/noop-build.sh" ;;
+	"ci/rerun-scope.sh --config=ci") echo "ci/rerun-scope.sh ci/rerun-scope.tsv" ;;
 	*) return 1 ;;
 	esac
 }

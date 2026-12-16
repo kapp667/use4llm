@@ -152,6 +152,10 @@ jobs:
           bazel query --config=ci 'tests(//...)' --output=streamed_jsonproto > "$RUNNER_TEMP/tests.json"
           bazel run --config=ci //ci:gate_levels -- "$RUNNER_TEMP/tests.json"
 
+      # Each class of one-line change in ci/rerun-scope.tsv reruns only the tests that its row allows (issue #261).
+      - name: Check what each class of change may rerun
+        run: ci/rerun-scope.sh --config=ci
+
       # The probe reads the checkout by absolute path, so the variable names the checkout. The tests that
       # read the checkout run on the host, in the next step, and are tagged host.
       - name: Run the tests tagged gate-pr

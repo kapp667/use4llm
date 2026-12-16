@@ -247,6 +247,12 @@ sh_binary(
 )
 
 sh_binary(
+    name = "rerun_scope",
+    srcs = ["rerun-scope.sh"],
+    data = ["rerun-scope.tsv"],
+)
+
+sh_binary(
     name = "noop_build",
     srcs = ["noop-build.sh"],
 )
