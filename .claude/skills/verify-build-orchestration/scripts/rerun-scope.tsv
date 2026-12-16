@@ -1,9 +1,0 @@
-# What a change to one file may rerun. A test reruns when the file, or an artifact built from it, is in its runfiles.
-# probe: an ERE on a runfiles path. A path that starts with ../ is in an external repository, such as the pinned USE
-# 7.5.0 release, which no change to the tree touches. allowed: an ERE on the label of a test that may rerun. Tab-separated.
-probe	allowed	change
-/(lib)?TlaPlugin(_plugin)?\.jar$	^//plugins/TlaPlugin(/[^:]*)?:|^//plugins/assembly-checks:	a TLA+ plugin source
-^[^.].*/(lib)?ModelValidator(Plugin|_plugin)?\.jar$	^//plugins/ModelValidator(/[^:]*)?:|^//plugins/assembly-checks:|^//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin-model$	a ModelValidator source
-^\.claude/skills/verify-tla-plugin/SKILL\.md$	^//plugins/TlaPlugin/checks:|^//ci:pstack_extends_test$	a TLA+ plugin skill
-^\.claude/skills/verify-use/SKILL\.md$	^//plugins/use-skill-checks:|^//ci:pstack_extends_test$	a USE skill
-^p2p/tla-plugin/handover/claims-a\.tsv$	^//plugins/TlaPlugin:it_([A-Za-z]+(Claims|Refusals)|ClaimRunPart[0-9]|ClaimHarness|CloneCheck|Coverage|LivenessShell|ModelReader|SettingsParser|StepsCore|StepsIr|StepsShell|TlaCommand|TlaCommandIoFailure)Test$|^//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin(-pipeline)?$|^//ci:run_records_test$|^//prototypes/use-to-tla:tla_ci_plan_test$	a TLA+ plugin handover file

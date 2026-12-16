@@ -18,13 +18,13 @@ on its own. A promise with no guard holds only while someone runs this skill.
 
 | Property | Promise | Journey or proof | Guard |
 | --- | --- | --- | --- |
-| A change reruns only what depends on it | [`rerun-scope`](features/granularity.md#rerun-scope): the tests whose runfiles hold a probe file match `scripts/rerun-scope.tsv` | `scripts/reruns.sh scope` | None |
+| A change reruns only what depends on it | [`rerun-scope`](features/granularity.md#rerun-scope): each class of one-line change in `ci/rerun-scope.tsv` reruns only the tests that its row allows | Row `u6-rerun-scope.patch` and the `pr.yml` step that runs `ci/rerun-scope.sh` | CI |
 | | [`granularity-upward-edge`](features/granularity.md#granularity-upward-edge): a plugin change reaches no `//use-core` target | `scripts/granularity.sh` | None |
 | A green tells the truth | [`undeclared-read`](features/hermetic-inputs.md): an undeclared input fails in the sandbox | Row `u1-probe-declared-file.patch` | CI |
 | | [`unsandboxed-is-uncached`](features/hermetic-inputs.md#unsandboxed-is-uncached): a test outside the sandbox carries `external` | `scripts/test-tags.sh unsandboxed` | None |
 | | [Cache correctness](features/cache-correctness.md): a rerun does no work, and a cached result equals a clean run | Rows `u6-second-build.patch`, `u4-timestamp.patch` | CI |
 | | [`filter-and-shard`](features/filter-and-shard.md): `--test_filter` and `shard_count` reach the runner | `scripts/filter-and-shard.sh` | None |
-| The wait follows the size of the change | [`wait-per-change`](features/granularity.md#wait-per-change): no test that a probe reaches ran longer than 300 s | `scripts/reruns.sh wait <log>` | None |
+| The wait follows the size of the change | [`wait-per-change`](features/granularity.md#wait-per-change): no test that a row of `ci/rerun-scope.tsv` reaches ran longer than 300 s | `scripts/reruns.sh wait <log>` | None |
 | | [`size-fits-ci`](features/test-size-timeout.md#size-fits-ci): each test's CI time fits its timeout, with a 20% margin | `scripts/durations.sh <log>` | None |
 | | [`test-size-too-big`](features/test-size-timeout.md#test-size-too-big): Bazel warns on a test sized too big | `scripts/test-timeouts.sh` | None |
 | No guarantee is lost | [`no-lost-guarantee`](features/no-lost-guarantee.md): every test and planted fault of the base is kept | `scripts/no-lost-guarantee.sh [base]` | None |
@@ -103,8 +103,10 @@ wrote outside the root stay.
 
 ## Helpers
 
-- `scripts/reruns.sh scope` and `scripts/reruns.sh wait <log>` run `rerun-scope` and
-  `wait-per-change`. `scripts/rerun-scope.tsv` holds their probes.
+- `scripts/reruns.sh wait <log>` runs `wait-per-change` on the rows of `ci/rerun-scope.tsv`.
+- `scripts/attempts.py <attempts-*.json>...` prints one line per test attempt of a CI run: the run, the runner, the
+  label, the attempt, the status and the duration. CI keeps the files as the artifact `test-attempts` of each run.
+  Compare a timed-out test with the other tests of the same run to tell a slow runner from an unstable test.
 - `scripts/durations.sh <log>` runs `size-fits-ci`.
 - `scripts/test-tags.sh unsandboxed` and `scripts/test-tags.sh declared` run
   `unsandboxed-is-uncached` and `uncached-declared`.
@@ -136,6 +138,8 @@ wrote outside the root stay.
 | `build/faults/faults.tsv` | The rows that the CI-proved features cite, and the rows that `no-lost-guarantee` keeps |
 | `.github/workflows/pr.yml` | The CI steps that the CI-proved features cite, and the `bazel run` steps of `uncached-declared` |
 | `.github/workflows/full.yml` | The planted-fault step, the uncached test step, and the `bazel run` steps of `uncached-declared` |
+| `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
+| `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
 Sync commit: `a51546fb`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
