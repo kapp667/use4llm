@@ -18,12 +18,42 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
+    "src/test/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/skillchecks/ScriptTest.java",
+        "src/test/java/org/tzi/use/skillchecks/UseSkillChecksIT.java",
     ]),
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    exports = [
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_library(
+    name = "test_ScriptTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/skillchecks/ScriptTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UseSkillChecksIT",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/skillchecks/UseSkillChecksIT.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -118,7 +148,7 @@ module_policy(
 
 junit5_test(
     name = "unit_ScriptTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ScriptTest",
     test_class = "org.tzi.use.skillchecks.ScriptTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -131,9 +161,16 @@ junit5_test(
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
-        "//.claude:skills",
+        "//.claude:skills_verify-use",
+        "//.claude:skills_verify-label-transparency",
+        "//.claude:skills_verify-assert-transparency",
+        "//.claude:skills_verify-powerset",
+        "//.claude:skills_verify-map",
+        "//.claude:skills_verify-constants",
+        "//.claude:skills_verify-goto",
+        "//.claude:skills_verify-await",
+        "//.claude:skills_verify-process",
         "//ci:journeys/use-home.sh",
-        "//use-assembly:use_home",
     ],
     runtime_deps = [
         "//use-gui:use-gui",
@@ -153,27 +190,35 @@ test_suite(
 
 junit5_test(
     name = "it_UseSkillChecksIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_UseSkillChecksIT",
     test_class = "org.tzi.use.skillchecks.UseSkillChecksIT",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
-        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "use.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/use-gui.jar",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_core",
+        "use.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_core/lib/use-gui.jar",
         "evidence": "$TEST_TMPDIR/skill-checks",
     },
     env = {
-        "USE_JAR": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/use-gui.jar",
+        "USE_JAR": "$TEST_SRCDIR/_main/use-assembly/use_home_core/lib/use-gui.jar",
         "TMPDIR": "$TEST_TMPDIR",
         "MV_CACHE": "$TEST_TMPDIR/mv-cache",
         "PYTHONDONTWRITEBYTECODE": "1",
     },
     inputs = [
-        "//.claude:skills",
+        "//.claude:skills_verify-use",
+        "//.claude:skills_verify-label-transparency",
+        "//.claude:skills_verify-assert-transparency",
+        "//.claude:skills_verify-powerset",
+        "//.claude:skills_verify-map",
+        "//.claude:skills_verify-constants",
+        "//.claude:skills_verify-goto",
+        "//.claude:skills_verify-await",
+        "//.claude:skills_verify-process",
         "//ci:journeys/use-home.sh",
-        "//use-assembly:use_home",
+        "//use-assembly:use_home_core",
     ],
     runtime_deps = [
         "//use-gui:use-gui",

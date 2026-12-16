@@ -34,7 +34,6 @@ javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "process
 sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/org/**/*.java"], "it" = ["src/it/java/**/*IT.java"], "resources" = ["src/main/resources/**"] }
 tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false
-use_home = false
 bundle_lib = false
 inputs = ["data/*.txt"]
 
@@ -48,7 +47,6 @@ javac = { "errorprone" = false, "ep_flags" = [], "lint_werror" = false, "process
 sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/org/**/*.java"], "it" = [], "resources" = [] }
 tests = { "unit" = { "includes" = ["**/*Test.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] }, "it" = { "includes" = ["**/*IT.java"], "excludes" = [], "workdir" = "", "sysprops" = {}, "jvm_args" = [] } }
 jpms = false
-use_home = false
 bundle_lib = false
 
 [[gate]]

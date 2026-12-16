@@ -40,12 +40,12 @@ slow() {
 case "${1:-}" in
 scope)
 	# The fault: a new test that reads use_home, the home that holds every plugin jar.
-	printf 'sh_test(\n    name = "planted_rerun_test",\n    srcs = ["planted_rerun_test.sh"],\n    data = ["//use-assembly:use_home"],\n)\n' >>"$TREE/use-gui/BUILD.bazel"
-	touch "$TREE/use-gui/planted_rerun_test.sh"
+	printf '\nsh_test(\n    name = "planted_rerun_test",\n    srcs = ["planted_rerun_test.sh"],\n    data = ["//use-assembly:use_home"],\n)\n' >>"$TREE/ci/BUILD.bazel"
+	touch "$TREE/ci/planted_rerun_test.sh"
 	runfiles || { restore; fail "the cquery failed on the planted tree"; }
 	restore
-	grep -q ': //use-gui:planted_rerun_test$' <<<"$(reached extra)" || fail "the planted test that reads use_home was not found"
-	echo "planted fault caught: //use-gui:planted_rerun_test"
+	grep -q ': //ci:planted_rerun_test$' <<<"$(reached extra)" || fail "the planted test that reads use_home was not found"
+	echo "planted fault caught: //ci:planted_rerun_test"
 	runfiles || fail "the cquery failed on the clean tree"
 	out="$(reached extra)"
 	[ -z "$out" ] || fail "a change reruns these tests, and no row of rerun-scope.tsv allows them:"$'\n'"$out"

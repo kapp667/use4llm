@@ -50,7 +50,14 @@ class Chunks(unittest.TestCase):
 class StepsStore(unittest.TestCase):
     def test_a14_the_skills_it_skips_the_steps_skill(self):
         it = next(m for m in model()["module"] if m["path"] == STEPS_MODULE)["tests"]["it"]
-        self.assertEqual(it["sysprops"].get("skip"), "verify-tla-plugin-steps")
+        self.assertEqual(it["each"].get("skip"), ["verify-tla-plugin-steps"])
+
+    def test_only_the_model_skill_reads_the_home_with_the_model_validator(self):
+        blocks = re.split(r"\njunit5_test\(", read(STEPS_MODULE + "/BUILD.bazel"))[1:]
+        homes = {re.search(r'name = "([^"]+)"', b).group(1): re.findall(r'"//use-assembly:(use_home\w*)"', b) for b in blocks}
+        self.assertEqual(len(homes), 8)
+        self.assertEqual({n: h for n, h in homes.items() if "use_home" in h},
+                         {"it_TlaPluginSkillsIT_verify-tla-plugin-model": ["use_home"]})
 
     def test_a15_no_module_passes_a_steps_store_to_a_test(self):
         for m in model()["module"]:

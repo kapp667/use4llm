@@ -18,12 +18,30 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
+    "src/test/java/**/*.java",
+], exclude = [
+        "src/test/java/org/tzi/use/tlachecks/TlaPluginSkillsIT.java",
     ]),
     deps = [
         ":provided",
         "@m2_tla//:org_junit_jupiter_junit_jupiter",
         "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+    exports = [
+        ":provided",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter",
+        "@m2_tla//:org_junit_jupiter_junit_jupiter_api",
+    ],
+)
+
+java_library(
+    name = "test_TlaPluginSkillsIT",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tlachecks/TlaPluginSkillsIT.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -98,19 +116,19 @@ module_policy(
 )
 
 junit5_test(
-    name = "it_TlaPluginSkillsIT",
-    test_lib = ":test_lib",
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin",
+    test_lib = ":test_TlaPluginSkillsIT",
     test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "repo": "$TEST_SRCDIR/_main",
-        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
         "work": "$TEST_TMPDIR/plugin-skills",
-        "skip": "verify-tla-plugin-steps",
+        "skill": "verify-tla-plugin",
     },
     env = {
         "TMPDIR": "$TEST_TMPDIR",
@@ -121,10 +139,278 @@ junit5_test(
         "DOWNLOAD_TLA2TOOLS": "tla2tools",
     },
     inputs = [
-        "//.claude:skills",
         "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin",
         "//p2p:tla-plugin_handover",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-expr",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-expr",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-expr",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-labels",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-labels",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-labels",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-liveness",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-liveness",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-liveness",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-model",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-model",
         "//use-assembly:use_home",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-pipeline",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-pipeline",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-pipeline",
+        "//.claude:skills_verify-tla-plugin",
+        "//p2p:tla-plugin_handover",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-process",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-process",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-process",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "enormous",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-refines",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-refines",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-refines",
+        "//use-assembly:use_home_tla",
     ],
     runtime_deps = [
         "//use-gui:use-gui",
@@ -139,6 +425,13 @@ junit5_test(
 test_suite(
     name = "it",
     tests = [
-        ":it_TlaPluginSkillsIT",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-expr",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-labels",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-liveness",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-model",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-pipeline",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-process",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-refines",
     ],
 )

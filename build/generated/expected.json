@@ -25,7 +25,7 @@
       "errorprone": false,
       "errorprone_version": null,
       "inputs": [
-        ".claude/skills/**",
+        ".claude/skills/verify-modelvalidator/**",
         "ci/journeys/**",
         "ci/oracle/**",
         "ci/translation-oracle/**",
@@ -36,8 +36,8 @@
       "values": [
         "$TEST_SRCDIR/_main",
         "$TEST_SRCDIR/_main/build/junit/junit4",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/ModelValidatorPlugin.jar",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_mv",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_mv/lib/plugins/ModelValidatorPlugin.jar",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "1",
@@ -56,7 +56,7 @@
       "values": [
         "$TEST_SRCDIR/_main",
         "$TEST_SRCDIR/_main/build/junit/use_tests",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_mv",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "1"
@@ -72,7 +72,8 @@
       "errorprone_version": "2.41.0",
       "inputs": [
         "plugins/TlaPlugin/model/**",
-        "plugins/TlaPlugin/src/**",
+        "plugins/TlaPlugin/src/main/**",
+        "plugins/TlaPlugin/src/test/resources/**",
         "plugins/TlaPlugin/useplugin.xml"
       ],
       "javacopts": [
@@ -88,8 +89,8 @@
         "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
         "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
         "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/work",
@@ -101,11 +102,10 @@
       "errorprone": false,
       "errorprone_version": null,
       "inputs": [
-        ".claude/skills/**",
+        ".claude/skills/verify-tla-plugin*/**",
         "plugins/TlaPlugin/model/**",
-        "plugins/TlaPlugin/src/**",
-        "plugins/TlaPlugin/useplugin.xml",
-        "p2p/tla-plugin/handover/**"
+        "plugins/TlaPlugin/src/main/**",
+        "plugins/TlaPlugin/useplugin.xml"
       ],
       "javacopts": [],
       "processors": [],
@@ -114,11 +114,20 @@
         "$TEST_SRCDIR/_main",
         "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/plugin-skills",
         "1",
-        "verify-tla-plugin-steps"
+        "verify-tla-plugin",
+        "verify-tla-plugin-expr",
+        "verify-tla-plugin-labels",
+        "verify-tla-plugin-liveness",
+        "verify-tla-plugin-model",
+        "verify-tla-plugin-pipeline",
+        "verify-tla-plugin-process",
+        "verify-tla-plugin-refines"
       ]
     },
     "plugins/assembly-checks": {
@@ -144,15 +153,23 @@
       "errorprone": false,
       "errorprone_version": null,
       "inputs": [
-        ".claude/skills/**",
+        ".claude/skills/verify-use/**",
+        ".claude/skills/verify-label-transparency/**",
+        ".claude/skills/verify-assert-transparency/**",
+        ".claude/skills/verify-powerset/**",
+        ".claude/skills/verify-map/**",
+        ".claude/skills/verify-constants/**",
+        ".claude/skills/verify-goto/**",
+        ".claude/skills/verify-await/**",
+        ".claude/skills/verify-process/**",
         "ci/journeys/use-home.sh"
       ],
       "javacopts": [],
       "processors": [],
       "values": [
         "$TEST_SRCDIR/_main",
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
-        "$TEST_SRCDIR/_main/use-assembly/use_home/lib/use-gui.jar",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_core",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_core/lib/use-gui.jar",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/skill-checks",
@@ -186,7 +203,7 @@
         "org.projectlombok:lombok"
       ],
       "values": [
-        "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_core",
         "$TEST_SRCDIR/_main/use-gui/src/it/resources/testfiles",
         "$TEST_SRCDIR/_main/use-gui/src/test/resources",
         "$TEST_TMPDIR"

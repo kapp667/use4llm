@@ -139,8 +139,76 @@ java_library(
     name = "test_lib",
     testonly = True,
     srcs = glob([
-        "src/test/java/**/*.java",
-        "src/it/java/**/*.java",
+    "src/test/java/**/*.java",
+    "src/it/java/**/*.java",
+], exclude = [
+        "src/it/java/org/tzi/use/OCLExpressionIT.java",
+        "src/test/java/org/tzi/use/AllTests.java",
+        "src/test/java/org/tzi/use/architecture/AntCyclicDependenciesCoreTest.java",
+        "src/test/java/org/tzi/use/architecture/MavenCyclicDependenciesCoreTest.java",
+        "src/test/java/org/tzi/use/config/UserPrefsLocationTest.java",
+        "src/test/java/org/tzi/use/graph/AllTests.java",
+        "src/test/java/org/tzi/use/graph/GraphTest.java",
+        "src/test/java/org/tzi/use/parser/AllTests.java",
+        "src/test/java/org/tzi/use/parser/ModelConstantsTest.java",
+        "src/test/java/org/tzi/use/parser/USECompilerTest.java",
+        "src/test/java/org/tzi/use/parser/shell/ASTConstructionTest.java",
+        "src/test/java/org/tzi/use/parser/shell/AllTests.java",
+        "src/test/java/org/tzi/use/parser/shell/StatementGenerationTest.java",
+        "src/test/java/org/tzi/use/parser/soil/ASTConstructionTest.java",
+        "src/test/java/org/tzi/use/parser/soil/AllTests.java",
+        "src/test/java/org/tzi/use/parser/soil/AssertStatementTest.java",
+        "src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java",
+        "src/test/java/org/tzi/use/parser/soil/EitherWithTest.java",
+        "src/test/java/org/tzi/use/parser/soil/GotoStatementTest.java",
+        "src/test/java/org/tzi/use/parser/soil/LabelledStatementTest.java",
+        "src/test/java/org/tzi/use/parser/soil/ProcedureOperationTest.java",
+        "src/test/java/org/tzi/use/parser/soil/ProcessOperationTest.java",
+        "src/test/java/org/tzi/use/parser/soil/RefinementTest.java",
+        "src/test/java/org/tzi/use/parser/soil/StatementGenerationTest.java",
+        "src/test/java/org/tzi/use/uml/AllTests.java",
+        "src/test/java/org/tzi/use/uml/mm/AllTests.java",
+        "src/test/java/org/tzi/use/uml/mm/MAssociationClassTest.java",
+        "src/test/java/org/tzi/use/uml/mm/MImportedModelTest.java",
+        "src/test/java/org/tzi/use/uml/mm/MMultiplicityTest.java",
+        "src/test/java/org/tzi/use/uml/mm/ModelAPITest.java",
+        "src/test/java/org/tzi/use/uml/mm/ModelCreationTest.java",
+        "src/test/java/org/tzi/use/uml/mm/statemachines/TestProtocolStateMachine.java",
+        "src/test/java/org/tzi/use/uml/mm/statemachines/TestSignals.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/AllTests.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/EvaluatorTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpPowersetTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpQueryTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpStdOpTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExprNavigationTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/expr/NavigationTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/type/AllTests.java",
+        "src/test/java/org/tzi/use/uml/ocl/type/TypeTest.java",
+        "src/test/java/org/tzi/use/uml/ocl/value/AllTests.java",
+        "src/test/java/org/tzi/use/uml/ocl/value/ValueTest.java",
+        "src/test/java/org/tzi/use/uml/sys/AllTests.java",
+        "src/test/java/org/tzi/use/uml/sys/DeletionTest.java",
+        "src/test/java/org/tzi/use/uml/sys/LinkTest.java",
+        "src/test/java/org/tzi/use/uml/sys/MCmdDestroyObjectsTest.java",
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateCheckTest.java",
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateTest.java",
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateVariationTest.java",
+        "src/test/java/org/tzi/use/uml/sys/soil/AllTests.java",
+        "src/test/java/org/tzi/use/uml/sys/soil/MWhileStatementTest.java",
+        "src/test/java/org/tzi/use/uml/sys/soil/StatementEffectTest.java",
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MAssertGlobalInvariantsTest.java",
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MAssertSingleInvariantTest.java",
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MTestSuiteVerdictTest.java",
+        "src/test/java/org/tzi/use/util/AbstractBagTest.java",
+        "src/test/java/org/tzi/use/util/AllTests.java",
+        "src/test/java/org/tzi/use/util/CombinationTest.java",
+        "src/test/java/org/tzi/use/util/ReportTest.java",
+        "src/test/java/org/tzi/use/util/StringUtilTest.java",
+        "src/test/java/org/tzi/use/util/soil/AllTests.java",
+        "src/test/java/org/tzi/use/util/soil/StateChangesTest.java",
+        "src/test/java/org/tzi/use/util/soil/SymbolTableTest.java",
+        "src/test/java/org/tzi/use/util/soil/VariableEnvironmentTest.java",
+        "src/test/java/org/tzi/use/util/soil/VariableSetTest.java",
     ]),
     resources = glob([
         "src/test/resources/**",
@@ -162,6 +230,804 @@ java_library(
         "@m2_core//:junit_junit",
         "@m2_core//:com_tngtech_archunit_archunit",
         "@m2_core//:com_tngtech_archunit_archunit_junit5_api",
+    ],
+    exports = [
+        ":use-core",
+        ":optional",
+        "@m2_core//:com_google_guava_guava",
+        "@m2_core//:org_antlr_antlr_runtime",
+        "@m2_core//:jline_jline",
+        "@m2_core//:com_googlecode_combinatoricslib_combinatoricslib",
+        "@m2_core//:org_jruby_jruby_core",
+        "@m2_core//:com_ximpleware_vtd_xml",
+        "@m2_core//:com_google_guava_guava_testlib",
+        "@m2_core//:org_junit_jupiter_junit_jupiter",
+        "@m2_core//:org_junit_vintage_junit_vintage_engine",
+        "@m2_core//:com_tngtech_archunit_archunit_junit5",
+        "@m2_core//:org_junit_jupiter_junit_jupiter_api",
+        "@m2_core//:junit_junit",
+        "@m2_core//:com_tngtech_archunit_archunit",
+        "@m2_core//:com_tngtech_archunit_archunit_junit5_api",
+    ],
+)
+
+java_library(
+    name = "test_OCLExpressionIT",
+    testonly = True,
+    srcs = [
+        "src/it/java/org/tzi/use/OCLExpressionIT.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_org_tzi_use_graph_AllTests",
+        ":test_org_tzi_use_parser_AllTests",
+        ":test_org_tzi_use_uml_AllTests",
+        ":test_org_tzi_use_util_AllTests",
+    ],
+)
+
+java_library(
+    name = "test_AntCyclicDependenciesCoreTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/AntCyclicDependenciesCoreTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MavenCyclicDependenciesCoreTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/MavenCyclicDependenciesCoreTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UserPrefsLocationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/config/UserPrefsLocationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_graph_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/graph/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_GraphTest",
+    ],
+)
+
+java_library(
+    name = "test_GraphTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/graph/GraphTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_USECompilerTest",
+        ":test_org_tzi_use_parser_shell_AllTests",
+        ":test_org_tzi_use_parser_soil_AllTests",
+    ],
+)
+
+java_library(
+    name = "test_ModelConstantsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/ModelConstantsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_USECompilerTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/USECompilerTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_shell_ASTConstructionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/shell/ASTConstructionTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_shell_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/shell/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_org_tzi_use_parser_shell_ASTConstructionTest",
+        ":test_org_tzi_use_parser_shell_StatementGenerationTest",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_shell_StatementGenerationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/shell/StatementGenerationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_soil_ASTConstructionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/ASTConstructionTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_soil_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_org_tzi_use_parser_soil_ASTConstructionTest",
+        ":test_org_tzi_use_parser_soil_StatementGenerationTest",
+    ],
+)
+
+java_library(
+    name = "test_AssertStatementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/AssertStatementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_AwaitStatementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/AwaitStatementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_EitherWithTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/EitherWithTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_GotoStatementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/GotoStatementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_LabelledStatementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/LabelledStatementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ProcedureOperationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/ProcedureOperationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ProcessOperationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/ProcessOperationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_RefinementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/RefinementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_parser_soil_StatementGenerationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/soil/StatementGenerationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_org_tzi_use_uml_mm_AllTests",
+        ":test_org_tzi_use_uml_ocl_expr_AllTests",
+        ":test_org_tzi_use_uml_ocl_type_AllTests",
+        ":test_org_tzi_use_uml_ocl_value_AllTests",
+        ":test_org_tzi_use_uml_sys_AllTests",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_mm_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_MAssociationClassTest",
+        ":test_MMultiplicityTest",
+        ":test_ModelCreationTest",
+    ],
+)
+
+java_library(
+    name = "test_MAssociationClassTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/MAssociationClassTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MImportedModelTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/MImportedModelTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MMultiplicityTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/MMultiplicityTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ModelAPITest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/ModelAPITest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ModelCreationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/ModelCreationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TestProtocolStateMachine",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/statemachines/TestProtocolStateMachine.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TestSignals",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/mm/statemachines/TestSignals.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_ocl_expr_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_EvaluatorTest",
+        ":test_ExpQueryTest",
+        ":test_ExpStdOpTest",
+        ":test_ExprNavigationTest",
+        ":test_NavigationTest",
+    ],
+)
+
+java_library(
+    name = "test_EvaluatorTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/EvaluatorTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExpPowersetTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpPowersetTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExpQueryTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpQueryTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExpStdOpTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExpStdOpTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ExprNavigationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/ExprNavigationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_NavigationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/expr/NavigationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_ExprNavigationTest",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_ocl_type_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/type/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_TypeTest",
+    ],
+)
+
+java_library(
+    name = "test_TypeTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/type/TypeTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_ocl_value_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/value/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_ValueTest",
+    ],
+)
+
+java_library(
+    name = "test_ValueTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/ocl/value/ValueTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_sys_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_DeletionTest",
+        ":test_LinkTest",
+        ":test_MCmdDestroyObjectsTest",
+        ":test_org_tzi_use_uml_sys_soil_AllTests",
+    ],
+)
+
+java_library(
+    name = "test_DeletionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/DeletionTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_LinkTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/LinkTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MCmdDestroyObjectsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/MCmdDestroyObjectsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MSystemStateCheckTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateCheckTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MSystemStateTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MSystemStateVariationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/MSystemStateVariationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_uml_sys_soil_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/soil/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_MWhileStatementTest",
+        ":test_StatementEffectTest",
+    ],
+)
+
+java_library(
+    name = "test_MWhileStatementTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/soil/MWhileStatementTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StatementEffectTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/soil/StatementEffectTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MAssertGlobalInvariantsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MAssertGlobalInvariantsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MAssertSingleInvariantTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MAssertSingleInvariantTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MTestSuiteVerdictTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/uml/sys/testsuite/MTestSuiteVerdictTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_AbstractBagTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/AbstractBagTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_util_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_AbstractBagTest",
+        ":test_CombinationTest",
+        ":test_ReportTest",
+        ":test_StringUtilTest",
+        ":test_org_tzi_use_util_soil_AllTests",
+    ],
+)
+
+java_library(
+    name = "test_CombinationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/CombinationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ReportTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/ReportTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_StringUtilTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/StringUtilTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_org_tzi_use_util_soil_AllTests",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/soil/AllTests.java",
+    ],
+    deps = [
+        ":test_lib",
+        ":test_StateChangesTest",
+        ":test_SymbolTableTest",
+        ":test_VariableEnvironmentTest",
+        ":test_VariableSetTest",
+    ],
+)
+
+java_library(
+    name = "test_StateChangesTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/soil/StateChangesTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SymbolTableTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/soil/SymbolTableTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_VariableEnvironmentTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/soil/VariableEnvironmentTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_VariableSetTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/soil/VariableSetTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -241,7 +1107,7 @@ module_policy(
 
 junit5_test(
     name = "unit_AntCyclicDependenciesCoreTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AntCyclicDependenciesCoreTest",
     test_class = "org.tzi.use.architecture.AntCyclicDependenciesCoreTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -262,7 +1128,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MavenCyclicDependenciesCoreTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MavenCyclicDependenciesCoreTest",
     test_class = "org.tzi.use.architecture.MavenCyclicDependenciesCoreTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -283,7 +1149,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_UserPrefsLocationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_UserPrefsLocationTest",
     test_class = "org.tzi.use.config.UserPrefsLocationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -304,7 +1170,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_GraphTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_GraphTest",
     test_class = "org.tzi.use.graph.GraphTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -325,7 +1191,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ModelConstantsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelConstantsTest",
     test_class = "org.tzi.use.parser.ModelConstantsTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -346,7 +1212,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_USECompilerTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_USECompilerTest",
     test_class = "org.tzi.use.parser.USECompilerTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -367,7 +1233,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_org_tzi_use_parser_shell_ASTConstructionTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_org_tzi_use_parser_shell_ASTConstructionTest",
     test_class = "org.tzi.use.parser.shell.ASTConstructionTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -388,7 +1254,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_org_tzi_use_parser_shell_StatementGenerationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_org_tzi_use_parser_shell_StatementGenerationTest",
     test_class = "org.tzi.use.parser.shell.StatementGenerationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -409,7 +1275,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_org_tzi_use_parser_soil_ASTConstructionTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_org_tzi_use_parser_soil_ASTConstructionTest",
     test_class = "org.tzi.use.parser.soil.ASTConstructionTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -430,7 +1296,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_AssertStatementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AssertStatementTest",
     test_class = "org.tzi.use.parser.soil.AssertStatementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -451,7 +1317,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_AwaitStatementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AwaitStatementTest",
     test_class = "org.tzi.use.parser.soil.AwaitStatementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -472,7 +1338,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_EitherWithTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_EitherWithTest",
     test_class = "org.tzi.use.parser.soil.EitherWithTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -493,7 +1359,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_GotoStatementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_GotoStatementTest",
     test_class = "org.tzi.use.parser.soil.GotoStatementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -514,7 +1380,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_LabelledStatementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_LabelledStatementTest",
     test_class = "org.tzi.use.parser.soil.LabelledStatementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -535,7 +1401,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ProcedureOperationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ProcedureOperationTest",
     test_class = "org.tzi.use.parser.soil.ProcedureOperationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -556,7 +1422,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ProcessOperationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ProcessOperationTest",
     test_class = "org.tzi.use.parser.soil.ProcessOperationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -577,7 +1443,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_RefinementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_RefinementTest",
     test_class = "org.tzi.use.parser.soil.RefinementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -598,7 +1464,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_org_tzi_use_parser_soil_StatementGenerationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_org_tzi_use_parser_soil_StatementGenerationTest",
     test_class = "org.tzi.use.parser.soil.StatementGenerationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -619,7 +1485,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MAssociationClassTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MAssociationClassTest",
     test_class = "org.tzi.use.uml.mm.MAssociationClassTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -640,7 +1506,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MImportedModelTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MImportedModelTest",
     test_class = "org.tzi.use.uml.mm.MImportedModelTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -661,7 +1527,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MMultiplicityTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MMultiplicityTest",
     test_class = "org.tzi.use.uml.mm.MMultiplicityTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -682,7 +1548,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ModelAPITest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelAPITest",
     test_class = "org.tzi.use.uml.mm.ModelAPITest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -703,7 +1569,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ModelCreationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ModelCreationTest",
     test_class = "org.tzi.use.uml.mm.ModelCreationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -724,7 +1590,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_TestProtocolStateMachine",
-    test_lib = ":test_lib",
+    test_lib = ":test_TestProtocolStateMachine",
     test_class = "org.tzi.use.uml.mm.statemachines.TestProtocolStateMachine",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -745,7 +1611,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_TestSignals",
-    test_lib = ":test_lib",
+    test_lib = ":test_TestSignals",
     test_class = "org.tzi.use.uml.mm.statemachines.TestSignals",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -766,7 +1632,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_EvaluatorTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_EvaluatorTest",
     test_class = "org.tzi.use.uml.ocl.expr.EvaluatorTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -787,7 +1653,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ExpPowersetTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExpPowersetTest",
     test_class = "org.tzi.use.uml.ocl.expr.ExpPowersetTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -808,7 +1674,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ExpQueryTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExpQueryTest",
     test_class = "org.tzi.use.uml.ocl.expr.ExpQueryTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -829,7 +1695,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ExpStdOpTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExpStdOpTest",
     test_class = "org.tzi.use.uml.ocl.expr.ExpStdOpTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -850,7 +1716,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ExprNavigationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ExprNavigationTest",
     test_class = "org.tzi.use.uml.ocl.expr.ExprNavigationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -871,7 +1737,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_NavigationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_NavigationTest",
     test_class = "org.tzi.use.uml.ocl.expr.NavigationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -892,7 +1758,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_TypeTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_TypeTest",
     test_class = "org.tzi.use.uml.ocl.type.TypeTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -913,7 +1779,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ValueTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ValueTest",
     test_class = "org.tzi.use.uml.ocl.value.ValueTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -934,7 +1800,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_DeletionTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_DeletionTest",
     test_class = "org.tzi.use.uml.sys.DeletionTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -955,7 +1821,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_LinkTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_LinkTest",
     test_class = "org.tzi.use.uml.sys.LinkTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -976,7 +1842,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MCmdDestroyObjectsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MCmdDestroyObjectsTest",
     test_class = "org.tzi.use.uml.sys.MCmdDestroyObjectsTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -997,7 +1863,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MSystemStateCheckTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MSystemStateCheckTest",
     test_class = "org.tzi.use.uml.sys.MSystemStateCheckTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1018,7 +1884,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MSystemStateTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MSystemStateTest",
     test_class = "org.tzi.use.uml.sys.MSystemStateTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1039,7 +1905,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MSystemStateVariationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MSystemStateVariationTest",
     test_class = "org.tzi.use.uml.sys.MSystemStateVariationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1060,7 +1926,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MWhileStatementTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MWhileStatementTest",
     test_class = "org.tzi.use.uml.sys.soil.MWhileStatementTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1081,7 +1947,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_StatementEffectTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StatementEffectTest",
     test_class = "org.tzi.use.uml.sys.soil.StatementEffectTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1102,7 +1968,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MAssertGlobalInvariantsTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MAssertGlobalInvariantsTest",
     test_class = "org.tzi.use.uml.sys.testsuite.MAssertGlobalInvariantsTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1123,7 +1989,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MAssertSingleInvariantTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MAssertSingleInvariantTest",
     test_class = "org.tzi.use.uml.sys.testsuite.MAssertSingleInvariantTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1144,7 +2010,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MTestSuiteVerdictTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MTestSuiteVerdictTest",
     test_class = "org.tzi.use.uml.sys.testsuite.MTestSuiteVerdictTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1165,7 +2031,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_AbstractBagTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AbstractBagTest",
     test_class = "org.tzi.use.util.AbstractBagTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1186,7 +2052,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_CombinationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CombinationTest",
     test_class = "org.tzi.use.util.CombinationTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1207,7 +2073,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_ReportTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_ReportTest",
     test_class = "org.tzi.use.util.ReportTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1228,7 +2094,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_StringUtilTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StringUtilTest",
     test_class = "org.tzi.use.util.StringUtilTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1249,7 +2115,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_StateChangesTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_StateChangesTest",
     test_class = "org.tzi.use.util.soil.StateChangesTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1270,7 +2136,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_SymbolTableTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_SymbolTableTest",
     test_class = "org.tzi.use.util.soil.SymbolTableTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1291,7 +2157,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_VariableEnvironmentTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_VariableEnvironmentTest",
     test_class = "org.tzi.use.util.soil.VariableEnvironmentTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1312,7 +2178,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_VariableSetTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_VariableSetTest",
     test_class = "org.tzi.use.util.soil.VariableSetTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -1391,7 +2257,7 @@ test_suite(
 
 junit5_test(
     name = "it_OCLExpressionIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_OCLExpressionIT",
     test_class = "org.tzi.use.OCLExpressionIT",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {

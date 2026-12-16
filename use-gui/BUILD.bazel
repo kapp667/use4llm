@@ -77,15 +77,11 @@ java_library(
 java_library(
     name = "test_lib",
     testonly = True,
-    srcs = glob([
-        "src/test/java/**/*.java",
-        "src/it/java/**/*.java",
-    ]),
     resources = glob([
         "src/test/resources/**",
         "src/it/resources/**",
     ]),
-    deps = [
+    exports = [
         ":use-gui",
         ":provided",
         "//use-core:use-core",
@@ -124,6 +120,127 @@ java_library(
         "@m2_gui//:org_junit_jupiter_junit_jupiter_api",
         "@m2_gui//:com_tngtech_archunit_archunit",
         "@m2_gui//:com_tngtech_archunit_archunit_junit5_api",
+    ],
+)
+
+java_library(
+    name = "test_ShellIT",
+    testonly = True,
+    srcs = [
+        "src/it/java/org/tzi/use/main/shell/ShellIT.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_AntCyclicDependenciesGUITest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/AntCyclicDependenciesGUITest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_AntLayeredArchitectureTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/AntLayeredArchitectureTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MavenCyclicDependenciesGUITest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/MavenCyclicDependenciesGUITest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_MavenLayeredArchitectureTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/MavenLayeredArchitectureTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UserPrefsLocationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/architecture/UserPrefsLocationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_CreationTimeRecorderTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/gui/views/diagrams/util/CreationTimeRecorderTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_DirectedLineTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/gui/views/diagrams/util/DirectedLineTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_DirectionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/gui/views/diagrams/util/DirectionTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_NetSocketTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/main/shell/NetSocketTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_DiagramUtilTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/test/DiagramUtilTest.java",
+    ],
+    deps = [
+        ":test_lib",
     ],
 )
 
@@ -297,7 +414,7 @@ module_policy(
 
 junit5_test(
     name = "unit_AntCyclicDependenciesGUITest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AntCyclicDependenciesGUITest",
     test_class = "org.tzi.use.architecture.AntCyclicDependenciesGUITest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -316,7 +433,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_AntLayeredArchitectureTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_AntLayeredArchitectureTest",
     test_class = "org.tzi.use.architecture.AntLayeredArchitectureTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -335,7 +452,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MavenCyclicDependenciesGUITest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MavenCyclicDependenciesGUITest",
     test_class = "org.tzi.use.architecture.MavenCyclicDependenciesGUITest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -354,7 +471,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_MavenLayeredArchitectureTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_MavenLayeredArchitectureTest",
     test_class = "org.tzi.use.architecture.MavenLayeredArchitectureTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -373,7 +490,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_UserPrefsLocationTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_UserPrefsLocationTest",
     test_class = "org.tzi.use.architecture.UserPrefsLocationTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -392,7 +509,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_CreationTimeRecorderTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_CreationTimeRecorderTest",
     test_class = "org.tzi.use.gui.views.diagrams.util.CreationTimeRecorderTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -411,7 +528,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_DirectedLineTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_DirectedLineTest",
     test_class = "org.tzi.use.gui.views.diagrams.util.DirectedLineTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -430,7 +547,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_DirectionTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_DirectionTest",
     test_class = "org.tzi.use.gui.views.diagrams.util.DirectionTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -449,7 +566,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_NetSocketTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_NetSocketTest",
     test_class = "org.tzi.use.main.shell.NetSocketTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -468,7 +585,7 @@ junit5_test(
 
 junit5_test(
     name = "unit_DiagramUtilTest",
-    test_lib = ":test_lib",
+    test_lib = ":test_DiagramUtilTest",
     test_class = "org.tzi.use.util.test.DiagramUtilTest",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
@@ -503,19 +620,19 @@ test_suite(
 
 junit5_test(
     name = "it_ShellIT",
-    test_lib = ":test_lib",
+    test_lib = ":test_ShellIT",
     test_class = "org.tzi.use.main.shell.ShellIT",
     console = "@m2_gui//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
         "java.util.prefs.userRoot": "$TEST_TMPDIR",
         "use.test.resources": "$TEST_SRCDIR/_main/use-gui/src/it/resources/testfiles",
-        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_core",
     },
     inputs = glob([
     "src/it/resources/testfiles/**",
 ]) + [
-    "//use-assembly:use_home",
+    "//use-assembly:use_home_core",
 ],
     workdir = "use-gui",
     tags = [

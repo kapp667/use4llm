@@ -1,21 +1,25 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//build:rules/junit.bzl", "test_tools")
 
-# Hand-written. The shipped skills, which the checks of the TLA+ plugin and of use-skill-checks read by path
-# from the repository root (spec B2). The model names them as //.claude:skills.
+# Hand-written. The shipped skills. A check that reads the skills of the repository as a whole is a //ci test, and
+# only //ci sees the folder as one filegroup.
 filegroup(
     name = "skills",
     srcs = glob(["skills/**"]),
-    visibility = ["//visibility:public"],
+    visibility = ["//ci:__pkg__"],
 )
-exports_files(["skills/verify-tla-plugin-steps/steps_check.py"], visibility = ["//visibility:public"])
 
-# The TLA+ reference skill, which the prototype CI runs by path (//prototypes/use-to-tla:tla_ci_test).
-filegroup(
-    name = "tla_reference",
-    srcs = glob(["skills/tla-reference/**"]),
-    visibility = ["//visibility:public"],
-)
+# One filegroup per skill folder, skills_<folder>, which the model names as `.claude/skills/<folder>/**` (spec B2). A
+# test reads the skills it runs and no other, so a change to one skill reruns only its readers.
+[
+    filegroup(
+        name = "skills_" + folder,
+        srcs = glob(["skills/%s/**" % folder]),
+        visibility = ["//visibility:public"],
+    )
+    for folder in {path.split("/")[1]: None for path in glob(["skills/*/**"])}
+]
+exports_files(["skills/verify-tla-plugin-steps/steps_check.py"], visibility = ["//visibility:public"])
 
 # U6 lot A (A5, A13): the hook scripts and the four shell checks of the hooks. Each check puts the Python of the build
 # first on its PATH (build/junit/tool_path.sh).

@@ -8,19 +8,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * One test per folder .claude/skills/verify-tla-plugin*: runs its ci.sh on the shipped
- * distribution, so a new skill runs with no list to update. The POM passes each input as a system
- * property, and every ci.sh takes the same four arguments: the USE home, the plugin jar,
- * tla2tools.jar and an empty work folder. Each ci.sh writes its output to a log next to that folder.
- * The system property "skip" lists skill folders, separated by commas, that the build runs as targets of
- * their own, so this test leaves them out.
+ * Runs the ci.sh of the skill folder .claude/skills/&lt;skill&gt; that the system property "skill" names,
+ * on the shipped distribution. The build has one target per folder verify-tla-plugin*, so a change to one
+ * skill reruns that skill only, and a new skill gets its target from the build generator. The build passes
+ * each input as a system property, and every ci.sh takes the same four arguments: the USE home, the plugin
+ * jar, tla2tools.jar and an empty work folder. Each ci.sh writes its output to a log next to that folder.
  */
 class TlaPluginSkillsIT {
 	private static final Path REPO = Path.of(System.getProperty("repo")).toAbsolutePath().normalize();
@@ -29,21 +26,15 @@ class TlaPluginSkillsIT {
 	private static final String PLUGIN_JAR = System.getProperty("shipped.jar");
 	private static final String TLA2TOOLS = System.getProperty("tla2tools");
 	private static final Path WORK = Path.of(System.getProperty("work"));
-	private static final Set<String> SKIP = Set.copyOf(List.of(System.getProperty("skip", "").split(",")));
+	private static final String SKILL = System.getProperty("skill", "");
 
 	@TestFactory
-	Stream<DynamicTest> skills() throws IOException {
-		List<Path> skills;
-		try (Stream<Path> folders = Files.list(SKILLS)) {
-			skills = folders.filter(f -> Files.isDirectory(f)
-					&& f.getFileName().toString().startsWith("verify-tla-plugin")
-					&& !SKIP.contains(f.getFileName().toString())).sorted()
-					.collect(Collectors.toList());
+	Stream<DynamicTest> skills() {
+		if (!SKILL.startsWith("verify-tla-plugin") || !Files.isDirectory(SKILLS.resolve(SKILL))) {
+			return Stream.of(dynamicTest("skills", () -> fail("no verify-tla-plugin* skill folder named by the "
+					+ "system property skill, \"" + SKILL + "\", under " + SKILLS)));
 		}
-		if (skills.isEmpty()) {
-			return Stream.of(dynamicTest("skills", () -> fail("no verify-tla-plugin* skill under " + SKILLS)));
-		}
-		return skills.stream().map(s -> dynamicTest(s.getFileName().toString(), () -> skill(s)));
+		return Stream.of(dynamicTest(SKILL, () -> skill(SKILLS.resolve(SKILL))));
 	}
 
 	private static void skill(Path skill) throws Exception {

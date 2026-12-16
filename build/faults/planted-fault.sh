@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Runs every row of build/faults/faults.tsv on its own export of HEAD (U6, B21).
-# Usage: bazel run --config=ci //build/faults:all [-- <patch name>...]   (no name selects every row)
+# Usage: bazel run --config=ci //build/faults:all [-- [--changes <rev>..<rev>] [--list] <patch name>...]
+# No name selects every row. --changes keeps the rows whose result that git range can move: a row whose patch or
+# patched files changed, a `bazel build` or `bazel test` row whose targets, at HEAD, read a changed source or BUILD
+# file (bazel query), and every row whose command reads more than the graph of its targets. A change to this runner,
+# its table or the Bazel configuration keeps every row. The full.yml push run passes the range of the push; the nightly
+# run and a dispatch run every row. --list prints the kept rows and runs none.
 # A row passes when its command exits non-zero on the patched export and prints a line that matches its regex. The
 # clean export must pass each distinct command once per run. Every export has its own Bazel output root. Exports share
 # the disk cache and the repository cache, through FAULT_BAZEL_FLAGS (for example "--disk_cache=<dir>").
@@ -12,8 +17,54 @@ table="$ws/build/faults/faults.tsv"
 real_bazel="$(command -v bazel)" || { echo "planted-fault: no bazel on PATH" >&2; exit 2; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+since="" list=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+	--changes) since="${2:?planted-fault: --changes needs a git range}"; shift 2 ;;
+	--list) list=1; shift ;;
+	*) break ;;
+	esac
+done
 want=("$@")
 failed=()
+
+changed=""
+if [ -n "$since" ]; then
+	if changed="$(git -C "$ws" diff --name-only "$since" 2>/dev/null)"; then
+		echo "planted-fault: the rows whose result $since can move"
+	else
+		echo "planted-fault: $since is not a range of this checkout, so every row runs"
+		since=""
+	fi
+fi
+
+# The labels of a command that only builds or tests targets, or a failure for any other command.
+plain_targets() { # <command>
+	local re='^([A-Z_]+="[^"]*" )*bazel (build|test)( --[a-z_]+(=[a-z]+)?)*( //[^ ;&|<>]+)+$'
+	[[ "$1" =~ $re ]] || return 1
+	grep -o '//[^ ]*' <<<"$1"
+}
+
+# The workspace files that the targets read: their source files and the BUILD and .bzl files that define them. An
+# external file is pinned by MODULE.bazel.lock, which keeps every row.
+target_files() { # <label>...
+	local set="set($*)"
+	(cd "$ws" && "$real_bazel" query --output=label "buildfiles(deps($set)) + kind('source file', deps($set))") 2>/dev/null |
+		sed -n 's#^//\([^:]*\):\(.*\)$#\1/\2#p' | sed 's#^/##'
+}
+
+# True when the row's result can differ from its result at $since.
+moved() { # <patch> <command>
+	local labels files
+	[ -z "$since" ] && return 0
+	grep -qxE 'build/faults/(planted-fault\.sh|faults\.tsv|BUILD\.bazel)|MODULE\.bazel(\.lock)?|\.bazelrc|\.bazelversion' <<<"$changed" && return 0
+	files="$(printf 'build/faults/%s\n' "$1"; [ -f "$ws/build/faults/$1" ] && sed -n 's#^+++ b/##p; s#^--- a/##p' "$ws/build/faults/$1")"
+	grep -qxFf <(grep -v '^$' <<<"$files") <<<"$changed" && return 0
+	labels="$(plain_targets "$2")" || return 0
+	# A label that HEAD lacks, such as a test that the patch adds, fails the query: the row runs.
+	files="$(target_files $labels)" && [ -n "$files" ] || return 0
+	grep -qxFf <(grep -v '^$' <<<"$files") <<<"$changed"
+}
 
 # One export of HEAD with its own bazel wrapper: the wrapper adds the output root and the shared flags.
 export_head() { # <name>
@@ -60,7 +111,12 @@ n=0
 while IFS=$'\t' read -r patch regex command origin; do
 	[ "$patch" = patch ] && continue
 	selected "$patch" || continue
+	if ! moved "$patch" "$command"; then
+		echo "SKIP $patch: $since changes nothing that its targets read"
+		continue
+	fi
 	n=$((n + 1))
+	if [ -n "$list" ]; then echo "KEEP $patch"; continue; fi
 	if [ -z "${clean_done[$command]:-}" ]; then
 		export_head clean
 		commit_tree clean
@@ -97,6 +153,8 @@ while IFS=$'\t' read -r patch regex command origin; do
 	rm -rf "$work/row"
 done <"$table"
 
+if [ "$n" -eq 0 ] && [ -n "$since" ]; then echo "planted-fault: no row reads a file that $since changes"; exit 0; fi
+if [ -n "$list" ]; then echo "planted-fault: $n rows kept"; exit 0; fi
 if [ "$n" -eq 0 ]; then echo "planted-fault: no row selected" >&2; exit 1; fi
 if [ "${#failed[@]}" -gt 0 ]; then
 	echo "planted-fault: ${#failed[@]} of $n rows failed: ${failed[*]}"
