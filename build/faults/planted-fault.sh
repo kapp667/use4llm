@@ -3,7 +3,7 @@
 # Usage: bazel run --config=ci //build/faults:all [-- [--changes <rev>..<rev>] [--list] <patch name>...]
 # No name selects every row. --changes keeps the rows whose result that git range can move: a row whose patch or
 # patched files changed, a `bazel build` or `bazel test` row whose targets, at HEAD, read a changed source or BUILD
-# file (bazel query), and every row whose command reads more than the graph of its targets. A change to this runner,
+# file (bazel query), a row whose command declared_reads lists and that reads a changed file, and every other row. A change to this runner,
 # its table or the Bazel configuration keeps every row. The full.yml push run passes the range of the push; the nightly
 # run and a dispatch run every row. --list prints the kept rows and runs none.
 # A row passes when its command exits non-zero on the patched export and prints a line that matches its regex. The
@@ -53,6 +53,17 @@ target_files() { # <label>...
 		sed -n 's#^//\([^:]*\):\(.*\)$#\1/\2#p' | sed 's#^/##'
 }
 
+# The files and labels that a command, other than a build or test of labels, reads beyond its row's patch. The same
+# command also judges the clean tree on every push (noop-build.sh in pr.yml, reproducible.sh in full.yml), so a row's
+# result can move only through these. A command that is not listed reads the whole tree, and its rows run on every push.
+declared_reads() { # <command>
+	case "$1" in
+	"ci/reproducible.sh --config=ci") echo "ci/reproducible.sh //use-assembly:release_zip" ;;
+	"ci/noop-build.sh --config=ci") echo "ci/noop-build.sh" ;;
+	*) return 1 ;;
+	esac
+}
+
 # True when the row's result can differ from its result at $since.
 moved() { # <patch> <command>
 	local labels files
@@ -60,7 +71,11 @@ moved() { # <patch> <command>
 	grep -qxE 'build/faults/(planted-fault\.sh|faults\.tsv|BUILD\.bazel)|MODULE\.bazel(\.lock)?|\.bazelrc|\.bazelversion' <<<"$changed" && return 0
 	files="$(printf 'build/faults/%s\n' "$1"; [ -f "$ws/build/faults/$1" ] && sed -n 's#^+++ b/##p; s#^--- a/##p' "$ws/build/faults/$1")"
 	grep -qxFf <(grep -v '^$' <<<"$files") <<<"$changed" && return 0
-	labels="$(plain_targets "$2")" || return 0
+	if ! labels="$(plain_targets "$2")"; then
+		reads="$(declared_reads "$2")" || return 0
+		grep -qxFf <(tr ' ' '\n' <<<"$reads" | grep -v '^//') <<<"$changed" && return 0
+		labels="$(tr ' ' '\n' <<<"$reads" | grep '^//')" || return 1
+	fi
 	# A label that HEAD lacks, such as a test that the patch adds, fails the query: the row runs.
 	files="$(target_files $labels)" && [ -n "$files" ] || return 0
 	grep -qxFf <(grep -v '^$' <<<"$files") <<<"$changed"
