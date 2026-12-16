@@ -665,13 +665,20 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         # folder in the sysprop `sysprop` and reads that folder in place of the glob, plus its row of `inputs`.
         each = opt(s, sk, "each", dict, None)
         if each is not None:
-            closed(each, f"{sk}.each", ("folders", "sysprop", "skip", "inputs"))
+            closed(each, f"{sk}.each", ("folders", "sysprop", "skip", "inputs", "sysprops"))
             req(each, f"{sk}.each", "sysprop", str)
             if not req(each, f"{sk}.each", "folders", str).endswith("*"):
                 refuse(f"{sk}.each.folders", "expected a folder glob whose last name ends in *")
             str_list(opt(each, f"{sk}.each", "skip", list, []), f"{sk}.each.skip")
             for k, v in opt(each, f"{sk}.each", "inputs", dict, {}).items():
                 str_list(check_type(v, f"{sk}.each.inputs.{k}", list), f"{sk}.each.inputs.{k}")
+            # `each.sysprops` maps a folder to the sysprops whose value differs for its target, such as the USE home
+            # with the ModelValidator that only one skill runs. The folder is checked at generation.
+            for d, props in opt(each, f"{sk}.each", "sysprops", dict, {}).items():
+                for k, v in check_type(props, f"{sk}.each.sysprops.{d}", dict).items():
+                    check_type(v, f"{sk}.each.sysprops.{d}.{k}", str)
+                    if is_under(v, root):
+                        refuse(f"{sk}.each.sysprops.{d}.{k}", "names the checkout by absolute path; use @runfiles")
         opt(s, sk, "writable_workdir", bool, False)
         # O2: the Bazel size of the test, which sets its timeout (https://bazel.build/versions/8.4.2/reference/be/common-definitions).
         if opt(s, sk, "size", str, None) not in (None, "small", "medium", "large", "enormous"):
@@ -1184,10 +1191,11 @@ def exported_label(M, g):
     return None
 
 
-def each_folder(root, m, suite, tname, sysprops, data, extra, M):
+def each_folder(root, m, suite, tname, sysprops, data, extra, M, own=None):
     """(target name, sysprops, data) of each test target of one class. A suite with `each` has one target per folder,
     so a change to one folder reruns the target of that folder only. A new folder changes the generated BUILD file,
-    so `check` refuses the tree until it is regenerated."""
+    so `check` refuses the tree until it is regenerated. `own` is the class's row of `class_sysprops`; a folder's row
+    of `each.sysprops` goes over it, and the target's data is what the resulting values name."""
     each = suite.get("each")
     if each is None:
         return [(tname, sysprops, data)]
@@ -1196,11 +1204,21 @@ def each_folder(root, m, suite, tname, sysprops, data, extra, M):
                      and os.path.isdir(os.path.join(root, parent, d)) and d not in each.get("skip", []))
     if not folders:
         refuse(f"module[{m['path']}].tests.each.folders", f"{each['folders']} matches no folder")
+    key = f"module[{m['path']}].tests.each.sysprops"
+    for d in each.get("sysprops", {}):
+        if d not in folders:
+            refuse(f"{key}.{d}", f"not a folder that {each['folders']} matches")
     out = []
     for d in folders:
         inputs = [g for g in m["inputs"] if g != each["folders"] + "/**"] + [f"{parent}/{d}/**"]
-        out.append((f"{tname}_{d}", dict(sysprops, **{each["sysprop"]: d}),
-                    module_data(root, dict(m, inputs=inputs + each.get("inputs", {}).get(d, [])), extra, M)))
+        props, fextra = sysprops, extra
+        if d in each.get("sysprops", {}):
+            raw = dict(suite["sysprops"], **(own or {}), **each["sysprops"][d])
+            props, _, downloads, fextra = test_values(root, m, dict(suite, sysprops=raw), f"{key}.{d}")
+            if downloads != test_values(root, m, suite, f"{key}.{d}")[2]:
+                refuse(f"{key}.{d}", "a download goes in the suite sysprops")
+        out.append((f"{tname}_{d}", dict(props, **{each["sysprop"]: d}),
+                    module_data(root, dict(m, inputs=inputs + each.get("inputs", {}).get(d, [])), fextra, M)))
     return out
 
 
@@ -1442,7 +1460,7 @@ def render_module(root, m, console, local_jars, M):
                 cprops[k] = value
                 cextra += [x] if x else []
             cdata = module_data(root, m, cextra, M) if own else data
-            for target, props, inputs in each_folder(root, m, suite, tname, cprops, cdata, cextra, M):
+            for target, props, inputs in each_folder(root, m, suite, tname, cprops, cdata, cextra, M, own):
                 mapped |= set(props.values())
                 targets.append(call("junit5_test", [
                     ("name", target), ("test_lib", ":" + next(lib_of[f] for f, (c, _) in libs.items() if c == fqn)),

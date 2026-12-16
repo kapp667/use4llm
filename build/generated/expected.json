@@ -105,8 +105,7 @@
         ".claude/skills/verify-tla-plugin*/**",
         "plugins/TlaPlugin/model/**",
         "plugins/TlaPlugin/src/main/**",
-        "plugins/TlaPlugin/useplugin.xml",
-        "p2p/tla-plugin/handover/**"
+        "plugins/TlaPlugin/useplugin.xml"
       ],
       "javacopts": [],
       "processors": [],
@@ -115,6 +114,8 @@
         "$TEST_SRCDIR/_main",
         "$TEST_SRCDIR/_main/use-assembly/use_home",
         "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
         "$TEST_TMPDIR",
         "$TEST_TMPDIR/mv-cache",
         "$TEST_TMPDIR/plugin-skills",

@@ -2,6 +2,7 @@
 # probe: an ERE on a runfiles path. allowed: an ERE on the label of a test that may rerun. Tab-separated.
 probe	allowed	change
 /(lib)?TlaPlugin(_plugin)?\.jar$	^//plugins/TlaPlugin(/[^:]*)?:|^//plugins/assembly-checks:	a TLA+ plugin source
-/(lib)?ModelValidator(Plugin|_plugin)?(-[0-9.]+-r[0-9]+)?\.jar$	^//plugins/ModelValidator(/[^:]*)?:|^//plugins/assembly-checks:	a ModelValidator source
+/(lib)?ModelValidator(Plugin|_plugin)?(-[0-9.]+-r[0-9]+)?\.jar$	^//plugins/ModelValidator(/[^:]*)?:|^//plugins/assembly-checks:|^//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin-model$	a ModelValidator source
 ^\.claude/skills/verify-tla-plugin/SKILL\.md$	^//plugins/TlaPlugin/checks:|^//ci:pstack_extends_test$	a TLA+ plugin skill
 ^\.claude/skills/verify-use/SKILL\.md$	^//plugins/use-skill-checks:|^//ci:pstack_extends_test$	a USE skill
+^p2p/tla-plugin/handover/claims-a\.tsv$	^//plugins/TlaPlugin:it_([A-Za-z]+(Claims|Refusals)|ClaimRunPart[0-9]|ClaimHarness|CloneCheck|Coverage|LivenessShell|ModelReader|SettingsParser|StepsCore|StepsIr|StepsShell|TlaCommand|TlaCommandIoFailure)Test$|^//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin(-pipeline)?$|^//ci:run_records_test$|^//prototypes/use-to-tla:tla_ci_plan_test$	a TLA+ plugin handover file
