@@ -14,6 +14,27 @@ file that defines it.
 7. **Ship.** The draft PR to `TLA+` is green in CI and merged. `save-unit.py` saves the hidden checks, the Markdown evidence and the evidence files that the decision log cites in the same change.
 8. **Records.** The protocol box is ticked with its evidence, the log has the unit's rows, and `RESUME.md` and the handoff are current. No PR to `TLA+` stays open before the next unit starts.
 
+## A red gate
+
+When a gate fails in CI, follow these steps in order. Do not rerun the gate before step 3.
+
+1. **Read the failure in the log.** Name the failing step, the test target or check, and the lines
+   it printed. Write the failure in one line before you change anything. A cause you did not read
+   in the log is a guess.
+2. **Prove the fix on what failed.** Run each failed test or check by hand, with the flags CI gives
+   it: `--config=host` for a host test, `--config=ci` for the others. Also run each fast check that
+   the fix touches: `ci/hygiene.sh`, `ci/verification-sync.sh`, and `buildgen check` after a change
+   to `build/model.toml`. A timeout is proved by the test's own time under its new limit, not by an
+   older time.
+3. **Rerun the gate.** Push only once every failed check passes by hand. Dispatch a Full run only
+   once the PR gate is green on the fix. Rerun a gate unchanged only once, and only for a flake
+   whose log shows a runner or network fault.
+
+Failure: a PR failed three times in a row. A test timed out, and the fix was pushed without
+running the test under its new limit. That fix changed a covered file, and `ci/verification-sync.sh`,
+which takes seconds, was not run, so the next gate failed on it. A Full run was dispatched after
+each fix, before the PR gate had passed.
+
 ## Shipping
 
 - Work in kapp667/use4llm, which holds USE and its bundled plugins. kapp667/use4llm-plugins is
