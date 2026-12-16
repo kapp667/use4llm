@@ -28,7 +28,8 @@ py_library(
 [
     py_test(
         name = name,
-        size = "medium",
+        # check_test ran 60.5 s in CI, above the 48 s that small keeps with a 20 % margin.
+        size = "medium" if name == "check_test" else "small",
         srcs = [name + ".py"],
         data = [":buildgen"] + glob(["fixtures/**"]),
         env = {"BUILDGEN": "$(rootpath :buildgen)"},
@@ -71,6 +72,7 @@ py_test(
 # with --config=host, which runs it on the host (.bazelrc).
 py_test(
     name = "u1_tree_test",
+    size = "small",
     srcs = ["u1_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
@@ -83,6 +85,7 @@ py_test(
 # Reads the committed tree for the claims of U2 lots A to C. Same host step as u1_tree_test.
 py_test(
     name = "u2_tree_test",
+    size = "small",
     srcs = ["u2_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
@@ -95,6 +98,7 @@ py_test(
 # Reads the committed tree for the claims of U3 lots A to C. Same host step as u2_tree_test.
 py_test(
     name = "u3_tree_test",
+    size = "small",
     srcs = ["u3_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
@@ -107,7 +111,7 @@ py_test(
 # U3 lot B generator tests: they reuse the helpers of the lot A file.
 py_test(
     name = "u3b_generate_test",
-    size = "medium",
+    size = "small",
     srcs = [
         "u3a_generate_test.py",
         "u3b_generate_test.py",
@@ -122,7 +126,7 @@ py_test(
 # U3 lot C generator tests: they reuse the helpers of the lot A file.
 py_test(
     name = "u3c_generate_test",
-    size = "medium",
+    size = "small",
     srcs = [
         "u3a_generate_test.py",
         "u3c_generate_test.py",
@@ -137,6 +141,7 @@ py_test(
 # Reads the committed tree for the claims of U4 lots A and B. Same host step as u3_tree_test.
 py_test(
     name = "u4_tree_test",
+    size = "small",
     srcs = ["u4_tree_test.py"],
     env_inherit = ["U1_SOURCE_ROOT"],
     tags = [
@@ -149,6 +154,7 @@ py_test(
 # Lot B of U4: the release workflow and the verify skills. It reuses the helpers of the lot A file.
 py_test(
     name = "u4b_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u4b_tree_test.py",
@@ -165,6 +171,7 @@ py_test(
 # Lot A of U5: the chunk table, its generated build file and the steps store. Same host step as u4_tree_test.
 py_test(
     name = "u5_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u5_tree_test.py",
@@ -181,6 +188,7 @@ py_test(
 # Lot B of U5: the prototype CI package, its model keys and the output pruning of tla-ci.sh. It reuses the helpers of the lot A files.
 py_test(
     name = "u5b_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u5b_tree_test.py",
@@ -197,7 +205,7 @@ py_test(
 # Lot A of U6: the retired gate rows, the `[[uncovered]]` reasons and the linter downloads.
 py_test(
     name = "u6a_generate_test",
-    size = "medium",
+    size = "small",
     srcs = ["u6a_generate_test.py"],
     data = [":buildgen"] + glob(["fixtures/**"]),
     env = {"BUILDGEN": "$(rootpath :buildgen)"},
@@ -209,6 +217,7 @@ py_test(
 # It carries gate-pr and host: the ci job runs every host test with `--test_tag_filters=host`.
 py_test(
     name = "u6_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u6_tree_test.py",
@@ -225,6 +234,7 @@ py_test(
 # Lot B of U6: the workflows, the outside-Bazel list, the fault table and the shell gates.
 py_test(
     name = "u6b_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u6b_tree_test.py",
@@ -241,7 +251,7 @@ py_test(
 # Lot A of U7: the `[upstream_pom]` table and `import-pom <pom path> <blob>`.
 py_test(
     name = "u7a_generate_test",
-    size = "medium",
+    size = "small",
     srcs = ["u7a_generate_test.py"],
     data = [":buildgen"] + glob(["fixtures/**"]),
     env = {"BUILDGEN": "$(rootpath :buildgen)"},
@@ -252,7 +262,7 @@ py_test(
 # Lot A of U7: `ci/upstream-intake.sh pick` through the real generator, on the POM blobs of upstream 4561feb5.
 py_test(
     name = "u7a_intake_test",
-    size = "medium",
+    size = "small",
     srcs = [
         "u7a_generate_test.py",
         "u7a_intake_test.py",
@@ -271,6 +281,7 @@ py_test(
 # Lot A of U7: the committed tree (model table, sync binary and step, fault row).
 py_test(
     name = "u7a_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u6_tree_test.py",
@@ -289,6 +300,7 @@ py_test(
 # Lot B of U7: the intake workflow, the shape test without its upstream exemption, the records.
 py_test(
     name = "u7b_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u6b_tree_test.py",
@@ -306,6 +318,7 @@ py_test(
 # U8: the archived-repo audit rule and the tla2tools download (spec 3, R1, R2, R9 to R13, R17, R21).
 py_test(
     name = "u8_tree_test",
+    size = "small",
     srcs = [
         "u4_tree_test.py",
         "u8_tree_test.py",

@@ -665,7 +665,11 @@ def parse_module(root, i, m, resolutions, paths, ga_of_module, ep_version, defer
         # folder in the sysprop `sysprop` and reads that folder in place of the glob, plus its row of `inputs`.
         each = opt(s, sk, "each", dict, None)
         if each is not None:
-            closed(each, f"{sk}.each", ("folders", "sysprop", "skip", "inputs", "sysprops"))
+            closed(each, f"{sk}.each", ("folders", "sysprop", "skip", "inputs", "sysprops", "sizes"))
+            # `each.sizes` maps a folder to the size of its target, over the suite size. The folder is checked at generation.
+            for d, v in opt(each, f"{sk}.each", "sizes", dict, {}).items():
+                if check_type(v, f"{sk}.each.sizes.{d}", str) not in ("small", "medium", "large", "enormous"):
+                    refuse(f"{sk}.each.sizes.{d}", "expected small, medium, large or enormous")
             req(each, f"{sk}.each", "sysprop", str)
             if not req(each, f"{sk}.each", "folders", str).endswith("*"):
                 refuse(f"{sk}.each.folders", "expected a folder glob whose last name ends in *")
@@ -1192,22 +1196,23 @@ def exported_label(M, g):
 
 
 def each_folder(root, m, suite, tname, sysprops, data, extra, M, own=None):
-    """(target name, sysprops, data) of each test target of one class. A suite with `each` has one target per folder,
+    """(target name, sysprops, data, size or None) of each test target of one class. A suite with `each` has one target per folder,
     so a change to one folder reruns the target of that folder only. A new folder changes the generated BUILD file,
     so `check` refuses the tree until it is regenerated. `own` is the class's row of `class_sysprops`; a folder's row
     of `each.sysprops` goes over it, and the target's data is what the resulting values name."""
     each = suite.get("each")
     if each is None:
-        return [(tname, sysprops, data)]
+        return [(tname, sysprops, data, None)]
     parent, pattern = posixpath.split(each["folders"])
     folders = sorted(d for d in os.listdir(os.path.join(root, parent)) if fnmatch.fnmatchcase(d, pattern)
                      and os.path.isdir(os.path.join(root, parent, d)) and d not in each.get("skip", []))
     if not folders:
         refuse(f"module[{m['path']}].tests.each.folders", f"{each['folders']} matches no folder")
     key = f"module[{m['path']}].tests.each.sysprops"
-    for d in each.get("sysprops", {}):
-        if d not in folders:
-            refuse(f"{key}.{d}", f"not a folder that {each['folders']} matches")
+    for which in ("sysprops", "sizes"):
+        for d in each.get(which, {}):
+            if d not in folders:
+                refuse(f"module[{m['path']}].tests.each.{which}.{d}", f"not a folder that {each['folders']} matches")
     out = []
     for d in folders:
         inputs = [g for g in m["inputs"] if g != each["folders"] + "/**"] + [f"{parent}/{d}/**"]
@@ -1218,7 +1223,8 @@ def each_folder(root, m, suite, tname, sysprops, data, extra, M, own=None):
             if downloads != test_values(root, m, suite, f"{key}.{d}")[2]:
                 refuse(f"{key}.{d}", "a download goes in the suite sysprops")
         out.append((f"{tname}_{d}", dict(props, **{each["sysprop"]: d}),
-                    module_data(root, dict(m, inputs=inputs + each.get("inputs", {}).get(d, [])), fextra, M)))
+                    module_data(root, dict(m, inputs=inputs + each.get("inputs", {}).get(d, [])), fextra, M),
+                    each.get("sizes", {}).get(d)))
     return out
 
 
@@ -1460,7 +1466,7 @@ def render_module(root, m, console, local_jars, M):
                 cprops[k] = value
                 cextra += [x] if x else []
             cdata = module_data(root, m, cextra, M) if own else data
-            for target, props, inputs in each_folder(root, m, suite, tname, cprops, cdata, cextra, M, own):
+            for target, props, inputs, folder_size in each_folder(root, m, suite, tname, cprops, cdata, cextra, M, own):
                 mapped |= set(props.values())
                 targets.append(call("junit5_test", [
                     ("name", target), ("test_lib", ":" + next(lib_of[f] for f, (c, _) in libs.items() if c == fqn)),
@@ -1469,7 +1475,7 @@ def render_module(root, m, console, local_jars, M):
                     ("jvm_flags", suite["jvm_args"]), ("env", env), ("downloads", downloads),
                     ("inputs", inputs), ("runtime_deps", provided_runtime), ("allowed_skips", skips), ("workdir", wd),
                     ("writable_workdir", True if suite.get("writable_workdir") else None),
-                    ("size", suite.get("sizes", {}).get(fqn, suite.get("size"))),
+                    ("size", folder_size or suite.get("sizes", {}).get(fqn, suite.get("size"))),
                     ("tags", tags)]))
                 members.append(":" + target)
                 names.append(target)
@@ -1674,12 +1680,12 @@ def render_ci_build(M):
         call("py_test", [
             ("name", "chunk_coverage_test"), ("srcs", ["chunk_coverage.py"]), ("main", "chunk_coverage.py"),
             ("args", ["$(rootpath //build:chunks.tsv)", "$(rootpath " + steps + ")"]),
-            ("data", ["//build:chunks.tsv", steps]), ("tags", ["gate-pr"])]),
+            ("data", ["//build:chunks.tsv", steps]), ("size", "small"), ("tags", ["gate-pr"])]),
         "",
     ]
     for name, first, last in M["chunks"]:
         parts += [call("tlc_chunk", [("name", "chunk_" + name[1:]), ("first", first), ("last", last),
-                                     ("tags", Raw('["gate-pr"]'))]), ""]
+                                     ("size", "small"), ("tags", Raw('["gate-pr"]'))]), ""]
     parts += [call("filegroup", [("name", "files"), ("srcs", Glob(["**"])), ("visibility", PUBLIC)]), ""]
     return "\n".join(parts)
 

@@ -426,6 +426,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -445,6 +446,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -464,6 +466,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -483,6 +486,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -502,6 +506,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -521,6 +526,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -540,6 +546,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -559,6 +566,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -578,6 +586,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -597,6 +606,7 @@ junit5_test(
         "src/test/resources/**",
     ]),
     workdir = "use-gui",
+    size = "small",
     tags = [
         "gate-pr",
     ],
