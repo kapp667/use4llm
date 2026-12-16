@@ -18,14 +18,14 @@ timeouts() {
 			awk -v s="${t#*:}" '{split(s, b, ":"); print $1, b[1], b[2]}'
 	done
 }
-# Prints one line per test whose CI time does not fit its timeout. $1 is the timeouts table.
+# Prints one line per test whose longest CI time does not fit its timeout. $1 is the timeouts table, $2 the log.
 misfits() {
-	sed -nE 's#.*(//[^ ]+) +(\(cached\) +)?(PASSED|FAILED|TIMEOUT|FLAKY)[^/]* in ([0-9.]+)s.*#\1 \3 \4#p' "$2" | sort -u |
+	sed -nE 's#.*(//[^ ]+) +(\(cached\) +)?(PASSED|FAILED|TIMEOUT|FLAKY)[^/]* in ([0-9.]+)s.*#\1 \3 \4#p' "$2" | sort -k1,1 -k3,3nr | awk '!seen[$1]++' |
 		awk -v m="$MARGIN" 'NR == FNR {to[$1] = $2; lo[$1] = $3; next}
 			!($1 in to) {next}
-			$2 == "TIMEOUT" {print 1, $1 ": timed out at " $3 " s, timeout " to[$1] " s"; next}
+			$2 == "TIMEOUT" && $3 >= to[$1] {print 1, $1 ": timed out at " $3 " s, timeout " to[$1] " s"; next}
 			$3 > to[$1] * m / 100 {print 1, $1 ": ran " $3 " s, above " m "% of its " to[$1] " s timeout"; next}
-			$3 <= lo[$1] * m / 100 {print 2, $1 ": ran " $3 " s, which fits the smaller " lo[$1] " s timeout with the margin"}' "$1" - |
+			lo[$1] > 0 && $3 <= lo[$1] * m / 100 {print 2, $1 ": ran " $3 " s, which fits the smaller " lo[$1] " s timeout with the margin"}' "$1" - |
 		sort -s -k1,1n | cut -d' ' -f2-
 }
 sed -i 's/name = "undeclared_read_test",/&\n    size = "enormous",/' "$TREE/build/probe/BUILD.bazel"
