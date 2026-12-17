@@ -39,7 +39,7 @@ The model has one object of class `C` with `n : Integer` (starts at -3, `inc` ad
 - Operands, with no operation of the grammar in them. Integer: `self.n`, `(-3)`, `2`. Boolean: `true`, `self.p`. String: `''`, `'a'`, `'ab'`. Set(Integer): `Set{1, 2}`, `Set{-1, self.n}`, `Set{self.n..2}`. Sequence(Integer): `Sequence{1, 2, 3}`, `Sequence{self.n, -1}`, `Sequence{3, 1, 2}`, `Sequence{self.n..2}`, which is empty in the state `n = 3`. Bag(Integer): `Bag{1, 1, 2}`, `Bag{self.n, 2, 2}`, `Bag{1..3, self.n}`. Map(Integer, Integer): `Map{1 |-> 2, 2 |-> self.n}`, `Map{1 |-> 1, 1 |-> 2}` with a repeated key, `Map{self.n |-> 1}`. Tuple: `Tuple{first=1, second=2}`, `Tuple{first=self.n, second=2}`, `Tuple{first=2, second=self.n}`. Index: `1`, `2`, `self.n`. Undefined collection: `self.u`, read only by `exists` and `forAll`.
 - Depth 1: one operation applied to operands.
   - Integer: `+ - * div`, `mod`, unary `-`, `size` of a String and of a Set, `count`, `if ... then ... else ... endif`.
-  - Boolean: `self.u->exists(x | P)` and `self.u->forAll(x | P)` for the four predicates: USE gives an undefined value (#252). `< <= > >= = <>` over Integers, `and or xor implies = <>` over Booleans, `not`, `= <>` over Strings, `=` over Sets, `includesAll`, `includes`, `excludes`, `isEmpty`, `notEmpty`, and `exists` and `forAll` with one of four predicates.
+  - Boolean: `self.u->exists(x | P)` and `self.u->forAll(x | P)` for the four predicates. USE gives an undefined value for each (#252). `< <= > >= = <>` over Integers, `and or xor implies = <>` over Booleans, `not`, `= <>` over Strings, `=` over Sets, `includesAll`, `includes`, `excludes`, `isEmpty`, `notEmpty`, and `exists` and `forAll` with one of four predicates.
   - Set: `select` and `reject` with one of four predicates, `collect(...)->asSet()` with one of four bodies, `union`, `intersection`, `-`.
   - String: `concat`.
   - Sequence: `subSequence` with two indexes, undefined when a position lies outside the sequence, `union`, `sortedBy` with the keys `x`, `-x`, `x.mod(2)` and `x * x`, the last two with ties, `size`, `=`.
@@ -77,7 +77,7 @@ python3 -I .claude/skills/verify-tla-plugin-expr/expr_check.py <USE home> <broke
 
 - `bag-union` defines `BagUnion` as a set union. It takes the union of the two domains with a count of 1, so an element in both operands counts once. Measured, the check exits 1 with `FAIL 2770 findings in 12097 expressions`. The first finding is `Expr4 q500 n=-3: USE 6, TLC 2  [((Bag{1, 1, 2}->union(Bag{1, 1, 2}))->size())]`.
 
-- `quant-undefined` drops the test that makes a quantifier over an undefined collection undefined, so the generated spec evaluates `\A x \in Undef`. It patches `Emitter.java`. Measured with `--only B`, the check exits 1 with `FAIL 1 findings in 5152 expressions`: TLC stops on the chunk that holds the eight `self.u` expressions with message 2111, and the finding is `TLC did not finish clean`. The plugin reports the same run as `TLC_OUTPUT_UNKNOWN` (#252).
+- `quant-undefined` drops the test that makes a quantifier over an undefined collection undefined, so the generated spec evaluates `\A x \in Undef`. It patches `Emitter.java`. Measured with `--only B`, the check exits 1 with `FAIL 1 findings in 5152 expressions`. TLC stops on the chunk that holds the eight `self.u` expressions with message 2111, and the finding is `TLC did not finish clean`. The plugin reports the same run as `TLC_OUTPUT_UNKNOWN` (#252).
 
 The unbroken jar passes every run.
 
