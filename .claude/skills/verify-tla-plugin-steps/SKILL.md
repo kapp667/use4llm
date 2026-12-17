@@ -72,7 +72,7 @@ The spec asks for every body of depth 2 or less. The check builds a subset of th
    - USE ends in state `s'`: TLC's successors of that state are exactly `{s'}`.
    - The call is refused by its precondition: TLC has no successor.
    - A USE assert fails: TLC stops with an `Assert` error whose text holds the same condition. Each such case runs as its own TLC run.
-   - Any other USE error: TLC must have no successor or stop with an `Assert`. A successor is a finding.
+   - Any other USE error, such as an `insert` with an undefined end: TLC must have no successor. A successor is a finding. An `Assert` is a finding too, whatever its message, except the pool-is-full `Assert` below (#241). On the full scope, no error case meets a TLC `Assert`, so the rule fails no case of the real jar.
    - USE creates a second `D` or links two `D` objects: the pool of `D` holds one object, so TLC must stop with the pool-is-full `Assert`. This is the documented bound of the plugin. The check counts it as agreement.
 
 ## How the CI selects chunks
@@ -114,10 +114,16 @@ Measured with `--limit 40`, the check exits 1 with `FAIL 46 findings in 8 bodies
 - `op32 [if self.b then self.n := self.n + 1 else assert self.b end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 0, 0)`.
 - `op34 [if self.b then self.n := self.n + 1 else d := new D end]`, state `(0, 'T', 0, 0)`: USE ends in `(1, 'T', 0, 0)`, TLC gives `(0, 'T', 1, 0)`.
 
-The second variant, `unchanged`, is an emitter that drops `UNCHANGED`. TLC cannot parse the generated spec of that jar. The check prints `FAIL` with `TLC did not run` for every case, which is 672 findings in 40 bodies. It shows that the check notices a module that does not parse. It does not show that the comparison works.
+The second variant, `unchanged`, is an emitter that drops `UNCHANGED`. TLC cannot parse the generated spec of that jar. The check stops a chunk at its first parse failure and names the action that holds the position of the error (#177). Measured with `--limit 40`, it prints `FAIL 2 findings in 2 bodies`: `op16 [assert self.b]` and `op20 [assert self.n < 2]`, each with the line and column of the parse error. SANY reports only the first error of a module, so a chunk names one body. The variant shows that the check notices a module that does not parse. It does not show that the comparison works.
 
 ```sh
 .claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> unchanged
+```
+
+The third variant, `assertmsg`, is an emitter whose guard on an undefined value stops TLC with an `Assert` of its own, `a different message`, where USE fails with an error and the correct spec has no successor (#241). Measured with `--limit 40`, the check prints `FAIL 90 findings in 4 bodies`, each `USE fails with an error (...), TLC stops with Assert 'a different message'`. The check before the change printed `PASS 672 cases` on the same jar. The real jar passes `--limit 40` with 672 cases.
+
+```sh
+.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh <USE home> <plugin jar> <broken jar> assertmsg
 ```
 
 The script patches `Emitter.java` in a scratch folder and replaces the class in a copy of the jar. The checkout stays unchanged. It prints a message when the line it breaks has moved. Update the script then.
@@ -127,7 +133,9 @@ The script patches `Emitter.java` in a scratch folder and replaces the class in 
 - `USE ends in ..., TLC gives ...`: the generated step reaches another state than the call. Read the body in the finding and the generated action in the kept chunk folder.
 - `USE fails ..., TLC gives ...`: the spec continues where USE refuses.
 - `assert text differs`: the two messages name different conditions.
-- `TLC did not run`: the spec does not parse or leaves a variable unspecified.
+- `TLC cannot parse the generated action C_op<i> at line N, column M`: the action of that body is not valid TLA+. Read line N of the kept `K<k>.tla`.
+- `TLC did not run`: TLC failed for another reason, such as a variable left unspecified.
+- `USE fails with an error (...), TLC stops with Assert '...'`: the generated spec stops on an `Assert` where only a missing successor is right.
 - `USE transcript lacks N states`: the USE run stopped early. Read the transcript in the kept folder.
 
 A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and `F` for the Boolean, and `1` for the link of `C_1` to `D_1`.

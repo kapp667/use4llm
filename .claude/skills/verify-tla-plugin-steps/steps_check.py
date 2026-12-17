@@ -31,6 +31,7 @@ SEQ = ["self.n := 0", "self.n := self.n + 1", "self.b := not self.b", "assert se
 IF_CONDS = ["self.b", "self.n < 2"]
 TAILS = ["self.n := 2", "insert (self, d) into CD"]
 CHUNK = 20
+POOL_BOUND = "pool of D"
 
 
 def atoms():
@@ -230,7 +231,8 @@ def build_cds(tlc_jar, wroot):
 def run_tlc(tlc_jar, wdir, chunkname, action, sts, tag):
     """Runs TLC on the generated module with the given states as initial states.
 
-    Returns ('ok', {source: {targets}}) or ('assert', message) or ('fail', output)."""
+    Returns ('ok', {source: {targets}}), ('assert', message), ('parse', output) when TLC cannot parse the module,
+    or ('fail', output)."""
     jdir = os.path.join(wdir, tag)
     os.makedirs(jdir, exist_ok=True)
     for f in (f"{chunkname}.tla",):
@@ -250,6 +252,8 @@ def run_tlc(tlc_jar, wdir, chunkname, action, sts, tag):
     if proc.returncode == 14:
         m = re.search(r"the second argument was:\n\"(.*)\"", out)
         return ("assert", m.group(1) if m else out)
+    if "Could not parse module" in out:
+        return ("parse", out)
     if proc.returncode != 0:
         return ("fail", out[-600:])
     with open(dot, encoding="utf-8") as fh:
@@ -269,9 +273,11 @@ def compare_one(use, tlc_result, state):
         return f"USE refuses the call, TLC {describe_tlc(tlc_result, state)}"
     if use[0] in ("assert", "error"):
         if kind == "assert":
-            if "pool of D" in tlc_result[1] and state[2] >= 1:
+            if POOL_BOUND in tlc_result[1] and state[2] >= 1:
                 return None  # the documented bound is reached before USE's own failure
-            if use[0] == "assert" and re.sub(r"\s+", "", use[1]) not in re.sub(r"\s+", "", tlc_result[1]):
+            if use[0] == "error":
+                return f"USE fails with an error ({use[1]}), TLC stops with Assert '{tlc_result[1]}'. Only the pool bound may stop an error case"
+            if re.sub(r"\s+", "", use[1]) not in re.sub(r"\s+", "", tlc_result[1]):
                 return f"assert text differs: USE '{use[1]}', TLC '{tlc_result[1]}'"
             return None
         if kind == "ok" and not tlc_result[1].get(state):
@@ -279,7 +285,7 @@ def compare_one(use, tlc_result, state):
         return f"USE fails ({use[0]}: {use[1]}), TLC {describe_tlc(tlc_result, state)}"
     after = use[1]
     if after[3] == "multi" or after[2] > 1:
-        if kind == "assert" and "pool of D" in tlc_result[1]:
+        if kind == "assert" and POOL_BOUND in tlc_result[1]:
             return None
         return f"USE creates a second D, TLC {describe_tlc(tlc_result, state)}"
     if kind == "ok" and tlc_result[1].get(state) == {after}:
@@ -329,6 +335,31 @@ def chunk_digest(identity, wdir, name, chunk, use):
     return h.hexdigest()
 
 
+def parse_findings(wdir, name, output, chunk):
+    """Names the bodies whose generated action TLC cannot parse (#177).
+
+    SANY reports a position as `line N, column M`. Every generated action is one line of the chunk's module,
+    `C_op<i> == ...`, so the position names the action and the body of operation i."""
+    labels = {i: f"op{i} [{body or 'empty'}{' pre ' + pre if pre else ''}]" for i, (body, pre) in chunk}
+    with open(os.path.join(wdir, "out", f"{name}.tla"), encoding="utf-8") as fh:
+        module = fh.read().splitlines()
+    found, seen = [], set()
+    for line in output.splitlines():
+        m = re.search(r"line (\d+), column (\d+)", line)
+        if not m or int(m.group(1)) in seen or not 0 < int(m.group(1)) <= len(module):
+            continue
+        n = int(m.group(1))
+        seen.add(n)
+        action = re.match(r"C_op(\d+) ==", module[n - 1])
+        if action and int(action.group(1)) in labels:
+            found.append((labels[int(action.group(1))], f"TLC cannot parse the generated action C_op{action.group(1)} at line {n}, "
+                          f"column {m.group(2)}: {line.strip()}"))
+        else:
+            found.append((f"chunk {name}", f"TLC cannot parse {name}.tla outside the generated actions of the chunk, at line {n}, "
+                          f"column {m.group(2)}: {module[n - 1][:80]}"))
+    return found or [(f"chunk {name}", "TLC cannot parse the module, and its output gives no position: " + output[-300:])]
+
+
 def check_chunk(args, idx, chunk, wroot):
     """Returns (stats, findings, digest, skipped): skipped is True when the chunk's digest passed before."""
     name = f"K{idx}"
@@ -368,12 +399,23 @@ def check_chunk(args, idx, chunk, wroot):
         results = {}
         if batch:
             res = run_tlc(args.tlc_jar, wdir, name, f"C_op{i}", [sts[si] for si in batch], f"t{i}")
+            if res[0] == "parse":
+                # Every body of the chunk shares the module, so one parse failure ends the chunk.
+                findings += parse_findings(wdir, name, res[1], chunk)
+                if not args.keep:
+                    shutil.rmtree(wdir)
+                return stats, findings, digest, False
             if res[0] == "ok":
                 results.update({si: res for si in batch})
             else:
                 singles += batch
         for si in singles:
             results[si] = run_tlc(args.tlc_jar, wdir, name, f"C_op{i}", [sts[si]], f"t{i}_{si}")
+            if results[si][0] == "parse":
+                findings += parse_findings(wdir, name, results[si][1], chunk)
+                if not args.keep:
+                    shutil.rmtree(wdir)
+                return stats, findings, digest, False
         for si, res in results.items():
             stats["cases"] += 1
             stats["use-" + use[(i, si)][0]] += 1
@@ -446,9 +488,6 @@ def main():
     print(f"scope: {len(scope)} bodies, {total['cases']} cases judged "
           f"(USE ok {total['use-ok']}, refused {total['use-refused']}, assert {total['use-assert']}, "
           f"other error {total['use-error']})")
-    if total["cases"] == 0:
-        print("FAIL 0 cases")
-        return 1
     if findings:
         print(f"FAIL {len(findings)} findings in {len({f[0] for f in findings})} bodies")
         kinds = Counter(re.sub(r"state \(.*?\): ", "", t)[:70] for _, t in findings)
@@ -456,6 +495,9 @@ def main():
             print(f"  {n} x {text}")
         for label, text in findings[:15]:
             print(f"  {label}: {text}")
+        return 1
+    if total["cases"] == 0:
+        print("FAIL 0 cases")
         return 1
     print(f"PASS {total['cases']} cases")
     return 0
