@@ -1,4 +1,5 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: scope actions=Buf_new,Buf_put,Buf_consume,Terminating left_alone=none invariants=none properties=none distinct_states=23 initial_states=1
 cmds.cmd> 
 use> 

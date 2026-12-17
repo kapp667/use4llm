@@ -32,6 +32,12 @@ public final class ExprChanges {
 		return new ProgramChange(program -> StepRun.planOf(ClaimModels.lowered(ClaimModels.edit(mutation, coreText(), from, to), new NoConstants())));
 	}
 
+	/** Writes a string where a number belongs, so that the spec of the mutant is ill-typed and TLC cannot run it. */
+	public static ProgramChange stringForNumber() {
+		return new ProgramChange(program -> (org.tzi.use.tla.core.Program) IrRewrite.rewrite(program,
+				node -> node instanceof org.tzi.use.tla.api.Ir.IntLit ? new org.tzi.use.tla.api.Ir.StrLit("not a number") : node));
+	}
+
 	/** Nested if with overlapping guards gives the last arm: overlapFirst reads 3. */
 	public static ProgramChange overlapTakesLast() {
 		return coreEdit("OverlapTakesLast", "else 3 endif endif) = 1", "else 3 endif endif) = 3");

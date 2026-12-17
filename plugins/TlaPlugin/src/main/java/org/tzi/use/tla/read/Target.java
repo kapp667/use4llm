@@ -9,7 +9,8 @@ record Target(Kind kind, String element, MClass cls, MOperation op, MClassInvari
 	/** The kinds of element that a key row can accept. A query is an operation with a result type. */
 	enum Kind {
 		MODEL("the model"), CLASS("a class"), OPERATION("an operation without result"), QUERY("a query"),
-		INVARIANT("an invariant");
+		INVARIANT("an invariant"), ATTRIBUTE("an attribute"), PRECONDITION("a precondition"), POSTCONDITION("a postcondition"),
+		ASSOCIATION("an association"), ASSOCIATION_END("an association end"), ENUMERATION("an enumeration");
 
 		private final String text;
 

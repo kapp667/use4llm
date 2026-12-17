@@ -43,9 +43,11 @@ public final class Specs {
 		}
 	}
 
-	/** Files from the test resources tlc/NAME.tla and tlc/NAME.cfg, with one digest. */
+	/** Files from the test resources tlc/NAME.tla and tlc/NAME.cfg, with the digest of their bodies, as SpecWriter writes it. */
 	public static SpecFiles fromResource(Path dir, String name) {
-		String digest = Env.sha256Hex(name);
-		return files(dir, name, Env.resource("tlc/" + name + ".tla"), Env.resource("tlc/" + name + ".cfg"), digest, digest);
+		String tla = Env.resource("tlc/" + name + ".tla");
+		String cfg = Env.resource("tlc/" + name + ".cfg");
+		String digest = Env.sha256Hex(tla + cfg);
+		return files(dir, name, tla, cfg, digest, digest);
 	}
 }

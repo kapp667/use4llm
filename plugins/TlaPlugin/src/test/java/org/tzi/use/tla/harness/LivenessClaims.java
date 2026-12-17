@@ -20,22 +20,13 @@ public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
 	@Override
 	public LiveClaim apply(CoverageRow row) {
 		String id = row.id().value();
-		return mutant -> {
-			try {
-				return switch (id) {
-					case "b-21" -> noError("s5-flip-angle-flip.use", 2, mutant) && violated("s5-flip-angle-noop.use", "Angle_C_noop", mutant);
-					case "b-22" -> violated("s5-s5-angle.use", "Angle_C_tick", mutant);
-					case "b-23" -> noError(handover("b/s5-s5.use"), 9, mutant) && deadlock("s5-s5-deadlock.use", mutant);
-					case "b-30" -> counter(mutant);
-					case "b-32" -> violated("e1-counter-three.use", "Eventually_Counter_isThree", mutant);
-					default -> throw new IllegalStateException("no scenario for " + id);
-				};
-			} catch (org.opentest4j.AssertionFailedError e) {
-				if (mutant.isEmpty()) {
-					throw e;
-				}
-				return false; // a mutant's stage refused: the claim does not hold on it
-			}
+		return mutant -> switch (id) {
+			case "b-21" -> noError("s5-flip-angle-flip.use", 2, mutant) && violated("s5-flip-angle-noop.use", "Angle_C_noop", mutant);
+			case "b-22" -> violated("s5-s5-angle.use", "Angle_C_tick", mutant);
+			case "b-23" -> noError(handover("b/s5-s5.use"), 9, mutant) && deadlock("s5-s5-deadlock.use", mutant);
+			case "b-30" -> counter(mutant);
+			case "b-32" -> violated("e1-counter-three.use", "Eventually_Counter_isThree", mutant);
+			default -> throw new IllegalStateException("no scenario for " + id);
 		};
 	}
 
@@ -52,18 +43,18 @@ public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
 	}
 
 	private static boolean noError(LoweredModel model, long distinct, Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(model, mutant);
-		return verdict.isPresent() && verdict.get() instanceof NoError ok && ok.distinct() == distinct;
+		TlcVerdict verdict = StepRun.checked(model, mutant);
+		return verdict instanceof NoError ok && ok.distinct() == distinct;
 	}
 
 	private static boolean violated(String file, String property, Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(resource(file), mutant);
-		return verdict.isPresent() && verdict.get() instanceof PropertyViolated v && v.name().equals(property);
+		TlcVerdict verdict = StepRun.checked(resource(file), mutant);
+		return verdict instanceof PropertyViolated v && v.name().equals(property);
 	}
 
 	private static boolean deadlock(String file, Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(resource(file), mutant);
-		if (verdict.isEmpty() || !(verdict.get() instanceof Deadlock d) || d.trace().isEmpty()) {
+		TlcVerdict verdict = StepRun.checked(resource(file), mutant);
+		if (!(verdict instanceof Deadlock d) || d.trace().isEmpty()) {
 			return false;
 		}
 		var last = d.trace().get(d.trace().size() - 1).values();
@@ -73,15 +64,12 @@ public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
 	/** e1-counter.use: the cfg names the three properties, Spec carries WF_vars(Counter_inc), TLC finds 4 distinct states and no error. */
 	private static boolean counter(Optional<Mutation> mutant) {
 		LoweredModel model = handover("b/e1-counter.use");
-		Optional<GeneratedSpec> spec = StepRun.emit(model, mutant);
-		if (spec.isEmpty()) {
-			return false;
-		}
-		List<String> cfg = spec.get().cfg().lines().map(String::strip).toList();
+		GeneratedSpec spec = StepRun.emit(model, mutant).orElseThrow(() -> new AssertionError("a stage refused e1-counter.use with " + mutant));
+		List<String> cfg = spec.cfg().lines().map(String::strip).toList();
 		boolean names = cfg.containsAll(List.of("PROPERTY Always_Counter_inRange", "PROPERTY Eventually_Counter_isTwo",
 				"PROPERTY LeadsTo_Counter_isZero_isTwo", "CHECK_DEADLOCK FALSE"));
-		boolean fair = spec.get().main().tla().contains("Spec == Init /\\ [][Next]_vars /\\ WF_vars(Counter_inc)");
-		Optional<TlcVerdict> verdict = StepRun.tlc(spec.get());
-		return names && fair && verdict.isPresent() && verdict.get() instanceof NoError ok && ok.distinct() == 4;
+		boolean fair = spec.main().tla().contains("Spec == Init /\\ [][Next]_vars /\\ WF_vars(Counter_inc)");
+		TlcVerdict verdict = StepRun.checked(model, mutant);
+		return names && fair && verdict instanceof NoError ok && ok.distinct() == 4;
 	}
 }

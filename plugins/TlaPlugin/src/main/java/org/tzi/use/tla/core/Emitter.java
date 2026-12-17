@@ -1272,7 +1272,8 @@ final class Emitter {
 			} else {
 				st.locals.put(q.v().name(), saved);
 			}
-			return "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
+			String quant = "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
+			return undef(q.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + quant + ")" : quant;
 		}
 		return exU11(e, st);
 	}

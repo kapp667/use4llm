@@ -39,8 +39,15 @@ public final class ClaimHarness {
 			}
 			if (row.mutation().isEmpty()) {
 				failed++;
-			} else if (claim.holds(Optional.of(mutation(row.mutation().get())))) {
-				surviving++;
+			} else {
+				// A mutant run that throws (a stage refuses, TLC fails) is an error, never a kill (#213).
+				try {
+					if (claim.holds(Optional.of(mutation(row.mutation().get())))) {
+						surviving++;
+					}
+				} catch (RuntimeException | AssertionError e) {
+					failed++;
+				}
 			}
 		}
 		return new Summary(live, pending, failed, surviving);

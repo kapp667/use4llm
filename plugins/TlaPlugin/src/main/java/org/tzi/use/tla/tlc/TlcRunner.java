@@ -92,7 +92,7 @@ public final class TlcRunner {
 			return Refused.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.of(jar.toString())));
 		}
 		String digest = digestOf(files.main());
-		if (!digest.equals(digestOf(files.cfg()))) {
+		if (!digest.equals(digestOf(files.cfg())) || !digest.equals(bodyDigest(files))) {
 			return Refused.of(Refusal.of(RefusalCode.OUTPUT_MIXED, Site.of(module)));
 		}
 		Path work = tempDirectory();
@@ -117,7 +117,7 @@ public final class TlcRunner {
 				if (graph == null) {
 					return Refused.of(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(module), -1, "no state dump"));
 				}
-				return new Ok<>(new NoError(done.distinct(), done.generated(), Optional.of(graph)));
+				return new Ok<>(new NoError(done.distinct(), done.initial(), Optional.of(graph)));
 			}
 			return verdict;
 		} catch (IOException e) {
@@ -282,7 +282,6 @@ public final class TlcRunner {
 		if (distinct == 0) {
 			return Refused.of(Refusal.of(RefusalCode.VACUOUS_RUN, Site.of(mainModule)));
 		}
-		// The tests fix the second count as the initial states of the run: TLC's own "generated" count is 2 for a loop.
 		return new Ok<>(new NoError(distinct, initial >= 0 ? initial : distinct, Optional.empty()));
 	}
 
@@ -380,6 +379,26 @@ public final class TlcRunner {
 			throw new PluginError("spec file " + file.getFileName() + " has no generated header");
 		}
 		return first.substring(first.indexOf(DIGEST) + DIGEST.length());
+	}
+
+	private static String bodyDigest(SpecFiles files) {
+		StringBuilder all = new StringBuilder(body(files.main()));
+		files.atomic().ifPresent(atomic -> all.append(body(atomic)));
+		all.append(body(files.cfg()));
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(all.toString().getBytes(StandardCharsets.UTF_8)));
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static String body(Path file) {
+		try {
+			String text = Files.readString(file, StandardCharsets.UTF_8);
+			return text.substring(text.indexOf('\n') + 1);
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private static String fileStem(Path file) {

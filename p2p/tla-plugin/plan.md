@@ -89,17 +89,17 @@ Each unit below has the same items.
 
 ### U14 Every verdict states what it covers
 
-- [ ] Depends on: `origin/TLA+` after PR #257.
-- [ ] Need: a CI job that reads a pass knows what the pass covered. It knows which operations ran as actions, which ones the run left alone, which invariants and properties the run checked, and how many distinct states TLC explored. A run in which no step can fire is never a full pass (#256). The open class a issues of the plugin and its checks close: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
-- [ ] Measure: runs that exit 0 and state no scope, 3 of 44 today. Open class a issues, 8 today. The prototype sets the target.
-- [ ] Prototype questions:
+- [x] Depends on: `origin/TLA+` after PR #257.
+- [x] Need: a CI job that reads a pass knows what the pass covered. It knows which operations ran as actions, which ones the run left alone, which invariants and properties the run checked, and how many distinct states TLC explored. A run in which no step can fire is never a full pass (#256). The open class a issues of the plugin and its checks close: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4. Evidence: corpus rows that exit 0 with no scope line, 0 of 44 at `17a919cb` (`docs/proof-chain/metrics/corpus.tsv`).
+- [x] Measure: runs that exit 0 and state no scope, 3 of 44 today. Open class a issues, 8 today. The prototype sets the target. Evidence: 3 of 44 at `42d673c6` and 0 of 44 at `17a919cb`, in `corpus.tsv` before and after commit 17.
+- [x] Prototype questions:
   1. What does a CI job need to read to know what a pass covered, and which of those facts does the plugin already hold at the end of a run?
   2. Does the scope reach the reader on the console, in a file, or in both? Does the reader still get it from a `use -q` run?
   3. What outcome does a run in which no step can fire get? How many corpus models end that way, and does a model that declares no step differ from one whose steps never fire?
   4. Which of #252 and #220 item 4 still reproduce at the head?
   5. For each other class a issue, does a test reproduce it on the parent, and what is the smallest change that closes it?
   6. Which columns does the corpus runner need to measure this unit's target?
-- [ ] Leads from the review, hypotheses that the prototype tests:
+- [x] Leads from the review, hypotheses that the prototype tests:
   - Files: `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/tlc/**`, `src/**/read/**`, `src/**/store/**`, `plugins/TlaPlugin/model/**` (a new refusal code is generated from the model), the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`, `.claude/skills/verify-tla-plugin-steps/`.
   - Change: every pass prints one scope line: the actions of `Next`, the operations left alone, the invariants and properties checked, and TLC's distinct-state count. A run in which no step can fire is never a full pass (#256). Close the open class a issues: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
   - Commits, each with its check:
@@ -117,7 +117,67 @@ Each unit below has the same items.
   - Live: `Cars.use` with `objects="1"`, then `tla -check`. Pass: no exit 0 without a scope line, where the base exits 0 and prints nothing.
   - Formal: maintain `verify-tla-plugin-pipeline` with the scope promise. For every model with 0, 1 or 2 settings steps, 0 or 1 invariant and 0 or 1 operation left alone, the scope line names exactly the actions of `Next` and the invariants of the cfg, and its count equals TLC's. Broken variant: a `Reporter` that drops the last action name must fail.
   - Perf: none.
-- [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
+- [x] Prototype answers. The runs and their outputs are in `evidence/u14-proto/probes.md`, `corpus-base.tsv` and `corpus-all.tsv`.
+  1. A CI job needs the actions of `Next`, the operations left alone, the `INVARIANT` and `PROPERTY` lines of the cfg, and TLC's distinct-state count. The plugin holds all four at the end of a run and prints none of them. `TlaCommand.run` has the `LoweredModel` and the `GeneratedSpec`, and `NoError.distinct` has the count. `Reporter.verdict` prints nothing for `NoError`. Measured: a patched `Reporter` printed the four facts from these objects on every probe.
+  2. The console line reaches a run without `-q`. A `-q` run prints no line at all, for a pass or a refusal, and only its exit status reaches the reader. A file reaches both, but `SpecWriter.clear` left a stale `<Model>.scope` after a later refusal. Measured. U14 prints the console line. The file is U15's verdict file, which must be deleted on every refusal.
+  3. A run whose distinct-state count equals its initial-state count is refused with `ONLY_INITIAL_STATES`, so that a `-q` run exits 2. On the corpus, 3 models end that way, all three because they declare no step (`Next == FALSE`). No corpus model has a step that never fires. On the probes, a model that declares no step and one whose steps never fire get the same outcome, and only the message tells them apart. TLC's action coverage gives the same outcome on every probe but `selfloop`, costs 35% more TLC time on 954,305 states, and is not used. Measured.
+  4. #252: the quantifier over an undefined collection reproduces, as a refusal `TLC_OUTPUT_UNKNOWN ... 2111` where USE's `check` passes. The range `Set{1..undefined}` does not reproduce: USE and TLC agree. `ChoiceJudges.tlc` still reads before it waits, and `Ir.Invariant` still carries two Javadoc blocks (read). `ExprRefusalsTest` has no size entry left in `build/model.toml`, so it runs as `small` (read). #220 item 4 does not reproduce: a process creation through one call or two nested calls is refused with `LATE_PROCESS_CREATION`. Measured.
+  5. #233 item 1 reproduces at the `TlcRunner` port: an edited `LockedAtomic.tla` with its header kept turns `NoError` into `PropertyViolated Refines` with no `OUTPUT_MIXED`. Through `tla -check`, `SpecWriter` writes the files just before TLC reads them (read). #238 reproduces on an attribute and an association. #239 does not reproduce as two meanings: both paths carry the initial-state count, and only the name `generated` is wrong. #241: 0 of the 2544 `error` cases of a full steps run meet a TLC `Assert` (measured), so the check can refuse an `Assert` for every `error` case. #213 item 3 reproduces by reading: 12 calls in `StepClaims` and `LivenessClaims` use `StepRun.verdict`, which returns empty on a refusal or a TLC failure, and the claim then reads as killed. The smallest change for each issue is its commit below.
+  6. `corpus.tsv` needs the columns `model`, `steps`, `status`, `exit_q`, `codes`, `scope`, `actions`, `left_alone`, `invariants`, `properties`, `distinct` and `initial`. `scope` is `yes` when the transcript has the scope line.
+- [x] Decisions, each with a `replan` row of 2026-12-16 in `decisions.tsv`:
+  - Every `NoError` prints one line, `tla: scope actions=<names|none> left_alone=<Class::op,...|none> invariants=<names|none> properties=<names|none> distinct_states=<n> initial_states=<n>`. Names come from the `LoweredModel` and the cfg, never from TLC's output.
+  - The shell refuses a run with distinct states equal to initial states, with the new code `ONLY_INITIAL_STATES`, and clears its spec files as for every refusal. `TlcRunner` does not refuse it, because the harness claims read its `NoError` with one state. Its message says whether `Next` declares no action.
+  - The operations left alone are computed where `StateLowering` leaves them, and `LoweredModel` carries them. The init operation, procedures and queries are not left alone.
+  - `OUTPUT_MIXED` compares the header digest with a SHA-256 of the bodies of the main module, the atomic module and the cfg. Comparing headers only misses a hand edit.
+  - Each other lead is kept, changed or dropped as the commit list says. The `-coverage` lead is dropped, and the scope file moves to U15.
+- [x] Claims: n-3 and n-4, in the tables below.
+
+| New claim | Construct | Judge | Predicate | Broken variant |
+| --- | --- | --- | --- | --- |
+| n-3 | The scope line of `tla -check` on a pass | The generated `Next` and cfg, and TLC run alone on the same files | The line names exactly the actions of `Next`, the operations with no role, and the `INVARIANT` and `PROPERTY` lines of the cfg, and `distinct_states` equals TLC's count | A `Reporter` that drops the last action name |
+| n-4 | A run whose distinct states equal its initial states | TLC's distinct and initial counts on the same files | The run prints `ONLY_INITIAL_STATES` and exits 2 under `-q`, and a run with more distinct states does not | A `TlaCommand` with the check removed |
+
+| Unit | Claims |
+| --- | --- |
+| U14 (outside the claim harness) | n-3, n-4 |
+
+`TlaCommandTest` and the formal skill `verify-tla-plugin-pipeline` judge n-3 and n-4, not the claim harness, whose mutations cannot plant a broken `Reporter` or `TlaCommand`. The gate line stays at live 72.
+
+- [x] Targets in `corpus.tsv`, baseline measured at `42d673c6`, target measured on the prototype:
+
+| Measure | Baseline | Target |
+| --- | --- | --- |
+| Rows with `exit_q` 0 and `scope` no | 3 of 44 | 0 of 44 |
+| Rows with `exit_q` 0 and `distinct` equal to `initial` | 3 of 44 | 0 of 44 |
+| Rows refused with `ONLY_INITIAL_STATES` | 0 | 3: `Cars.use`, `CallSequence.use`, `RecursiveOperations.use` |
+| Other rows whose `status` or `codes` change | not applicable | 0 of 41 |
+| Open class a issues of the plugin and its checks | 8 | 0 |
+
+No corpus model can pass with an action before U16, so no row reaches `exit_q` 0 with `scope` yes. The probes of n-3 cover that case.
+- [x] Issues taken in passing, because U14 already changes their code: #220 item 1, the empty `check` output, which the scope line of n-3 closes. #177, a steps chunk whose spec TLC cannot parse, in `steps_check.py` with #241 at commit 14. #224 item "any message" is set aside: it is the text of the several-match error of `any`, not a check of `steps_check.py`, so it stays open in #224. #240, a quantifier over a set that holds an undefined value, is not in the spec of `73a23166`. It moves to U18, where the quantifier lowering is taken again. Evidence: commit `38dafe3d` names the action of an unparsable chunk, and the scope line of `983ba30a` replaces the empty `check` output.
+- [x] Build phase: High weight. Each commit runs only the targets it names, with `--config=ci`. Evidence: commits `052bd7ef` to `17a919cb`. Each commit ran the targets it names.
+  1. `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, with the columns of question 6. Check: the run gives 3 rows `pass` with `exit_q` 0 and `scope` no, and 41 rows `refused`, as `corpus-base.tsv`. `ruff check` passes on the file.
+  2. Refactor: rename `NoError.generated` to `initial` (#239). Check: `//plugins/TlaPlugin:it_TlcRunnerTest` and `//plugins/TlaPlugin:it_TlcRunnerStepsTest` pass.
+  3. Model: add `ONLY_INITIAL_STATES` to `plugins/TlaPlugin/model/tla-plugin.use` and regenerate `RefusalCode`. Check: `//plugins/TlaPlugin:unit_DriftTest` passes.
+  4. Test: the probes `fire`, `nostep`, `neverfire` and `selfloop` of `evidence/u14-proto/probes.md` as test models. `fire` and `neverfire` print the scope line of the decision, and `nostep` and `selfloop` print `ONLY_INITIAL_STATES`. Check: `//plugins/TlaPlugin:it_TlaCommandTest` fails on the parent, because no scope line is printed and `nostep` passes.
+  5. Code: `LoweredModel` carries the operations left alone, `Reporter` prints the scope line, and `TlaCommand` refuses a `NoError` with `ONLY_INITIAL_STATES` (#256). `TlcRunner` still returns the verdict as TLC gives it, so the claims that expect `NoError` with one state keep their meaning. Check: `it_TlaCommandTest`, `it_TlcRunnerTest`, `it_StepsShellTest` and `it_LivenessShellTest` pass.
+  6. Test: an edited atomic module, and an edited main module, each with its header kept, are refused with `OUTPUT_MIXED` (#233 item 1). Check: `it_TlcRunnerTest` fails on the parent with a `PropertyViolated` verdict.
+  7. Code: `TlcRunner` compares the header digest with the digest of the bodies. Check: `it_TlcRunnerTest` and `it_SpecWriterTest` pass.
+  8. Test: `@tla(fair="weak")` on an attribute, a precondition, a postcondition, an association, an association end and an enumeration is refused with `SETTING_WRONG_ELEMENT` and the element as site (#238). Check: `it_SettingsParserTest` fails on the parent for the attribute and the association.
+  9. Code: `SettingsParser` visits those elements. Check: `it_SettingsParserTest` passes, and `corpus.py` gives the rows of `corpus-base.tsv`.
+  10. Test: `self.s->forAll(x | x > 0) or true` with `s` undefined passes, as USE's `check` does (#252). Check: `it_ExprClaimsTest` fails on the parent with `TLC_OUTPUT_UNKNOWN`.
+  11. Code: `Emitter` writes a quantifier over a collection that can be undefined as `IF set = Undef THEN Undef ELSE ...`, as `AnyOf` does. Check: `it_ExprClaimsTest` and `it_ExprRefusalsTest` pass.
+  12. Test: `StepClaims` and `LivenessClaims` report a mutant whose TLC run fails as an error, not a kill (#213 item 3). Check: the new test fails on the parent.
+  13. Code: those claims call `StepRun.checked`, `StepRun.verdict` is deleted, and `ClaimHarness` counts an exception in a mutant run as an error. Check: `it_StepClaimsTest`, `it_LivenessClaimsTest` and the test of commit 12 pass.
+  14. `steps_check.py` refuses a TLC `Assert` for a USE `error` case, and `make-broken-jar.sh` gains the variant that the issue names (#241). Check: the broken jar fails with `--limit 40`, and the real jar passes with `--limit 40`.
+  15. Test: the two `LATE_PROCESS_CREATION` probes of #220 item 4 as refusal cases. Check: `it_ProcedureRefusalsTest` passes on the parent, which records that the item does not reproduce.
+  16. Skills: the scope promise in `verify-tla-plugin-pipeline`, the journeys of `verify-tla-plugin` that a scope line changes, the quantifier in the scope of `verify-tla-plugin-expr`, and `ci/verification-sync.sh`. Check: each skill passes on the head and fails on its broken variant.
+  17. The corpus rerun. Check: `corpus.tsv` meets every target above.
+  - The other items of #252 (the `ChoiceJudges` timeout, the edit race of the skills suite, the Javadoc and `ReferenceEquality` findings) are not class a. The closing comment of #252 links a new issue that holds them.
+  - Unit: the targets of commits 2 to 15 pass.
+  - Live: `Cars.use` with `objects="1"`, then `tla -check`. Pass: `ONLY_INITIAL_STATES`, the scope line, and exit 2 under `-q`, where the base prints nothing and exits 0. Then `fire`: the scope line and exit 0.
+  - Formal: `verify-tla-plugin-pipeline` judges n-3 and n-4 for every model with 0, 1 or 2 settings steps, a step enabled or not, 0 or 1 invariant and 0 or 1 operation left alone. Broken variants: a `Reporter` that drops the last action name, and a `TlaCommand` without the `ONLY_INITIAL_STATES` check. Each must fail.
+  - Perf: none. The TLC command line does not change.
 
 ### U15 One exit status per outcome, and a verdict file
 
@@ -146,6 +206,7 @@ Each unit below has the same items.
   - Live: one refused model, one violated invariant and one pass under `use -q`. Pass: three distinct exit statuses, each equal to the outcome in its verdict file.
   - Formal: maintain `verify-tla-plugin-pipeline` with the outcome table. Every outcome gives its status and a verdict file that the schema check accepts. Broken variant: a writer that records a violation as a pass must fail.
   - Perf: the timeout fires before the set timeout plus 5 seconds.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: #232, #27 and the exit part of #18, because U15 changes how USE reports an outcome. #224 item "quiet exit status". #230, the cut refusal text of the process check, and the unused limit codes and the no-domain message of #254, because U15 names every outcome and its code.
 - [ ] Build phase: Full USE if the build phase changes USE, else High weight. The prototype's closing edit writes the rest of this item.
 
 ### U16 A slice instead of a whole-model refusal
@@ -176,6 +237,7 @@ Each unit below has the same items.
   - Live: `Graph.use`, refused today by `POSTCONDITION` alone, then `tla -check`. Pass: a partial pass whose report lists each postcondition as "not checked".
   - Formal: create `verify-tla-plugin-slice`, commit 9.
   - Perf: none.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: #28, `check` reports 0 failures when an invariant's evaluation throws, and #29, an init or derive exception that becomes an undefined value, because USE is the judge of the slice and must not be silent. #54, Integer arithmetic that wraps at 32 bits, as a named source of disagreement between TLC and USE. #218 and #47, because the replay goes through `step` and its undo. NullAway and the Error Prone rules beyond `CheckReturnValue` and `UnusedVariable`, for the plugin only, because U16 adds the most new plugin code: the prototype counts their findings on the head and enables them when the count is small.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U17 USE checks the postconditions on TLC's traces
@@ -200,6 +262,7 @@ Each unit below has the same items.
   - Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
   - Formal: commit 3.
   - Perf: none.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U18 Lowering in measured frequency order
@@ -224,6 +287,7 @@ Each unit below has the same items.
   - Live: `percom.use`, refused today by `UNKNOWN_EXPRESSION` alone, then `tla -check`. Pass: its invariants that use navigation are checked.
   - Formal: maintain `verify-tla-plugin-expr` with the new rows. Broken variant: a navigation that returns the empty set for a link at the bound must fail.
   - Perf: none.
+- [ ] Issues taken in passing, each when its construct comes up in the frequency order: #240 (from U14), #211 and #230, generated names that clash, the nested `sortedBy` and the missing conversion rows of #254, #43, a `for` loop over an undefined collection, and #53, the statements that `MStatementVisitor` skips.
 - [ ] Build phase: the weight of each construct. Standard applies to a row that an existing formal skill judges, High to a construct with a new judge, and Full USE to a construct that changes USE. The prototype's closing edit writes the rest of this item.
 
 ### Where each choice of the replan is settled

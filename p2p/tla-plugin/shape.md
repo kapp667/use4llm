@@ -43,7 +43,7 @@ The USE package names are from memory. The scaffold unit checks them on the USE 
 
 ```java
 // org.tzi.use.tla.api
-record LoweredModel(Ir.Model model, Settings settings)   // the USE adapter's output, the core's input
+record LoweredModel(Ir.Model model, Settings settings, List<OpRef> leftAlone)   // the USE adapter's output, the core's input. leftAlone: the operations that no action of Next runs
 record SpecFiles(Path main, Optional<Path> atomic, Path cfg)
 
 // org.tzi.use.tla.read
@@ -348,7 +348,7 @@ Every other `Undef` operand gives `Undef` through `ExprLowering`'s undefined rul
 record GeneratedSpec(Module main, Optional<Module> atomic, String cfg)   // atomic: present exactly when the plan holds Refines
 record Module(ModuleName name, String tla)
 sealed interface TlcVerdict permits
-	NoError(long distinct, long generated, Optional<StateGraph> graph),
+	NoError(long distinct, long initial, Optional<StateGraph> graph),   // TLC's distinct-state and initial-state counts
 	InvariantViolated(String name, List<State> trace),
 	PropertyViolated(String name, List<State> trace),
 	Deadlock(List<State> trace),
@@ -362,7 +362,7 @@ sealed interface TlcVerdict permits
 
 ### TlaCommand
 - Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the ports in the order that "Entry point" gives and hands the outcome to `Reporter`.
-- Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line.
+- Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line. A `NoError` whose distinct-state count equals its initial-state count, with `ONLY_INITIAL_STATES`, because no step led out of the initial states and the invariants were checked on them alone. `TlcRunner` still returns that `NoError`, so a claim that expects a run with one state keeps its meaning.
 - Never: reads a file named after the model, reads `.use` text, or catches a refusal to continue. Owns: nothing.
 
 ### SessionReader
@@ -457,7 +457,7 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 - Refuses: an output directory that cannot be written (`OUTPUT_UNWRITABLE`), and a file it would write that exists without the generated header (`OUTPUT_NOT_GENERATED`).
 - Never: overwrites or deletes a file without the generated header. Owns: the files in the output directory.
 
-`SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests (`OUTPUT_MIXED`). On a refusal or a `PluginError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
+`SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests, or a body that does not match the digest of its header (`OUTPUT_MIXED`). On a refusal or a `PluginError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
 
 ### TlcRunner
 - Input: the `SpecFiles` that `SpecWriter` wrote, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
@@ -468,7 +468,8 @@ It runs with `-workers 1`, so the trace and the state count are stable (trap 3.1
 
 ### Reporter
 - Input: any `Outcome`. Output: lines on USE's console. Each refusal, each `PluginError` and each `TlcVerdict` other than `NoError` goes through `Log.error`. A `-q` run therefore exits 2 on every verdict but `NoError`, and exits 0 only on a written spec or `NoError` (trap 3.17).
-- Never: prints a refusal as a warning, or a success line next to a refusal. Owns: the console.
+- Scope line: a `NoError` prints one line before any refusal of the shell, `tla: scope actions=<names> left_alone=<Class::op,...> invariants=<names> properties=<names> distinct_states=<n> initial_states=<n>`, with `none` for an empty list. The action names come from the `Next` line of the generated module, the operations from `LoweredModel.leftAlone`, the invariants and properties from the cfg, and the counts from TLC.
+- Never: prints a refusal as a warning, or a success line next to a refusal other than the scope line. Owns: the console.
 
 ## Boundaries
 

@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial]
 #   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
+#   assertmsg: an emitter whose guard on an undefined value stops TLC with an Assert, with a message of its own, where
+#     USE fails with an error and the correct spec has no successor (#241).
+#   dropaction: a reporter whose scope line drops the last action of Next (claim n-3 of U14).
+#   noinitial: a command that does not refuse a run whose distinct states are its initial states (claim n-4 of U14).
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -23,6 +27,18 @@ unchanged)
 else)
 	rel=core/Emitter.java
 	edit='s/String cond = truth(f.cond(), st);/String cond = "FALSE";/'
+	;;
+assertmsg)
+	rel=core/Emitter.java
+	edit='s/tests.add("((" + ex(x, st) + ") # Undef)");/tests.add("Assert(((" + ex(x, st) + ") # Undef), \\"a different message\\")");/'
+	;;
+dropaction)
+	rel=shell/Reporter.java
+	edit='s/System.out.println("tla: scope actions=" + names(actions)/System.out.println("tla: scope actions=" + names(actions.subList(0, Math.max(0, actions.size() - 1)))/'
+	;;
+noinitial)
+	rel=shell/TlaCommand.java
+	edit='s/if (done.distinct() == done.initial()) {/if (false) {/'
 	;;
 overwrite)
 	rel=store/SpecWriter.java

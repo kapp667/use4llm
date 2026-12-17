@@ -96,9 +96,4 @@ public final class StepRun {
 		SpecFiles files = Out.ok(SpecWriter.write(broken ? bounded(spec) : spec, Env.tempDir("steprun")));
 		return Out.ok(TlcRunner.check(files, Env.tlcJar(), new TlcRunOptions(true, 120)));
 	}
-
-	/** The verdict of the plugin on a lowered model with the mutant applied. */
-	public static Optional<TlcVerdict> verdict(LoweredModel lowered, Optional<Mutation> mutant) {
-		return emit(lowered, mutant).flatMap(StepRun::tlc);
-	}
 }

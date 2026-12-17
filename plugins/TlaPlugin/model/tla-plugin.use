@@ -65,6 +65,7 @@ operations
     r := new Refusal; r.name := 'TLC_TIMEOUT'; r.template := 'TLC ran past {} seconds';
     r := new Refusal; r.name := 'TLC_OUTPUT_UNKNOWN'; r.template := 'unknown TLC message {}: {}';
     r := new Refusal; r.name := 'TLC_WARNING'; r.template := 'TLC warning {}: {}';
+    r := new Refusal; r.name := 'ONLY_INITIAL_STATES'; r.template := 'TLC found {} distinct states, all of them initial, so the invariants were checked on the initial states only; {}';
     r := new Refusal; r.name := 'VACUOUS_RUN'; r.template := 'TLC found 0 distinct states; the initial predicate admits no state';
     r := new Refusal; r.name := 'AWAIT_IN_NESTED_BLOCK'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'AWAIT_NOT_FIRST'; r.template := '{} is not supported.';

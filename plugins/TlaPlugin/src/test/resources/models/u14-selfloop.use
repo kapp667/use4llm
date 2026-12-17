@@ -1,0 +1,18 @@
+@tla(init="C::setup", domain_Integer="0..3", invariants="every-state")
+model SelfLoop
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+operations
+  setup()
+  begin
+    self.n := 0
+  end
+  @tla(step="call")
+  same()
+  begin
+    self.n := self.n
+  end
+end
