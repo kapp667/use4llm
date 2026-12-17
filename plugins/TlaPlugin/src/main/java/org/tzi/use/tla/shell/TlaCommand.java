@@ -40,7 +40,6 @@ import org.tzi.use.tla.tlc.TlcRunner;
 public final class TlaCommand implements IPluginShellCmdDelegate {
 	private static final int TIMEOUT_SECONDS = 600;
 
-	/** The verdict of the current run, as the steps of the run find it. */
 	private VerdictOutcome outcome = VerdictOutcome.INTERNAL_ERROR;
 	private Optional<NoError> counts = Optional.empty();
 	private List<String> actions = List.of();
@@ -74,7 +73,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			outcome = VerdictOutcome.INTERNAL_ERROR;
 		}
 		if (refusals.stream().anyMatch(r -> r.code() == RefusalCode.OUTPUT_UNWRITABLE)) {
-			return; // the folder cannot be written: the exit status alone gives the outcome
+			return;
 		}
 		RunVerdict verdict = new RunVerdict(name, outcome, counts, actions, violated, steps, message, refusals);
 		if (SpecWriter.writeVerdict(verdict, args.outDir()) instanceof Refused<Path> refused) {
@@ -141,7 +140,6 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		}
 	}
 
-	/** Records the outcome and the facts of a TLC verdict other than "no error". */
 	private void found(TlcVerdict verdict) {
 		if (verdict instanceof InvariantViolated v) {
 			outcome = VerdictOutcome.INVARIANT_VIOLATED;
@@ -194,7 +192,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		return error.getMessage() != null && error.getMessage().contains("U3") ? "core" : "plugin";
 	}
 
-	/** The parsed command line: the output folder, whether to check, the jar path of -tlc and the bound of -timeout. */
+	/** The parsed command line: the output folder, whether to check, and the jar path of -tlc. */
 	private record Args(Path outDir, boolean check, Optional<Path> tlcJar, int timeout) {
 		static Args parse(String[] words) {
 			boolean check = false;

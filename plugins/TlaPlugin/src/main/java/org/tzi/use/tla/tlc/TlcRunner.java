@@ -100,13 +100,11 @@ public final class TlcRunner {
 			Path meta = Files.createDirectories(work.resolve("meta"));
 			List<String> command = commandLine(files, jar, meta, options);
 			Process process = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true).start();
-			// TLC's output is read on another thread, so the wait below bounds the run even while TLC keeps printing.
 			java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
 			Thread reader = new Thread(() -> {
 				try (java.io.InputStream in = process.getInputStream()) {
 					in.transferTo(bytes);
 				} catch (IOException e) {
-					// the process was destroyed: the run is a timeout, and its output is not read
 				}
 			}, "tlc-output");
 			reader.setDaemon(true);

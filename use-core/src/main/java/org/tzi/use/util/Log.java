@@ -219,7 +219,6 @@ public final class Log {
         return quietExitStatus(fErrorReported, fLargestStatus, finalCheckPassed);
     }
 
-    /** The rule of {@link #quietExitStatus(boolean)}, given the facts of a run. */
     static int quietExitStatus(boolean errorWithoutStatus, int largestStatus, boolean finalCheckPassed) {
         if (errorWithoutStatus) {
             return 2;

@@ -682,10 +682,6 @@ public final class Shell implements Runnable, PPCHandler {
 		}
 	}
 
-	/**
-	 * Under -q, an explicit exit takes its exit code from the state at exit, as the end of the script does. The check
-	 * prints nothing, so the output of a script that ends with exit does not change.
-	 */
 	private void finalCheckWithoutOutput() {
 		if (fSession.hasSystem()) {
 			fLastCheckResult = fSession.system().state().check(new PrintWriter(OutputStream.nullOutputStream()), false, false, false,
@@ -712,8 +708,6 @@ public final class Shell implements Runnable, PPCHandler {
 
 		synchronized( fReadlineStack ) {
 			fFinished = true;
-			// -q exit codes: 2 if an error with no status happened during the run,
-			// else the largest status reported, else 1 if the final check failed, else 0
 			int exitCode = 0;
 			if (Options.quiet) {
 				exitCode = Log.quietExitStatus(lastCheckResult());

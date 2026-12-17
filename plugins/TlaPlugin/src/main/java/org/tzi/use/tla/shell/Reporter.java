@@ -16,10 +16,7 @@ import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.api.VerdictOutcome;
 import org.tzi.use.util.Log;
 
-/**
- * The one module that writes to the console. Every refusal and every TLC verdict but "no error" goes through
- * Log.error with the exit status of its outcome, so a -q run exits with the status of the table in VerdictOutcome.
- */
+/** The one module that writes to the console. */
 final class Reporter {
 	private Reporter() {
 	}
@@ -35,7 +32,6 @@ final class Reporter {
 		Log.error("tla: INTERNAL_ERROR " + stage + ": " + error.getMessage());
 	}
 
-	/** A TLC verdict other than "no error" fails the run with the status of its outcome. */
 	static void verdict(TlcVerdict verdict, VerdictOutcome outcome) {
 		int status = outcome.status();
 		if (verdict instanceof InvariantViolated v) {

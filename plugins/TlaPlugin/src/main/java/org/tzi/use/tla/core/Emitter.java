@@ -86,7 +86,6 @@ final class Emitter {
 	/** The procedures of the processes, by operation. */
 	private final Map<org.tzi.use.tla.api.OpRef, Ir.Procedure> procs = new HashMap<>();
 	private final List<String> vars = new ArrayList<>();
-	/** The action names that Next joins, in its order. */
 	private final List<String> nextNames = new ArrayList<>();
 	private final Map<String, Integer> poolSize = new HashMap<>();
 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
