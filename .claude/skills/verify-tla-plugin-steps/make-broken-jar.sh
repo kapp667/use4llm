@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout]
 #   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
@@ -8,10 +8,14 @@
 #     USE fails with an error and the correct spec has no successor (#241).
 #   dropaction: a reporter whose scope line drops the last action of Next (claim n-3 of U14).
 #   noinitial: a command that does not refuse a run whose distinct states are its initial states (claim n-4 of U14).
+#   verdictpass: a writer whose verdict file records an outcome with a TLC status (10 to 14) as a pass with status 0
+#     (claim n-6 of U15).
+#   notimeout: a runner that waits for TLC with no bound, as TlcRunner did before U15, so a run with no bound never
+#     ends (claim n-7 of U15).
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -39,6 +43,14 @@ dropaction)
 noinitial)
 	rel=shell/TlaCommand.java
 	edit='s/if (done.distinct() == done.initial()) {/if (false) {/'
+	;;
+verdictpass)
+	rel=store/SpecWriter.java
+	edit='s/quote(v.outcome().json())/quote(v.outcome().status() >= 10 ? "pass" : v.outcome().json())/;s/append(v.outcome().status());/append(v.outcome().status() >= 10 ? 0 : v.outcome().status());/'
+	;;
+notimeout)
+	rel=tlc/TlcRunner.java
+	edit='s/if (!process.waitFor(options.timeoutSeconds(), TimeUnit.SECONDS)) {/if (process.waitFor() < 0) {/'
 	;;
 overwrite)
 	rel=store/SpecWriter.java

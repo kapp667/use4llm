@@ -6,10 +6,10 @@
 
 - `tlc-not-reached` holds for a model that `Lowering` refuses, such as the self-model. `-check` then never starts TLC.
 - `tlc-passes` holds for a lowered model, such as `probe-constants.use` with its constants set. TLC finds no error and the shell prints the scope line.
-- `tlc-property-violated` holds for a model whose temporal property fails, such as `e1-counter-three.use`. The shell prints `PROPERTY_VIOLATED <names> after <n> steps` and exits 2.
-- `tlc-deadlock` holds for a model with `checkDeadlock="true"` whose steps all become disabled, such as `s5-s5-deadlock.use`. The shell prints `DEADLOCK after <n> steps` and exits 2.
+- `tlc-property-violated` holds for a model whose temporal property fails, such as `e1-counter-three.use`. The shell prints `PROPERTY_VIOLATED <names> after <n> steps` and exits 13.
+- `tlc-deadlock` holds for a model with `checkDeadlock="true"` whose steps all become disabled, such as `s5-s5-deadlock.use`. The shell prints `DEADLOCK after <n> steps` and exits 11.
 - `tlc-scope` holds for every pass. The shell prints one `tla: scope` line that names the actions of `Next`, the operations left alone, the invariants and properties of the cfg, and TLC's distinct-state and initial-state counts.
-- `tlc-only-initial` holds for a run whose distinct states are its initial states, such as `Cars.use` with `objects="1"`. The shell prints the scope line, then `ONLY_INITIAL_STATES`, deletes the spec files and exits 2.
+- `tlc-only-initial` holds for a run whose distinct states are its initial states, such as `Cars.use` with `objects="1"`. The shell prints the scope line, then `ONLY_INITIAL_STATES`, deletes the spec files and exits 4.
 - `tlc-runner` covers the runner's refusals and verdicts: `VACUOUS_RUN`, `TLC_JAR_MISMATCH`, `OUTPUT_MIXED`, `TLC_WARNING`, `TLC_OUTPUT_UNKNOWN`, a passing run, and an invariant violation. JUnit drives them on hand-written specs. No shell path reaches them yet.
 
 ## How to get to it (user POV)
@@ -39,7 +39,7 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 - **An invariant that reads `oclIsEnabled()`.** Run `scripts/drive.sh ... journeys/enabled-invariant-violated <evidence> <tla2tools.jar>`. The journey loads `u7-lock.use` from `p2p/tla-plugin/handover/models/b/`. Two workers share a lock, and the invariants `SomeoneCanMove`, `EnP1` and `EnP2` read `oclIsEnabled()` under `exists` over `W.allInstances()`. The transcript has the single line `Error: tla: INVARIANT_VIOLATED EnP2 after 1 steps`. The run exits 2, and `out/Lock.tla` and `out/Lock.cfg` stay.
 
 - **A model with a Map attribute.** Run `scripts/drive.sh ... journeys/map-checked <evidence> <tla2tools.jar>`. The journey loads `map.use` from `p2p/tla-plugin/handover/models/a/`, where the step `step(k, v)` puts a key of `1..2` into `pc`. The transcript has no `Error:` line and the `-q` run exits 0. `MapAttr.tla` and `MapAttr.cfg` stay, and the sha256 sums show it. TLC finds no error in 12 distinct states (measured).
-- **A query past a limit.** Run it on `journeys/powerset-limit`. The journey loads `powerset-limit.use` from the same folder, whose invariant calls `powerset()` on a set of 17 elements. The transcript has the single line `Error: tla: EVALUATION_ERROR powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.` The run exits 2, and `out/U1Limit.tla` and `out/U1Limit.cfg` stay.
+- **A query past a limit.** Run it on `journeys/powerset-limit`. The journey loads `powerset-limit.use` from the same folder, whose invariant calls `powerset()` on a set of 17 elements. The transcript has the single line `Error: tla: EVALUATION_ERROR powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.` The run exits 14, and `out/U1Limit.tla` and `out/U1Limit.cfg` stay.
 
 ## Gotchas
 

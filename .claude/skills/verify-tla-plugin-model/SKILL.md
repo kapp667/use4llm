@@ -46,8 +46,8 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 | Case | Model | What it proves |
 | --- | --- | --- |
-| `init` | real | `check` after `init` gives 18 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 68 refusals, 11 methods and 2 entries |
-| `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=2`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
+| `init` | real | `check` after `init` gives 19 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 68 refusals, 13 methods and 2 entries |
+| `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=4`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
 | `sat` | `no-r14`, `no-r10-usage` | `cmds/sat.properties` is SATISFIABLE and USE's `check` on that state prints 0 failures. The bounds are 2 to 3 components named from `shell`, `core` and `read`, 2 to 3 ports, and 2 to 3 `Uses` links |
 | `unsat` | same | `cmds/unsat.properties` is UNSATISFIABLE. The bounds are the components `core`, `read` and `store` with at least one `Uses` link, so R2 holds over every state of that scope |
 | `mv-refuses-string-ops` | real | The ModelValidator refuses the real model and names `R14_ConsoleOwner` and `R10_CommandIsThePortAndItsUsage`. It prints no verdict |
@@ -58,6 +58,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 | `broken-r2-dropped` | `r2-dropped` and the two above | Without R2, `unsat.properties` becomes SATISFIABLE, so the `unsat` row depends on R2 |
 | `broken-contradiction` | `contradiction` and the two above | An invariant that never holds makes `sat.properties` unsatisfiable, so the `sat` row can fail |
 | `broken-step` | `step-wrong-exit` | A `writeOk` that sets exit code 2 breaks `DoneHasSpec` |
+| `broken-outcome-status` | `outcome-duplicate-status` | A `timeout` outcome with status 4, the status of `refused`, breaks `OneStatusPerOutcome` |
 | `broken-r7-core-fs` | `core-fs` | `core.effects := Set{'fs'}` fails `R7_EffectHomes` and `R7_PureCoreAndApi`, and no other invariant |
 | `broken-r7-effect-open` | `effect-open` | An effect outside the closed list (`network` in `store`) fails `R7_EffectsClosed` alone |
 | `broken-r7-console-in-read` | `console-in-read` | `console` in `read` fails `R7_EffectHomes` and `R14_ConsoleOwner` (`read` has no owner class) |
@@ -78,7 +79,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 ## Scope and limits
 
-- Verified: the 18 invariants over the diagram that `build()` makes, the `Run` step table on one run, and the three bounds scopes. Inside `sat.properties` and `unsat.properties`, every diagram of 2 to 3 components and 2 to 3 ports. Inside `effects.properties`, every diagram of 2 to 4 components named from `shell`, `core`, `read` and `store` with the effects `console` and `fs`. Inside `entries.properties`, every diagram of one component and 2 to 3 entries.
+- Verified: the 19 invariants over the diagram that `build()` makes, the `Run` step table on one run, and the three bounds scopes. Inside `sat.properties` and `unsat.properties`, every diagram of 2 to 3 components and 2 to 3 ports. Inside `effects.properties`, every diagram of 2 to 4 components named from `shell`, `core`, `read` and `store` with the effects `console` and `fs`. Inside `entries.properties`, every diagram of one component and 2 to 3 entries.
 - Not verified by the ModelValidator: `R14_ConsoleOwner` and `R10_CommandIsThePortAndItsUsage`, which use `size`, `substring` and `concat`. Only USE's `check` judges them, on the diagram that `build()` makes and on the broken variants of `init.cmd`.
 - Not verified: the generated files (`DriftTest` of the plugin's Maven build), the compiled ports against `port-signatures.tsv` (`ModelConformanceTest`), TLC on the model's spec (from unit U11), R3 beyond depth 2, and whether a `mayUse` entry is a USE package (no string operation tests a prefix).
 - Gap in the model, found with `entries.properties`. `R10_OneMainOneCommand` counts the `IPlugin` entries whose `shellCmd` is empty, and the `Delegate` entries whose `shellCmd` is not. A third entry with the `IPlugin` interface and a non-empty `shellCmd` counts in neither group, so the validator finds a state with two non-empty `shellCmd` values that `check` accepts. The skill has no row for it, because a row would pass on the gap and fail when the model closes it.
@@ -93,14 +94,14 @@ The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the rout
 
 | File | Covered part |
 | --- | --- |
-| `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run` and `Entry`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
+| `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run`, `Entry` and `VerdictOutcome`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
 
 `plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
-Sync commit: `983ba30a`. U14 added the refusal `ONLY_INITIAL_STATES` and its template to `tla-plugin.use`, so the diagram has 68 refusals. The row `init` failed on the old count of 67. The change is intended, and the new count comes from the model, not from the result. The steps of the model did not change, and all 22 cases pass on the U14 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `57755125`. U15 added the class `VerdictOutcome` with its 10 objects and the invariant `OneStatusPerOutcome`, the two `SpecWriter` methods `writeVerdict` and `deleteVerdict`, and the usage text with `-timeout`. `Run::refuse` now sets `exitCode` to 4, and `RefusedLeavesNoSpec` requires 4. The diagram has 13 methods and 19 invariants. The changes are intended and the new counts come from the model, not from the result. The case `steps` expects `exitCode` 4, and the mutant `step-wrong-exit` still fails `DoneHasSpec`. The mutant `entry-outside-shell` follows the new usage text. The new mutant `outcome-duplicate-status` fails `OneStatusPerOutcome`. All 23 cases pass on the U15 jar. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-	git diff 29917eb0 -- plugins/TlaPlugin/model/tla-plugin.use
+	git diff 57755125 -- plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change and run `check.py`. Edit `cases.tsv` or `mutants.tsv` only for an intended change. Move the sync commit after `check.py` passes on the new commit and you confirmed that the table still describes the model.

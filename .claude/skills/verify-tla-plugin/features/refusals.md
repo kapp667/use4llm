@@ -1,6 +1,6 @@
 # Refusals before any file is written
 
-The command reads the session, checks it, lowers the model, and stops at the first stage that refuses. Each refusal is one line `Error: tla: <CODE> <element>: <message>` in USE's error log, so a `-q` run exits 2. The command writes no spec file.
+The command reads the session, checks it, lowers the model, and stops at the first stage that refuses. Each refusal is one line `Error: tla: <CODE> <element>: <message>` in USE's error log, so a `-q` run exits 4 with the status of its outcome, or 2 when USE reports an error of its own, such as a `check` that constants without values block. The command writes no spec file.
 
 ## Sub-features
 
@@ -19,11 +19,11 @@ The command reads the session, checks it, lowers the model, and stops at the fir
 Preconditions: doctor passes.
 
 - **No model.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/no-model-parse-error <evidence>`. USE prints its parse error `<run>/mapempty.use:line 13:19 no viable alternative at input '{'`, then `Error: tla: NO_MODEL -: no model is loaded`. No `out/` appears.
-- **Constants unset.** Run `scripts/drive.sh ... journeys/constants-unset <evidence>`. The transcript has one `CONSTANTS_UNSET` line. The `-q` run exits 2, and no `out/` appears.
+- **Constants unset.** Run `scripts/drive.sh ... journeys/constants-unset <evidence>`. The transcript has one `CONSTANTS_UNSET` line. The `-q` run exits 2, because USE's own final check of a model with unset constants is an error with no status, and `out/` holds only `tla-verdict.json`.
 - **The plugin on its own model.** Run `scripts/drive.sh ... journeys/self-model-refused <evidence>`. The journey loads `plugins/TlaPlugin/model/tla-plugin.use` and runs `tla out`. The transcript has one refusal line for each element that the plugin does not lower yet: the `Set(String)` attributes `mayUse` and `effects`, the parameters of `Run::start`, and the unsupported operation or expression of each invariant. It holds 24 lines, 8 of them for the `effects` attribute and the 7 invariants of R7, R10 and R14. The run exits 0 and no `out/` appears. `drive.sh` reads the model from the repository, so a change to the model changes this journey's expectation.
 - **Lowering refuses.** Run `scripts/drive.sh ... journeys/check-stops-before-tlc <evidence> <tla2tools.jar>`. After `constants N = 2, K = Set{1}`, the transcript has three `UNKNOWN_MODEL_ELEMENT` lines, for `Counter`, `N` and `K`. The `-q` run exits 2, and no `out/` appears.
 
-- **An await in a nested block.** Run `scripts/drive.sh ... journeys/await-in-block-refused <evidence> <tla2tools.jar>`. The journey loads `u8-block.use` from `p2p/tla-plugin/handover/models/b/`, whose operation `Buf::blockwait` awaits inside a `begin ... end` block. The transcript has the single line `Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.` The run exits 2 and no `out/` appears.
+- **An await in a nested block.** Run `scripts/drive.sh ... journeys/await-in-block-refused <evidence> <tla2tools.jar>`. The journey loads `u8-block.use` from `p2p/tla-plugin/handover/models/b/`, whose operation `Buf::blockwait` awaits inside a `begin ... end` block. The transcript has the single line `Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.` The run exits 4 and the only file under `out/` is `tla-verdict.json`.
 
 - **A process shape the spec refuses.** Run `scripts/drive.sh ... journeys/process-refused <evidence>`. The journey loads `refuse-late-await.use` from `p2p/tla-plugin/handover/models/b/`, whose process `Inc::run` has an `await` after an assignment in the same step. The transcript has the single line `Error: tla: AWAIT_NOT_FIRST Inc::run: an await that does not open its step (an await of a process must be the first statement of its step) is not supported.` The run exits 2 and no `out/` appears. `refuse-noinit.use` gives `PROCESS_WITHOUT_INIT` and `refuse-spawn.use` gives `LATE_PROCESS_CREATION` the same way.
 
