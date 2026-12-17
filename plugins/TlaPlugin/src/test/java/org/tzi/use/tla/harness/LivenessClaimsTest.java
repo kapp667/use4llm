@@ -48,7 +48,7 @@ class LivenessClaimsTest {
 		if (!(planned instanceof Ok<Program>)) {
 			fail("the plan is refused: " + Out.refusals(planned));
 		}
-		return StepRun.verdict(model, mutant).orElseThrow(() -> new AssertionError("a stage refused the model with the mutant " + mutant));
+		return StepRun.checked(model, mutant);
 	}
 
 	private static TlcVerdict verdict(LoweredModel model) {

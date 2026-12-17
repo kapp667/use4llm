@@ -44,35 +44,26 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	@Override
 	public LiveClaim apply(CoverageRow row) {
 		String id = row.id().value();
-		return mutant -> {
-			try {
-				return switch (id) {
-					case "b-3" -> b3(mutant);
-					case "b-4" -> b4(mutant);
-					case "b-5" -> b5(mutant);
-					case "b-12", "b-13", "b-14" -> successors(mutant);
-					case "b-15" -> refused(mutant, "OUTPUT_STATEMENT", "op_print");
-					case "b-16" -> refused(mutant, "UNLABELLED_WHILE", "op_while_unlabelled");
-					case "b-29" -> b29(mutant);
-					case "b-33" -> b33(mutant);
-					case "b-34" -> b34(mutant);
-					case "b-36" -> b36(mutant);
-					default -> throw new IllegalStateException("no scenario for " + id);
-				};
-			} catch (org.opentest4j.AssertionFailedError e) {
-				if (mutant.isEmpty()) {
-					throw e;
-				}
-				return false; // a mutant's stage refused, or its model has no object: the claim does not hold on it
-			}
+		return mutant -> switch (id) {
+			case "b-3" -> b3(mutant);
+			case "b-4" -> b4(mutant);
+			case "b-5" -> b5(mutant);
+			case "b-12", "b-13", "b-14" -> successors(mutant);
+			case "b-15" -> refused(mutant, "OUTPUT_STATEMENT", "op_print");
+			case "b-16" -> refused(mutant, "UNLABELLED_WHILE", "op_while_unlabelled");
+			case "b-29" -> b29(mutant);
+			case "b-33" -> b33(mutant);
+			case "b-34" -> b34(mutant);
+			case "b-36" -> b36(mutant);
+			default -> throw new IllegalStateException("no scenario for " + id);
 		};
 	}
 
 	// ---- the claims on the constants model ----
 
 	private static boolean b3(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.constProbe(3, 1, 2), mutant);
-		if (verdict.isEmpty() || !(verdict.get() instanceof NoError ok) || ok.graph().isEmpty()) {
+		TlcVerdict verdict = StepRun.checked(ClaimModels.constProbe(3, 1, 2), mutant);
+		if (!(verdict instanceof NoError ok) || ok.graph().isEmpty()) {
 			return false;
 		}
 		Set<String> values = new HashSet<>();
@@ -85,14 +76,14 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	}
 
 	private static boolean b4(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.constProbe(4, 1, 2), mutant);
-		return verdict.isPresent() && verdict.get() instanceof InvariantViolated v && v.name().equals("Listed")
+		TlcVerdict verdict = StepRun.checked(ClaimModels.constProbe(4, 1, 2), mutant);
+		return verdict instanceof InvariantViolated v && v.name().equals("Listed")
 				&& "3".equals(cell(v.trace().get(v.trace().size() - 1), "Counter", "Counter_n"));
 	}
 
 	private static boolean b5(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.constProbe(0), mutant);
-		return verdict.isPresent() && verdict.get().equals(new AssumptionFalse("Positive"));
+		TlcVerdict verdict = StepRun.checked(ClaimModels.constProbe(0), mutant);
+		return verdict.equals(new AssumptionFalse("Positive"));
 	}
 
 	/** The value of the attribute of the one live object, as TLC prints it, or null when the class has no live object. */
@@ -113,8 +104,8 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	private static final Map<String, String> VARIANT_OF = Map.of("b-12", "write", "b-13", "swap", "b-14", "zero");
 
 	private static boolean successors(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.copy("base"), mutant.isPresent() ? mutant : Optional.empty());
-		if (verdict.isEmpty() || !(verdict.get() instanceof NoError ok) || ok.graph().isEmpty()) {
+		TlcVerdict verdict = StepRun.checked(ClaimModels.copy("base"), mutant.isPresent() ? mutant : Optional.empty());
+		if (!(verdict instanceof NoError ok) || ok.graph().isEmpty()) {
 			return false;
 		}
 		StateGraph graph = ok.graph().get();
@@ -215,28 +206,27 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 	// ---- b-29, b-33, b-34, b-36 ----
 
 	private static boolean b29(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> three = StepRun.verdict(ClaimModels.clock(3, true), mutant);
-		Optional<TlcVerdict> two = StepRun.verdict(ClaimModels.clock(2, true), mutant);
-		return three.isPresent() && three.get() instanceof NoError && two.isPresent()
-				&& two.get() instanceof InvariantViolated v && v.name().equals("deadline");
+		TlcVerdict three = StepRun.checked(ClaimModels.clock(3, true), mutant);
+		TlcVerdict two = StepRun.checked(ClaimModels.clock(2, true), mutant);
+		return three instanceof NoError && two instanceof InvariantViolated v && v.name().equals("deadline");
 	}
 
 	private static boolean b34(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.assertHolds(), mutant);
-		return verdict.isPresent() && verdict.get() instanceof NoError;
+		TlcVerdict verdict = StepRun.checked(ClaimModels.assertHolds(), mutant);
+		return verdict instanceof NoError;
 	}
 
 	private static boolean b36(Optional<Mutation> mutant) {
 		Path spec = write(ClaimModels.handoverText("b/u3a-undef.use"), "undef.use");
 		var run = UseShell.run(Env.tempDir("b36"), Optional.of(spec), false, "!create c : Counter", "!c.probe()");
 		boolean useFails = run.transcript().contains("Assertion") && run.transcript().contains("undefined");
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.undef(), mutant);
-		return useFails && verdict.isPresent() && verdict.get() instanceof EvaluationError e && e.message().contains("Counter::probe: assertion");
+		TlcVerdict verdict = StepRun.checked(ClaimModels.undef(), mutant);
+		return useFails && verdict instanceof EvaluationError e && e.message().contains("Counter::probe: assertion");
 	}
 
 	private static boolean b33(Optional<Mutation> mutant) {
-		Optional<TlcVerdict> verdict = StepRun.verdict(ClaimModels.init(), mutant);
-		if (verdict.isEmpty() || !(verdict.get() instanceof NoError ok) || ok.graph().isEmpty()) {
+		TlcVerdict verdict = StepRun.checked(ClaimModels.init(), mutant);
+		if (!(verdict instanceof NoError ok) || ok.graph().isEmpty()) {
 			return false;
 		}
 		StateGraph graph = ok.graph().get();

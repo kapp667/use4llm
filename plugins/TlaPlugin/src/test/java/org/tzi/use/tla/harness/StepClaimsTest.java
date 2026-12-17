@@ -55,10 +55,10 @@ class StepClaimsTest {
 
 	/** The values of C_n over the states where the one object is alive, from TLC's state graph. The verdict must be NoError. */
 	private static Set<String> reachableN(String model) {
-		var verdict = StepRun.verdict(ClaimModels.lowered(Env.resource("models/" + model), new org.tzi.use.tla.read.NoConstants()), Optional.empty());
-		assertTrue(verdict.isPresent(), "the plugin generates a spec for " + model + " that TLC runs with no warning (an EXCEPT on a missing field is a failed call, not a step)");
-		assertTrue(verdict.get() instanceof NoError, "TLC reports no violation on " + model + ", got " + verdict.get());
-		var graph = ((NoError) verdict.get()).graph().orElseThrow();
+		// checked fails when a stage refuses or TLC warns: an EXCEPT on a missing field is a failed call, not a step.
+		var verdict = StepRun.checked(ClaimModels.lowered(Env.resource("models/" + model), new org.tzi.use.tla.read.NoConstants()), Optional.empty());
+		assertTrue(verdict instanceof NoError, "TLC reports no violation on " + model + ", got " + verdict);
+		var graph = ((NoError) verdict).graph().orElseThrow();
 		Set<String> values = new java.util.TreeSet<>();
 		graph.states().values().forEach(s -> {
 			if (!s.values().get("C").equals("{}")) {
@@ -106,7 +106,7 @@ class StepClaimsTest {
 
 	@Test
 	void B13_theElseBranchIsReachedFromAStateWhereBIsFalse() {
-		var verdict = StepRun.verdict(ClaimModels.copy("base"), Optional.empty()).orElseThrow();
+		var verdict = StepRun.checked(ClaimModels.copy("base"), Optional.empty());
 		var graph = ((NoError) verdict).graph().orElseThrow();
 		assertTrue(graph.edges().stream().anyMatch(e -> {
 			var from = graph.states().get(e.from()).values();
@@ -130,8 +130,8 @@ class StepClaimsTest {
 
 	@Test
 	void T5_theSameModelGivesTheSameDistinctStateCountTwice() {
-		var first = StepRun.verdict(ClaimModels.constProbe(3, 1, 2), Optional.empty()).orElseThrow();
-		var second = StepRun.verdict(ClaimModels.constProbe(3, 1, 2), Optional.empty()).orElseThrow();
+		var first = StepRun.checked(ClaimModels.constProbe(3, 1, 2), Optional.empty());
+		var second = StepRun.checked(ClaimModels.constProbe(3, 1, 2), Optional.empty());
 		assertTrue(first instanceof NoError a && second instanceof NoError b && a.distinct() == 5 && b.distinct() == 5, first + " " + second);
 	}
 
