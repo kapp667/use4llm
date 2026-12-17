@@ -98,7 +98,7 @@ A reference state can be wrong too. USE's side is the real shell, so a USE bug s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals of a body with labels and await |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | `CallRecords`, `Goto`, `Step` |
 
-Sync commit: `983ba30a`. U14 adds `leftAlone` to `StateLowering` and the undefined-collection rule of a quantifier to `Emitter`. No body of this skill holds a quantifier, and the call records and the labelled body steps are unchanged. The check passes on the U14 jar with 92 cases and 538 states in USE's graphs (measured). To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `cef14962`. It changes only comments in the covered files, after `983ba30a`, at which the skill was rerun. U14 adds `leftAlone` to `StateLowering` and the undefined-collection rule of a quantifier to `Emitter`. No body of this skill holds a quantifier, and the call records and the labelled body steps are unchanged. The check passes on the U14 jar with 92 cases and 538 states in USE's graphs (measured). To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

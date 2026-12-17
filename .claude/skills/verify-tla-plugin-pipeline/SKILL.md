@@ -120,7 +120,7 @@ The real jar passes all 48 cases.
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | `leftAlone`, the operations that the scope line lists |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the distinct-state count and the initial-state count of `NoError` |
 
-Sync commit: `983ba30a`. U14 adds the scope line to `Reporter`, the `ONLY_INITIAL_STATES` refusal to `TlaCommand`, `leftAlone` to `StateLowering` and the counts of `NoError` in `TlcRunner`. The 24 refusal cases did not change, and the 24 scope cases are new. The check passes on the U14 jar with 48 cases, and both broken variants fail it. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `cef14962`. It changes only comments in the covered files, after `983ba30a`, at which the skill was rerun. U14 adds the scope line to `Reporter`, the `ONLY_INITIAL_STATES` refusal to `TlaCommand`, `leftAlone` to `StateLowering` and the counts of `NoError` in `TlcRunner`. The 24 refusal cases did not change, and the 24 scope cases are new. The check passes on the U14 jar with 48 cases, and both broken variants fail it. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
