@@ -58,7 +58,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 | `broken-r2-dropped` | `r2-dropped` and the two above | Without R2, `unsat.properties` becomes SATISFIABLE, so the `unsat` row depends on R2 |
 | `broken-contradiction` | `contradiction` and the two above | An invariant that never holds makes `sat.properties` unsatisfiable, so the `sat` row can fail |
 | `broken-step` | `step-wrong-exit` | A `writeOk` that sets exit code 2 breaks `DoneHasSpec` |
-| `broken-outcome-status` | `outcome-duplicate-status` | A `timeout` outcome with status 4, the status of `refused`, breaks `OneStatusPerOutcome` |
+| `broken-outcome-status` | `outcome-duplicate-status` | A `timeout` outcome with status 4, the status of `refused`, breaks `OneStatusPerOutcome`. Only status 0 may repeat, for `pass` and `generated` |
 | `broken-r7-core-fs` | `core-fs` | `core.effects := Set{'fs'}` fails `R7_EffectHomes` and `R7_PureCoreAndApi`, and no other invariant |
 | `broken-r7-effect-open` | `effect-open` | An effect outside the closed list (`network` in `store`) fails `R7_EffectsClosed` alone |
 | `broken-r7-console-in-read` | `console-in-read` | `console` in `read` fails `R7_EffectHomes` and `R14_ConsoleOwner` (`read` has no owner class) |
@@ -94,20 +94,20 @@ The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the rout
 
 | File | Covered part |
 | --- | --- |
-| `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run`, `Entry` and `VerdictOutcome`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 18 invariants, among them R7, R10 and R14 |
+| `plugins/TlaPlugin/model/tla-plugin.use` | The classes `Plugin`, `Component`, `Port`, `Method`, `Refusal`, `Run`, `Entry` and `VerdictOutcome`, the associations `Offers`, `Uses`, `Declares` and `Enters`, `Plugin::build`, the `Run` steps and preconditions, the attributes `Component.effects` and `Component.effectOwner`, and the 19 invariants, among them R7, R10 and R14 |
 
 `plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
-Sync commit: `57755125`. U15 added the class `VerdictOutcome` with its 10 objects and the invariant `OneStatusPerOutcome`, the two `SpecWriter` methods `writeVerdict` and `deleteVerdict`, and the usage text with `-timeout`. `Run::refuse` now sets `exitCode` to 4, and `RefusedLeavesNoSpec` requires 4. The diagram has 13 methods and 19 invariants. The changes are intended and the new counts come from the model, not from the result. The case `steps` expects `exitCode` 4, and the mutant `step-wrong-exit` still fails `DoneHasSpec`. The mutant `entry-outside-shell` follows the new usage text. The new mutant `outcome-duplicate-status` fails `OneStatusPerOutcome`. All 23 cases pass on the U15 jar. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `91ebaa76`. #270 (`091cc235`) added the outcome `generated`, status 0, to `VerdictOutcome`, which now has 11 objects. A run of `tla` without `-check` ends with it, and the optional TLC check overwrites it. `OneStatusPerOutcome` lets status 0 repeat, for `pass` and `generated`, and still rejects any other repeated status. The invariant count stays 19. The change is intended and the counts come from the model, not from the result. The mutant `outcome-duplicate-status` still fails `OneStatusPerOutcome`, because the status 4 of `timeout` repeats the status of `refused`. All 23 cases pass on the jar of `091cc235`. `91ebaa76` after it changes only comments in Java files that this skill does not cover, so it needs no rerun. Before it, the sync commit was `57755125`, where U15 added the class `VerdictOutcome` with the invariant `OneStatusPerOutcome`, the two `SpecWriter` methods `writeVerdict` and `deleteVerdict`, and the usage text with `-timeout`. `Run::refuse` sets `exitCode` to 4, and `RefusedLeavesNoSpec` requires 4. The diagram has 13 methods and 19 invariants. The case `steps` expects `exitCode` 4, and the mutant `step-wrong-exit` still fails `DoneHasSpec`. The mutant `entry-outside-shell` follows the new usage text. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-	git diff 57755125 -- plugins/TlaPlugin/model/tla-plugin.use
+	git diff 91ebaa76 -- plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change and run `check.py`. Edit `cases.tsv` or `mutants.tsv` only for an intended change. Move the sync commit after `check.py` passes on the new commit and you confirmed that the table still describes the model.
 
 ## Shown to fail
 
-All 22 rows pass on the committed model. Each `broken-*` row fails the invariant group it names, and `broken-r7-homes-dropped`, `broken-r10-one-command-dropped`, `broken-r2-dropped` and `broken-contradiction` turn an UNSATISFIABLE or SATISFIABLE verdict, so the rows that depend on them can fail.
+All 23 rows pass on the committed model. Each `broken-*` row fails the invariant group it names, and `broken-r7-homes-dropped`, `broken-r10-one-command-dropped`, `broken-r2-dropped` and `broken-contradiction` turn an UNSATISFIABLE or SATISFIABLE verdict, so the rows that depend on them can fail.
 
 For the real code, a scratch copy of the model got `insert (core, modelReader) into Uses;` in `build()`. Run with `--model`, that copy made `init` and `steps` fail with `R2_OnlyShellUsesPorts` FAILED and 1 failure. It made `broken-edge` fail, because USE refuses the same link twice, and every `broken-r7-*`, `broken-r14-*` and `broken-r10-*` row that counts failures, because each saw one more. The 11 other rows passed, because the ModelValidator builds its own states and does not run `build()`.
