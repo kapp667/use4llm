@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: scope actions=Counter_new,Counter_tick left_alone=Counter::reset invariants=Small properties=none distinct_states=5 initial_states=1
+cmds.cmd> 
+use> 

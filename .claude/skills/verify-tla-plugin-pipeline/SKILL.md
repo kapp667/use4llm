@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-pipeline
-description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering or Emitter.
+description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), and that `tla -check` states what a pass covered and refuses a run that checked only the initial states, for every model with 0, 1 or 2 settings steps, enabled or not, 0 or 1 invariant and 0 or 1 operation left alone (24 cases), by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering, StateLowering, TlcRunner or Emitter.
 ---
 
 # Verify the tla command's refusal pipeline
@@ -15,7 +15,12 @@ When the `tla` command refuses, every case of the scope below ends in the same t
 2. Exit. With a model file, the `-q` run exits 2 after any error line and 0 when the plugin printed none. Without a model file, USE always exits 0, so the check does not judge the exit status there.
 3. Files. With no model, or with a folder the plugin cannot read, no file of the output folder changes. Each file keeps its sha256 and none is added, including a generated file of an earlier model. With a model whose constants are unset and a readable folder, the generated `ConstProbe.tla` is deleted. With a model whose constants are set and a readable folder, a missing or generated `ConstProbe.tla` is replaced and the folder holds exactly the generated `ConstProbe.tla` and `ConstProbe.cfg`. A hand-written `ConstProbe.tla` keeps its exact text in every case, and no other spec file appears.
 
-The harm if it breaks: a stale generated spec stays next to a refusal, and a later TLC run checks a spec that no longer matches the model, with no message. A deleted hand-written file loses the user's work. An I/O failure that ends in a stack trace is a refusal with no code.
+A second part covers `tla -check` (claims n-3 and n-4 of U14). Every run that ends with no TLC error ends in these two facts.
+
+4. Scope. The run prints one line, `tla: scope actions=<A> left_alone=<L> invariants=<I> properties=<P> distinct_states=<d> initial_states=<i>`. `A` holds the disjuncts of the `Next` line of the written main module, in order, or `none` for `Next == FALSE`. `I` and `P` hold the `INVARIANT` and `PROPERTY` lines of the written cfg. `L` holds the operations that no action runs, or `none`. `d` and `i` are the distinct-state count and the initial-state count of TLC run alone on the same files.
+5. Only the initial states. When `d` equals `i`, the run prints `tla: ONLY_INITIAL_STATES` after the scope line, exits 2 under `-q`, and leaves no `Scope.tla` or `Scope.cfg`. When `d` is larger, the run prints no error line, exits 0 under `-q`, and keeps both files.
+
+The harm if the first part breaks: a stale generated spec stays next to a refusal, and a later TLC run checks a spec that no longer matches the model, with no message. A deleted hand-written file loses the user's work. An I/O failure that ends in a stack trace is a refusal with no code. The harm if the second part breaks: a CI job reads a pass for a run that checked the invariants on the initial states alone, or that left out an action, and it cannot tell what the pass covered.
 
 No verifier runs on the plugin's Java code with the USE shell around it, so the check runs the real jar on every case of a small scope. Python only builds the cases and reads the transcripts.
 
@@ -25,15 +30,15 @@ No verifier runs on the plugin's Java code with the USE shell around it, so the 
 2. Run the check from the repository root. It needs no privilege and gives the same result for root and for a normal user.
 
 	```sh
-	python3 -I .claude/skills/verify-tla-plugin-pipeline/pipeline_check.py <USE home> <plugin jar>
+	python3 -I .claude/skills/verify-tla-plugin-pipeline/pipeline_check.py <USE home> <plugin jar> <tla2tools.jar>
 	```
 
-	Add `--keep DIR` to keep each case's transcript. A run takes about 20 seconds: 36 USE runs.
+	Add `--keep DIR` to keep each case's transcript. A run takes about 2 minutes on 4 cores: 36 USE runs for the 24 refusal cases, and 3 USE runs and one TLC run for each of the 24 scope cases, 4 at a time.
 
 It prints one result and exits with the matching code.
 
-- `PASS 24 cases ...`, exit 0.
-- `FAIL N findings in C of 24 cases ...`, then one line per finding with its condition (`line`, `exit`, `generated`, `hand`) and its case. Exit 1.
+- `PASS 24 cases ... and 24 scope cases ...`, exit 0.
+- `FAIL N findings in C of 24 cases ...`, then one line per finding with its condition (`line`, `exit`, `generated`, `hand`, `files` for a refusal case, `scope` or `initial` for a scope case) and its case. Exit 1.
 - `USE did not start with the plugin` or `USE home could not be built`. Exit 2. The environment is wrong, not the plugin.
 
 ## What is checked
@@ -42,10 +47,17 @@ It prints one result and exits with the matching code.
 
 Each case runs in a fresh folder. The model is `p2p/tla-plugin/handover/models/b/probe-constants.use`. The command file is `constants N = 2, K = Set{1}` when the constants are set, then `tla out`. An unwritable folder is an `out/` that holds `ConstProbe.cfg` with bytes that are not valid UTF-8, next to the existing file. The plugin reads every regular file of `out/` as text, so the read fails for root and for a normal user alike. A generated file starts with `\* Generated by the USE TLA+ plugin from ConstProbe, digest 000...`. A case with a model runs twice from the same start: without `-q` for the transcript, and with `-q` for the exit status. A case without a model runs once, with the commands on stdin.
 
+### The scope cases
+
+`SCOPE_CASES` is the product of six step patterns, the invariant (0 or 1) and the operation left alone (0 or 1). A pattern has one letter for each settings step: `E` is a step whose precondition holds in the initial state, and `D` is a step whose precondition never holds. The patterns are none, `E`, `D`, `EE`, `ED` and `DD`. Each case is one `Scope.use`, built by `scope_model`: class `C` with `objects="1"`, the init operation `setup` that makes the object, the steps `step1` and `step2`, the operation `idle` with no `@tla` key when it is left alone, and the invariant `Small` when it is on. A run without any enabled step finds only the initial state, so TLC reports one distinct state.
+
+Each case runs `tla out`, then TLC alone on `out/Scope.tla` and `out/Scope.cfg` for the counts, then `tla -check` without `-q` for the transcript, then with `-q` for the exit status. The expected line reads the actions from the `Next` line and the invariants from the cfg of the first run, and the counts from TLC alone. Nothing comes from the plugin's own report, so a `Reporter` that drops a name differs from its judge.
+
 ## Decided behavior
 
 - With no model loaded, the plugin refuses with `NO_MODEL` and changes no file. It cannot know which spec of the folder belongs to the model, so a generated file of an earlier model stays.
 - With a model loaded, an I/O failure in the output folder is one `OUTPUT_UNWRITABLE` refusal after the case's own refusal lines, and no file changes.
+- A run with no step that leaves the initial states is refused with `ONLY_INITIAL_STATES`, because its invariants were checked on the initial states alone. The scope line is printed first, so a reader sees the actions and the invariants of the refused run too. `TlcRunner` does not refuse it. The shell does.
 
 ## Read a failure
 
@@ -63,10 +75,19 @@ Do not weaken a condition to make a case pass. When a later unit changes what a 
 
 On a copy of the repository built in a scratch folder and never committed, `TlaCommand.clear` lost its `SpecWriter.clear` call. The check printed `FAIL 8 findings in 8 of 24 cases` on that jar. Two findings have the condition `generated`: the cases `model=loaded folder=writable existing=generated`, with constants set and unset, each `generated file ConstProbe.tla remains`. The other six are `line` findings, one for each case with a model and an unreadable folder. The broken jar never reads the folder, so the `OUTPUT_UNWRITABLE` line is missing. All 24 cases pass on the unbroken jar. The `generated-deleted` journey of `verify-tla-plugin` also fails on the broken jar.
 
-Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` lost its `OUTPUT_NOT_GENERATED` guard (built by `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` with the variant `overwrite`). The check printed `FAIL 4 findings in 1 of 24 cases`, all for `model=loaded constants=set folder=writable existing=hand`: the refusal line is missing, the hand-written file changed, a `ConstProbe.cfg` appeared, and the `-q` run exited 0. The jar whose emitter drops `UNCHANGED` passes all 24 cases, because this check never runs TLC.
+Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` lost its `OUTPUT_NOT_GENERATED` guard (built by `.claude/skills/verify-tla-plugin-steps/make-broken-jar.sh` with the variant `overwrite`). The check printed `FAIL 4 findings in 1 of 24 cases`, all for `model=loaded constants=set folder=writable existing=hand`: the refusal line is missing, the hand-written file changed, a `ConstProbe.cfg` appeared, and the `-q` run exited 0. The jar whose emitter drops `UNCHANGED` passes all 24 refusal cases, because they never run TLC. The scope cases run it, so that jar fails them, as in `verify-tla-plugin-steps`.
+
+Two broken jars cover the scope cases. `make-broken-jar.sh` of `verify-tla-plugin-steps` builds them.
+
+- `dropaction`: `Reporter.scope` drops the last action name. Measured, the check prints `FAIL 20 findings in 20 of 24 cases`, all with the condition `scope`: `actions=none, expected C_step1` for the one-step patterns and `actions=C_step1, expected C_step1,C_step2` for the two-step patterns. The 4 cases with no step pass, because they have no name to drop.
+- `noinitial`: `TlaCommand` has no `ONLY_INITIAL_STATES` check. Measured, the check prints `FAIL 36 findings in 12 of 24 cases`: for each of the 12 cases with no enabled step, no refusal line, exit 0 where 2 is expected, and the spec files left behind.
+
+The real jar passes all 48 cases.
 
 ## Not covered
 
+- The properties of the scope line: no scope case has a `PROPERTY`, so `properties=none` is the only value judged. A model with a property is covered by `TlaCommandTest` and `verify-tla-plugin-liveness`.
+- Two classes, a process, or a model whose steps create objects. The scope cases have one class and `objects="1"`.
 - `OUTPUT_UNWRITABLE` from `SpecWriter.write` itself and every `TlcRunner` refusal. With constants set, an unreadable folder prints the `OUTPUT_UNWRITABLE` line twice (observed in U3, not judged). JUnit covers the writer and the runner on fixtures. The check covers the `OUTPUT_UNWRITABLE` of the read, `OUTPUT_NOT_GENERATED` and the files written for a lowered model.
 - What the written spec means. `verify-tla-plugin-steps` covers that.
 - A delete that fails on a file the plugin can read, such as an immutable file. Only an unreadable file fails the same way for every user.
@@ -75,7 +96,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 
 ## CI entry
 
-`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
+`ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. It exits 2 with `missing input: <path>` when the USE home, the plugin jar or `tla2tools.jar` is absent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it under Failsafe, as one line of the Failsafe report.
 
 1. Build the inputs.
 	`bazel test //plugins/TlaPlugin/checks:all`
@@ -83,7 +104,7 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 	`d="$PWD/plugins/TlaPlugin/checks/target"`
 	`.claude/skills/verify-tla-plugin-pipeline/ci.sh "$d/use/use-7.5.0" "$d/use/use-7.5.0/lib/plugins/TlaPlugin.jar" "$d/tla/tla2tools.jar" <work dir>`
 
-`ci.sh` exits 1 when the check fails. It exits 2 with `missing input: <path>` when the USE home or the plugin jar is absent.
+`ci.sh` exits 1 when the check fails.
 
 ## Coverage record
 
@@ -95,12 +116,14 @@ Since U3, a second broken jar covers the write path. In it, `SpecWriter.write` l
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ModelReader.java` | `modelName`, `read` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Source.java` | `of`: the `NO_MODEL` and `CONSTANTS_UNSET` refusals |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | `Lowering` of `probe-constants.use`: the model lowers, so the plugin writes its spec |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | only that a spec and a cfg are written for the lowered model, and the `Next` line and the cfg lines that the scope line names |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | `leftAlone`, the operations that the scope line lists |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the distinct-state count and the initial-state count of `NoError` |
 
-Sync commit: `bcdff459`. U12 adds expression nodes to `Emitter` and writes each new prelude operator only when a module calls it, so a module without a collection keeps its text. The refusals and the files that the command writes, deletes and keeps are unchanged. `it_TlaPluginSkillsIT` runs the check on the U12 jar and it passes. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `983ba30a`. U14 adds the scope line to `Reporter`, the `ONLY_INITIAL_STATES` refusal to `TlaCommand`, `leftAlone` to `StateLowering` and the counts of `NoError` in `TlcRunner`. The 24 refusal cases did not change, and the 24 scope cases are new. The check passes on the U14 jar with 48 cases, and both broken variants fail it. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
 ```
 
 When it shows a change, read the change and confirm that the three conditions still describe it. Then run the check and see the expected result. Move the sync commit forward only after both steps.

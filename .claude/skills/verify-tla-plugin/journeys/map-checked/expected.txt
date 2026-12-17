@@ -1,4 +1,5 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: scope actions=Sys_step left_alone=none invariants=keyOne,keys,values,missing,literal properties=none distinct_states=12 initial_states=1
 cmds.cmd> 
 use> 

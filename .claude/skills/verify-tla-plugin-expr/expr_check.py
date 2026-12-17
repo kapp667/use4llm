@@ -38,6 +38,8 @@ LEAVES = {
     "M": ["Map{1 |-> 2, 2 |-> self.n}", "Map{1 |-> 1, 1 |-> 2}", "Map{self.n |-> 1}"],
     "K": ["1", "2", "self.n"],
     "T": ["Tuple{first=1, second=2}", "Tuple{first=self.n, second=2}", "Tuple{first=2, second=self.n}"],
+    # A collection that is undefined in every state: the attribute `u` is never set. Only the quantifiers read it (#252).
+    "U": ["self.u"],
 }
 # The bodies of the iterators. A body is part of its operation, so an iterator over a leaf has depth 1.
 PREDICATES = ["x > 0", "x <= self.n", "x.mod(2) = 0", "x * x > 2"]
@@ -99,6 +101,8 @@ def templates():
     for p in PREDICATES:
         add("B", "Z", "({0}->exists(x | " + p + "))", False)
         add("B", "Z", "({0}->forAll(x | " + p + "))", False)
+        add("B", "U", "({0}->exists(x | " + p + "))", False, False)
+        add("B", "U", "({0}->forAll(x | " + p + "))", False, False)
         add("Z", "Z", "({0}->select(x | " + p + "))", True)
         add("Z", "Z", "({0}->reject(x | " + p + "))", True)
     for m in MAPPERS:
@@ -203,6 +207,7 @@ class C
 attributes
   n : Integer init: -3
   p : Boolean init: false
+  u : Set(Integer)
 operations
 {ops}
   @tla(step="call")

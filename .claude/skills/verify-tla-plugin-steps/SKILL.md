@@ -155,7 +155,7 @@ A tuple is `(n, b, number of D objects, link)`, with `U` for undefined, `T` and 
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the action of a call step, the continuation form of a body, `Assert`, creation, link insertion and `UNCHANGED` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | `FirstFree`, `UOr`, `UAnd` and `UNot` |
 
-Sync commit: `bcdff459`. U12 adds the rows of sequences, tuples, bags, maps, `powerset` and `functions` to `ExprLowering` and `Emitter`, and the prelude operators that they call. The steps of the scope mean what they meant, because the scope has no such operation and no settings step parameter. `it_TlaPluginSkillsIT` runs the check on the U12 jar and it passes. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `983ba30a`. U14 adds `leftAlone` to `StateLowering` and the undefined-collection rule of a quantifier to `Emitter`. The scope of this skill holds no quantifier, so the lowering of assignment, `if`, `assert`, creation and link insertion means what it meant. The full scope passes on the U14 jar with 279 bodies and 7524 cases (measured). The judge changed in the same unit: an error case agrees only with no successor or the pool bound, and a parse failure names its action. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java
