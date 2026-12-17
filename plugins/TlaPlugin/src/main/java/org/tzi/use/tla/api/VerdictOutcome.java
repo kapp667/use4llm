@@ -5,6 +5,7 @@ package org.tzi.use.tla.api;
  * The outcome of a run: its name in tla-verdict.json and its exit status under -q.
  */
 public enum VerdictOutcome {
+	GENERATED("generated", 0),
 	PASS("pass", 0),
 	INTERNAL_ERROR("internal_error", 2),
 	PARTIAL_PASS("partial_pass", 3),

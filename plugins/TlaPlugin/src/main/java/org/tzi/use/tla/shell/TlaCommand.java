@@ -111,6 +111,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			return;
 		}
 		SpecFiles files = ((Ok<SpecFiles>) written).value();
+		outcome = VerdictOutcome.GENERATED;
 		if (args.check()) {
 			checkWith(files, args, name, lowered, spec);
 		}

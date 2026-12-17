@@ -116,6 +116,7 @@ operations
     r := new Refusal; r.name := 'NAME_CLASH'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'NAME_RESERVED'; r.template := '{} is not supported.';
     o := new VerdictOutcome; o.name := 'pass'; o.status := 0;
+    o := new VerdictOutcome; o.name := 'generated'; o.status := 0;
     o := new VerdictOutcome; o.name := 'internal_error'; o.status := 2;
     o := new VerdictOutcome; o.name := 'partial_pass'; o.status := 3;
     o := new VerdictOutcome; o.name := 'refused'; o.status := 4;
@@ -179,8 +180,9 @@ attributes
   template : String
 end
 
--- An outcome of tla -check: its name in tla-verdict.json and the exit status of a use -q run that ends with it.
-@tla(objects="10")
+-- An outcome of tla: its name in tla-verdict.json and the exit status of a use -q run that ends with it.
+-- Status 0 is success: pass after TLC, generated when the run wrote the spec and did not call TLC.
+@tla(objects="11")
 class VerdictOutcome
 attributes
   name : String
@@ -308,7 +310,7 @@ context Method inv UniqueMethod:
   self.port.methods->forAll(m | m <> self implies (m.name <> self.name or m.params <> self.params))
 context VerdictOutcome inv OneStatusPerOutcome:
   (self.status = 0 or (self.status >= 2 and self.status <= 125))
-    and VerdictOutcome.allInstances()->forAll(o | o <> self implies (o.name <> self.name and o.status <> self.status))
+    and VerdictOutcome.allInstances()->forAll(o | o <> self implies (o.name <> self.name and (self.status = 0 or o.status <> self.status)))
 -- Never wrong in silence: a refused run leaves no spec, reports, and exits 4; a done run leaves a spec and exits 0.
 context Run inv RefusedLeavesNoSpec:
   self.stage = 'refused' implies (not self.files and self.reported and self.exitCode = 4)

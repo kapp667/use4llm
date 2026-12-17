@@ -509,6 +509,7 @@ The self-model holds the table, and the build generates `org.tzi.use.tla.api.Ver
 | `outcome` in the verdict file | `-q` status | When |
 | --- | --- | --- |
 | `pass` | 0 | TLC found no error and the distinct states exceed the initial states |
+| `generated` | 0 | `tla` without `-check` wrote the spec and did not call TLC |
 | none | 1 | USE's final `check` failed and nothing else was reported |
 | `internal_error` | 2 | `PluginError` (`INTERNAL_ERROR`), or an error with no status |
 | `partial_pass` | 3 | Reserved for a later unit. No code path produces it |
@@ -520,7 +521,7 @@ The self-model holds the table, and the build generates `org.tzi.use.tla.api.Ver
 | `property_violated` | 13 | `PropertyViolated` |
 | `evaluation_error` | 14 | `EvaluationError` |
 
-The statuses 10 to 14 are TLC's own exit statuses. A status that two outcomes share would hide one of them, and the plugin's own 5 differs from the 124 of GNU `timeout`.
+The statuses 10 to 14 are TLC's own exit statuses. A status that two outcomes share would hide one of them. Status 0 is the one exception. Only a run with `-check` gives `pass`, and only a run without it gives `generated`. The plugin's own 5 differs from the 124 of GNU `timeout`.
 
 The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one JSON object on one line with a trailing newline, and its keys come in this order.
 
