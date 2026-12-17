@@ -1,6 +1,6 @@
 # Refusals before any file is written
 
-The command reads the session, checks it, lowers the model, and stops at the first stage that refuses. Each refusal is one line `Error: tla: <CODE> <element>: <message>` in USE's error log, so a `-q` run exits 4 with the status of its outcome, or 2 when USE reports an error of its own, such as a `check` that constants without values block. The command writes no spec file.
+The command reads the session, checks it, lowers the model, and stops at the first stage that refuses. Each refusal is one line `Error: tla: <CODE> <element>: <message>` in USE's error log, so a `-q` run exits 4 with the status of its outcome, or 2 when USE reports an error of its own, such as the failed `check` of a model whose constants have no values. The command writes no spec file.
 
 ## Sub-features
 

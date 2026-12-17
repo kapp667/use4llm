@@ -466,7 +466,7 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 
 ### TlcRunner
 - Input: the `SpecFiles` that `SpecWriter` wrote, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
-- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its bound (`-timeout`, 600 seconds by default: the runner reads TLC's output on another thread, waits for the process with the bound, and on expiry destroys it and its descendants), a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `PluginError` with SANY's text.
+- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its bound (`-timeout`, 600 seconds by default), a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `PluginError` with SANY's text. The runner reads TLC's output on another thread and waits for the process with the bound. On expiry it destroys the process and its descendants.
 - Never: reads a verdict from the exit code alone, passes `-deadlock` on its own initiative, or skips a line of TLC's output. Owns: the TLC process and its working folder.
 
 It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>`, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it.
@@ -493,7 +493,7 @@ tla <outDir>                write <Model>.tla and <Model>.cfg into <outDir>
 tla -check <outDir>         write both, run TLC on them, and print the verdict
 ```
 
-`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. `-timeout <seconds>` (an integer of at least 1) bounds the TLC run, 600 by default, and a run past the bound ends with `TLC_TIMEOUT` (status 5, #209). A CI job sets the bound with `tla -check -timeout <seconds>`; the bound is the option itself. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
+`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. `-timeout <seconds>` (an integer of at least 1) bounds the TLC run, 600 by default, and a run past the bound ends with `TLC_TIMEOUT` (status 5, #209). A CI job sets the bound with `tla -check -timeout <seconds>`. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
 
 ```
 ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)

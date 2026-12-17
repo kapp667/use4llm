@@ -99,7 +99,7 @@ The journeys `quiet-exit` and `quiet-exit-only` of `verify-use` fail on the jar 
 | `use-core/src/main/java/org/tzi/use/util/Log.java` | `error(String, int)`, `quietExitStatus` and the flag of `error(String)`: the rule |
 | `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java` | `cmdExit` and the exit branch of `processLine`: the final check at `exit`, `q` and `quit` under `-q`, and the status that it passes to `System.exit` |
 
-Sync commit: `91ebaa76`. This commit only drops comments from the covered files, so the check was not rerun on it. The sync commit before it was `7b68a35d`. The check passed on the head of U15, which holds this commit.
+Sync commit: `91ebaa76`. This commit only drops comments from the covered files, so the check was not rerun on it. The sync commit before it was `7b68a35d`. The check passed on the head of U15 at `7b68a35d`.
 
 To see whether the covered code changed since then, run this command.
 

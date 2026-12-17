@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-pipeline
-description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), and that `tla -check` states what a pass covered and refuses a run that checked only the initial states, for every model with 0, 1 or 2 settings steps, enabled or not, 0 or 1 invariant and 0 or 1 operation left alone (24 cases), and gives each outcome of the table its own `-q` exit status and a `tla-verdict.json` that names the same outcome (7 outcome cases and the timeout), and writes the verdict `generated` for a run that only writes the spec, by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering, StateLowering, TlcRunner or Emitter.
+description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), and that `tla -check` states what a pass covered and refuses a run that checked only the initial states, for every model with 0, 1 or 2 settings steps, enabled or not, 0 or 1 invariant and 0 or 1 operation left alone (24 cases), and gives each outcome of the table its own `-q` exit status and a `tla-verdict.json` that names the same outcome, `generated` for a run that only writes the spec included (7 outcome cases and the timeout), by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering, StateLowering, TlcRunner or Emitter.
 ---
 
 # Verify the tla command's refusal pipeline
@@ -59,7 +59,7 @@ Each case runs in a fresh folder. The model is `p2p/tla-plugin/handover/models/b
 
 The refusal cases with a model and constants set cover the outcome `generated`. Those runs call `tla out` with no `-check` and write the spec and the cfg. The check reads the verdict file for the outcome `generated`, status 0, and no other key.
 
-`timeout_case` runs `unbounded` (a counter with no precondition) with `tla -check -timeout 5` under `-q`. A runner that never gives up is killed after 60 seconds, and its processes are killed by the path of the run folder.
+`timeout_case` runs `unbounded` (a counter with no precondition) with `tla -check -timeout 5` under `-q`. The check kills a runner that never gives up after 60 seconds, and kills its processes by the path of the run folder.
 
 ### The scope cases
 
@@ -104,11 +104,11 @@ Two broken jars cover the scope cases. `make-broken-jar.sh` of `verify-tla-plugi
 Two more broken jars cover the outcome cases. `make-broken-jar.sh` of `verify-tla-plugin-steps` builds them.
 
 - `verdictpass`: `SpecWriter` records an outcome with a TLC status (10 to 14) as `pass` with status 0. Measured, the check prints `FAIL 4 findings in 4 of 24 cases`, one `verdict` finding for each of invariant violated, property violated, deadlock and evaluation error: `outcome pass status 0, expected invariant_violated 12`. The pass, refusal and timeout cases still agree with the file, so only the four cases with a TLC status fail.
-- `notimeout`: `TlcRunner` waits for TLC with no bound, which is what the runner did before U15. Measured, the check prints `FAIL 2 findings` for the timeout case: the run was still going after 60 s, and a process of the run was left.
+- `notimeout`: `TlcRunner` waits for TLC with no bound, which is what the runner did before U15. Measured, the check prints `FAIL 2 findings` for the timeout case. The run was still going after 60 s, and a process of the run was left.
 
 One more broken jar covers the outcome `generated`. `make-broken-jar.sh` of `verify-tla-plugin-steps` builds it.
 
-- `nogenerated`: `TlaCommand` does not set the outcome `generated` after it writes the spec, which is the code before #270. Measured, the check prints `FAIL 2 findings in 2 of 24 cases`, both with the condition `verdict`, for `model=loaded constants=set folder=writable` with the existing file `absent` and `generated`: the file says `internal_error` with status 2, expected `generated` with status 0. The 22 other refusal cases, the scope cases, the outcome cases and the timeout case pass.
+- `nogenerated`: `TlaCommand` does not set the outcome `generated` after it writes the spec, which is the code before #270. Measured, the check prints `FAIL 2 findings in 2 of 24 cases`, both with the condition `verdict`, for `model=loaded constants=set folder=writable` with the existing file `absent` and `generated`. The file says `internal_error` with status 2, where `generated` with status 0 is expected. The 22 other refusal cases, the scope cases, the outcome cases and the timeout case pass.
 
 The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome cases and the timeout case.
 
