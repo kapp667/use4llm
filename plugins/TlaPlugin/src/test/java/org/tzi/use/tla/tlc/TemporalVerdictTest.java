@@ -15,12 +15,12 @@ class TemporalVerdictTest {
 	void C8_twoViolatedPropertiesAreOneVerdictNamingBoth() {
 		TlcVerdict verdict = Out.ok(TlcRunner.parse(Env.resource("tlc/TemporalPlural.out"), "Counter"));
 		PropertyViolated violated = assertInstanceOf(PropertyViolated.class, verdict, verdict.toString());
-		assertEquals("Eventually_Counter_isTwo, LeadsTo_Counter_isZero_isTwo", violated.name());
+		assertEquals("Eventually_Counter_isTwo, LeadsTo_Counter_isZero_isTwo", String.join(", ", violated.names()));
 	}
 
 	@Test
 	void C8_oneViolatedPropertyIsAVerdictNamingIt() {
 		TlcVerdict verdict = Out.ok(TlcRunner.parse(Env.resource("tlc/TemporalSingular.out"), "Counter"));
-		assertEquals("Eventually_Counter_isTwo", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).name());
+		assertEquals("Eventually_Counter_isTwo", String.join(", ", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).names()));
 	}
 }

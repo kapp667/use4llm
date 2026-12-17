@@ -93,7 +93,7 @@ public final class ProcessClaims implements Function<CoverageRow, LiveClaim> {
 	}
 
 	private static boolean propertyViolated(String file, String name, Optional<Mutation> mutant) {
-		return verdict(file, mutant) instanceof PropertyViolated v && v.name().equals(name);
+		return verdict(file, mutant) instanceof PropertyViolated v && v.names().equals(java.util.List.of(name));
 	}
 
 	/** Every refusal of the model: those of the read stage, or else those of the plan. Empty when both stages accept it. */

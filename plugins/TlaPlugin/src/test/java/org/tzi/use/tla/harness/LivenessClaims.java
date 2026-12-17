@@ -49,7 +49,7 @@ public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
 
 	private static boolean violated(String file, String property, Optional<Mutation> mutant) {
 		TlcVerdict verdict = StepRun.checked(resource(file), mutant);
-		return verdict instanceof PropertyViolated v && v.name().equals(property);
+		return verdict instanceof PropertyViolated v && v.names().equals(List.of(property));
 	}
 
 	private static boolean deadlock(String file, Optional<Mutation> mutant) {

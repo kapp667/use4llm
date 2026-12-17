@@ -37,7 +37,7 @@ public final class RefinesClaims implements Function<CoverageRow, LiveClaim> {
 	/** The verdict of the spec of a model with the mutant, which must be NoError or PropertyViolated of Refines. */
 	public static TlcVerdict verdict(String file, Optional<Mutation> mutant) {
 		TlcVerdict verdict = StepRun.checked(lowered(file), mutant);
-		if (verdict instanceof NoError || verdict instanceof PropertyViolated violated && violated.name().equals("Refines")) {
+		if (verdict instanceof NoError || verdict instanceof PropertyViolated violated && violated.names().equals(java.util.List.of("Refines"))) {
 			return verdict;
 		}
 		throw new AssertionError("TLC gave neither NoError nor a violation of Refines on " + file + ": " + verdict);

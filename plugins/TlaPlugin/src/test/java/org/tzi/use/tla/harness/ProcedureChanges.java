@@ -99,6 +99,6 @@ public final class ProcedureChanges {
 		if (edited.equals(text)) {
 			throw new IllegalStateException("mutation " + mutation + " leaves the spec unchanged: no text matches " + pattern);
 		}
-		return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
+		return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg(), spec.actions());
 	}
 }

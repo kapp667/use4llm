@@ -18,7 +18,7 @@ public final class RefinesChanges {
 	public static SpecChange mapDropped() {
 		return new SpecChange(spec -> new GeneratedSpec(
 				new Module(spec.main().name(), edit("RefinementMapDropped", spec.main().tla(), "(?s)(\\nAbs == INSTANCE \\w+)\\s+WITH\\s.*?(?=\\n\\S)", "$1")),
-				spec.atomic(), spec.cfg()));
+				spec.atomic(), spec.cfg(), spec.actions()));
 	}
 
 	/** The atomic module allows every change: Next is TRUE, so Spec == [][TRUE]_vars holds of every behavior. */
@@ -26,7 +26,7 @@ public final class RefinesChanges {
 		return new SpecChange(spec -> {
 			Module atomic = spec.atomic().orElseThrow(() -> new IllegalStateException("mutation AtomicAnyChange: the spec has no atomic module"));
 			return new GeneratedSpec(spec.main(),
-					Optional.of(new Module(atomic.name(), edit("AtomicAnyChange", atomic.tla(), "(?s)\\nNext ==.*?(?=\\n\\S)", "\nNext == TRUE"))), spec.cfg());
+					Optional.of(new Module(atomic.name(), edit("AtomicAnyChange", atomic.tla(), "(?s)\\nNext ==.*?(?=\\n\\S)", "\nNext == TRUE"))), spec.cfg(), spec.actions());
 		});
 	}
 
@@ -34,7 +34,7 @@ public final class RefinesChanges {
 	public static SpecChange mapConstant() {
 		return new SpecChange(spec -> new GeneratedSpec(
 				new Module(spec.main().name(), edit("MapConstant", spec.main().tla(), "(IF self \\\\in \\w+ THEN )[^\\n]*?( ELSE \\w+\\[self\\]\\])", "$1TRUE$2")),
-				spec.atomic(), spec.cfg()));
+				spec.atomic(), spec.cfg(), spec.actions()));
 	}
 
 	private static String edit(String mutation, String text, String pattern, String replacement) {

@@ -182,7 +182,7 @@ class RefinesClaimsTest {
 		assertInstanceOf(NoError.class, verdict, verdict.toString());
 		// The plugin's own verdict is the judge's: violated at the same depth, with the trace of the judge.
 		PropertyViolated violated = assertInstanceOf(PropertyViolated.class, StepRun.checked(lowered, Optional.empty()));
-		assertEquals("Refines", violated.name());
+		assertEquals(java.util.List.of("Refines"), violated.names());
 		assertEquals(4, violated.trace().size());
 	}
 }

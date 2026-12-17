@@ -171,6 +171,6 @@ class CallRecordClaimsTest {
 		assertEquals(List.of("Error: tla: PROPERTY_VIOLATED LeadsTo_Bank_busy_idle after 4 steps"), run.matching("Error: tla:"), run.transcript());
 		assertEquals(13, UseShell.exitCode(Env.tempDir("u5-unfair-q"), model, CHECK));
 		TlcVerdict verdict = CallClaims.verdict("g1-locked.use", mutation("WeakFairnessDropped"));
-		assertEquals("LeadsTo_Bank_busy_idle", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).name());
+		assertEquals("LeadsTo_Bank_busy_idle", String.join(", ", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).names()));
 	}
 }

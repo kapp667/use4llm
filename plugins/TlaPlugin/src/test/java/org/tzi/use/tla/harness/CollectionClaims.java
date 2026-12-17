@@ -68,7 +68,7 @@ public final class CollectionClaims implements Function<CoverageRow, LiveClaim> 
 		if (cfg.equals(spec.cfg())) {
 			throw new IllegalStateException("no line INVARIANT " + name + " in the cfg:\n" + spec.cfg());
 		}
-		return new GeneratedSpec(spec.main(), spec.atomic(), cfg);
+		return new GeneratedSpec(spec.main(), spec.atomic(), cfg, spec.actions());
 	}
 
 	private static TlcVerdict run(GeneratedSpec spec) {

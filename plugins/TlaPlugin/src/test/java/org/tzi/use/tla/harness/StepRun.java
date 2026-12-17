@@ -74,7 +74,7 @@ public final class StepRun {
 		}
 		String bound = "\nMutantBound == TLCGet(\"level\") <= " + MUTANT_DEPTH;
 		String cfg = spec.cfg().endsWith("\n") ? spec.cfg() : spec.cfg() + "\n";
-		return new GeneratedSpec(new Module(spec.main().name(), tla.substring(0, end) + bound + tla.substring(end)), spec.atomic(), cfg + "CONSTRAINT MutantBound\n");
+		return new GeneratedSpec(new Module(spec.main().name(), tla.substring(0, end) + bound + tla.substring(end)), spec.atomic(), cfg + "CONSTRAINT MutantBound\n", spec.actions());
 	}
 
 	/**

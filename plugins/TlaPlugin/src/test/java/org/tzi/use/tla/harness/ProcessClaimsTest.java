@@ -161,7 +161,7 @@ class ProcessClaimsTest {
 		assertTlc(tlc(out, "Loop"), NO_ERROR, 25);
 		assertMutantChangesTheSpec("u9a-loop-done.use", "ProcessFairnessDropped");
 		TlcVerdict unfair = ProcessClaims.verdict("u9a-loop-done.use", mutation("ProcessFairnessDropped"));
-		assertEquals(ProcessClaims.ALL_DONE, assertInstanceOf(PropertyViolated.class, unfair, unfair.toString()).name());
+		assertEquals(ProcessClaims.ALL_DONE, String.join(", ", assertInstanceOf(PropertyViolated.class, unfair, unfair.toString()).names()));
 		assertClaimKillsItsMutant("b-18", "ProcessFairnessDropped");
 	}
 

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import org.tzi.use.tla.api.GeneratedSpec;
 import org.tzi.use.tla.api.Module;
@@ -21,7 +22,7 @@ public final class Specs {
 
 	public static GeneratedSpec generated(String name, String tla, String cfg) {
 		ModuleName module = Out.ok(ModuleName.of(name));
-		return new GeneratedSpec(new Module(module, tla), Optional.empty(), cfg);
+		return new GeneratedSpec(new Module(module, tla), Optional.empty(), cfg, List.of());
 	}
 
 	public static GeneratedSpec constProbe() {

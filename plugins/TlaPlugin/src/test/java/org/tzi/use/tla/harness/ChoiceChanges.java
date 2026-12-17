@@ -62,6 +62,6 @@ public final class ChoiceChanges {
 
 	private static GeneratedSpec text(String mutation, GeneratedSpec spec, String from, String to) {
 		String edited = ClaimModels.edit(mutation, spec.main().tla(), from, to);
-		return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
+		return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg(), spec.actions());
 	}
 }
