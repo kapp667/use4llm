@@ -1273,7 +1273,6 @@ final class Emitter {
 				st.locals.put(q.v().name(), saved);
 			}
 			String quant = "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
-			// As AnyOf: a quantifier over an undefined collection is undefined, as USE's evaluator gives (#252).
 			return undef(q.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + quant + ")" : quant;
 		}
 		return exU11(e, st);

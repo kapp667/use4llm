@@ -336,10 +336,6 @@ def chunk_digest(identity, wdir, name, chunk, use):
 
 
 def parse_findings(wdir, name, output, chunk):
-    """Names the bodies whose generated action TLC cannot parse (#177).
-
-    SANY reports a position as `line N, column M`. Every generated action is one line of the chunk's module,
-    `C_op<i> == ...`, so the position names the action and the body of operation i."""
     labels = {i: f"op{i} [{body or 'empty'}{' pre ' + pre if pre else ''}]" for i, (body, pre) in chunk}
     with open(os.path.join(wdir, "out", f"{name}.tla"), encoding="utf-8") as fh:
         module = fh.read().splitlines()
@@ -400,7 +396,6 @@ def check_chunk(args, idx, chunk, wroot):
         if batch:
             res = run_tlc(args.tlc_jar, wdir, name, f"C_op{i}", [sts[si] for si in batch], f"t{i}")
             if res[0] == "parse":
-                # Every body of the chunk shares the module, so one parse failure ends the chunk.
                 findings += parse_findings(wdir, name, res[1], chunk)
                 if not args.keep:
                     shutil.rmtree(wdir)

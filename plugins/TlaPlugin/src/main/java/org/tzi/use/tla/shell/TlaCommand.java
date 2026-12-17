@@ -87,7 +87,6 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			List<String> actions = Reporter.actions(spec);
 			Reporter.scope(done, actions, lowered, spec);
 			if (done.distinct() == done.initial()) {
-				// No step left the initial states, so the run checked them alone: never a full pass (#256).
 				refuse(List.of(Refusal.of(RefusalCode.ONLY_INITIAL_STATES, Site.of(spec.main().name().value()), done.distinct(),
 						actions.isEmpty() ? "Next declares no action" : "no action of Next leads to a new state")), name, args.outDir());
 			}

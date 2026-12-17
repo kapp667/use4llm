@@ -50,10 +50,6 @@ final class Reporter {
 		}
 	}
 
-	/**
-	 * The scope line of a run with no error. The names come from the generated Next, the cfg and the lowered model,
-	 * never from TLC's output, and the counts from TLC.
-	 */
 	static void scope(NoError done, List<String> actions, LoweredModel lowered, GeneratedSpec spec) {
 		System.out.println("tla: scope actions=" + names(actions)
 				+ " left_alone=" + names(lowered.leftAlone().stream().map(OpRef::toString).sorted().toList())
@@ -61,7 +57,6 @@ final class Reporter {
 				+ " distinct_states=" + done.distinct() + " initial_states=" + done.initial());
 	}
 
-	/** The name of each disjunct of Next in the main module: an action name, or the operator under an \E over a pool. */
 	static List<String> actions(GeneratedSpec spec) {
 		String next = spec.main().tla().lines().filter(l -> l.startsWith(NEXT)).findFirst().orElse(NEXT + "FALSE").substring(NEXT.length());
 		if (next.equals("FALSE")) {

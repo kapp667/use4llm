@@ -381,10 +381,6 @@ public final class TlcRunner {
 		return first.substring(first.indexOf(DIGEST) + DIGEST.length());
 	}
 
-	/**
-	 * The SHA-256 of what follows the header line of the main module, the atomic module and the cfg, in that order: the
-	 * digest that SpecWriter put in each header. A hand edit below a kept header changes it (#233, item 1).
-	 */
 	private static String bodyDigest(SpecFiles files) {
 		StringBuilder all = new StringBuilder(body(files.main()));
 		files.atomic().ifPresent(atomic -> all.append(body(atomic)));
