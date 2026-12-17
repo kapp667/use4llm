@@ -24,6 +24,7 @@ import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Specs;
+import org.tzi.use.tla.support.UseShell;
 
 /** Claims S11 to S20. Needs the pinned tla2tools.jar from the system property tla.tlc.jar. */
 class TlcRunnerTest {
@@ -196,5 +197,18 @@ class TlcRunnerTest {
 		Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
 		assertNoNewNames(tmp, "tla-tlc", beforeWork);
 		assertNoNewNames(tmp, "tlc-", beforeTlc);
+	}
+
+	/** TLC's initial-state count, not its generated-state count, is what a NoError reports as {@code initial}. */
+	@Test
+	void U14_S6_theThirdCountOfANoErrorIsTheInitialStateCountOfALoopingModel() throws IOException {
+		Path cwd = Env.tempDir("u14s6");
+		Path model = Files.writeString(cwd.resolve("locked.use"), Env.resource("models/u9c-locked.use"));
+		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
+		assertTrue(run.matching("tla: ").isEmpty(), run.transcript());
+		SpecFiles files = new SpecFiles(cwd.resolve("out/Locked.tla"), Optional.of(cwd.resolve("out/LockedAtomic.tla")), cwd.resolve("out/Locked.cfg"));
+		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
+		assertEquals("NoError[distinct=17, initial=1, graph=Optional.empty]", verdict.toString());
+		assertEquals(List.of("distinct", "initial", "graph"), java.util.Arrays.stream(NoError.class.getRecordComponents()).map(c -> c.getName()).toList());
 	}
 }
