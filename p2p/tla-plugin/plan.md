@@ -154,6 +154,7 @@ Each unit below has the same items.
 | Open class a issues of the plugin and its checks | 8 | 0 |
 
 No corpus model can pass with an action before U16, so no row reaches `exit_q` 0 with `scope` yes. The probes of n-3 cover that case.
+- [ ] Issues taken in passing, because U14 already changes their code: #220 item 1, the empty `check` output, which the scope line of n-3 closes. #224 item "any message" and #177, a steps chunk whose spec TLC cannot parse, both in `steps_check.py` with #241 at commit 14. #240, a quantifier over a set that holds an undefined value, is not in the spec of `73a23166`. It moves to U18, where the quantifier lowering is taken again.
 - [ ] Build phase: High weight. Each commit runs only the targets it names, with `--config=ci`.
   1. `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, with the columns of question 6. Check: the run gives 3 rows `pass` with `exit_q` 0 and `scope` no, and 41 rows `refused`, as `corpus-base.tsv`. `ruff check` passes on the file.
   2. Refactor: rename `NoError.generated` to `initial` (#239). Check: `//plugins/TlaPlugin:it_TlcRunnerTest` and `//plugins/TlaPlugin:it_TlcRunnerStepsTest` pass.
@@ -205,6 +206,7 @@ No corpus model can pass with an action before U16, so no row reaches `exit_q` 0
   - Live: one refused model, one violated invariant and one pass under `use -q`. Pass: three distinct exit statuses, each equal to the outcome in its verdict file.
   - Formal: maintain `verify-tla-plugin-pipeline` with the outcome table. Every outcome gives its status and a verdict file that the schema check accepts. Broken variant: a writer that records a violation as a pass must fail.
   - Perf: the timeout fires before the set timeout plus 5 seconds.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: #232, #27 and the exit part of #18, because U15 changes how USE reports an outcome. #224 item "quiet exit status". #230, the cut refusal text of the process check, and the unused limit codes and the no-domain message of #254, because U15 names every outcome and its code.
 - [ ] Build phase: Full USE if the build phase changes USE, else High weight. The prototype's closing edit writes the rest of this item.
 
 ### U16 A slice instead of a whole-model refusal
@@ -235,6 +237,7 @@ No corpus model can pass with an action before U16, so no row reaches `exit_q` 0
   - Live: `Graph.use`, refused today by `POSTCONDITION` alone, then `tla -check`. Pass: a partial pass whose report lists each postcondition as "not checked".
   - Formal: create `verify-tla-plugin-slice`, commit 9.
   - Perf: none.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: #28, `check` reports 0 failures when an invariant's evaluation throws, and #29, an init or derive exception that becomes an undefined value, because USE is the judge of the slice and must not be silent. #54, Integer arithmetic that wraps at 32 bits, as a named source of disagreement between TLC and USE. #218 and #47, because the replay goes through `step` and its undo. NullAway and the Error Prone rules beyond `CheckReturnValue` and `UnusedVariable`, for the plugin only, because U16 adds the most new plugin code: the prototype counts their findings on the head and enables them when the count is small.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U17 USE checks the postconditions on TLC's traces
@@ -259,6 +262,7 @@ No corpus model can pass with an action before U16, so no row reaches `exit_q` 0
   - Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
   - Formal: commit 3.
   - Perf: none.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U18 Lowering in measured frequency order
@@ -283,6 +287,7 @@ No corpus model can pass with an action before U16, so no row reaches `exit_q` 0
   - Live: `percom.use`, refused today by `UNKNOWN_EXPRESSION` alone, then `tla -check`. Pass: its invariants that use navigation are checked.
   - Formal: maintain `verify-tla-plugin-expr` with the new rows. Broken variant: a navigation that returns the empty set for a link at the bound must fail.
   - Perf: none.
+- [ ] Issues taken in passing, each when its construct comes up in the frequency order: #240 (from U14), #211 and #230, generated names that clash, the nested `sortedBy` and the missing conversion rows of #254, #43, a `for` loop over an undefined collection, and #53, the statements that `MStatementVisitor` skips.
 - [ ] Build phase: the weight of each construct. Standard applies to a row that an existing formal skill judges, High to a construct with a new judge, and Full USE to a construct that changes USE. The prototype's closing edit writes the rest of this item.
 
 ### Where each choice of the replan is settled
