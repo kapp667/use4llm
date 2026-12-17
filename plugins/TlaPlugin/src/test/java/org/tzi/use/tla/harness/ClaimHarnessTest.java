@@ -54,11 +54,29 @@ class ClaimHarnessTest {
 	/** A mutant whose spec TLC cannot run is no kill: the claim run fails instead of returning false. */
 	@Test
 	void H13_aMutantWhoseTlcRunFailsFailsTheClaimRunInsteadOfKillingTheMutant() {
-		Mutation stringForNumber = new ProgramChange(program -> (org.tzi.use.tla.core.Program) IrRewrite.rewrite(program,
-				node -> node instanceof org.tzi.use.tla.api.Ir.IntLit ? new org.tzi.use.tla.api.Ir.StrLit("not a number") : node));
 		LiveClaim claim = new AllClaims().apply(row("b-44"));
 		assertTrue(claim.holds(Optional.empty()));
-		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(stringForNumber)));
+		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(ExprChanges.stringForNumber())));
+	}
+
+	/** U14 S12 (#213 item 3): a mutant run that throws is an error of the run, and counts as failed. It is no kill and no survivor. */
+	@Test
+	void U14_S12_aMutantRunThatThrowsCountsAsAFailedClaim() {
+		Summary byAssertion = ClaimHarness.run(List.of(row("a-17")), CLOSED, r -> mutant -> {
+			if (mutant.isPresent()) {
+				throw new AssertionError("TLC stopped on the mutant");
+			}
+			return true;
+		});
+		assertEquals("claims live=1 pending=0 failed=1 surviving-mutants=0", byAssertion.line());
+		assertFalse(byAssertion.ok());
+		Summary byException = ClaimHarness.run(List.of(row("a-17")), CLOSED, r -> mutant -> {
+			if (mutant.isPresent()) {
+				throw new IllegalStateException("the mutant has no model");
+			}
+			return true;
+		});
+		assertEquals("claims live=1 pending=0 failed=1 surviving-mutants=0", byException.line());
 	}
 
 	/**

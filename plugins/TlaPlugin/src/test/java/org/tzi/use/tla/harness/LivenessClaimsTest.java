@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -139,5 +140,13 @@ class LivenessClaimsTest {
 		assertPropertyViolated("Eventually_Counter_isThree", verdict(three));
 		assertNotEquals(verdict(three), verdict(three, mutation("PreconditionWidened")));
 		assertClaimKillsItsMutant("b-32", "PreconditionWidened");
+	}
+
+	/** U14 S13 (#213 item 3): a mutant whose TLC run fails is an error of the claim, not a kill. */
+	@Test
+	void U14_S13_aMutantWhoseTlcRunFailsFailsTheClaimInsteadOfKillingTheMutant() {
+		LiveClaim claim = claim("b-30");
+		assertTrue(claim.holds(Optional.empty()), "b-30 holds on the plugin");
+		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(ExprChanges.stringForNumber())));
 	}
 }

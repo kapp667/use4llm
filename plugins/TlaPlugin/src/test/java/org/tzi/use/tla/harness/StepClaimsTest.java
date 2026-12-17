@@ -1,6 +1,7 @@
 package org.tzi.use.tla.harness;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -112,6 +113,14 @@ class StepClaimsTest {
 			var to = graph.states().get(e.to()).values();
 			return from.get("C_b").contains("FALSE") && from.get("C_n").contains(":> 0") && to.get("C_n").contains(":> 2");
 		}), "a call step takes the else branch: n goes from 0 to 2 with b false");
+	}
+
+	/** U14 S13 (#213 item 3): a mutant whose TLC run fails is an error of the claim, not a kill. */
+	@Test
+	void U14_S13_aMutantWhoseTlcRunFailsFailsTheClaimInsteadOfKillingTheMutant() {
+		LiveClaim claim = new StepClaims().apply(row("b-34"));
+		assertTrue(claim.holds(Optional.empty()), "b-34 holds on the plugin");
+		assertThrows(AssertionError.class, () -> claim.holds(Optional.of(ExprChanges.stringForNumber())));
 	}
 
 	@Test
