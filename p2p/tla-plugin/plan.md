@@ -181,33 +181,95 @@ No corpus model can pass with an action before U16, so no row reaches `exit_q` 0
 
 ### U15 One exit status per outcome, and a verdict file
 
-- [ ] Depends on: U14.
-- [ ] Need: a CI job tells each outcome of the plugin apart from the exit status alone, and reads the same outcome from a file, with no console text. The outcomes are those at the U14 head and the partial pass that U16 adds. The open issues on outcome reports close: #209 on the TLC timeout and #206 on the names that `PROPERTY_VIOLATED` prints.
-- [ ] Measure: runs whose outcome a CI job reads with no console text, 0 of 44 today. Outcomes that share an exit status, 2 today. The prototype sets the target.
-- [ ] Prototype questions:
+- [x] Depends on: U14.
+- [x] Need: a CI job tells each outcome of the plugin apart from the exit status alone, and reads the same outcome from a file, with no console text. The outcomes are those at the U14 head and the partial pass that U16 adds. The open issues on outcome reports close: #209 on the TLC timeout and #206 on the names that `PROPERTY_VIOLATED` prints.
+- [x] Measure: runs whose outcome a CI job reads with no console text, 0 of 44 today. Outcomes that share an exit status, 2 today. The prototype sets the target.
+- [x] Prototype questions:
   1. Which exit status does each outcome get? Which statuses do `use -q` and common CI runners already give a meaning?
   2. Can the plugin set the exit status of a `use -q` run with no change to USE? If USE must change, what is the smallest change that stays compatible with `develop`?
   3. What format, name and place does the verdict file take, so that a CI job reads it with standard tools? What does the file hold on a refusal?
   4. Does a refused run still leave no `.tla` or `.cfg` file once it writes a verdict file?
   5. Does an explicit `exit` after a clean run exit 0 today (#232), and does the chosen exit status need #232 fixed? Choice 3 gives the rule that turns the answer into the decision.
   6. How does the TLC timeout fail today (#209), and how does a CI job set its bound?
-- [ ] Leads from the review, hypotheses that the prototype tests:
-  - Files: `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java`, `use-core/src/main/java/org/tzi/use/util/Log.java`, their tests, `.claude/skills/verify-use/`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/store/**`, `src/**/tlc/**`, `plugins/TlaPlugin/model/**`, the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`.
-  - Change: USE gains one way for a shell command to report an outcome status, and the `-q` run exits with the most severe status reported. An explicit `exit` after a clean run exits 0 (#232). The plugin maps each outcome to its status (now U15 question 1) and writes a verdict file next to the spec on every outcome (now U15 question 3). The TLC timeout fires and is set by a command option (#209). `PROPERTY_VIOLATED` joins names with one separator (#206).
-  - Commits, each with its check:
-    1. and 2. USE test, then USE code: the status API and #232. Check: the test fails on the parent, then passes. The USE commits follow `playbooks/use-change.md`.
-    3. The `verify-use` journey and the formal check of the exit table. The scope is every outcome, with and without `-q`, and with and without an explicit `exit`. Broken variant: a shell that keeps the last status instead of the most severe one must fail.
-    4. and 5. Plugin test, then code: each outcome gives its status and its verdict file. A refused run leaves the verdict file and no `.tla` or `.cfg` file, so claim b-7 still holds.
-    6. and 7. Test, then code: the timeout (#209). Check: an unbounded spec with a 5 s timeout ends with `TLC_TIMEOUT` within 10 s.
-    8. and 9. Test, then code: #206.
-    10. The corpus rerun.
-  - Result: `corpus.tsv` reads each row's outcome from the verdict file, and the exit status matches it for 44 of 44 rows.
-  - Unit: the test targets of commits 1 to 9 pass.
-  - Live: one refused model, one violated invariant and one pass under `use -q`. Pass: three distinct exit statuses, each equal to the outcome in its verdict file.
-  - Formal: maintain `verify-tla-plugin-pipeline` with the outcome table. Every outcome gives its status and a verdict file that the schema check accepts. Broken variant: a writer that records a violation as a pass must fail.
-  - Perf: the timeout fires before the set timeout plus 5 seconds.
-- [ ] Issues taken in passing, each confirmed or set aside by the prototype: #232, #27 and the exit part of #18, because U15 changes how USE reports an outcome. #224 item "quiet exit status". #230, the cut refusal text of the process check, and the unused limit codes and the no-domain message of #254, because U15 names every outcome and its code.
-- [ ] Build phase: Full USE if the build phase changes USE, else High weight. The prototype's closing edit writes the rest of this item.
+- [x] Leads from the review, hypotheses that the prototype tested. The prototype keeps the USE status API, the fix of #232, the verdict file next to the spec, the timeout option and the #206 fix, in the form that the decisions below give. "The most severe status" becomes the largest status, so USE holds no table of the plugin's outcomes. The commit list under "Build phase" replaces the lead's list.
+- [x] Prototype answers. The throwaway code was a patched copy of `TlaCommand`, `Reporter`, `TlcRunner`, `Log` and `Shell`, built into two scratch USE homes: variant A, the plugin alone, and variant B, the plugin with a USE status API. Each probe ran through the real shell, with and without `-q`, with and without an explicit `exit`, and with a failing USE command after or before `tla -check`. The probes are `u14-fire.use`, `u14-nostep.use`, `u14-neverfire.use`, `s5-s5-deadlock.use` and five small models: an invariant made false, three `eventually` properties, a failed `assert`, a `Real` attribute and a counter with no bound.
+  1. Under `-q` at `82b59eb9`, a pass exits 0. A refusal, `ONLY_INITIAL_STATES`, an invariant violation, a property violation, a deadlock and an evaluation error all exit 2, the status of any USE error. Without `-q`, every run exits 0. Measured. USE already uses 0 (clean, final `check` passed), 1 (final `check` failed, or the model does not load) and 2 (an error was logged). The JVM exits 1 on an uncaught exception. GNU `timeout` exits 124, and a killed process exits 137 or 143. TLC itself exits 10 for a false assumption, 11 for a deadlock, 12 for an invariant, 13 for a temporal property, 14 for a failed `Assert`, 150 for a parse error and 255 for a division by zero. Measured on the pinned jar. The table under "Decisions" takes TLC's statuses for the five verdicts that TLC reports, and 3 to 5 for the plugin's own outcomes.
+  2. Variant A sets the status with no USE change: a shutdown hook calls `Runtime.halt` with the outcome's status. It gives every outcome its status, but it hides USE's own errors. A pass followed by `!create x : NoSuchClass` exits 0, where the head exits 2. A USE error before a pass also exits 0. That is a wrong answer in silence, so variant A is rejected. Variant B adds `Log.error(String, int)`. The exit status of a `-q` run is 2 when an error with no status was logged, else the largest status reported, else 1 when the final check failed, else 0. `Log.error(String)` keeps its meaning, so every caller from `develop` keeps its status. Variant B gives every outcome its status and keeps 2 for the failing USE command, before and after `tla -check`. Measured. `//use-gui:it_ShellIT` passes at the head, so its exit cases stay the reference for the statuses that do not change. Measured.
+  3. The file is `tla-verdict.json` in the output folder of `tla`. The plugin deletes it when the command starts, and writes it through a temporary file and an atomic move. `jq -r .outcome` and Python's `json.load` read it. Its first line has no generated header, so `SpecWriter.clear` never deletes it. It holds `schema`, `model`, `outcome` and `exit_status`. A pass adds `distinct_states`, `initial_states` and `actions`. A violation adds `violated`, a list of names, and `steps`. An evaluation error adds `message`. A refusal and a timeout add `refusals`, a list of `code`, `site` and `message`. Measured on every probe. When the output folder cannot be written, the run exits 4 with `OUTPUT_UNWRITABLE` and writes no file. A usage error names no folder, so it writes no file either. In both cases the exit status alone gives the outcome. Measured.
+  4. Yes. `u14-nostep.use`, the `Real` model and the counter with no bound each leave `tla-verdict.json` and no `.tla` or `.cfg` file, so claim b-7 still holds. Measured.
+  5. No. At `82b59eb9`, the pass with an explicit `exit` exits 1 under `-q`, and 0 without the `exit` line (#232). Variant B with its `exit` fix exits 0. The same build with the fix turned off exits 1. Measured. By the rule of choice 3, #232 blocks U15's need. Its fix enters U15, and U15 takes Full USE weight. #224 item 1 is the same defect, with a script that holds only `exit`.
+  6. At the head the timeout never fires, because `TlcRunner` reads the whole output before it waits. With a 5 s bound on the counter with no bound, the run printed no verdict and wrote no file until an outer `timeout 45` killed it at 45 s. Measured on a variant that keeps the head's `TlcRunner`. With TLC's output read on another thread and a wait with the bound, the run ends in 5.7 s with `TLC_TIMEOUT`, exit 5 and no TLC process left. Measured. A CI job sets the bound with `tla -check -timeout <seconds>`. The default stays 600 s.
+  - On the corpus, variant B gives 44 of 44 rows a verdict file whose `exit_status` equals the `-q` exit status. Every column of `corpus.tsv` other than `exit_q` stays the same. Measured.
+- [x] Decisions, each with a `replan` row of 2026-12-17 in `decisions.tsv`:
+  - Each outcome has the `-q` exit status of the table below. A run without `-q` keeps exit 0, as USE does today.
+
+| Status | Outcome | `outcome` in the verdict file |
+| --- | --- | --- |
+| 0 | Pass: TLC found no error, and distinct states exceed initial states | `pass` |
+| 1 | USE's final `check` failed, and nothing else was reported. Unchanged | none |
+| 2 | An error with no status: a USE error, or the plugin's `INTERNAL_ERROR`. Unchanged | `internal_error` |
+| 3 | Partial pass, reserved for U16. Rule 6 of `docs/proof-chain/tla-plugin-block-refusal.md` makes it non-zero | `partial_pass` |
+| 4 | Refused, by any refusal code but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES` included | `refused` |
+| 5 | `TLC_TIMEOUT` | `timeout` |
+| 10 | `ASSUMPTION_FALSE` | `assumption_false` |
+| 11 | `DEADLOCK` | `deadlock` |
+| 12 | `INVARIANT_VIOLATED` | `invariant_violated` |
+| 13 | `PROPERTY_VIOLATED` | `property_violated` |
+| 14 | `EVALUATION_ERROR` | `evaluation_error` |
+
+  - USE gains `Log.error(String message, int status)` for a status from 3 to 125. Under `-q`, the shell exits 2 when an error with no status was logged, else with the largest status reported, else 1 when the final check failed, else 0. So a violation outranks a timeout, a timeout outranks a refusal, and a refusal outranks a partial pass. An explicit `exit`, `q` or `quit` under `-q` runs the final check that the end of the script runs (#232).
+  - The plugin's timeout is 5, not 124, so a CI job tells the plugin's bound from an outer `timeout` by the status alone.
+  - The self-model holds the outcome table. The build generates the plugin's outcome type from it, as it generates `RefusalCode`. The `store` component writes the verdict file, because it is the component that writes files.
+  - `PropertyViolated` carries a list of names, parsed from TLC's line `A, B, and C were violated` (#206). The console line joins them with `, `.
+  - `GeneratedSpec` carries the action names that `TlaGenerator` writes into `Next`. The scope line and the verdict file read them there, and `Reporter.actions` is deleted (#268 item 6). The verdict file is a second reader of these names, and a second parse of the generated text would copy the fragile path.
+- [x] Claims: n-5, n-6 and n-7, in the tables below.
+
+| New claim | Construct | Judge | Predicate | Broken variant |
+| --- | --- | --- | --- | --- |
+| n-5 | The exit status of `use -q` | A Python model of the status rule, over every script of at most three events from this set: an error with no status, an error with status 3, 4, 5 or 12, a failed final check, and an explicit `exit` | The shell's exit status equals the model's on every script, and every exit case of `it_ShellIT` keeps its status | A `Shell` that keeps the last status reported instead of the largest |
+| n-6 | The status and the verdict file of each outcome of `tla -check` | TLC run alone on the same files, and the refusal lines of the transcript | The `-q` exit status is the status of the outcome table. `tla-verdict.json` names the same outcome and status, and `violated` lists TLC's names. A refused run leaves no `.tla` or `.cfg` file | A writer that records a violation as a pass |
+| n-7 | The TLC timeout | The wall clock and the process table | With `-timeout 5` on a spec with no bound, the run ends within 10 s with `TLC_TIMEOUT`, exit 5 and no TLC process left | The head's `TlcRunner`, which reads TLC's output before it waits |
+
+| Unit | Claims |
+| --- | --- |
+| U15 (outside the claim harness) | n-5, n-6, n-7 |
+
+`ShellIT` and a new formal skill judge n-5. `TlaCommandTest`, `TlcRunnerTest` and `verify-tla-plugin-pipeline` judge n-6 and n-7. The claim harness's mutations cannot plant a broken `Shell`, writer or runner, so the gate line stays at live 72.
+
+- [x] Targets in `corpus.tsv`. The baseline was measured at `82b59eb9`, and the target on variant B. Commit 1 adds the columns `verdict`, `verdict_exit` and `readable`. `readable` is `yes` when `tla-verdict.json` exists and its `exit_status` equals `exit_q`.
+
+| Measure | Baseline | Target |
+| --- | --- | --- |
+| Rows with `readable` yes | 0 of 44 | 44 of 44 |
+| Plugin outcomes that share an exit status | 7 share 2: a refusal, an invariant, a property, a deadlock and an evaluation error (measured), and a false assumption and an internal error (read, `Reporter`). The timeout gives no status | 0. By decision, `internal_error` shares 2 with USE's own errors |
+| Rows with `exit_q` 4 and `verdict` `refused` | 0 of 44 | 44 of 44 |
+| Rows whose `codes` change | not applicable | 0 of 44 |
+
+No corpus model reaches TLC before U16, so the corpus moves only refusals. The probes of n-6 and n-7 cover every other outcome.
+- [x] Issues taken in passing:
+  - #232: taken, by question 5.
+  - #224 item 1: taken with #232, because it is the same defect.
+  - #27: set aside. It is about runs without `-q`, which the CI contract of U15 does not use. Under `-q`, a failed statement already exits 2: `!create x : NoSuchClass` before `tla -check` exits 2 (measured). The issue stays open.
+  - #18, its exit part: set aside, because it holds at the head. `it_ShellIT` passes with its case "suite with a test that ends in error exits 2" and the `opexit` cases (measured). The build records this on #18. The other items of #18 do not concern the exit status, and they stay open.
+  - #254, the unused limit codes: taken. `POWERSET_LIMIT` and `FUNCTIONS_LIMIT` are never raised: no code outside the self-model and `RefusalCode` names them (read). The outcome table names only outcomes that occur, so commit 3 removes them. #254, the no-domain message: set aside. It is the text of a refusal, and its outcome and status do not change.
+  - #230 item 2, the cut refusal text in `process_check.py`: set aside. The check reads only the first message and is correct today (read, lines 235 and 521). A fix would rerun `verify-tla-plugin-process`, and U15 changes none of the code that skill covers.
+  - #268 item 6: taken, see "Decisions".
+  - #268 item 7, an action that is never enabled and is listed as covered: set aside to U16. `u14-neverfire.use` still passes with exit 0 (measured). The fix needs TLC's action coverage or the action-labelled state dump. U14 measured 35% more TLC time for coverage, and U16's replay judge reads the labelled dump anyway. The outcome of such a run is a partial pass, whose status 3 U15 reserves.
+- [x] Build phase: Full USE weight, because commit 2 changes USE. Each commit runs only the targets it names, with `--config=ci`.
+  1. `corpus.py` gains the columns `verdict`, `verdict_exit` and `readable`. Check: the rerun gives 44 rows `refused` with `exit_q` 2 and `readable` no, and `ruff check` passes on the file.
+  2. USE test, then USE code, as two commits under `playbooks/use-change.md`. The test adds exit cases to `ShellIT`: a pass with an explicit `exit` exits 0, `Log.error(msg, 4)` then `Log.error(msg, 12)` exits 12, an error with no status after a status exits 2, and a status with a failed check exits the status. The code adds `Log.error(String, int)` and changes `Shell.cmdExit` and the `exit` command. Check: `//use-gui:it_ShellIT` fails on the parent with exit 1 for the `exit` case, then passes with every older case unchanged.
+  3. Model: add the outcome table and the store port that writes the verdict file to `plugins/TlaPlugin/model/tla-plugin.use`, and remove the two unused limit codes (#254). Regenerate the outcome type, `RefusalCode` and the port signatures. Check: `//plugins/TlaPlugin:unit_DriftTest` passes.
+  4. Refactor: `GeneratedSpec` carries the action names, and `Reporter.actions` is deleted (#268 item 6). Check: `//plugins/TlaPlugin:it_TlaCommandTest` passes with the same scope lines.
+  5. Test: the probes of the prototype become test models. Under `-q`, each gives the status of the outcome table and a `tla-verdict.json` with the same outcome. A stale file is replaced, and a refused run leaves no `.tla` or `.cfg` file. The three-property model lists three names (#206). Check: `it_TlaCommandTest` fails on the parent, because every outcome but the pass exits 2 and no file is written.
+  6. Code: `SpecWriter` writes and deletes the verdict file, `Reporter` reports each outcome with its status, `TlaCommand` records the outcome, and `TlcRunner` parses the names of `PropertyViolated` as a list. Check: `it_TlaCommandTest`, `it_TlcRunnerTest`, `it_SpecWriterTest`, `it_LivenessShellTest` and `it_StepsShellTest` pass. A test parses the file with Jackson, which only the tests depend on.
+  7. Test: with `-timeout 5`, a spec with no bound ends with `TLC_TIMEOUT` within 10 s, and no TLC process is left (#209). Check: `it_TlcRunnerTest` fails on the parent at its 15 s limit.
+  8. Code: `TlcRunner` reads TLC's output on another thread, waits with the bound, and destroys the process and its descendants. `tla` takes `-timeout <seconds>`. Check: `it_TlcRunnerTest` and `it_TlaCommandTest` pass.
+  9. Skills. Create a formal skill for n-5 with pstack `create-formal-verification-skill`, and add a `verify-use` journey for the `-q` statuses and the `exit` case. Maintain `verify-tla-plugin-pipeline` with the outcome table of n-6 and the timeout of n-7. Update the `verify-tla-plugin` journeys whose `-q` status changes, `pipeline_check.py`, which expects 2 for a refusal, and `ci/verification-sync.sh`. Check: each skill passes on the head and fails on its broken variant.
+  10. The corpus rerun, and a comment on #18 that records the `ShellIT` run. Check: `corpus.tsv` meets every target above.
+  - Unit: the targets of commits 2 to 8 pass.
+  - Live: under `use -q`, `u14-fire.use`, the invariant probe and the `Real` probe exit 0, 12 and 4, and each `tla-verdict.json` names the same status. The head gives 0, 2 and 2, and writes no file.
+  - Formal: the new skill judges n-5 over every script of its scope. Broken variant: a `Shell` that keeps the last status. `verify-tla-plugin-pipeline` judges n-6 and n-7 for every outcome of the table but the partial pass. Broken variants: a writer that records a violation as a pass, and the head's `TlcRunner`. Each must fail.
+  - Perf: with `-timeout 5`, the run ends within 10 s. The TLC command line does not change.
 
 ### U16 A slice instead of a whole-model refusal
 
