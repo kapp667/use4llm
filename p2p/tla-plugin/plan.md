@@ -89,17 +89,17 @@ Each unit below has the same items.
 
 ### U14 Every verdict states what it covers
 
-- [ ] Depends on: `origin/TLA+` after PR #257.
-- [ ] Need: a CI job that reads a pass knows what the pass covered. It knows which operations ran as actions, which ones the run left alone, which invariants and properties the run checked, and how many distinct states TLC explored. A run in which no step can fire is never a full pass (#256). The open class a issues of the plugin and its checks close: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
-- [ ] Measure: runs that exit 0 and state no scope, 3 of 44 today. Open class a issues, 8 today. The prototype sets the target.
-- [ ] Prototype questions:
+- [x] Depends on: `origin/TLA+` after PR #257.
+- [x] Need: a CI job that reads a pass knows what the pass covered. It knows which operations ran as actions, which ones the run left alone, which invariants and properties the run checked, and how many distinct states TLC explored. A run in which no step can fire is never a full pass (#256). The open class a issues of the plugin and its checks close: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4. Evidence: corpus rows that exit 0 with no scope line, 0 of 44 at `17a919cb` (`docs/proof-chain/metrics/corpus.tsv`).
+- [x] Measure: runs that exit 0 and state no scope, 3 of 44 today. Open class a issues, 8 today. The prototype sets the target. Evidence: 3 of 44 at `42d673c6` and 0 of 44 at `17a919cb`, in `corpus.tsv` before and after commit 17.
+- [x] Prototype questions:
   1. What does a CI job need to read to know what a pass covered, and which of those facts does the plugin already hold at the end of a run?
   2. Does the scope reach the reader on the console, in a file, or in both? Does the reader still get it from a `use -q` run?
   3. What outcome does a run in which no step can fire get? How many corpus models end that way, and does a model that declares no step differ from one whose steps never fire?
   4. Which of #252 and #220 item 4 still reproduce at the head?
   5. For each other class a issue, does a test reproduce it on the parent, and what is the smallest change that closes it?
   6. Which columns does the corpus runner need to measure this unit's target?
-- [ ] Leads from the review, hypotheses that the prototype tests:
+- [x] Leads from the review, hypotheses that the prototype tests:
   - Files: `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, `plugins/TlaPlugin/src/**/shell/**`, `src/**/tlc/**`, `src/**/read/**`, `src/**/store/**`, `plugins/TlaPlugin/model/**` (a new refusal code is generated from the model), the matching tests, `.claude/skills/verify-tla-plugin/`, `.claude/skills/verify-tla-plugin-pipeline/`, `.claude/skills/verify-tla-plugin-steps/`.
   - Change: every pass prints one scope line: the actions of `Next`, the operations left alone, the invariants and properties checked, and TLC's distinct-state count. A run in which no step can fire is never a full pass (#256). Close the open class a issues: #239, #233 item 1, #238, #241, #213, #252 and #220 item 4.
   - Commits, each with its check:
@@ -154,8 +154,8 @@ Each unit below has the same items.
 | Open class a issues of the plugin and its checks | 8 | 0 |
 
 No corpus model can pass with an action before U16, so no row reaches `exit_q` 0 with `scope` yes. The probes of n-3 cover that case.
-- [ ] Issues taken in passing, because U14 already changes their code: #220 item 1, the empty `check` output, which the scope line of n-3 closes. #224 item "any message" and #177, a steps chunk whose spec TLC cannot parse, both in `steps_check.py` with #241 at commit 14. #240, a quantifier over a set that holds an undefined value, is not in the spec of `73a23166`. It moves to U18, where the quantifier lowering is taken again.
-- [ ] Build phase: High weight. Each commit runs only the targets it names, with `--config=ci`.
+- [x] Issues taken in passing, because U14 already changes their code: #220 item 1, the empty `check` output, which the scope line of n-3 closes. #177, a steps chunk whose spec TLC cannot parse, in `steps_check.py` with #241 at commit 14. #224 item "any message" is set aside: it is the text of the several-match error of `any`, not a check of `steps_check.py`, so it stays open in #224. #240, a quantifier over a set that holds an undefined value, is not in the spec of `73a23166`. It moves to U18, where the quantifier lowering is taken again. Evidence: commit `38dafe3d` names the action of an unparsable chunk, and the scope line of `983ba30a` replaces the empty `check` output.
+- [x] Build phase: High weight. Each commit runs only the targets it names, with `--config=ci`. Evidence: commits `052bd7ef` to `17a919cb`. Each commit ran the targets it names.
   1. `docs/proof-chain/metrics/corpus.py` and `corpus.tsv`, with the columns of question 6. Check: the run gives 3 rows `pass` with `exit_q` 0 and `scope` no, and 41 rows `refused`, as `corpus-base.tsv`. `ruff check` passes on the file.
   2. Refactor: rename `NoError.generated` to `initial` (#239). Check: `//plugins/TlaPlugin:it_TlcRunnerTest` and `//plugins/TlaPlugin:it_TlcRunnerStepsTest` pass.
   3. Model: add `ONLY_INITIAL_STATES` to `plugins/TlaPlugin/model/tla-plugin.use` and regenerate `RefusalCode`. Check: `//plugins/TlaPlugin:unit_DriftTest` passes.
