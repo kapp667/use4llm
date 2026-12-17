@@ -105,6 +105,19 @@ public final class UseShell {
 		}
 	}
 
+	/** The names of the files in {@code cwd/out}, sorted. Empty when the folder does not exist. */
+	public static List<String> outFiles(Path cwd) {
+		Path out = cwd.resolve("out");
+		if (!Files.exists(out)) {
+			return List.of();
+		}
+		try (Stream<Path> files = Files.list(out)) {
+			return files.map(p -> p.getFileName().toString()).sorted().toList();
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+	}
+
 	/** The exit code of the quiet run of the same scenario. */
 	public static int exitCode(Path cwd, Path spec, String... commands) {
 		return run(cwd, Optional.of(spec), true, commands).exit();

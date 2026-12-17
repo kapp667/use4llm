@@ -183,9 +183,7 @@ class ExprClaimsTest {
 		assertEquals(List.of(), run.matching("TLC_OUTPUT_UNKNOWN"), run.transcript());
 		assertEquals(List.of(), run.matching("Error: tla:"), run.transcript());
 		assertEquals(0, UseShell.exitCode(cwd, model, CHECK));
-		try (var files = Files.list(cwd.resolve("out"))) {
-			assertEquals(List.of("QuantProbe.cfg", "QuantProbe.tla"), files.map(f -> f.getFileName().toString()).sorted().toList());
-		}
+		assertEquals(List.of("QuantProbe.cfg", "QuantProbe.tla", "tla-verdict.json"), UseShell.outFiles(cwd));
 		assertEquals(1, run.matching("tla: scope actions=C_new left_alone=none invariants=AllPos properties=none distinct_states=2 initial_states=1").size(), run.transcript());
 	}
 

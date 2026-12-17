@@ -5,12 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.UseShell;
@@ -33,14 +31,12 @@ class ExprRefusalsTest {
 		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation(mutation))), id + " fails on " + mutation);
 	}
 
-	/** The Error lines of the shell, with no file in out/ and exit code 2 under -q. */
+	/** The Error lines of the shell, with only the verdict file in out/ and exit code 4 under -q. */
 	private static List<String> shellRefuses(String model) throws IOException {
 		Path cwd = Env.tempDir("u11-refuse");
 		var run = UseShell.run(cwd, Optional.of(Env.model(model)), false, "tla out");
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u11-refuse-q"), Env.model(model), "tla out"), run.transcript());
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count(), run.transcript());
-		}
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u11-refuse-q"), Env.model(model), "tla out"), run.transcript());
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 		return run.matching("Error: tla:");
 	}
 

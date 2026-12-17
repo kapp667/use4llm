@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.GeneratedSpec;
 import org.tzi.use.tla.api.LoweredModel;
@@ -67,15 +66,13 @@ class RefinesRefusalsTest {
 		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation(mutation))), id + " fails on " + mutation);
 	}
 
-	/** The shell refuses the model with exactly this line, exit code 2 with -q, and leaves no file in out/. */
+	/** The shell refuses the model with exactly this line, exit code 4 with -q, and leaves only the verdict file in out/. */
 	private static void assertShellRefuses(Path model, String line) throws IOException {
 		Path cwd = Env.tempDir("u9-refuse");
 		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u9-refuse-q"), model, "tla out"));
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count(), run.transcript());
-		}
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u9-refuse-q"), model, "tla out"));
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 
 	/** The read stage accepts the model: the refusal of these claims comes from the plan. Returns the plan's refusals. */
@@ -199,9 +196,7 @@ class RefinesRefusalsTest {
 		Path cwd = Env.tempDir("u9-plain-run");
 		var run = UseShell.run(cwd, Optional.of(model), false, check);
 		assertEquals(List.of(), run.matching("Error: tla:"), run.transcript());
-		try (Stream<Path> files = Files.list(cwd.resolve("out"))) {
-			assertEquals(List.of("Locked.cfg", "Locked.tla"), files.map(f -> f.getFileName().toString()).sorted().toList());
-		}
+		assertEquals(List.of("Locked.cfg", "Locked.tla", "tla-verdict.json"), UseShell.outFiles(cwd));
 		TlcVerdict verdict = StepRun.checked(lowered, Optional.empty());
 		assertInstanceOf(NoError.class, verdict, verdict.toString());
 		assertTrue(planRefusals(text, Set.of()).isEmpty());

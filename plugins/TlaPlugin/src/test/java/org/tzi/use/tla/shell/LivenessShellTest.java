@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.UseShell;
@@ -76,8 +76,6 @@ class LivenessShellTest {
 		assertFalse(run.matching("setting 'property=infinitelyOften' of ").stream().filter(l -> l.contains("UNKNOWN_MODEL_ELEMENT") && l.contains("is not lowered yet")).toList().isEmpty(), run.transcript());
 		assertTrue(run.matching("PROPERTY_VIOLATED").isEmpty(), run.transcript());
 		assertEquals(4, UseShell.exitCode(Env.tempDir("c10q"), file, CHECK, "exit"));
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 }

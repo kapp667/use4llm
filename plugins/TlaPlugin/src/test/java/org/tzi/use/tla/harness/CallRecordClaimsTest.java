@@ -74,9 +74,7 @@ class CallRecordClaimsTest {
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/" + file)), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
 		assertEquals(4, UseShell.exitCode(Env.tempDir("u5-refuse-q"), Env.model("b/" + file), "tla out"));
-		try (var files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : java.util.stream.Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 
 	@Test

@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.Deadlock;
 import org.tzi.use.tla.api.GeneratedSpec;
@@ -86,9 +85,7 @@ class ProcessClaimsTest {
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/" + file)), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
 		assertEquals(4, UseShell.exitCode(Env.tempDir("u6-refuse-q"), Env.model("b/" + file), "tla out"));
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 
 	/** TLC with one worker on the module the shell left in out/: its output lines. */
