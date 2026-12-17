@@ -233,14 +233,14 @@ class SelfModelGeneratorTest {
 	}
 
 	@Test
-	void theGeneratedVerdictOutcomeHoldsTheTenOutcomesOfTheSpecInStatusOrder() {
+	void theGeneratedVerdictOutcomeHoldsTheElevenOutcomesOfTheSpecInStatusOrder() {
 		String text = Generated.ofCommittedModel().file(GENERATED_FILES.get(1));
 		List<String> rows = new ArrayList<>();
 		Matcher m = Pattern.compile("(?m)^\t([A-Z][A-Z0-9_]*)\\(\"([a-z_]+)\", (\\d+)\\)[,;]$").matcher(text);
 		while (m.find()) {
 			rows.add(m.group(1) + " " + m.group(2) + " " + m.group(3));
 		}
-		assertEquals(List.of("PASS pass 0", "INTERNAL_ERROR internal_error 2", "PARTIAL_PASS partial_pass 3", "REFUSED refused 4",
+		assertEquals(List.of("GENERATED generated 0", "PASS pass 0", "INTERNAL_ERROR internal_error 2", "PARTIAL_PASS partial_pass 3", "REFUSED refused 4",
 				"TIMEOUT timeout 5", "ASSUMPTION_FALSE assumption_false 10", "DEADLOCK deadlock 11",
 				"INVARIANT_VIOLATED invariant_violated 12", "PROPERTY_VIOLATED property_violated 13",
 				"EVALUATION_ERROR evaluation_error 14"), rows);

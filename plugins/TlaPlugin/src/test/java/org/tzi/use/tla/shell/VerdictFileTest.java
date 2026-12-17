@@ -79,6 +79,92 @@ class VerdictFileTest {
 		return (List<Map<String, Object>>) verdict.get("refusals");
 	}
 
+	private static final String GENERATED_FIRE = "{\"schema\":1,\"model\":\"Fire\",\"outcome\":\"generated\",\"exit_status\":0}\n";
+	private static final String GENERATED_INV = "{\"schema\":1,\"model\":\"Inv\",\"outcome\":\"generated\",\"exit_status\":0}\n";
+
+	private static String verdictText(Path cwd) throws IOException {
+		return Files.readString(cwd.resolve("out").resolve(VERDICT));
+	}
+
+	@Test
+	void G1_aRunWithoutCheckExitsZeroAndWritesAGeneratedVerdictWithNoCountsAndNoRefusals() throws IOException {
+		Path model = stage("fire");
+		Path cwd = model.getParent();
+		assertEquals(0, quiet(model, "tla out"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
+		assertEquals(GENERATED_FIRE, verdictText(cwd));
+	}
+
+	@Test
+	void G2_aRunWithoutCheckFollowedByExitWritesTheSameGeneratedVerdict() throws IOException {
+		Path model = stage("fire");
+		Path cwd = model.getParent();
+		assertEquals(0, quiet(model, "tla out", "exit"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
+		assertEquals(GENERATED_FIRE, verdictText(cwd));
+	}
+
+	@Test
+	void G3_aRunWithoutCheckOnAModelWithAFailingInvariantIsGeneratedBecauseNoCheckRan() throws IOException {
+		Path model = stage("inv");
+		Path cwd = model.getParent();
+		assertEquals(0, quiet(model, "tla out"));
+		assertEquals(List.of("Inv.cfg", "Inv.tla", VERDICT), files(cwd, "out"));
+		assertEquals(GENERATED_INV, verdictText(cwd));
+	}
+
+	@Test
+	void G4_withoutQuietARunWithoutCheckExitsZeroAndWritesTheSameFiles() throws IOException {
+		Path fire = stage("fire");
+		Run loudFire = UseShell.run(fire.getParent(), Optional.of(fire), false, "tla out");
+		assertEquals(0, loudFire.exit(), loudFire.transcript());
+		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(fire.getParent(), "out"));
+		assertEquals(GENERATED_FIRE, verdictText(fire.getParent()));
+		Path inv = stage("inv");
+		Run loudInv = UseShell.run(inv.getParent(), Optional.of(inv), false, "tla out");
+		assertEquals(0, loudInv.exit(), loudInv.transcript());
+		assertEquals(List.of("Inv.cfg", "Inv.tla", VERDICT), files(inv.getParent(), "out"));
+		assertEquals(GENERATED_INV, verdictText(inv.getParent()));
+	}
+
+	@Test
+	void K1_aPassingCheckKeepsItsPassVerdictByteForByte() throws IOException {
+		Path model = stage("fire");
+		Path cwd = model.getParent();
+		assertEquals(0, quiet(model, check()));
+		assertEquals("{\"schema\":1,\"model\":\"Fire\",\"outcome\":\"pass\",\"exit_status\":0,\"distinct_states\":5,\"initial_states\":1,"
+				+ "\"actions\":[\"Counter_new\",\"Counter_tick\"]}\n", verdictText(cwd));
+	}
+
+	@Test
+	void K2_aRefusedModelWithoutCheckStillExitsFourWithNoSpecAndBothRefusals() throws IOException {
+		Path model = stage("refused");
+		Path cwd = model.getParent();
+		assertEquals(4, quiet(model, "tla out"));
+		assertEquals(List.of(VERDICT), files(cwd, "out"));
+		Map<String, Object> verdict = verdict(cwd, "out");
+		assertEquals("refused", verdict.get("outcome"));
+		assertEquals(4L, verdict.get("exit_status"));
+		assertEquals(List.of("REAL_TYPE", "UNKNOWN_OPERATION"), refusals(verdict).stream().map(r -> r.get("code")).toList());
+		assertEquals(List.of("A::r", "A::bump"), refusals(verdict).stream().map(r -> r.get("site")).toList());
+	}
+
+	@Test
+	void K3_aHandWrittenSpecIsKeptAndTheRunIsRefusedWithOutputNotGenerated() throws IOException {
+		Path model = stage("fire");
+		Path cwd = model.getParent();
+		Files.createDirectories(cwd.resolve("out"));
+		String hand = "---- MODULE Fire ----\n\\* written by hand\n====\n";
+		Files.writeString(cwd.resolve("out").resolve("Fire.tla"), hand);
+		assertEquals(4, quiet(model, "tla out"));
+		assertEquals(hand, Files.readString(cwd.resolve("out").resolve("Fire.tla")));
+		Map<String, Object> verdict = verdict(cwd, "out");
+		assertEquals("refused", verdict.get("outcome"));
+		assertEquals(4L, verdict.get("exit_status"));
+		assertEquals(List.of("OUTPUT_NOT_GENERATED"), refusals(verdict).stream().map(r -> r.get("code")).toList());
+		assertEquals(List.of("out/Fire.tla"), refusals(verdict).stream().map(r -> r.get("site")).toList());
+	}
+
 	@Test
 	void P1_aPassingCheckExitsZeroAndWritesAPassVerdictWithTheCountsAndTheActions() throws IOException {
 		Path model = stage("fire");

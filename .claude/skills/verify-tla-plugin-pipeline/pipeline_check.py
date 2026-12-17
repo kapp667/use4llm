@@ -78,6 +78,7 @@ ONLY_INITIAL = "tla: ONLY_INITIAL_STATES "
 VERDICT_FILE = "tla-verdict.json"
 # The -q status of each outcome of the table of U15, partial_pass (3) and internal_error (2) apart.
 OUTCOME_STATUS = {
+    "generated": 0,
     "pass": 0,
     "refused": 4,
     "timeout": 5,
@@ -388,16 +389,19 @@ def use(run, home, quiet):
 def verdict_findings(case, expect, run, present):
     """The verdict file of a refusal case. It is absent exactly when the plugin read the folder and could not
     (OUTPUT_UNWRITABLE after a model was loaded), and it names the refusal codes of the transcript otherwise. The run
-    that generates files and passes has no outcome in the table, and its file is not judged (see "Not covered")."""
+    that generates files without -check has the outcome generated, status 0, and no other key."""
     first, unwritable, want_exit, _ = expect
     should = not (unwritable and case[0] == "loaded")
     if present != should:
         return [("verdict", f"{VERDICT_FILE} is {'present' if present else 'absent'}, expected {'present' if should else 'absent'}")]
-    if not should or (first == "lowered" and want_exit == 0):
+    if not should:
         return []
     data = read_verdict(run / "out" / VERDICT_FILE)
     if data is None:
         return [("verdict", f"{VERDICT_FILE} is not one JSON object")]
+    if first == "lowered" and want_exit == 0:
+        want = {"schema": 1, "model": "ConstProbe", "outcome": "generated", "exit_status": OUTCOME_STATUS["generated"]}
+        return [] if data == want else [("verdict", f"verdict file {data}, expected {want}")]
     codes = {"no_model": "NO_MODEL", "unset": "CONSTANTS_UNSET", "lowered": "OUTPUT_NOT_GENERATED"}[first]
     got = [r.get("code") for r in data.get("refusals", [])]
     wrong = []
