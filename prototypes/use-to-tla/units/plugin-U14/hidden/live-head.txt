@@ -1,0 +1,16 @@
+FAIL cars-only-initial-states
+FAIL fire-scope-line
+FAIL neverfire-passes
+FAIL 256-nostep
+FAIL 256-selfloop
+FAIL 238-a238attr
+FAIL 238-a238pre
+FAIL 238-a238post
+FAIL 238-a238assoc
+FAIL 238-a238end
+FAIL 238-a238enum
+FAIL 252-quantifier
+FAIL 239-initial-count (Ok[value=NoError[distinct=17, generated=1, graph=Optional.empty]])
+FAIL 233-edited-atomic
+FAIL 233-edited-main
+exit=1

@@ -1,0 +1,22 @@
+@tla(domain_Integer="0..3", invariants="every-state")
+model Aend
+
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 3
+
+end
+association Self between
+  @tla(fair="weak")
+  Counter[0..1] role a
+  Counter[0..1] role b
+end
