@@ -4,7 +4,7 @@ This document fixes the shape of the plugin that generates a TLA+ spec from a tr
 
 ## The rule every module follows
 
-A module returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. One module, `Reporter` in the shell component, writes to the console. A refusal is a value, not an exception. An exception inside the plugin is a plugin bug and reaches the user as an internal error. USE's shell sets the exit code of a `-q` run to 2 when any error was logged (read: `Shell.java`, the exit code block, and `Log.isErrorReported()`). `Reporter` writes every refusal through `Log.error`, so a refused generation fails the `-q` run that asked for it. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines.
+A module returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. One module, `Reporter` in the shell component, writes to the console. A refusal is a value, not an exception. An exception inside the plugin is a plugin bug and reaches the user as an internal error. USE's shell sets the exit status of a `-q` run by one rule: 2 when an error with no status was logged, else the largest status reported with `Log.error(message, status)`, else 1 when the final check failed, else 0 (read: `Log.quietExitStatus` and `Shell.cmdExit`). An explicit `exit`, `q` or `quit` runs the final check first. `Reporter` writes each refusal and each verdict through `Log.error(message, status)` with the status of its outcome, so each outcome of "Outcomes and the verdict file" gives its own `-q` exit status, and a CI job tells them apart with no console text. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines or the verdict file.
 
 ## Pipeline
 
@@ -18,6 +18,7 @@ core   Ir.Model + Settings --ModelAnalysis--> CheckedModel
 core   CheckedModel + Settings --CheckPlanner--> Program
 core   Program --Emitter--> GeneratedSpec                 TlaGenerator.generate returns it
 store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or a PluginError: SpecWriter.clear)
+store  RunVerdict --SpecWriter.writeVerdict--> out/tla-verdict.json   (every run that names an output folder)
 tlc    SpecFiles --TlcRunner.check--> TlcVerdict         (only with -check)
 shell  any Outcome --Reporter--> console and USE's error flag
 ```
@@ -69,6 +70,8 @@ public final class CoreTestPort {                        // test only
 public final class SpecWriter {
 	static Outcome<SpecFiles> write(GeneratedSpec spec, Path outDir)
 	static Outcome<List<Path>> clear(String useName, Path outDir)   // the deleted files
+	static Outcome<Path> writeVerdict(RunVerdict verdict, Path outDir)   // out/tla-verdict.json, through a temporary file and an atomic move
+	static Outcome<List<Path>> deleteVerdict(Path outDir)               // the stale verdict file, at the start of a run
 }
 
 // org.tzi.use.tla.tlc
@@ -85,7 +88,7 @@ public final class TlcRunner {
 | `TlaGenerator.generate` | `LoweredModel` | `GeneratedSpec` | every code of `ModelAnalysis`, `Naming` and `CheckPlanner` | writes a file, runs TLC, prints, catches a refusal, holds state between calls, or imports a USE type. It throws `PluginError` only when a stage broke its contract |
 | `CoreTestPort.plan`, `CoreTestPort.emit` | as `generate`, split before `Emitter` | `Program`, `GeneratedSpec` | as `generate`, less the disabled codes | is used by a main class other than itself (R4). `emit` applied to `plan(x, Set.of())` gives what `generate(x)` gives |
 | `CoreTestPort.withModel` | a `Program` and a changed `Ir.Model` | the `Program` with that IR, its `Names` and its plan | nothing | runs `ModelAnalysis`. It is the one way to put an unchecked IR in a `Program` |
-| `SpecWriter.write`, `SpecWriter.clear` | see `SpecWriter` | `SpecFiles`, the deleted files | see `SpecWriter` | see `SpecWriter` |
+| `SpecWriter.write`, `SpecWriter.clear`, `SpecWriter.writeVerdict`, `SpecWriter.deleteVerdict` | see `SpecWriter` | `SpecFiles`, the deleted files, the verdict file | see `SpecWriter` | see `SpecWriter` |
 | `TlcRunner.check` | see `TlcRunner` | `TlcVerdict` | see `TlcRunner` | see `TlcRunner` |
 
 Every stage that refuses takes the set of disabled codes. `ModelReader` and `TlaGenerator` pass `Set.of()`. Only the test ports pass another set, so no production call can skip a rule.
@@ -345,12 +348,12 @@ Every other `Undef` operand gives `Undef` through `ExprLowering`'s undefined rul
 ### Generated spec and verdict
 
 ```
-record GeneratedSpec(Module main, Optional<Module> atomic, String cfg)   // atomic: present exactly when the plan holds Refines
+record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<String> actions)   // atomic: present exactly when the plan holds Refines. actions: the names that Next joins, in order, Terminating included, empty when Next is FALSE
 record Module(ModuleName name, String tla)
 sealed interface TlcVerdict permits
 	NoError(long distinct, long initial, Optional<StateGraph> graph),   // TLC's distinct-state and initial-state counts
 	InvariantViolated(String name, List<State> trace),
-	PropertyViolated(String name, List<State> trace),
+	PropertyViolated(List<String> names, List<State> trace),   // non-empty: TLC's plural line lists each name
 	Deadlock(List<State> trace),
 	AssumptionFalse(String name),
 	EvaluationError(String message, List<State> trace)
@@ -459,15 +462,17 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 
 `SpecWriter` writes only when every earlier stage returned `Ok`. It first deletes every file whose header names the same USE model, then writes each module and the cfg to a temporary name and renames it. Each rename is atomic, and the set is not, so `TlcRunner` refuses files with two digests, or a body that does not match the digest of its header (`OUTPUT_MIXED`). On a refusal or a `PluginError`, `TlaCommand` calls `SpecWriter.clear`, which deletes every file whose header names the USE model, the atomic module included. `clear` needs no `ModuleName`, so it works when the run stopped before `Naming`. `Reporter` prints one line per deleted file. Claim b-7 checks that no `.tla` or `.cfg` file exists after a refusal.
 
+`SpecWriter.deleteVerdict` removes a stale `tla-verdict.json` when a run starts, and `writeVerdict` writes the run's own through a temporary file and an atomic move. The verdict file has no generated header, so `clear` never deletes it. When the folder cannot be written, `writeVerdict` refuses with `OUTPUT_UNWRITABLE` and the run writes no verdict file. "Outcomes and the verdict file" gives its fields.
+
 ### TlcRunner
 - Input: the `SpecFiles` that `SpecWriter` wrote, the pinned jar path, and a run option set (one worker, an optional state dump). Output: `Outcome<TlcVerdict>`, with a `StateGraph` when the options ask for the dump.
-- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its timeout, a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `PluginError` with SANY's text.
+- Refuses: a missing jar or a jar whose sha256 differs from the pinned one (1.25, `TLC_JAR_MISMATCH`), a run past its bound (`-timeout`, 600 seconds by default: the runner reads TLC's output on another thread, waits for the process with the bound, and on expiry destroys it and its descendants), a TLC message that is not in its table of known messages (`TLC_OUTPUT_UNKNOWN`), a TLC warning (`TLC_WARNING`), files with two digests (`OUTPUT_MIXED`), and a run with 0 distinct states (`VACUOUS_RUN`). A SANY error on a generated spec is a plugin bug, so it raises `PluginError` with SANY's text.
 - Never: reads a verdict from the exit code alone, passes `-deadlock` on its own initiative, or skips a line of TLC's output. Owns: the TLC process and its working folder.
 
 It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>`, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it.
 
 ### Reporter
-- Input: any `Outcome`. Output: lines on USE's console. Each refusal, each `PluginError` and each `TlcVerdict` other than `NoError` goes through `Log.error`. A `-q` run therefore exits 2 on every verdict but `NoError`, and exits 0 only on a written spec or `NoError` (trap 3.17).
+- Input: any `Outcome`. Output: lines on USE's console. Each refusal goes through `Log.error(line, 4)`, or `Log.error(line, 5)` for `TLC_TIMEOUT`. Each `TlcVerdict` other than `NoError` goes through `Log.error(line, status)` with the status of its outcome. A `PluginError` goes through `Log.error(line)`, with no status, so a `-q` run exits 2 as it does for any USE error. A `-q` run exits 0 only on a written spec or `NoError` (trap 3.17). The `PROPERTY_VIOLATED` line joins the violated names with `, ` (#206).
 - Scope line: a `NoError` prints one line before any refusal of the shell, `tla: scope actions=<names> left_alone=<Class::op,...> invariants=<names> properties=<names> distinct_states=<n> initial_states=<n>`, with `none` for an empty list. The action names come from the `Next` line of the generated module, the operations from `LoweredModel.leftAlone`, the invariants and properties from the cfg, and the counts from TLC.
 - Never: prints a refusal as a warning, or a success line next to a refusal other than the scope line. Owns: the console.
 
@@ -488,13 +493,46 @@ tla <outDir>                write <Model>.tla and <Model>.cfg into <outDir>
 tla -check <outDir>         write both, run TLC on them, and print the verdict
 ```
 
-`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
+`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. `-timeout <seconds>` (an integer of at least 1) bounds the TLC run, 600 by default, and a run past the bound ends with `TLC_TIMEOUT` (status 5, #209). A CI job sets the bound with `tla -check -timeout <seconds>`; the bound is the option itself. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
 
 ```
 ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)
 on a refusal or a PluginError: SpecWriter.clear(ModelReader.modelName(session), outDir)
 every outcome -> Reporter
+every run that names an output folder -> SpecWriter.writeVerdict (after SpecWriter.deleteVerdict at the start of the run)
 ```
+
+### Outcomes and the verdict file
+
+The self-model holds the table, and the build generates `org.tzi.use.tla.api.VerdictOutcome` from it. A run without `-q` keeps exit 0.
+
+| `outcome` in the verdict file | `-q` status | When |
+| --- | --- | --- |
+| `pass` | 0 | TLC found no error and the distinct states exceed the initial states |
+| none | 1 | USE's final `check` failed and nothing else was reported |
+| `internal_error` | 2 | `PluginError` (`INTERNAL_ERROR`), or an error with no status |
+| `partial_pass` | 3 | Reserved for a later unit. No code path produces it |
+| `refused` | 4 | Any refusal but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES` included |
+| `timeout` | 5 | `TLC_TIMEOUT` |
+| `assumption_false` | 10 | `AssumptionFalse` |
+| `deadlock` | 11 | `Deadlock` |
+| `invariant_violated` | 12 | `InvariantViolated` |
+| `property_violated` | 13 | `PropertyViolated` |
+| `evaluation_error` | 14 | `EvaluationError` |
+
+The statuses 10 to 14 are TLC's own exit statuses. A status that two outcomes share would hide one of them, and the plugin's own 5 differs from the 124 of GNU `timeout`.
+
+The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one JSON object on one line with a trailing newline, and its keys come in this order.
+
+- `schema`: 1.
+- `model`: the USE model's name, or `null` when no model is loaded.
+- `outcome` and `exit_status`: the row of the table.
+- A run with TLC's "no error" adds `distinct_states`, `initial_states` and `actions`, the names that `Next` joins. `ONLY_INITIAL_STATES` has these counts and `refusals` as well.
+- A violation adds `violated`, the list of names that TLC prints (`PropertyViolated` carries a list), and `steps`.
+- An evaluation error adds `message`.
+- A refusal or a timeout adds `refusals`, a list of objects with `code`, `site` and `message`.
+
+The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error names no folder, and an unwritable folder cannot hold the file, so the exit status alone gives the outcome in those two runs.
 
 `Source.of(Optional<MModel>, ConstantValues, Set<RefusalCode>)` in the USE adapter returns `Outcome<Source>` and raises `NO_MODEL` and `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
 
