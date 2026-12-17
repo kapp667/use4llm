@@ -54,6 +54,22 @@ class ProcedureRefusalsTest {
 		return refusals.stream().anyMatch(r -> r.code() == code && r.site().element().equals(element));
 	}
 
+	/** U14 S14 (#220 item 4): a call that can create an instance of a process class is refused, whether the creating step is the called operation or a helper. */
+	@Test
+	void U14_S14_aCallThatCreatesAProcessObjectIsRefusedAtTheCreatingOperation() throws IOException {
+		assertShellRefuses(ChoiceJudges.modelFile("models/u14-late220.use"),
+				"Error: tla: LATE_PROCESS_CREATION C::mk: a step that can create an instance of the process class P "
+						+ "(the process set is fixed in the initial state) is not supported.");
+		Path model = ChoiceJudges.modelFile("models/u14-late220b.use");
+		Path cwd = Env.tempDir("u14-late");
+		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
+		assertTrue(run.matching("Error: tla: LATE_PROCESS_CREATION C::mk2: ").size() == 1, run.transcript());
+		assertEquals(2, UseShell.exitCode(Env.tempDir("u14-late-q"), model, "tla out"));
+		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
+			assertEquals(0, files.count(), run.transcript());
+		}
+	}
+
 	@Test
 	void C2_aProcedureThatCanCallItselfIsRefusedAndNoSpecIsWritten() throws IOException {
 		assertShellRefuses(Env.model("b/refuse-recursive-procedure.use"),
