@@ -440,6 +440,17 @@ public class ShellIT {
                 exitCodeTest("valid operation call exits 0", 0, q, "opmodel.use", "opok.cmd"),
                 exitCodeTest("failing check without a suite exits 1", 1, q, "invmodel.use", "checkfail.cmd"),
                 exitCodeTest("without -q a failed suite still exits 0", 0, List.of(), "invmodel.use", "sFail.cmd"),
+                // U15: an explicit exit, q or quit ends the run with the code of the run, not of a check that never ran
+                exitCodeTest("valid state then exit exits 0", 0, q, "m.use", "exitafterok.cmd"),
+                exitCodeTest("valid state then quit exits 0", 0, q, "m.use", "quitafterok.cmd"),
+                exitCodeTest("valid state then q exits 0", 0, q, "m.use", "qafterok.cmd"),
+                exitCodeTest("a script of only exit exits 0", 0, q, "m.use", "onlyexit.cmd"),
+                exitCodeTest("a script of only q exits 0", 0, q, "m.use", "onlyq.cmd"),
+                exitCodeTest("a script of only quit exits 0", 0, q, "m.use", "onlyquit.cmd"),
+                exitCodeTest("failing invariant then exit exits 1", 1, q, "m.use", "failexit.cmd"),
+                exitCodeTest("failing invariant then quit exits 1", 1, q, "m.use", "failquit.cmd"),
+                exitCodeTest("unknown command then exit exits 2", 2, q, "m.use", "unknownexit.cmd"),
+                exitCodeTest("without -q valid state then exit exits 0", 0, List.of(), "m.use", "exitafterok.cmd"),
                 // 9: without -q the exit code is unchanged
                 exitCodeTest("without -q refused commands still exit 0", 0, List.of(), "m.use", "refused.cmd"),
                 exitCodeTest("without -q a failing check still exits 0", 0, List.of(), "m.use", "fail.cmd")
