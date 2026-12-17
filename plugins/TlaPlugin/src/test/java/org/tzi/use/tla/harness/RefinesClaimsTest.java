@@ -103,12 +103,12 @@ class RefinesClaimsTest {
 		assertFalse(text.contains("State " + (states + 1) + ":"), text);
 	}
 
-	/** The shell stops the check: one error line, exit code 2 with -q, the spec and its cfg in out/. Returns the out folder. */
+	/** The shell stops the check: one error line, exit status 13 with -q, the spec and its cfg in out/. Returns the out folder. */
 	private static Path assertShellStops(Path model, String module, String line) {
 		Path cwd = Env.tempDir("u9-" + module);
 		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u9-q-" + module), model, CHECK));
+		assertEquals(13, UseShell.exitCode(Env.tempDir("u9-q-" + module), model, CHECK));
 		Path out = cwd.resolve("out");
 		assertTrue(Files.exists(out.resolve(module + ".tla")) && Files.exists(out.resolve(module + "Atomic.tla")) && Files.exists(out.resolve(module + ".cfg")), run.transcript());
 		return out;

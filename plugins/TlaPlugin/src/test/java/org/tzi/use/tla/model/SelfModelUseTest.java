@@ -76,11 +76,24 @@ class SelfModelUseTest {
 	}
 
 	@Test
-	void aRunThatCannotWriteIsRefusedWithoutASpecAndExitCodeTwo() {
+	void afterInitTheModelHoldsTheTenOutcomesOfTheVerdictFileAndTheMethodsOfSpecWriter() {
+		Run run = use(withBuild("check", "? VerdictOutcome.allInstances()->size()",
+				"? VerdictOutcome.allInstances()->sortedBy(o | o.status)->iterate(o; acc : String = '' | acc.concat(o.name).concat('=').concat(o.status.toString()).concat(';'))",
+				"? Method.allInstances()->select(m | m.name = 'writeVerdict' or m.name = 'deleteVerdict')->collect(m | m.port.name.concat(' ').concat(m.name).concat(' ').concat(m.returns).concat(' ').concat(m.params))->sortedBy(s | s)->iterate(s; acc : String = '' | acc.concat(s).concat(';'))"));
+		assertCleanCheck(run);
+		assertEquals(List.of("-> 10 : Integer",
+				"-> 'pass=0;internal_error=2;partial_pass=3;refused=4;timeout=5;assumption_false=10;deadlock=11;invariant_violated=12;property_violated=13;evaluation_error=14;' : String",
+				"-> 'org.tzi.use.tla.store.SpecWriter deleteVerdict org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>> java.nio.file.Path;"
+						+ "org.tzi.use.tla.store.SpecWriter writeVerdict org.tzi.use.tla.api.Outcome<java.nio.file.Path> org.tzi.use.tla.api.RunVerdict,java.nio.file.Path;' : String"),
+				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());
+	}
+
+	@Test
+	void aRunThatCannotWriteIsRefusedWithoutASpecAndExitCodeFour() {
 		Run run = use(withBuild(step("start(true, true, false, true)"), step("readOk()"), step("generateOk()"), step("refuse()"),
 				"check", "? " + RUN + ".stage", "? " + RUN + ".files", "? " + RUN + ".reported", "? " + RUN + ".exitCode"));
 		assertCleanCheck(run);
-		assertEquals(List.of("-> 'refused' : String", "-> false : Boolean", "-> true : Boolean", "-> 2 : Integer"),
+		assertEquals(List.of("-> 'refused' : String", "-> false : Boolean", "-> true : Boolean", "-> 4 : Integer"),
 				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());
 	}
 
@@ -122,7 +135,8 @@ class SelfModelUseTest {
 		}
 		if (Files.exists(out)) {
 			try (Stream<Path> files = Files.list(out)) {
-				assertEquals(0, files.count(), "no file may be written for a refused model");
+				assertEquals(List.of("tla-verdict.json"), files.map(p -> p.getFileName().toString()).toList(),
+						"the verdict file is the only file that a refused model may leave");
 			}
 		}
 	}

@@ -75,7 +75,7 @@ class TlaCommandTest {
 	void S3_wrongArgumentsGiveTheUsageLine(String command) {
 		Path cwd = Env.tempDir("s3");
 		Run run = UseShell.run(cwd, Optional.empty(), false, command);
-		assertEquals(1, run.matching("tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>").size(), run.transcript());
+		assertEquals(1, run.matching("tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>").size(), run.transcript());
 		// With a loaded model the same input exits 2 under -q.
 		assertEquals(2, UseShell.exitCode(cwd, probeConstants(), command));
 	}
@@ -101,7 +101,7 @@ class TlaCommandTest {
 		Path model = Env.model("b/u3a-undef.use");
 		Run run = UseShell.run(cwd, Optional.of(model), false, "tla -check out");
 		assertEquals(1, run.matching("tla: TLC_JAR_MISMATCH -: " + RefusalCode.TLC_JAR_MISMATCH.format()).size(), run.transcript());
-		assertEquals(2, UseShell.exitCode(cwd, model, "tla -check out"));
+		assertEquals(4, UseShell.exitCode(cwd, model, "tla -check out"));
 	}
 
 	@Test
@@ -192,7 +192,7 @@ class TlaCommandTest {
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of("tla: scope actions=Counter_new,Counter_tick left_alone=Counter::reset invariants=Small properties=none distinct_states=5 initial_states=1"),
 				pluginLines(run), run.transcript());
-		assertEquals(List.of("Fire.cfg", "Fire.tla"), outFiles(cwd));
+		assertEquals(List.of("Fire.cfg", "Fire.tla", "tla-verdict.json"), outFiles(cwd));
 		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
@@ -206,8 +206,8 @@ class TlaCommandTest {
 				"tla: scope actions=none left_alone=Counter::reset,Counter::tick invariants=Small properties=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES NoStep: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action",
 				"tla: deleted out/NoStep.cfg", "tla: deleted out/NoStep.tla"), pluginLines(run), run.transcript());
-		assertEquals(List.of(), outFiles(cwd));
-		assertEquals(2, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
 	@Test
@@ -220,8 +220,8 @@ class TlaCommandTest {
 				"tla: scope actions=C_same left_alone=none invariants=none properties=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES SelfLoop: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; no action of Next leads to a new state",
 				"tla: deleted out/SelfLoop.cfg", "tla: deleted out/SelfLoop.tla"), pluginLines(run), run.transcript());
-		assertEquals(List.of(), outFiles(cwd));
-		assertEquals(2, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
 	@Test
@@ -232,7 +232,7 @@ class TlaCommandTest {
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of("tla: scope actions=Counter_new,Counter_tick left_alone=Counter::reset invariants=Small properties=none distinct_states=2 initial_states=1"),
 				pluginLines(run), run.transcript());
-		assertEquals(List.of("NeverFire.cfg", "NeverFire.tla"), outFiles(cwd));
+		assertEquals(List.of("NeverFire.cfg", "NeverFire.tla", "tla-verdict.json"), outFiles(cwd));
 		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
@@ -246,8 +246,8 @@ class TlaCommandTest {
 				"tla: scope actions=none left_alone=Car::increaseMileage invariants=MileageNotNegative properties=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES Cars: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action",
 				"tla: deleted out/Cars.cfg", "tla: deleted out/Cars.tla"), pluginLines(run), run.transcript());
-		assertEquals(List.of(), outFiles(cwd));
-		assertEquals(2, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
 	private static int indexOfLine(Run run, String text) {

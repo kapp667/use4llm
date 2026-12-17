@@ -68,12 +68,12 @@ class CallRecordClaimsTest {
 		assertTrue(Files.exists(cwd.resolve("out/" + module + ".cfg")), run.transcript());
 	}
 
-	/** The shell refuses the model with the given line, exit code 2 with -q, and leaves no .tla or .cfg in out/. */
+	/** The shell refuses the model with the given line, exit status 4 with -q, and leaves no .tla or .cfg in out/. */
 	private static void assertShellRefuses(String file, String line) throws IOException {
 		Path cwd = Env.tempDir("u5-refuse");
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/" + file)), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u5-refuse-q"), Env.model("b/" + file), "tla out"));
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u5-refuse-q"), Env.model("b/" + file), "tla out"));
 		try (var files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : java.util.stream.Stream.<Path>empty()) {
 			assertEquals(0, files.count());
 		}
@@ -142,7 +142,7 @@ class CallRecordClaimsTest {
 		Path cwd = Env.tempDir("u5-racy");
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/g1-racy.use")), false, CHECK);
 		assertEquals(List.of("Error: tla: INVARIANT_VIOLATED total after 7 steps"), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u5-racy-q"), Env.model("b/g1-racy.use"), CHECK));
+		assertEquals(12, UseShell.exitCode(Env.tempDir("u5-racy-q"), Env.model("b/g1-racy.use"), CHECK));
 		assertTrue(Files.exists(cwd.resolve("out/Racy.tla")) && Files.exists(cwd.resolve("out/Racy.cfg")), run.transcript());
 		TlcVerdict verdict = CallClaims.verdict("g1-racy.use", Optional.empty());
 		assertEquals("total", assertInstanceOf(InvariantViolated.class, verdict, verdict.toString()).name());
@@ -171,7 +171,7 @@ class CallRecordClaimsTest {
 		Files.writeString(model, CallClaims.text("g1-locked.use", mutation("WeakFairnessDropped")));
 		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
 		assertEquals(List.of("Error: tla: PROPERTY_VIOLATED LeadsTo_Bank_busy_idle after 4 steps"), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u5-unfair-q"), model, CHECK));
+		assertEquals(13, UseShell.exitCode(Env.tempDir("u5-unfair-q"), model, CHECK));
 		TlcVerdict verdict = CallClaims.verdict("g1-locked.use", mutation("WeakFairnessDropped"));
 		assertEquals("LeadsTo_Bank_busy_idle", assertInstanceOf(PropertyViolated.class, verdict, verdict.toString()).name());
 	}

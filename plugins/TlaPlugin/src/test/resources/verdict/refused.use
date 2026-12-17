@@ -1,0 +1,13 @@
+model Refused
+
+@tla(objects="1")
+class A
+attributes
+  r : Real init: 0.5
+operations
+  @tla(step="call")
+  bump()
+  begin
+    self.r := self.r + 1.0
+  end
+end

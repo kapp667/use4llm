@@ -26,7 +26,7 @@ import org.tzi.use.tla.support.UseShell;
 class SelfModelGeneratorTest {
 	/** The files of the drift list of gate.sh, in the order of Generated.Run.files(). */
 	private static final List<String> GENERATED_FILES = List.of("src/main/java/org/tzi/use/tla/api/RefusalCode.java",
-			"src/test/resources/arch-rules.tsv", "src/test/resources/components.tsv", "src/test/resources/effects.tsv",
+			"src/main/java/org/tzi/use/tla/api/VerdictOutcome.java", "src/test/resources/arch-rules.tsv", "src/test/resources/components.tsv", "src/test/resources/effects.tsv",
 			"src/test/resources/entries.tsv", "src/test/resources/port-signatures.tsv", "useplugin.xml");
 
 	private static String expected(String name) {
@@ -38,7 +38,7 @@ class SelfModelGeneratorTest {
 	}
 
 	@Test
-	void theCommittedModelGeneratesExactlyTheSevenFilesAndExitsZero() {
+	void theCommittedModelGeneratesExactlyTheEightFilesAndExitsZero() {
 		Generated.Run run = Generated.ofCommittedModel();
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		assertEquals(GENERATED_FILES, run.files());
@@ -80,7 +80,7 @@ class SelfModelGeneratorTest {
 
 	@Test
 	void aHelpTextWithAnAmpersandIsEscapedInThePluginXml() {
-		Path model = Generated.editedModel(t -> t.replace("[-tlc <jar>] <outDir>'", "[-tlc <jar>] <outDir> & more'"));
+		Path model = Generated.editedModel(t -> t.replace("[-timeout <seconds>] <outDir>'", "[-timeout <seconds>] <outDir> & more'"));
 		Generated.Run run = Generated.generate(model, Env.tempDir("escape"));
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		assertTrue(run.file("useplugin.xml").contains("&lt;outDir&gt; &amp; more\""), run.file("useplugin.xml"));
@@ -88,7 +88,7 @@ class SelfModelGeneratorTest {
 
 	@Test
 	void P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck() {
-		Path model = Generated.editedModel(t -> t.replace("e : Entry;", "e : Entry, dbg : Entry;").replace("insert (shell, tlcRunner) into Uses;",
+		Path model = Generated.editedModel(t -> t.replaceFirst("\\be : Entry", "e : Entry, dbg : Entry").replace("insert (shell, tlcRunner) into Uses;",
 				"insert (shell, tlcRunner) into Uses; dbg := new Entry; dbg.name := 'org.tzi.use.tla.shell.ShellDebugCommand'; "
 						+ "dbg.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; dbg.shellCmd := 'debug'; dbg.label := 'Debug'; "
 						+ "dbg.help := ''; insert (shell, dbg) into Enters;"));
@@ -210,7 +210,7 @@ class SelfModelGeneratorTest {
 		List<String> names = constantNames(run.file(GENERATED_FILES.get(0)));
 		assertEquals(RefusalCode.values().length + 1, names.size());
 		assertEquals("ZZ_EXTRA", names.get(names.size() - 1));
-		for (String path : GENERATED_FILES.subList(1, 4)) {
+		for (String path : GENERATED_FILES.subList(1, 5)) {
 			assertEquals(base.file(path), run.file(path), path + " must not change");
 		}
 	}
@@ -230,6 +230,30 @@ class SelfModelGeneratorTest {
 		assertEquals(1, removed.size());
 		assertTrue(removed.get(0).startsWith("org.tzi.use.tla.store.SpecWriter\tclear\t") && removed.get(0).endsWith("\tjava.lang.String,java.nio.file.Path"));
 		assertEquals(List.of(removed.get(0).replace("java.lang.String,java.nio.file.Path", "java.nio.file.Path")), added);
+	}
+
+	@Test
+	void theGeneratedVerdictOutcomeHoldsTheTenOutcomesOfTheSpecInStatusOrder() {
+		String text = Generated.ofCommittedModel().file(GENERATED_FILES.get(1));
+		List<String> rows = new ArrayList<>();
+		Matcher m = Pattern.compile("(?m)^\t([A-Z][A-Z0-9_]*)\\(\"([a-z_]+)\", (\\d+)\\)[,;]$").matcher(text);
+		while (m.find()) {
+			rows.add(m.group(1) + " " + m.group(2) + " " + m.group(3));
+		}
+		assertEquals(List.of("PASS pass 0", "INTERNAL_ERROR internal_error 2", "PARTIAL_PASS partial_pass 3", "REFUSED refused 4",
+				"TIMEOUT timeout 5", "ASSUMPTION_FALSE assumption_false 10", "DEADLOCK deadlock 11",
+				"INVARIANT_VIOLATED invariant_violated 12", "PROPERTY_VIOLATED property_violated 13",
+				"EVALUATION_ERROR evaluation_error 14"), rows);
+		assertTrue(text.contains("public String json()") && text.contains("public int status()"), text);
+	}
+
+	@Test
+	void twoOutcomesWithTheSameStatusAreRefusedByTheInvariantOfTheModel() {
+		Path model = Generated.editedModel(t -> t.replaceFirst("\\be : Entry", "e : Entry, vx : VerdictOutcome").replace("    run := new Run;",
+				"    vx := new VerdictOutcome; vx.name := 'zz_extra'; vx.status := 4;\n    run := new Run;"));
+		Generated.Run run = Generated.generate(model, Env.tempDir("same-status"));
+		assertEquals(3, run.exit(), () -> "stderr: " + run.stderr());
+		assertTrue(run.stderr().contains("generate: model check failed: VerdictOutcome::OneStatusPerOutcome"), run.stderr().toString());
 	}
 
 	private static List<String> constantNames(String javaSource) {

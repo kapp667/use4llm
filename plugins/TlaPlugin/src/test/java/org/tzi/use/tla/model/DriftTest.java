@@ -16,7 +16,7 @@ import org.tzi.use.tla.support.Env;
 class DriftTest {
 	private static final List<String> GENERATED = List.of(SelfModelGenerator.COMPONENTS, SelfModelGenerator.ARCH_RULES,
 			SelfModelGenerator.PORT_SIGNATURES, SelfModelGenerator.REFUSAL_CODE, SelfModelGenerator.EFFECTS,
-			SelfModelGenerator.ENTRIES, SelfModelGenerator.PLUGIN_XML);
+			SelfModelGenerator.ENTRIES, SelfModelGenerator.PLUGIN_XML, SelfModelGenerator.VERDICT_OUTCOME);
 
 	@Test
 	void committedFilesMatchTheSelfModel(@TempDir Path out) throws IOException {

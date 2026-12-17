@@ -15,9 +15,9 @@ import org.tzi.use.tla.support.Env;
  * Generates the plugin's structure from its self-model, TlaPlugin/model/tla-plugin.use.
  *
  * <p>Usage: SelfModelGenerator &lt;USE home&gt; &lt;model dir&gt; &lt;out dir&gt;. It runs generate.cmd of the model dir in
- * the USE shell and cuts the answer of each of the four queries out of the transcript. Exit 0: the four files are
+ * the USE shell and cuts the answer of each of the seven queries out of the transcript. Exit 0: the eight files are
  * written. Exit 1: nothing is written and one line "generate: reason" is on stderr. Exit 3: the model's own check
- * failed; the four files are written and each failing invariant is named on stderr.
+ * failed; the eight files are written and each failing invariant is named on stderr.
  */
 public final class SelfModelGenerator {
 	static final String COMPONENTS = "src/test/resources/components.tsv";
@@ -27,11 +27,13 @@ public final class SelfModelGenerator {
 	static final String ENTRIES = "src/test/resources/entries.tsv";
 	static final String PLUGIN_XML = "useplugin.xml";
 	static final String REFUSAL_CODE = "src/main/java/org/tzi/use/tla/api/RefusalCode.java";
+	static final String VERDICT_OUTCOME = "src/main/java/org/tzi/use/tla/api/VerdictOutcome.java";
 
 	private static final String PROMPT = "generate.cmd> ";
 	private static final Pattern CHECKED = Pattern.compile("^checked (\\d+) invariants in .*, (\\d+) failures?\\.$");
 	private static final Pattern INVARIANT = Pattern.compile("^checking invariant \\(\\d+\\) `([^']+)': (.*)$");
 	private static final Pattern CODE_NAME = Pattern.compile("[A-Z][A-Z0-9_]*");
+	private static final Pattern OUTCOME_NAME = Pattern.compile("[a-z][a-z0-9_]*");
 
 	/** The exit code and the lines for stderr. */
 	public record Result(int exit, List<String> messages) {
@@ -84,12 +86,14 @@ public final class SelfModelGenerator {
 			return refuse("the check line is missing from the USE transcript");
 		}
 		List<String> answers = answers(transcript);
-		if (answers.size() != 6) {
-			return refuse("expected 6 query answers, found " + answers.size());
+		if (answers.size() != 7) {
+			return refuse("expected 7 query answers, found " + answers.size());
 		}
 		String refusalCode;
+		String verdictOutcome;
 		try {
 			refusalCode = refusalCode(answers.get(3));
+			verdictOutcome = verdictOutcome(answers.get(6));
 		} catch (IllegalArgumentException e) {
 			return refuse(e.getMessage());
 		}
@@ -98,6 +102,7 @@ public final class SelfModelGenerator {
 			write(outDir, ARCH_RULES, answers.get(1));
 			write(outDir, PORT_SIGNATURES, answers.get(2));
 			write(outDir, REFUSAL_CODE, refusalCode);
+			write(outDir, VERDICT_OUTCOME, verdictOutcome);
 			write(outDir, EFFECTS, answers.get(4));
 			write(outDir, ENTRIES, answers.get(5));
 			write(outDir, PLUGIN_XML, pluginXml(answers.get(5)));
@@ -237,6 +242,57 @@ public final class SelfModelGenerator {
 				"}",
 				""));
 		return out.toString();
+	}
+
+	/**
+	 * The enum of the outcome table: one constant per row, in status order, each with its json name and its -q status.
+	 * The seventh query answers a table with the header "name", a tab and "status", and one row per outcome.
+	 */
+	private static String verdictOutcome(String answer) {
+		String[] rows = answer.split("\n", -1);
+		if (!rows[0].equals("name\tstatus") || !rows[rows.length - 1].isEmpty()) {
+			throw new IllegalArgumentException("the outcome table has no header or no final newline");
+		}
+		List<String[]> outcomes = new ArrayList<>();
+		for (int i = 1; i < rows.length - 1; i++) {
+			String[] cells = rows[i].split("\t", -1);
+			if (cells.length != 2 || !OUTCOME_NAME.matcher(cells[0]).matches() || !cells[1].matches("0|[1-9][0-9]*")) {
+				throw new IllegalArgumentException("outcome row has no name and one status: " + rows[i]);
+			}
+			outcomes.add(cells);
+		}
+		outcomes.sort(java.util.Comparator.comparingInt(cells -> Integer.parseInt(cells[1])));
+		List<String> constants = outcomes.stream()
+				.map(cells -> "\t" + cells[0].toUpperCase(java.util.Locale.ROOT) + "(\"" + cells[0] + "\", " + cells[1] + ")").toList();
+		return String.join("\n",
+				"package org.tzi.use.tla.api;",
+				"",
+				"/**",
+				" * Generated from TlaPlugin/model/tla-plugin.use by SelfModelGenerator. Do not edit.",
+				" * The outcome of a run: its name in tla-verdict.json and its exit status under -q.",
+				" */",
+				"public enum VerdictOutcome {",
+				String.join(",\n", constants) + ";",
+				"",
+				"\tprivate final String json;",
+				"\tprivate final int status;",
+				"",
+				"\tVerdictOutcome(String json, int status) {",
+				"\t\tthis.json = json;",
+				"\t\tthis.status = status;",
+				"\t}",
+				"",
+				"\t/** The name of the outcome in tla-verdict.json. */",
+				"\tpublic String json() {",
+				"\t\treturn json;",
+				"\t}",
+				"",
+				"\t/** The exit status of use -q for this outcome. */",
+				"\tpublic int status() {",
+				"\t\treturn status;",
+				"\t}",
+				"}",
+				"");
 	}
 
 	private static void write(Path outDir, String relative, String text) throws IOException {

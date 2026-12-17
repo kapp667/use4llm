@@ -27,38 +27,38 @@ class LivenessShellTest {
 		return UseShell.run(Env.tempDir("live"), Optional.of(model), false, CHECK, "exit");
 	}
 
-	private static void assertReports(String resource, String line) throws IOException {
+	private static void assertReports(String resource, String line, int status) throws IOException {
 		var loud = run(model(resource));
 		assertEquals(1, loud.matching("Error:").size(), loud.transcript());
 		assertEquals(1, loud.matching(line).size(), loud.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("liveq"), model(resource), CHECK, "exit"));
+		assertEquals(status, UseShell.exitCode(Env.tempDir("liveq"), model(resource), CHECK, "exit"));
 	}
 
 	@Test
 	void C1_aSatisfiedAngleModelPrintsNoError() throws IOException {
 		var run = run(model("s5-flip-angle-flip.use"));
 		assertTrue(run.matching("Error:").isEmpty(), run.transcript());
-		assertEquals(1, UseShell.exitCode(Env.tempDir("c1q"), model("s5-flip-angle-flip.use"), CHECK, "exit"));
+		assertEquals(0, UseShell.exitCode(Env.tempDir("c1q"), model("s5-flip-angle-flip.use"), CHECK, "exit"));
 	}
 
 	@Test
 	void C2_aViolatedAngleIsReportedWithItsName() throws IOException {
-		assertReports("s5-flip-angle-noop.use", "Error: tla: PROPERTY_VIOLATED Angle_C_noop after 1 steps");
+		assertReports("s5-flip-angle-noop.use", "Error: tla: PROPERTY_VIOLATED Angle_C_noop after 1 steps", 13);
 	}
 
 	@Test
 	void C3_theAngleOfTickIsReportedAfterFourSteps() throws IOException {
-		assertReports("s5-s5-angle.use", "Error: tla: PROPERTY_VIOLATED Angle_C_tick after 4 steps");
+		assertReports("s5-s5-angle.use", "Error: tla: PROPERTY_VIOLATED Angle_C_tick after 4 steps", 13);
 	}
 
 	@Test
 	void C5_aDeadlockIsReportedAfterFourSteps() throws IOException {
-		assertReports("s5-s5-deadlock.use", "Error: tla: DEADLOCK after 4 steps");
+		assertReports("s5-s5-deadlock.use", "Error: tla: DEADLOCK after 4 steps", 11);
 	}
 
 	@Test
 	void C7_anEventuallyThatFailsIsReportedAfterThreeSteps() throws IOException {
-		assertReports("e1-counter-three.use", "Error: tla: PROPERTY_VIOLATED Eventually_Counter_isThree after 3 steps");
+		assertReports("e1-counter-three.use", "Error: tla: PROPERTY_VIOLATED Eventually_Counter_isThree after 3 steps", 13);
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class LivenessShellTest {
 		var run = UseShell.run(cwd, Optional.of(file), false, CHECK, "exit");
 		assertFalse(run.matching("setting 'property=infinitelyOften' of ").stream().filter(l -> l.contains("UNKNOWN_MODEL_ELEMENT") && l.contains("is not lowered yet")).toList().isEmpty(), run.transcript());
 		assertTrue(run.matching("PROPERTY_VIOLATED").isEmpty(), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("c10q"), file, CHECK, "exit"));
+		assertEquals(4, UseShell.exitCode(Env.tempDir("c10q"), file, CHECK, "exit"));
 		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
 			assertEquals(0, files.count());
 		}
