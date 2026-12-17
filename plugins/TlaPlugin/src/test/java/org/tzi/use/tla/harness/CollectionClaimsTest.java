@@ -124,7 +124,7 @@ class CollectionClaimsTest {
 		Path cwd = Env.tempDir("u12-limit");
 		UseShell.Run run = UseShell.run(cwd, Optional.of(Env.model(model)), false, CHECK);
 		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + message), run.matching("Error:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-limit-q"), Env.model(model), CHECK), run.transcript());
+		assertEquals(14, UseShell.exitCode(Env.tempDir("u12-limit-q"), Env.model(model), CHECK), run.transcript());
 		assertEquals(List.of(module + ".cfg", module + ".tla"), specFiles(cwd.resolve("out")), "out/ keeps the spec and the cfg, as after any TLC verdict");
 	}
 
@@ -203,7 +203,7 @@ class CollectionClaimsTest {
 		Path cwd = Env.tempDir("u12-220");
 		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
 		assertEquals(List.of("Error: tla: MAP_PARAMETER C::put: settings step with Map parameter 'm' has no finite domain"), run.matching("Error:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-220q"), model, "tla out"), run.transcript());
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u12-220q"), model, "tla out"), run.transcript());
 		assertFalse(Files.exists(cwd.resolve("out")) && !specFiles(cwd.resolve("out")).isEmpty(), "no spec is written");
 	}
 
@@ -238,7 +238,7 @@ class CollectionClaimsTest {
 		Path model = ChoiceJudges.modelFile(resource);
 		var run = UseShell.run(Env.tempDir("u12-over"), Optional.of(model), false, CHECK);
 		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + message), run.matching("Error:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-overq"), model, CHECK), run.transcript());
+		assertEquals(14, UseShell.exitCode(Env.tempDir("u12-overq"), model, CHECK), run.transcript());
 		var use = UseShell.run(Env.tempDir("u12-over-use"), Optional.of(model), false, "? " + expression);
 		assertTrue(use.lines().contains("-> Could not evaluate. " + message), use.transcript());
 	}
@@ -259,7 +259,7 @@ class CollectionClaimsTest {
 		List<String> errors = run.matching("Error: tla:");
 		assertEquals(1, errors.size(), run.transcript());
 		assertTrue(errors.get(0).startsWith("Error: tla: UNKNOWN_MODEL_ELEMENT C::add") && errors.get(0).contains("a parameter of a settings step with no domain"), errors.get(0));
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-step-noneq"), none, "tla out"), run.transcript());
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u12-step-noneq"), none, "tla out"), run.transcript());
 		assertFalse(Files.exists(cwd.resolve("out")) && !specFiles(cwd.resolve("out")).isEmpty(), "no spec is written");
 	}
 

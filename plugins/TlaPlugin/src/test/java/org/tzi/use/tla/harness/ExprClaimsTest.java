@@ -129,7 +129,7 @@ class ExprClaimsTest {
 		Path model = Env.model("b/probe-query.use");
 		var run = UseShell.run(Env.tempDir("u11-b1"), Optional.of(model), false, CHECK, "exit");
 		assertEquals(List.of("Error: tla: INVARIANT_VIOLATED bounded after 2 steps"), run.matching("Error:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u11-b1q"), model, CHECK, "exit"));
+		assertEquals(12, UseShell.exitCode(Env.tempDir("u11-b1q"), model, CHECK, "exit"));
 		var use = UseShell.run(Env.tempDir("u11-b1u"), Optional.of(model), false, "!create c : C", "!c.op_use_recursive()", "check");
 		assertEquals(1, use.matching("`C::bounded': FAILED").size(), use.transcript());
 		assertClaimKillsItsMutant("b-1", "InvariantDropped");

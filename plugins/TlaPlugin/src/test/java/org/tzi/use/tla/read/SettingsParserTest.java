@@ -281,7 +281,7 @@ class SettingsParserTest {
 		assertEquals(1, run.matching("tla: SETTING_UNKNOWN_KEY C: unknown @tla key 'colour'").size(), run.transcript());
 		assertEquals(2, run.matching("tla: SETTING_BAD_VALUE ").size(), run.transcript());
 		assertEquals(3, run.matching("tla: ").size(), run.transcript());
-		assertEquals(2, UseShell.exitCode(dir, file, "tla out"));
+		assertEquals(4, UseShell.exitCode(dir, file, "tla out"));
 	}
 
 	@Test
