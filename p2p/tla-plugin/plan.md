@@ -139,7 +139,9 @@ Each unit below has the same items.
 
 | Unit | Claims |
 | --- | --- |
-| U14 | n-3, n-4 |
+| U14 (outside the claim harness) | n-3, n-4 |
+
+`TlaCommandTest` and the formal skill `verify-tla-plugin-pipeline` judge n-3 and n-4, not the claim harness, whose mutations cannot plant a broken `Reporter` or `TlaCommand`. The gate line stays at live 72.
 
 - [x] Targets in `corpus.tsv`, baseline measured at `42d673c6`, target measured on the prototype:
 
