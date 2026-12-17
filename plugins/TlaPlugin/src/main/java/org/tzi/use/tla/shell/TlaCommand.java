@@ -9,6 +9,7 @@ import org.tzi.use.runtime.shell.IPluginShellCmdDelegate;
 import org.tzi.use.tla.api.GeneratedSpec;
 import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.LoweredModel;
+import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.Ok;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
@@ -69,11 +70,11 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		}
 		SpecFiles files = ((Ok<SpecFiles>) written).value();
 		if (args.check()) {
-			checkWith(files, args, name);
+			checkWith(files, args, name, lowered, spec);
 		}
 	}
 
-	private void checkWith(SpecFiles files, Args args, Optional<String> name) {
+	private void checkWith(SpecFiles files, Args args, Optional<String> name, LoweredModel lowered, GeneratedSpec spec) {
 		Path jar = args.tlcJar().orElse(null);
 		if (jar == null) {
 			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.none())), name, args.outDir());
@@ -82,6 +83,14 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(false, TIMEOUT_SECONDS));
 		if (verdict instanceof Refused<TlcVerdict> refused) {
 			refuse(refused.refusals().toList(), name, args.outDir());
+		} else if (verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof NoError done) {
+			List<String> actions = Reporter.actions(spec);
+			Reporter.scope(done, actions, lowered, spec);
+			if (done.distinct() == done.initial()) {
+				// No step left the initial states, so the run checked them alone: never a full pass (#256).
+				refuse(List.of(Refusal.of(RefusalCode.ONLY_INITIAL_STATES, Site.of(spec.main().name().value()), done.distinct(),
+						actions.isEmpty() ? "Next declares no action" : "no action of Next leads to a new state")), name, args.outDir());
+			}
 		} else if (verdict instanceof Ok<TlcVerdict> ok) {
 			Reporter.verdict(ok.value());
 		}

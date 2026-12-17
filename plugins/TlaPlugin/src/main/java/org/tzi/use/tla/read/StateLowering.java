@@ -10,6 +10,7 @@ import org.tzi.use.tla.api.ClassRef;
 import org.tzi.use.tla.api.ClassSettings;
 import org.tzi.use.tla.api.ConcurrentCalls;
 import org.tzi.use.tla.api.Ir;
+import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.OpRole;
 import org.tzi.use.tla.api.ProcessBody;
@@ -58,11 +59,11 @@ final class StateLowering {
 		this.model = source.model();
 	}
 
-	static Ir.Model lower(Source source, Settings settings, Refusals refusals) {
+	static LoweredModel lower(Source source, Settings settings, Refusals refusals) {
 		return new StateLowering(source, settings, refusals).run();
 	}
 
-	private Ir.Model run() {
+	private LoweredModel run() {
 		modelLevel();
 		List<MClass> classes = new ArrayList<>();
 		for (MClass cls : model.classes()) {
@@ -87,10 +88,14 @@ final class StateLowering {
 			}
 		}
 		Optional<Ir.InitCall> init = Optional.empty();
+		List<OpRef> leftAlone = new ArrayList<>();
 		for (MClass cls : classes) {
 			for (MOperation op : sorted(cls.operations())) {
 				Optional<Ir.Action> call = operation(cls, op);
 				call.ifPresent(actions::add);
+				if (call.isEmpty() && !op.hasExpression() && !settings.model().init().equals(Optional.of(opRef(cls, op)))) {
+					leftAlone.add(opRef(cls, op));
+				}
 				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
 					OpRef ref = opRef(cls, op);
 					init = Optional.of(new Ir.InitCall(ref, BodyLowering.lower(refusals, ref, op.getStatement())));
@@ -99,7 +104,13 @@ final class StateLowering {
 		}
 		List<Ir.Invariant> invariants = invariants();
 		Optional<Ir.Refinement> refinement = refinement();
-		return new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
+		for (Ir.Action a : actions) {
+			if (a instanceof Ir.Processes p) {
+				p.procedures().forEach(q -> leftAlone.remove(q.op()));
+			}
+		}
+		Ir.Model lowered = new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
+		return new LoweredModel(lowered, settings, leftAlone);
 	}
 
 	/**
