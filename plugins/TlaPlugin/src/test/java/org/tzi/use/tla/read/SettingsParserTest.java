@@ -225,6 +225,28 @@ class SettingsParserTest {
 		assertTrue(r.message().contains(key), () -> "message should name '" + key + "': " + r.message());
 	}
 
+	// ---- U14 S9: a key on any element that no key row names ----
+
+	static Stream<Arguments> keysOnElementsWithNoKeyRow() {
+		return Stream.of(
+				Arguments.of("attr", "Counter::n", "an attribute"),
+				Arguments.of("pre", "Counter::tick::below", "a precondition"),
+				Arguments.of("post", "Counter::tick::p", "a postcondition"),
+				Arguments.of("assoc", "Self", "an association"),
+				Arguments.of("end", "Self::a", "an association end"),
+				Arguments.of("enum", "Color", "an enumeration"));
+	}
+
+	@ParameterizedTest(name = "fair on {2} is refused at {1}")
+	@MethodSource("keysOnElementsWithNoKeyRow")
+	void U14_S9_aKeyOnAnElementThatNoKeyRowNamesIsRefusedAtThatElement(String probe, String site, String kind) {
+		var model = Models.compile(Env.resource("models/u14-a238" + probe + ".use"));
+		Refusal r = Out.onlyRefusal(ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of()));
+		assertEquals(RefusalCode.SETTING_WRONG_ELEMENT, r.code(), r.toString());
+		assertEquals(site, r.site().element());
+		assertTrue(r.message().contains("'fair' is not allowed on " + kind), r.message());
+	}
+
 	@Test
 	void P6_aProcessOperationWithStepCallOrFairHasTwoRoles() {
 		for (String args : List.of("step=\"call\"", "fair=\"weak\"")) {
