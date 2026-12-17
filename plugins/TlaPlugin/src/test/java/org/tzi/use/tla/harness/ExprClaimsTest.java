@@ -172,6 +172,23 @@ class ExprClaimsTest {
 		assertPrelude(Env.model("a/core.use"), "Core", List.of("UXor", "UseDiv", "UseMod"), List.of());
 	}
 
+	/** U14 S11 (#252): a quantifier over a collection that is undefined has no value in USE, and TLC must reach the same state. */
+	@Test
+	void U14_S11_aQuantifierOverAnUndefinedCollectionIsCheckedAndHoldsLikeInUse() throws IOException {
+		Path cwd = Env.tempDir("u14-quant");
+		Path model = Files.writeString(cwd.resolve("quant.use"), Env.resource("models/u14-quant.use"));
+		var judge = UseShell.run(Env.tempDir("u14-quant-use"), Optional.of(model), false, "!create c : C", "check");
+		assertEquals(1, judge.matching("checking invariant (1) `C::AllPos': OK.").size(), "USE accepts the state: " + judge.transcript());
+		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
+		assertEquals(List.of(), run.matching("TLC_OUTPUT_UNKNOWN"), run.transcript());
+		assertEquals(List.of(), run.matching("Error: tla:"), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, CHECK));
+		try (var files = Files.list(cwd.resolve("out"))) {
+			assertEquals(List.of("QuantProbe.cfg", "QuantProbe.tla"), files.map(f -> f.getFileName().toString()).sorted().toList());
+		}
+		assertEquals(1, run.matching("tla: scope actions=C_new left_alone=none invariants=AllPos properties=none distinct_states=2 initial_states=1").size(), run.transcript());
+	}
+
 	private static void assertPrelude(Path file, String module, List<String> present, List<String> absent) throws IOException {
 		Path cwd = Env.tempDir("u11-prelude");
 		var run = UseShell.run(cwd, Optional.of(file), false, "tla out");
