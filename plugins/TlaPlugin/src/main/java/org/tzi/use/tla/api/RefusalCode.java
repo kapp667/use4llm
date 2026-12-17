@@ -61,7 +61,7 @@ public enum RefusalCode {
 	SIGNAL("{} is not supported."),
 	SORT_STRING_KEY("{} is not supported."),
 	STATE_MACHINE("{} is not supported."),
-	TLA_USAGE("usage: tla [-check] [-tlc <jar>] <outDir>"),
+	TLA_USAGE("usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>"),
 	TLC_JAR_MISMATCH("TLC jar is missing or its sha256 is not df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"),
 	TLC_OUTPUT_UNKNOWN("unknown TLC message {}: {}"),
 	TLC_TIMEOUT("TLC ran past {} seconds"),

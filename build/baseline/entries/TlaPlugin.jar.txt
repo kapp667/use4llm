@@ -142,6 +142,7 @@ org/tzi/use/tla/api/Query.class
 org/tzi/use/tla/api/Refusal.class
 org/tzi/use/tla/api/RefusalCode.class
 org/tzi/use/tla/api/Refused.class
+org/tzi/use/tla/api/RunVerdict.class
 org/tzi/use/tla/api/Settings.class
 org/tzi/use/tla/api/SettingsStep.class
 org/tzi/use/tla/api/Site.class
@@ -155,6 +156,7 @@ org/tzi/use/tla/api/StateReduction.class
 org/tzi/use/tla/api/TemporalProperty.class
 org/tzi/use/tla/api/TlcRunOptions.class
 org/tzi/use/tla/api/TlcVerdict.class
+org/tzi/use/tla/api/VerdictOutcome.class
 org/tzi/use/tla/api/View.class
 org/tzi/use/tla/core/
 org/tzi/use/tla/core/CheckPlan.class

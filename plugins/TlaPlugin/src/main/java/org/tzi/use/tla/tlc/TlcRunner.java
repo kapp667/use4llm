@@ -100,16 +100,25 @@ public final class TlcRunner {
 			Path meta = Files.createDirectories(work.resolve("meta"));
 			List<String> command = commandLine(files, jar, meta, options);
 			Process process = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true).start();
-			String output;
-			try {
-				output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-			} finally {
-				process.getInputStream().close();
-			}
-			if (!process.waitFor(options.timeoutSeconds() + 5L, TimeUnit.SECONDS)) {
+			// TLC's output is read on another thread, so the wait below bounds the run even while TLC keeps printing.
+			java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+			Thread reader = new Thread(() -> {
+				try (java.io.InputStream in = process.getInputStream()) {
+					in.transferTo(bytes);
+				} catch (IOException e) {
+					// the process was destroyed: the run is a timeout, and its output is not read
+				}
+			}, "tlc-output");
+			reader.setDaemon(true);
+			reader.start();
+			if (!process.waitFor(options.timeoutSeconds(), TimeUnit.SECONDS)) {
+				process.descendants().forEach(ProcessHandle::destroyForcibly);
 				process.destroyForcibly();
+				process.waitFor();
 				return Refused.of(Refusal.of(RefusalCode.TLC_TIMEOUT, Site.of(module), options.timeoutSeconds()));
 			}
+			reader.join();
+			String output = bytes.toString(StandardCharsets.UTF_8);
 			Outcome<TlcVerdict> verdict = parse(output, module, Files.readString(files.main(), StandardCharsets.UTF_8));
 			if (options.dumpGraph() && verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof NoError done) {
 				Path dot = meta.resolve("states.dot");
@@ -156,7 +165,7 @@ public final class TlcRunner {
 		long initial = -1;
 		boolean noError = false;
 		Optional<TlcVerdict> violated = Optional.empty();
-		Optional<String> property = Optional.empty();
+		Optional<List<String>> property = Optional.empty();
 		boolean deadlock = false;
 		Optional<String> stepInvariant = Optional.empty();
 		Optional<String> assertMessage = Optional.empty();
@@ -215,13 +224,13 @@ public final class TlcRunner {
 				case ACTION_PROPERTY -> {
 					Matcher name = ACTION_PROPERTY.matcher(first);
 					if (name.matches()) {
-						property = Optional.of(name.group(1).equals("Abs!Spec") ? "Refines" : name.group(1));
+						property = Optional.of(List.of(name.group(1).equals("Abs!Spec") ? "Refines" : name.group(1)));
 					}
 				}
 				case PROPERTY -> {
 					Matcher name = PROPERTY.matcher(first);
 					if (name.matches()) {
-						property = Optional.of(name.group(1).replace(" and ", ", "));
+						property = Optional.of(List.of(name.group(1).split(",? and |, ")));
 					} else {
 						refusals.add(Refusal.of(RefusalCode.TLC_OUTPUT_UNKNOWN, Site.of(mainModule), code, first));
 					}
