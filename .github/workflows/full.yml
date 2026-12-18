@@ -56,9 +56,17 @@ jobs:
       - name: Trust the checkout for git in the container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      # The key names the container digest and every input of the module graph, so a change of any of
-      # them starts a new cache. The restore keys drop the run id, so a run restores the last cache of
-      # the same inputs.
+      # The key names the container digest and every input of the module graph. The restore keys are tried
+      # in order (actions/cache v4.2.3 README: "an ordered list of prefix-matched keys"; GitHub, "Cache key
+      # matching": the most recently created cache of a prefix wins). The first drops the run id, so an exact
+      # module match wins. The second drops the module hash and keeps the runner OS and the container digest,
+      # so a change of the module graph restores the latest cache of the same container and rebuilds only the
+      # actions and downloads whose inputs changed. This is safe because Bazel 8.4.2 never serves an entry for
+      # changed inputs: the disk cache is addressed by the action digest and the content digest of each file
+      # (DiskCacheClient.java, toPath), the download cache by the checksum of the file (DownloadManager.java,
+      # downloadCache.get), and the repo contents cache by the hash of the repo's predeclared inputs
+      # (RepoContentsCache.java). The container digest stays in both keys because Bazel does not track tools
+      # outside the workspace (https://bazel.build/versions/8.4.2/remote/caching, known issues).
       # The paths are the two folders of .bazelrc, written out in full. A "~" here would expand to $HOME
       # (/github/home in the container), and Bazel's "~/" expands to the passwd home, so they would differ.
       - name: Restore the Bazel disk and repository caches
@@ -70,6 +78,7 @@ jobs:
           key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
           restore-keys: |
             bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-
 
       # The pinned Bazelisk reads .bazelversion, so it runs Bazel 8.4.2.
       - name: Install the pinned Bazelisk as bazel
