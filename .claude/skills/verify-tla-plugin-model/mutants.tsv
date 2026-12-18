@@ -1,6 +1,6 @@
 mutant	old	new
 edge-core-read	insert (shell, tlcRunner) into Uses;	insert (shell, tlcRunner) into Uses; insert (core, modelReader) into Uses;
-r2-dropped	self.used->notEmpty() implies self.name = 'shell'	true
+r2-dropped	self.used->notEmpty() implies (self.name = 'shell'\n    or (self.name = 'read' and self.used->forAll(p | p.name = 'org.tzi.use.tla.read.slice.Slicer' and p.owner.name = 'slice')))	true
 contradiction	self.used->forAll(p | not p.test)	self.used->forAll(p | not p.test) and false
 step-wrong-exit	self.exitCode := 0; self.stage := 'done'	self.exitCode := 2; self.stage := 'done'
 no-r14	(self.effects->includes('console') implies self.effectOwner <> '')\n  and (self.effectOwner <> '' implies (self.effectOwner.size() > self.pkg.size() + 1\n    and self.effectOwner.substring(1, self.pkg.size() + 1) = self.pkg.concat('.')))	true
@@ -19,3 +19,7 @@ second-command	    run := new Run; run.stage := 'idle';	    e := new Entry; e.na
 entry-outside-shell	e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (shell, e) into Enters;	e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (core, e) into Enters;
 usage-mismatch	e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (shell, e) into Enters;	e.help := 'tla <outDir>'; insert (shell, e) into Enters;
 outcome-duplicate-status	o.name := 'timeout'; o.status := 5;	o.name := 'timeout'; o.status := 4;
+slice-fs	slice.effects := Set{};	slice.effects := Set{'fs'};
+read-other-port	insert (read, slicer) into Uses;	insert (read, slicer) into Uses; insert (read, tlaGenerator) into Uses;
+partial-status	o.name := 'generated_partial'; o.status := 3;	o.name := 'generated_partial'; o.status := 6;
+third-partial	o.name := 'generated_partial'; o.status := 3;	o.name := 'generated_partial'; o.status := 3;\n    o := new VerdictOutcome; o.name := 'zz_extra'; o.status := 3;
