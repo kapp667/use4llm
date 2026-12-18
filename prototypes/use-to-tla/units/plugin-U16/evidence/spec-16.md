@@ -8,7 +8,7 @@ Files of this spec are in the folder `spec-16-files/` next to it. `<TLC_JAR>` is
 
 ## 1. Behavior today
 
-Measured on the Bazel-built USE home at `cb30547a`, `bazel build //use-assembly:use_home`, exit 0.
+Measured on the Bazel-built USE home at `bc5f50e8`, `bazel build //use-assembly:use_home`, exit 0.
 
 | Model | Command | Transcript | `-q` exit | `out/` |
 | --- | --- | --- | --- | --- |
@@ -49,13 +49,13 @@ Class `org.tzi.use.tla.read.slice.SlicerTest`, target `//plugins/TlaPlugin:it_Sl
 | S15 | Order independence: S4's draft with its actions and invariants reversed | The same set of removed elements |
 | S16 | A model with no refusal | Every entry `Translated` except `NOT_RUN` operations. The `Ir.Model` equals the input |
 
-No case of this table ran as JUnit, because the class does not exist yet. The shell runs of 2.2 go through the same code paths as S3, S4, S7, S10 and S14 on the tried diffs. Read from the shape for the others.
+No case of this table ran as JUnit, because the class does not exist yet. The shell runs of 2.2 go through the same code paths as S3, S4, S7, S10 and S14 on the fixes. Read from the shape for the others.
 
 Broken variants for this class: a slicer that keeps a refused precondition's operation (S4 fails), and a slicer that keeps an invariant that reads a removed attribute (S4 fails). Both are the variants of n-8 and n-9.
 
 ### 2.2 Shell claims, commit 5
 
-Classes `org.tzi.use.tla.shell.TlaCommandTest` (target `//plugins/TlaPlugin:it_TlaCommandTest`) and `org.tzi.use.tla.tlc.TlcRunnerTest` (target `//plugins/TlaPlugin:it_TlcRunnerTest`). Judge: the transcript, the `-q` exit status and `tla-verdict.json`. Models go to `plugins/TlaPlugin/src/test/resources/models/` as `u16-slice.use`, `u16-slice-deadlock.use`, `u16-slice-property.use`, `u16-whole.use` and `u16-empty.use`, copied from `spec-16-files/`. Each claim below was measured on the two tried diffs.
+Classes `org.tzi.use.tla.shell.TlaCommandTest` (target `//plugins/TlaPlugin:it_TlaCommandTest`) and `org.tzi.use.tla.tlc.TlcRunnerTest` (target `//plugins/TlaPlugin:it_TlcRunnerTest`). Judge: the transcript, the `-q` exit status and `tla-verdict.json`. Models go to `plugins/TlaPlugin/src/test/resources/models/` as `u16-slice.use`, `u16-slice-deadlock.use`, `u16-slice-property.use`, `u16-whole.use` and `u16-empty.use`, copied from `spec-16-files/`. Each claim below was measured on the two fixs.
 
 | # | Claim | Model and command | Expected transcript | `-q` | `out/` and verdict file |
 | --- | --- | --- | --- | --- | --- |
@@ -78,11 +78,11 @@ The broken variant of n-10 is a reporter that gives status 0 to a partial pass. 
 
 ### 2.3 `coverage.tsv`
 
-Rows a-21, a-22, a-23, b-15, b-16, b-39, b-41, b-46, b-47 and b-62 change their predicate from `Refused(code, element)` to `Removed(code, element)`. Each model now reaches a slice: the element that holds the construct is `removed` with that code in `tla-verdict.json`, and the run goes on. The harness gains the predicate `Removed(code, element)`: the read port returns `Ok` and the slice entry of `element` is `RemovedByCode` whose first cause has `code`. The rows keep their mutations: a disabled code makes the element `translated`, so the predicate fails and the mutant dies. The rows whose element is `-` today (b-39, b-41, b-47, b-62) need the element name that the refusal site gives on the tried diff. `ExprRefusalsTest`, `EnabledRefusalsTest`, `ChoiceRefusalsTest` and `ProcedureRefusalsTest` read the same rows and change in the same way.
+Rows a-21, a-22, a-23, b-15, b-16, b-39, b-41, b-46, b-47 and b-62 change their predicate from `Refused(code, element)` to `Removed(code, element)`. Each model now reaches a slice: the element that holds the construct is `removed` with that code in `tla-verdict.json`, and the run goes on. The harness gains the predicate `Removed(code, element)`: the read port returns `Ok` and the slice entry of `element` is `RemovedByCode` whose first cause has `code`. The rows keep their mutations: a disabled code makes the element `translated`, so the predicate fails and the mutant dies. The rows whose element is `-` today (b-39, b-41, b-47, b-62) need the element name that the refusal site gives on the fix. `ExprRefusalsTest`, `EnabledRefusalsTest`, `ChoiceRefusalsTest` and `ProcedureRefusalsTest` read the same rows and change in the same way.
 
 ### 2.4 Existing tests whose expected output changes
 
-Measured by `bazel test --config=ci //plugins/TlaPlugin:it //plugins/TlaPlugin:unit //plugins/TlaPlugin:gate_test` on 16a plus 16b, exit 3: 32 of 53 targets pass and 21 fail. `it_StepsRefusalTest` and `it_TlaCommandTest` were rerun after the last change to `Slicer`, which puts the lowering refusals after `EMPTY_SLICE`. Every failure below is an expected output change. The test writer rewrites each expectation in commit 5, and none of them shows a defect of the tried diffs. The suite ran twice. The first run found the `Next` label defect of 3.2, which the second run no longer shows.
+Measured by `bazel test --config=ci //plugins/TlaPlugin:it //plugins/TlaPlugin:unit //plugins/TlaPlugin:gate_test` on 16a plus 16b, exit 3: 32 of 53 targets pass and 21 fail. `it_StepsRefusalTest` and `it_TlaCommandTest` were rerun after the last change to `Slicer`, which puts the lowering refusals after `EMPTY_SLICE`. Every failure below is an expected output change. Commit 5 rewrites each expectation, and none of them shows a defect of the fixes. The suite ran twice. The first run found the `Next` label defect of 3.2, which the second run no longer shows.
 
 | Change | New expectation | Targets and cases |
 | --- | --- | --- |
@@ -93,9 +93,9 @@ Measured by `bazel test --config=ci //plugins/TlaPlugin:it //plugins/TlaPlugin:u
 | An operation with a SOIL body and no role is `not_run` | `tla out` exits 3 with `GENERATED_PARTIAL`, and `tla -check` gives `partial_pass` | `it_TlaCommandTest` U14_S1_S10, U14_S2, U14_S4 |
 | The scope line | `left_alone=` is gone and `never_enabled=` follows `properties=` | every test that matches the scope line, among them the `it_TlaCommandTest` cases above |
 | The verdict file | `slice` on every run that read the model, `never_enabled` on every run that reached TLC, `generated_partial` and `partial_pass` where the slice is not whole | `it_VerdictFileTest` G1 to G4, K1, K2, P1 to P3, P5 to P7 |
-| Claim rows | 11 claims fail in `it_ClaimRunPart0Test` (3), `Part1` (3) and `Part2` (5), and `it_StepClaimsTest` fails b-15 and b-16. The 10 rows of 2.3 account for 10 of the 11 failures. The log does not name the 11th row. The test writer finds it when the predicate `Removed` lands. Inferred | |
+| Claim rows | 11 claims fail in `it_ClaimRunPart0Test` (3), `Part1` (3) and `Part2` (5), and `it_StepClaimsTest` fails b-15 and b-16. The 10 rows of 2.3 account for 10 of the 11 failures. The log does not name the 11th row. It shows when the predicate `Removed` lands. Inferred | |
 
-Targets that pass on the tried diffs and keep passing: `gate_test`, `unit_DriftTest`, `it_ArchitectureTest`, `it_ModelConformanceTest`, `it_ClosingRulesTest`, `it_ChoiceClaimsTest`, `it_ProcedureClaimsTest`, `it_RefinesClaimsTest`, `it_RefinesRefusalsTest`, `it_LivenessShellTest`, and the other targets that the table does not name.
+Targets that pass on the fixes and keep passing: `gate_test`, `unit_DriftTest`, `it_ArchitectureTest`, `it_ModelConformanceTest`, `it_ClosingRulesTest`, `it_ChoiceClaimsTest`, `it_ProcedureClaimsTest`, `it_RefinesClaimsTest`, `it_RefinesRefusalsTest`, `it_LivenessShellTest`, and the other targets that the table does not name.
 
 ## 3. Where the change goes
 
@@ -134,19 +134,19 @@ Targets that pass on the tried diffs and keep passing: `gate_test`, `unit_DriftT
 - `INTERNAL_ERROR` on a model with no class: `core/CheckPlanner.java`, `plan`, line 27, throws `PluginError` when `m.state().pools()` is empty. The input reaches it because nothing before the core checks for a pool.
 - The self-model crash found on the way: `tlc/TlcRunner.java`, line 58, `DOT_NODE` uses `(?:[^"\\]|\\.)*`, which recurses once per character. The self-model's state label overflows the stack once every `-check` run reads the dump.
 
-### 3.4 Shape changes that the tried diffs needed
+### 3.4 Shape changes that the fixes needed
 
-Each is the smallest change. The implementer applies the shape and the test writer migrates the tests, or the lead amends the shape.
+Each is the smallest change. Either the shape changes to match, or the code follows the shape.
 
 1. `Draft` gains `Set<OpRef> soilBodies`. Without it `Slicer` cannot tell an operation with a SOIL body from an uncalled query, so `NOT_RUN` cannot be decided from the `Draft` alone.
 2. `References` is an instance built with the callee bodies, `References(Map<OpRef, Ir.Body>)`, not a set of static methods. The transitive writes of a call need the callee's body. `Ir.Refinement` replaces the shape's `Ir.RefinementMap`, which does not exist.
-3. To keep the test sources compiling, the tried diff keeps `NoError(long, long, Optional<StateGraph>)`, keeps `TlcRunOptions(boolean dumpGraph, int)`, keeps `GeneratedSpec.actions` as `List<String>` with a 4-argument constructor, and keeps a 3-argument `Program` constructor. The shape has `NoError(long, long, StateGraph)`, `TlcRunOptions(int)`, `List<SpecAction> actions` and no extra constructors. Thirteen test call sites construct these. The test writer migrates them in commit 5, and the implementer then deletes the compatibility constructors.
-4. `Naming` reserves `<base>_next` for each record and process set, so that a step label `next` cannot clash with it. The tried diff does not, and such a clash would fail in SANY as a `PluginError`, not in silence.
+3. To keep the test sources compiling, the fix keeps `NoError(long, long, Optional<StateGraph>)`, keeps `TlcRunOptions(boolean dumpGraph, int)`, keeps `GeneratedSpec.actions` as `List<String>` with a 4-argument constructor, and keeps a 3-argument `Program` constructor. The shape has `NoError(long, long, StateGraph)`, `TlcRunOptions(int)`, `List<SpecAction> actions` and no extra constructors. Thirteen test call sites construct these. Commit 5 migrates them, and a later commit deletes the compatibility constructors.
+4. `Naming` reserves `<base>_next` for each record and process set, so that a step label `next` cannot clash with it. The fix does not, and such a clash would fail in SANY as a `PluginError`, not in silence.
 5. The `TLA_USAGE` text does not name `-expect`. The self-model owns that text, so the change goes through the model and the generator.
 
 ### 3.5 NullAway
 
-NullAway runs at `ERROR` on `org.tzi.use.tla.read.slice` and reports no finding on the tried slicer. Measured. A planted `TABLE.get(RefusalCode.TLA_USAGE).effects()` in `Slicer` fails the build with `[NullAway] dereferenced expression 'TABLE.get(RefusalCode.TLA_USAGE)' is @Nullable`, and the build passes again once it is removed. The build changes are in `fix-16a-build.diff`:
+NullAway runs at `ERROR` on `org.tzi.use.tla.read.slice` and reports no finding on the slicer. Measured. A planted `TABLE.get(RefusalCode.TLA_USAGE).effects()` in `Slicer` fails the build with `[NullAway] dereferenced expression 'TABLE.get(RefusalCode.TLA_USAGE)' is @Nullable`, and the build passes again once it is removed. The build changes are in `fix-16a-build.diff`:
 
 - `build/model.toml`. The `m2_tla` resolution gains `com.uber.nullaway:nullaway:0.13.8`. The `plugins/TlaPlugin` module's `ep_flags` gain `-Xep:NullAway:ERROR` and `-XepOpt:NullAway:AnnotatedPackages=org.tzi.use.tla.read.slice`, and its `ep_path` gains `com.uber.nullaway:nullaway`.
 - `build/java/BUILD.bazel`, the hand-written `java_plugin` `errorprone`, gains `@m2_tla//:com_uber_nullaway_nullaway`. `tools/buildgen/buildgen.py` names this file as hand-written. Without this line Error Prone answers `NullAway is not a valid checker name`.
@@ -159,7 +159,7 @@ Commit 4. Lower every element and keep every refusal. Map each refusal to the el
 
 Commit 6. Make TLC write the labelled state graph on every `-check` run and count the edges of each action. Decide `pass` or `partial_pass` with one pure function over the slice, the actions and the graph. Print the slice line on every run that read the model, and write the slice to the verdict file and the spec header. Refuse a deadlock or a property violation on a slice that removed a step.
 
-Runs on the tried diffs, from the scratch worktree:
+Runs on the fixed code:
 
 | Command | Exit | Result |
 | --- | --- | --- |
@@ -193,7 +193,7 @@ Runs on the tried diffs, from the scratch worktree:
 
 ## 7. Round 2 decisions
 
-The U16 tests ran against `fix-16-comb.diff` and eight targets failed. Each line settles one gap. `fix-16-comb2.diff` replaces `fix-16-comb.diff`. The test corrections are in `test-fixes-16.md`.
+Each line settles one point that the first U16 tests left open.
 
 - D1, S11 to S14: an `EMPTY_SLICE` refusal comes first, followed by every refusal of the `Draft` in draft order. The reader sees why each element left. The diff is kept and the tests change.
 - D2, S3 and S5: `slice.removedSteps()` holds each removed class and each removed operation that USE can run or that owns a step: an operation in `Draft.soilBodies`, the operation of a `CallStep`, `CallRecords` or `Processes` action, and each procedure of a `Processes` action, in model order. This is the operational reading of `shape.md`'s "OpRole is not Query". The diff changes.

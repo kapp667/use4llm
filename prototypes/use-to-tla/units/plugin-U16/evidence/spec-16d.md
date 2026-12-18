@@ -2,7 +2,7 @@
 
 Goal: the TLA+ plugin is never wrong in silence. A pass never claims that an action fired when TLC's graph has no edge for it.
 
-Base of the tried diff: `beaeac13` with `fix-16c.diff` applied. `fix-16-comb2.diff` does not apply on `beaeac13`, forward or reversed, because `beaeac13` already holds a reworked form of it (measured: `git apply --check` fails on 60 files, and `--check -R` fails too). The base therefore leaves it out.
+Base of the fix: `0af004b2` with `fix-16c.diff` applied. `fix-16-comb2.diff` does not apply on `0af004b2`, forward or reversed, because `0af004b2` already holds a reworked form of it (measured: `git apply --check` fails on 60 files, and `--check -R` fails too). The base therefore leaves it out.
 
 Files of this spec are in `spec-16d-files/`: `u16-prefix.use`, `u16-prefix-both.use`, `u16-process-fires.use`, `u16-inv-named-process.use`, and the verdict files of the Prefix model before and after the fix. Every run below uses `script.cmd` = `tla -check -tlc J out` then `exit`, with `-q` for the exit code. `J` is the pinned `tla2tools.jar`.
 
@@ -16,7 +16,7 @@ Measured on the base build (`bazel build --config=ci //use-assembly:use_home`, e
 | `u16-prefix-both.use` | 0 | `pass` | `[]` | Both operations fire. Correct today |
 | `u16-inv-named-process.use` | 3 | `partial_pass` | `[]` | Invariant `W::run` is refused (`UNKNOWN_OPERATION`, a `Real` literal). Invariant `Lock::SomeoneCanMove` reads `w.oclIsEnabled()` of process `W::run`, which is translated, yet it is removed with `ENABLED_OF_REFUSED_STEP`. TLC therefore never checks it, and its violation stays hidden |
 
-The sibling of the brief is confirmed: `Refusals.refused(String)` matches a refusal by site string only, and an invariant prints the same site string as the process `W::run`.
+The sibling defect is confirmed: `Refusals.refused(String)` matches a refusal by site string only, and an invariant prints the same site string as the process `W::run`.
 
 What TLC labels (measured, `-dump dot,actionlabels` on the generated `InvNamed.tla`): a process action marks its edges with its `_next` operator (`W_run_next`, 2 edges) and never with a step operator such as `W_run_Acq`. The head's prefix rule matched `W_run_next` by accident. A creation or call step marks its edges with its own action name (`C_new`, `C_inc_x`).
 
@@ -31,13 +31,13 @@ The never-enabled outcome is the one `spec-16.md` C2 and `shape.md` (outcome `pa
 | C16d-3 | `TlaCommandTest`, `//plugins/TlaPlugin:it_TlaCommandTest` | `u16-process-fires.use`, one process `W::run` with labels `Acq` and `Rel` | `actions` `["W_run","Terminating"]`, `never_enabled` `[]`, `outcome` `pass`, `distinct_states` 3. `-q` exit 0 | USE: `step` runs `Acq` then `Rel` from the init state | `sources` keyed by step operator names (`W_run_Acq`, `W_run_Rel`) in place of `W_run_next`: `never_enabled` `["W::run"]`, exit 3 (measured on `u16-inv-named-process.use` with that variant; inferred for this model) |
 | C16d-4 | `TlaCommandTest`, `//plugins/TlaPlugin:it_TlaCommandTest` | `u16-inv-named-process.use` | `-q` exit 12. `outcome` `invariant_violated`, `violated` `["SomeoneCanMove"]`. The `slice` holds invariant `W::run` `removed` code `UNKNOWN_OPERATION` and invariant `Lock::SomeoneCanMove` `translated`. No `ENABLED_OF_REFUSED_STEP` anywhere | USE: after `Rel` the only `W` is done, so `W.allInstances()->exists(w \| w.oclIsEnabled())` is false (inferred from the process semantics; the test writer confirms it with `step` in the shell) | `Refusals.refused` by site string only, as today: exit 3, `partial_pass`, `SomeoneCanMove` removed with `ENABLED_OF_REFUSED_STEP` (measured on the base) |
 
-Nearby cases that keep working (measured on the tried diff, all pass):
+Nearby cases that keep working (measured on the fix, all pass):
 
 - C16d-5: `EnabledRefusalsTest.C5`, `//plugins/TlaPlugin:it_EnabledRefusalsTest`. A refused process (`b/refuse-enabled-body.use`) still removes the invariants that read its enabled value with `ENABLED_OF_REFUSED_STEP`.
 - C16d-6: `spec-16.md` C2 (`u14-neverfire.use`, `never_enabled=Counter::tick`, exit 3) and C12 (`never_enabled=none`, exit 0), in `it_TlaCommandTest` and `it_VerdictFileTest`.
 - C16d-7: every process and call-record model of `//plugins/TlaPlugin:it` keeps `never_enabled=none` where it has it today.
 
-Existing tests whose output changes: none. Measured: `:unit`, `:gate_test`, `it_TlaCommandTest`, `it_VerdictFileTest`, `it_EnabledRefusalsTest`, `it_EnabledClaimsTest` and the whole `:it` pass on the tried diff.
+Existing tests whose output changes: none. Measured: `:unit`, `:gate_test`, `it_TlaCommandTest`, `it_VerdictFileTest`, `it_EnabledRefusalsTest`, `it_EnabledClaimsTest` and the whole `:it` pass on the fix.
 
 Gate line: U16 is outside the claim harness. It stays `claims live=72 pending=4 failed=0 surviving-mutants=0` (read, `spec-16c.md`).
 
@@ -62,7 +62,7 @@ Types of `shape.md` stay as they are. No record changes shape.
 
 Tried diff: `fix-16d.diff`, 5 files under `src/main`, 16 insertions and 6 deletions, on top of the base above.
 
-| Command, on the tried stack | Exit |
+| Command, on the fixed code | Exit |
 | --- | --- |
 | `bazel build --config=ci //use-assembly:use_home` | 0 |
 | The four models of section 2 in the real shell with `-q` | 3, 0, 0, 12 as claimed |

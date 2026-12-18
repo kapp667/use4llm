@@ -2,7 +2,7 @@
 
 Goal: the TLA+ plugin is never wrong in silence. A run never reports a partial pass for an action that fired, and never a pass for an action that did not.
 
-Base: `4ccc46b2`. Tried diff: `fix-16e.diff`, 3 files under `src/main`, 15 insertions, 4 deletions. Files of this spec are in `spec-16e-files/`. Every run uses `script.cmd` = `tla -check -tlc J out` then `exit`, with `-q` for the exit code, `J` the pinned `tla2tools.jar`, on a USE home from `bazel build --config=ci //use-assembly:use_home`.
+Base: `8cd48105`. Tried diff: `fix-16e.diff`, 3 files under `src/main`, 15 insertions, 4 deletions. Files of this spec are in `spec-16e-files/`. Every run uses `script.cmd` = `tla -check -tlc J out` then `exit`, with `-q` for the exit code, `J` the pinned `tla2tools.jar`, on a USE home from `bazel build --config=ci //use-assembly:use_home`.
 
 ## 1. Behavior today
 
@@ -39,7 +39,7 @@ Two root causes, both on the base:
 1. `TlcRunner.readDot` (`tlc/TlcRunner.java`, the `edges.add(new Edge(from, to, label.group(1)))` line) keeps the arguments in the label, so `Edge.action` is `B_take_take(1)`, not the TLA+ name that `shape.md` promises.
 2. `Emitter.callRecords` and `Emitter.processes` (`core/Emitter.java`) put only `<b>` and `<b>_next` in `sources`, never the step operators that TLC labels a call record's edges with.
 
-Round 4 measured only process models, whose label is `<b>_next`, so both causes stayed hidden. Before `ecd19086` the prefix rule matched `Buf_consume_Turn(1)` against `Buf_consume` by accident.
+Round 4 measured only process models, whose label is `<b>_next`, so both causes stayed hidden. Before `430d91a3` the prefix rule matched `Buf_consume_Turn(1)` against `Buf_consume` by accident.
 
 ## 2. Behavior required
 
@@ -55,7 +55,7 @@ The never-enabled outcome is the one `spec-16.md` C2 and `shape.md` (outcome `pa
 
 Process claims that keep working, unchanged by this round: `spec-16d.md` C16d-3 (`u16-process-fires.use`, exit 0) and C16d-4 (`u16-inv-named-process.use`, exit 12). Processes with `either`, `with`, procedure calls, returns and nested calls are covered by `u4a-choice`, `u9a-*`, `u9b-proc`, `u9b-procrace` (corpus, unchanged) and by the skill check `verify-tla-plugin-process`.
 
-The round 4 models keep their round 4 results on the tried diff (measured, `spec-16e-files/round4-fix.tsv`):
+The round 4 models keep their round 4 results on the fix (measured, `spec-16e-files/round4-fix.tsv`):
 
 - `u16-prefix.use`: exit 3, `never_enabled` `["C::inc"]`.
 - `u16-prefix-both.use`: exit 0.
@@ -82,10 +82,10 @@ One source of truth: the Emitter puts a `sources` key at the line that writes ea
 2. In `Emitter.processes` (main body and procedure steps) and `Emitter.callRecords`, put each step operator name `n` in `sources`, next to `stepNames.add(n + "(r)")`.
 3. Update the Javadoc of `GeneratedSpec` and of `TlcRunner.readDot`.
 
-| Command, on the tried diff | Exit |
+| Command, on the fix | Exit |
 | --- | --- |
 | `bazel build --config=ci //use-assembly:use_home` | 0 |
-| The 48 `b/` models, base and tried diff (`corpus-b-head.tsv`, `corpus-b-fix.tsv`) | 7 models go from 3 to 0, the other 41 keep exit and `never_enabled` |
+| The 48 `b/` models, base and fix (`corpus-b-head.tsv`, `corpus-b-fix.tsv`) | 7 models go from 3 to 0, the other 41 keep exit and `never_enabled` |
 | `u16e-records.use`, `u16e-records-never.use`, `u16e-proc-never.use`, `-q` | 0, 3, 3. The base gives 3, 3, 3 and names all four records for the first two |
 | The four round 4 models | 3, 0, 0, 12 |
 | `bazel test --config=ci //plugins/TlaPlugin:unit :gate_test :it` | 0, 54 of 54 pass |
@@ -93,7 +93,7 @@ One source of truth: the Emitter puts a `sources` key at the line that writes ea
 | `verify-tla-plugin` `doctor.sh`, then `drive.sh` on journey `labelled-body-lowered` | 0, 0, `PASS labelled-body-lowered` |
 | `hidden/live.sh USE_HOME J SCRATCH` | 0, `PASS live` (`hidden/live-16e.txt`) |
 
-Broken variants, each one file of the tried diff reverted, rebuilt and run:
+Broken variants, each one file of the fix reverted, rebuilt and run:
 
 | Variant | `u16e-records.use` | `u16e-records-never.use` | `u16e-proc-never.use` |
 | --- | --- | --- | --- |
@@ -106,6 +106,6 @@ Each variant fails at least one claim. Variants (a) and (b) fail C16e-2 and C16e
 
 ## 5. Found, not fixed
 
-- `never_enabled` is decided per element, so a call record step that TLC never reaches, inside a record whose other steps fire, is not reported. The tried diff adds the step keys that a per-step check would need. `shape.md` line 433 already names this gap.
+- `never_enabled` is decided per element, so a call record step that TLC never reaches, inside a record whose other steps fire, is not reported. The fix adds the step keys that a per-step check would need. `shape.md` line 433 already names this gap.
 - `edgesPerAction` counts edges after the cut, so two edges with the same ends and the same operator but different arguments count once. Only "zero or not" is read today.
 - A call record of `either` or `with` is removed from the slice (`R::pick`, `R::choose` in a first draft of `u16e-records.use`), so this round could not measure their labels inside a call record.
