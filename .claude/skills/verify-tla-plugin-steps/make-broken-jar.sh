@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete]
 #   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
@@ -14,10 +14,12 @@
 #     ends (claim n-7 of U15).
 #   nogenerated: a command that leaves the outcome of a run without -check at internal_error, as before #270, so the
 #     verdict file of a run that only wrote the spec says internal_error with status 2.
+#   nousagedelete: a command whose usage error deletes no verdict file, as before spec 15c, so a pass file of an
+#     earlier run stays next to a run that exits 4.
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -57,6 +59,10 @@ notimeout)
 nogenerated)
 	rel=shell/TlaCommand.java
 	edit='/outcome = VerdictOutcome.GENERATED;/d'
+	;;
+nousagedelete)
+	rel=shell/TlaCommand.java
+	edit='s/for (Path folder : Args.folders(cmd.getCmdArgumentList())) {/for (Path folder : List.<Path>of()) {/'
 	;;
 overwrite)
 	rel=store/SpecWriter.java

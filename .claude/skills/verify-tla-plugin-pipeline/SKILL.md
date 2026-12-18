@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-pipeline
-description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), and that `tla -check` states what a pass covered and refuses a run that checked only the initial states, for every model with 0, 1 or 2 settings steps, enabled or not, 0 or 1 invariant and 0 or 1 operation left alone (24 cases), and gives each outcome of the table its own `-q` exit status and a `tla-verdict.json` that names the same outcome, `generated` for a run that only writes the spec included (7 outcome cases and the timeout), by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering, StateLowering, TlcRunner or Emitter.
+description: Check that the `tla` command of the TLA+ plugin refuses, writes, deletes and keeps files exactly as the U1 and U3 specs say, for every case of model loaded or not, constants set or not, output folder writable or not, and out/ConstProbe.tla absent, generated or hand-written (24 cases), and that `tla -check` states what a pass covered and refuses a run that checked only the initial states, for every model with 0, 1 or 2 settings steps, enabled or not, 0 or 1 invariant and 0 or 1 operation left alone (24 cases), and gives each outcome of the table its own `-q` exit status and a `tla-verdict.json` that names the same outcome, `generated` for a run that only writes the spec included (7 outcome cases and the timeout), and that a usage error deletes the stale `tla-verdict.json` of every folder the line may name, writes none and exits 4 (6 usage cases), by running each case through the real USE shell with the plugin jar. Use after any change to TlaCommand, SpecWriter, Reporter, ModelReader, Lowering, StateLowering, TlcRunner or Emitter.
 ---
 
 # Verify the tla command's refusal pipeline
@@ -26,7 +26,11 @@ A third part covers the outcome table of U15 (claims n-6 and n-7). Every run tha
 7. Verdict file. `out/tla-verdict.json` is one JSON object on one line. Its `outcome` and `exit_status` are those of the table. A violation lists `violated`, the names that TLC prints, in its order. A pass has TLC's `distinct_states` and `initial_states`. A run with no `-check` that wrote the spec has the outcome `generated`, status 0, and no other key. A refusal lists the `code` of each `tla:` line of the transcript, and leaves no `.tla` or `.cfg` file. A run that refuses before TLC and a run that TLC stops are both readable from the file with no console text.
 8. Timeout. With `-timeout 5` on a spec with no bound, the run ends within 10 seconds with `TLC_TIMEOUT`, exit 5 and a verdict file `timeout`. It leaves no TLC process and no spec file.
 
-The harm if the first part breaks: a stale generated spec stays next to a refusal, and a later TLC run checks a spec that no longer matches the model, with no message. A deleted hand-written file loses the user's work. An I/O failure that ends in a stack trace is a refusal with no code. The harm if the second part breaks: a CI job reads a pass for a run that checked the invariants on the initial states alone, or that left out an action, and it cannot tell what the pass covered. The harm if the third part breaks: a CI job reads a pass, or the status of another outcome, for a run that found a violation, reads a failed run (`internal_error`, status 2) for a run that only generated the spec, or waits for a run that never ends.
+A fourth part covers the usage error (spec 15c). Every command line that `tla` refuses as a usage error ends in this fact.
+
+9. Usage error. The line is the one `TLA_USAGE` line, and the `-q` run exits 4. In every word of the line that may name a folder (a word that does not start with `-` and is not the value of `-tlc`), a `tla-verdict.json` of an earlier run is deleted, and the plugin writes no file. Every other file of those folders keeps its sha256, a folder of a `-tlc` value keeps its verdict file, and a folder that does not exist stays absent. When a delete fails, the last line is `tla: OUTPUT_UNWRITABLE <folder>: output directory cannot be written`, after the usage line, and the status stays 4.
+
+The harm if the first part breaks: a stale generated spec stays next to a refusal, and a later TLC run checks a spec that no longer matches the model, with no message. A deleted hand-written file loses the user's work. An I/O failure that ends in a stack trace is a refusal with no code. The harm if the second part breaks: a CI job reads a pass for a run that checked the invariants on the initial states alone, or that left out an action, and it cannot tell what the pass covered. The harm if the third part breaks: a CI job reads a pass, or the status of another outcome, for a run that found a violation, reads a failed run (`internal_error`, status 2) for a run that only generated the spec, or waits for a run that never ends. The harm if the fourth part breaks: a CI job that reads `tla-verdict.json` after a run that exits 4 on a usage error reads the `pass` of an earlier run, so a mistyped command line looks like a verified model.
 
 No verifier runs on the plugin's Java code with the USE shell around it, so the check runs the real jar on every case of a small scope. Python only builds the cases and reads the transcripts.
 
@@ -39,12 +43,12 @@ No verifier runs on the plugin's Java code with the USE shell around it, so the 
 	python3 -I .claude/skills/verify-tla-plugin-pipeline/pipeline_check.py <USE home> <plugin jar> <tla2tools.jar>
 	```
 
-	Add `--keep DIR` to keep each case's transcript. A run takes about 2 minutes on 4 cores: 36 USE runs for the 24 refusal cases, 3 USE runs and one TLC run for each of the 24 scope cases and each of the 7 outcome cases, 4 at a time, and one USE run of at most 10 seconds for the timeout.
+	Add `--keep DIR` to keep each case's transcript. A run takes about 2 minutes on 4 cores: 36 USE runs for the 24 refusal cases, 3 USE runs and one TLC run for each of the 24 scope cases and each of the 7 outcome cases, 4 at a time, one USE run of at most 10 seconds for the timeout, and 2 USE runs for each of the 6 usage cases. The whole check took 69 s on the checkout of `60426394` (measured).
 
 It prints one result and exits with the matching code.
 
-- `PASS 24 cases ... 24 scope cases ... 7 outcome cases and the timeout case`, exit 0.
-- `FAIL N findings in C of 24 cases ...`, then one line per finding with its condition (`line`, `exit`, `generated`, `hand`, `files` for a refusal case, `scope`, `initial` or `verdict` for a scope case, and `case`, `status`, `verdict`, `files` or `timeout` for an outcome case) and its case. Exit 1.
+- `PASS 24 cases ... 24 scope cases ... 7 outcome cases, the timeout case and 6 usage cases`, exit 0.
+- `FAIL N findings in C of 24 cases ...`, then one line per finding with its condition (`line`, `exit`, `generated`, `hand`, `files` for a refusal case, `scope`, `initial` or `verdict` for a scope case, `case`, `status`, `verdict`, `files` or `timeout` for an outcome case, and `usage` for a usage case) and its case. Exit 1.
 - `USE did not start with the plugin` or `USE home could not be built`. Exit 2. The environment is wrong, not the plugin.
 
 ## What is checked
@@ -67,7 +71,13 @@ The refusal cases with a model and constants set cover the outcome `generated`. 
 
 Each case runs `tla out`, then TLC alone on `out/Scope.tla` and `out/Scope.cfg` for the counts, then `tla -check` without `-q` for the transcript, then with `-q` for the exit status. The expected line reads the actions from the `Next` line and the invariants from the cfg of the first run, and the counts from TLC alone. Nothing comes from the plugin's own report, so a `Reporter` that drops a name differs from its judge.
 
+### The usage cases
+
+`USAGE_CASES` holds six command lines, each run on `probe-constants.use` with its constants set, so that USE's own final check adds no status. Each folder the line names holds a generated `ConstProbe.tla` and a stale `tla-verdict.json` that says `pass`. The cases are an unknown option (`tla -x out`), two folders (`tla out other`), `-timeout` with no bound (`tla out -timeout`), a `-tlc` value next to an unknown option (`tla -tlc keep -x out`, where `keep` must keep its verdict file), a delete that fails (`tla -x out` with a non-empty directory named `tla-verdict.json`, which fails for root and for a normal user alike) and a folder that does not exist (`tla -x ghost`, which must stay absent). Each case runs twice from the same start, without `-q` for the transcript and with `-q` for the exit status. The judge is the sha256 of every file of every folder before the run: the expected state is the same files, minus `tla-verdict.json` in the folders of the line.
+
 ## Decided behavior
+
+- A usage error deletes `tla-verdict.json` in every word of the line that may name a folder, so that no verdict of an earlier run survives a run that exits 4, and writes none. The plugin cannot tell which word is the folder when the parse fails, so it treats each word that is not an option and not a `-tlc` value as one. A line with no such word deletes nothing, and a folder that does not exist is not created. A failed delete adds `OUTPUT_UNWRITABLE` after `TLA_USAGE` and the status stays 4.
 
 - A refusal exits 4, a timeout 5, and a TLC verdict 11 to 14, so a CI job tells the outcomes apart with no console text. The same run writes `tla-verdict.json` in the output folder, with the same outcome and status. The USE shell exits with the largest status reported, and 2 when an error with no status was reported. The `verify-exit-status` skill judges that rule.
 - A run with no `-check` that writes the spec has the outcome `generated`, status 0, in the verdict file. The optional TLC check overwrites it with the outcome of TLC's verdict. Status 0 belongs to two outcomes, `pass` and `generated`, and the self-model's `OneStatusPerOutcome` allows that one repeat. `verify-tla-plugin-model` judges the table.
@@ -87,6 +97,7 @@ Rerun with `--keep DIR` and read `DIR/<model>-<constants>-<folder>-<existing>/tr
 - `verdict`: the verdict file is missing or not one JSON object, names another outcome or status, lists other names than TLC, or lists other refusal codes than the transcript. A run that only generated the spec must name `generated` with status 0.
 - `status`: the `-q` status of an outcome case is not the status of its outcome.
 - `timeout`: a run with `-timeout 5` lasted over 10 seconds, left a process, or wrote a file other than the verdict.
+- `usage`: a usage case printed other lines than `TLA_USAGE` (and `OUTPUT_UNWRITABLE` when the delete fails), exited with another status than 4, left a stale verdict file in a folder of the line, deleted a file of a `-tlc` value folder or any other file, or created a folder.
 
 Do not weaken a condition to make a case pass. When a later unit changes what a case with constants set writes or prints, rewrite condition 1 and condition 3 for that case from the new spec before you run the check again.
 
@@ -110,7 +121,11 @@ One more broken jar covers the outcome `generated`. `make-broken-jar.sh` of `ver
 
 - `nogenerated`: `TlaCommand` does not set the outcome `generated` after it writes the spec, which is the code before #270. Measured, the check prints `FAIL 2 findings in 2 of 24 cases`, both with the condition `verdict`, for `model=loaded constants=set folder=writable` with the existing file `absent` and `generated`. The file says `internal_error` with status 2, where `generated` with status 0 is expected. The 22 other refusal cases, the scope cases, the outcome cases and the timeout case pass.
 
-The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome cases and the timeout case.
+One more broken jar covers the usage error. `make-broken-jar.sh` of `verify-tla-plugin-steps` builds it.
+
+- `nousagedelete`: `TlaCommand` deletes no verdict file on a usage error, which is the code before spec 15c. Measured, the check prints `FAIL 6 findings` for the usage cases, all with the condition `usage`: the stale `tla-verdict.json` stays in `out` for `unknown-option`, `timeout-no-bound` and `tlc-value-kept`, in `out` and `other` for `two-folders`, and `delete-fails` prints no `OUTPUT_UNWRITABLE` line. The 24 refusal cases, the 24 scope cases, the outcome cases, the timeout case and the usage case `absent-folder` pass.
+
+The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome cases, the timeout case and all 6 usage cases.
 
 ## Not covered
 
@@ -122,7 +137,8 @@ The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome case
 - What the written spec means. `verify-tla-plugin-steps` covers that.
 - A delete that fails on a file the plugin can read, such as an immutable file. Only an unreadable file fails the same way for every user.
 - A `.cfg` or atomic module file, files of another model, and a path for `out` that is a regular file.
-- The `TLA_USAGE` line and the `INTERNAL_ERROR` of a model with no element. The `usage` journey of `verify-tla-plugin` and JUnit cover them.
+- The `INTERNAL_ERROR` of a model with no element. JUnit covers it.
+- A usage error with no model loaded. The usage cases run with a model. The `usage` journey of `verify-tla-plugin` covers the lines with no model and no stale file.
 
 ## CI entry
 
@@ -140,7 +156,7 @@ The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome case
 
 | File | Covered part |
 |---|---|
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the outcome and the verdict facts it records |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, `run`, `refuse`, `clear` and its refusal, the outcome and the verdict facts it records, and the usage error with `Args.folders` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | `refusals`, `deleted`, `scope` and the status of each refusal |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable`, the generated header, `writeVerdict` and `deleteVerdict` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ModelReader.java` | `modelName`, `read` |
@@ -150,7 +166,7 @@ The real jar passes all 24 refusal cases, all 24 scope cases, all 7 outcome case
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | `leftAlone`, the operations that the scope line lists |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the distinct-state count and the initial-state count of `NoError`, the names of a violation, and the bound on the wait for TLC |
 
-Sync commit: `91ebaa76`. #270 (`091cc235`) made `TlaCommand` record the outcome `generated`, status 0, after it writes the spec, so the verdict file of a run with no `-check` no longer says `internal_error`. `pipeline_check.py` judges that file (`36e7ffe1`), and the broken jar `nogenerated` fails it. The check passes on the jar of `091cc235` with 24 refusal cases, 24 scope cases, 7 outcome cases and the timeout case. `91ebaa76` after it only drops comments in `Emitter`, `Reporter`, `TlaCommand`, `SpecWriter` and `TlcRunner`, so it needs no rerun. Before it, the sync commit was `57755125`, where U15 gave each outcome its own status and a verdict file: `Reporter` reports each refusal with status 4 and a timeout with status 5, `TlaCommand` records the outcome and writes the verdict file, `SpecWriter` writes and deletes it, and `TlcRunner` reads TLC's output on another thread and waits with the bound. The 24 refusal cases keep their lines and their files, and now expect exit 4 and the verdict file. The scope cases now expect exit 4 and the file. The outcome cases and the timeout case are new, and both U15 broken jars fail them. Before that the sync commit was `cef14962`, which changes only comments in the covered files, after `983ba30a`, at which the skill was rerun. U14 added the scope line to `Reporter`, the `ONLY_INITIAL_STATES` refusal to `TlaCommand`, `leftAlone` to `StateLowering` and the counts of `NoError` in `TlcRunner`. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `60426394`. A usage error now deletes `tla-verdict.json` in every word of the line that may name a folder, and `Args.folders` lists those words. The six usage cases judge that path, and the broken jar `nousagedelete` fails them. The check passes on the jar of `60426394` with all its cases (24 refusal, 24 scope, 7 outcome, the timeout and 6 usage). `Reporter`, `SpecWriter`, the readers, `Emitter` and `TlcRunner` did not change between `91ebaa76` and `60426394`, so the other cases needed no rewrite. Before it, the sync commit was `91ebaa76`. #270 (`091cc235`) made `TlaCommand` record the outcome `generated`, status 0, after it writes the spec, so the verdict file of a run with no `-check` no longer says `internal_error`. `pipeline_check.py` judges that file (`36e7ffe1`), and the broken jar `nogenerated` fails it. The check passes on the jar of `091cc235` with 24 refusal cases, 24 scope cases, 7 outcome cases and the timeout case. `91ebaa76` after it only drops comments in `Emitter`, `Reporter`, `TlaCommand`, `SpecWriter` and `TlcRunner`, so it needs no rerun. Before it, the sync commit was `57755125`, where U15 gave each outcome its own status and a verdict file: `Reporter` reports each refusal with status 4 and a timeout with status 5, `TlaCommand` records the outcome and writes the verdict file, `SpecWriter` writes and deletes it, and `TlcRunner` reads TLC's output on another thread and waits with the bound. The 24 refusal cases keep their lines and their files, and now expect exit 4 and the verdict file. The scope cases now expect exit 4 and the file. The outcome cases and the timeout case are new, and both U15 broken jars fail them. Before that the sync commit was `cef14962`, which changes only comments in the covered files, after `983ba30a`, at which the skill was rerun. U14 added the scope line to `Reporter`, the `ONLY_INITIAL_STATES` refusal to `TlaCommand`, `leftAlone` to `StateLowering` and the counts of `NoError` in `TlcRunner`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java
