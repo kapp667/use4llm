@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla out
+tla: slice removed=none omitted=Lock::add(not_run)
 Error: tla: RECURSIVE_PROCEDURE Lock::rec: a recursive procedure, Lock::rec (a procedure that can call itself) is not supported.
 cmds.cmd> 
 use> 

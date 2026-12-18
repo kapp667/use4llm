@@ -1,1 +1,3 @@
-e2af537233ae21276a62b0181174968a65748a33000e4d9e862d6cdede894c46  out/tla-verdict.json
+c69f89099accbbc35b8e346d4a4b2fcbfd5dd13badfce163378bf60e3ecd9a43  out/Lock.cfg
+4c61491cc66aae2b1c8c5d21b2f1a72e3ef5b49aa46d30fbb946a2ac431c007d  out/Lock.tla
+297a9248b8a49fbcbe55e7c689bae88e4cd373aec3ce8fdbb2cb8d4e589032fe  out/tla-verdict.json

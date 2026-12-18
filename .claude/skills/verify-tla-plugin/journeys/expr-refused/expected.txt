@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla out
-Error: tla: BARE_POW C::barePow: operation pow(Integer, Integer), whose result is a Real, is not supported.
+tla: slice removed=C::barePow(BARE_POW) omitted=none
+Error: tla: GENERATED_PARTIAL the spec leaves out C::barePow
 cmds.cmd> 
 use> 

@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla out
-Error: tla: AWAIT_NOT_FIRST Inc::run: an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+tla: slice removed=Inc::run(AWAIT_NOT_FIRST) omitted=none
+Error: tla: GENERATED_PARTIAL the spec leaves out Inc::run
 cmds.cmd> 
 use> 

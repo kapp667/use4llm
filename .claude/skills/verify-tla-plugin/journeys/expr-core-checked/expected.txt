@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla -check -tlc <tla2tools.jar> out
-tla: scope actions=C_new,C_inc left_alone=none invariants=letIn,ifThenElse,nestedIf,overlapFirst,boolOps,boolState,equality,forAllSome,existsState,emptyQuant,anySeq,undefinedIdiom,setLiteral,membership,setAlgebra,subset,filter,collectSet,strings,arith,range,unaryMinus,seqOps,cardinality,recursion,seqAttribute,everyObject properties=none distinct_states=4 initial_states=1
+tla: slice removed=none omitted=none
+tla: scope actions=C_new,C_inc invariants=letIn,ifThenElse,nestedIf,overlapFirst,boolOps,boolState,equality,forAllSome,existsState,emptyQuant,anySeq,undefinedIdiom,setLiteral,membership,setAlgebra,subset,filter,collectSet,strings,arith,range,unaryMinus,seqOps,cardinality,recursion,seqAttribute,everyObject properties=none never_enabled=none distinct_states=4 initial_states=1
 cmds.cmd> 
 use> 
