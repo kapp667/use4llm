@@ -322,7 +322,7 @@ class VerdictFileTest {
 		Path out = Files.createDirectories(cwd.resolve("out"));
 		Files.writeString(out.resolve(VERDICT), "{\"schema\":1,\"model\":\"Old\",\"outcome\":\"pass\",\"exit_status\":0}\n");
 		RunVerdict internal = new RunVerdict(Optional.of("Fresh"), VerdictOutcome.INTERNAL_ERROR, Optional.empty(), List.of(), List.of(), Optional.empty(),
-				Optional.of("the plugin broke its own contract"), List.of());
+				Optional.of("the plugin broke its own contract"), List.of(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
 		assertTrue(SpecWriter.writeVerdict(internal, out) instanceof Ok<Path>);
 		Map<String, Object> verdict = verdict(cwd, "out");
 		assertEquals("internal_error", verdict.get("outcome"));
