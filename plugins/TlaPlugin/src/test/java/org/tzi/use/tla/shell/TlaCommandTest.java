@@ -607,6 +607,70 @@ class TlaCommandTest {
 		assertEquals("translated", entry(verdict, "invariant", "Lock::SomeoneCanMove").get("status"));
 	}
 
+	// U16, round 5: an action of a call record or a process counts as fired by the TLA+ name TLC gives its edges.
+
+	private static void assertNothingNeverEnabled(String name) throws IOException {
+		Path model = stage(name);
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertTrue(run.matching("PARTIAL_PASS").isEmpty(), run.transcript());
+		assertTrue(pluginLines(run).stream().anyMatch(l -> l.startsWith("tla: scope ") && l.contains(" never_enabled=none ")), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("pass", verdict.get("outcome"));
+		assertEquals(List.of(), names(verdict.get("never_enabled")));
+	}
+
+	@Test
+	void C16e_1_aCallRecordWithLabelsAndAwaitThatRunsIsNotReportedAsNeverEnabled() throws IOException {
+		assertNothingNeverEnabled("u16e-u8-loop");
+	}
+
+	@Test
+	void C16e_2_everyBodyKindOfACallRecordIsCountedAsFiredWhenItRuns() throws IOException {
+		assertNothingNeverEnabled("u16e-records");
+	}
+
+	@Test
+	void C16e_3_aCallRecordWhosePreconditionIsNeverTrueIsNamedEvenWhenAnotherActionExtendsItsName() throws IOException {
+		Path model = stage("u16e-records-never");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("tla: slice removed=none omitted=none",
+				"tla: scope actions=R_new,R_wait_x,R_plain,R_lab,R_wait,R_jump,Terminating invariants=none properties=none never_enabled=R::wait distinct_states=33 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover R::wait"), pluginLines(run), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("Records.cfg", "Records.tla", "tla-verdict.json"), outFiles(cwd));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(List.of("R::wait"), names(verdict.get("never_enabled")));
+	}
+
+	@Test
+	void C16e_4_aProcessThatNeverStepsIsNamedEvenWhenASettingsStepExtendsItsName() throws IOException {
+		Path model = stage("u16e-proc-never");
+		Path cwd = model.getParent();
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(List.of("Inc::run"), names(verdict.get("never_enabled")));
+	}
+
+	@Test
+	void C16e_5a_aCallRecordWithoutLabelThatRunsIsNotReportedAsNeverEnabled() throws IOException {
+		assertNothingNeverEnabled("u16e-u8-busy");
+	}
+
+	@Test
+	void C16e_5b_aCallRecordWithGotoThatRunsIsNotReportedAsNeverEnabled() throws IOException {
+		assertNothingNeverEnabled("u16e-u3b-goto-holds");
+	}
+
+	@Test
+	void C16e_5c_aCallRecordWithALockThatRunsIsNotReportedAsNeverEnabled() throws IOException {
+		assertNothingNeverEnabled("u16e-g1-locked");
+	}
+
 	private static int indexOfLine(Run run, String text) {
 		for (int i = 0; i < run.lines().size(); i++) {
 			if (run.lines().get(i).contains(text)) {
