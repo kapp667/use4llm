@@ -76,13 +76,13 @@ class SelfModelUseTest {
 	}
 
 	@Test
-	void afterInitTheModelHoldsTheElevenOutcomesOfTheVerdictFileAndTheMethodsOfSpecWriter() {
+	void afterInitTheModelHoldsTheTwelveOutcomesOfTheVerdictFileAndTheMethodsOfSpecWriter() {
 		Run run = use(withBuild("check", "? VerdictOutcome.allInstances()->size()",
 				"? VerdictOutcome.allInstances()->sortedBy(o | o.name)->sortedBy(o | o.status)->iterate(o; acc : String = '' | acc.concat(o.name).concat('=').concat(o.status.toString()).concat(';'))",
 				"? Method.allInstances()->select(m | m.name = 'writeVerdict' or m.name = 'deleteVerdict')->collect(m | m.port.name.concat(' ').concat(m.name).concat(' ').concat(m.returns).concat(' ').concat(m.params))->sortedBy(s | s)->iterate(s; acc : String = '' | acc.concat(s).concat(';'))"));
 		assertCleanCheck(run);
-		assertEquals(List.of("-> 11 : Integer",
-				"-> 'generated=0;pass=0;internal_error=2;partial_pass=3;refused=4;timeout=5;assumption_false=10;deadlock=11;invariant_violated=12;property_violated=13;evaluation_error=14;' : String",
+		assertEquals(List.of("-> 12 : Integer",
+				"-> 'generated=0;pass=0;internal_error=2;generated_partial=3;partial_pass=3;refused=4;timeout=5;assumption_false=10;deadlock=11;invariant_violated=12;property_violated=13;evaluation_error=14;' : String",
 				"-> 'org.tzi.use.tla.store.SpecWriter deleteVerdict org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>> java.nio.file.Path;"
 						+ "org.tzi.use.tla.store.SpecWriter writeVerdict org.tzi.use.tla.api.Outcome<java.nio.file.Path> org.tzi.use.tla.api.RunVerdict,java.nio.file.Path;' : String"),
 				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());

@@ -18,6 +18,7 @@ import org.tzi.use.tla.core.CoreReadsConstant;
 import org.tzi.use.tla.core.CoreUsesReader;
 import org.tzi.use.tla.core.CoreUsesUse;
 import org.tzi.use.tla.read.ReadUsesLookalike;
+import org.tzi.use.tla.read.slice.SliceUsesUse;
 import org.tzi.use.tla.shell.ShellUsesPort;
 import org.tzi.use.tla.shell.ShellUsesProgram;
 import org.tzi.use.tla.shell.ShellUsesSystem;
@@ -73,6 +74,11 @@ class ArchitectureCaseTest {
 	@Test
 	void case05_useInTheCoreIsRefusedByR2AndR5() {
 		expect(run(CoreUsesUse.class), Set.of("R2", "R5"), "MModel");
+	}
+
+	@Test
+	void case05b_useInTheSlicerIsRefusedByR2AndR5ThoughItsPackageIsBelowTheAdapter() {
+		expect(run(SliceUsesUse.class), Set.of("R2", "R5"), "MModel");
 	}
 
 	@Test
