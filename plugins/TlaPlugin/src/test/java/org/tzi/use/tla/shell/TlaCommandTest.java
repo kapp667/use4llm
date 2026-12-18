@@ -472,6 +472,140 @@ class TlaCommandTest {
 		assertTrue(sliceOf(verdict).stream().allMatch(e -> "translated".equals(e.get("status"))), verdict.toString());
 	}
 
+	// U16, round 3: a refusal lands on the invariant it came from, and a refused run lists every status.
+
+	/** The one slice entry of the given kind and element, with its status. */
+	private static Map<String, Object> entry(Map<String, Object> verdict, String kind, String element) {
+		List<Map<String, Object>> found = sliceOf(verdict).stream()
+				.filter(e -> kind.equals(e.get("kind").toString().toLowerCase()) && element.equals(e.get("element"))).toList();
+		assertEquals(1, found.size(), kind + " " + element + " in " + sliceOf(verdict));
+		return found.get(0);
+	}
+
+	@Test
+	void C16c_3_anAttributeAndAnInvariantOfOneNameAreSlicedApartAndTheRestReachesTlc() throws IOException {
+		Path model = stage("u16c-attr");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("tla: slice removed=Counter::n(UNKNOWN_OPERATION) omitted=none",
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=none distinct_states=5 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover Counter::n"), pluginLines(run), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("SameAttr.cfg", "SameAttr.tla", "tla-verdict.json"), outFiles(cwd));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(2, sliceOf(verdict).stream().filter(e -> "Counter::n".equals(e.get("element"))).count(), sliceOf(verdict).toString());
+		assertEquals("translated", entry(verdict, "attribute", "Counter::n").get("status"));
+		Map<String, Object> invariant = entry(verdict, "invariant", "Counter::n");
+		assertEquals("removed", invariant.get("status"));
+		assertEquals("UNKNOWN_OPERATION", invariant.get("code"));
+	}
+
+	@Test
+	void C16c_4_anOperationWithAPostconditionAndAnInvariantOfOneNameAreSlicedApartAndTheRestReachesTlc() throws IOException {
+		Path model = stage("u16c-op");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		List<String> lines = pluginLines(run);
+		assertEquals("tla: slice removed=Counter::tick(POSTCONDITION),Counter::tick::up(depends Counter::tick) omitted=none", lines.get(0), run.transcript());
+		assertTrue(lines.get(1).startsWith("tla: scope actions=Counter_new,Counter_bump invariants=tick ")
+				&& lines.get(1).endsWith("distinct_states=3 initial_states=1"), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals("translated", entry(verdict, "invariant", "Counter::tick").get("status"));
+		assertEquals("removed", entry(verdict, "operation", "Counter::tick").get("status"));
+		assertEquals("translated", entry(verdict, "operation", "Counter::bump").get("status"));
+	}
+
+	@Test
+	void C16c_5_aRunRefusedAsAnEmptySliceWritesTheStatusOfEveryElementToTheVerdictFile() throws IOException {
+		Path model = stage("u16c-empty");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("Error: tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class",
+				"Error: tla: ABSTRACT_CLASS Counter: abstract class Counter is not supported."), pluginLines(run), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("refused", verdict.get("outcome"));
+		assertTrue(verdict.containsKey("slice"), "the verdict file lists the status of every element: " + verdict);
+		List<Map<String, Object>> slice = sliceOf(verdict);
+		assertEquals(List.of("Counter","Counter::n", "Counter::Small"), slice.stream().map(e -> e.get("element").toString()).toList());
+		assertEquals("removed", slice.get(0).get("status"));
+		assertEquals("ABSTRACT_CLASS", slice.get(0).get("code"));
+		for (Map<String, Object> dependent : slice.subList(1, 3)) {
+			assertEquals("removed", dependent.get("status"), dependent.toString());
+			assertEquals("Counter", dependent.get("depends"), dependent.toString());
+		}
+	}
+
+	// U16, round 4: an action counts as fired by its exact operator name, and a refusal is tied to its own element.
+
+	@Test
+	void C16d_1_anActionWhoseNameIsThePrefixOfAnotherActionIsNamedWhenItNeverFires() throws IOException {
+		Path model = stage("u16-prefix");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("tla: slice removed=none omitted=none",
+				"tla: scope actions=C_new,C_inc,C_inc_x invariants=none properties=none never_enabled=C::inc distinct_states=4 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover C::inc"), pluginLines(run), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("Prefix.cfg", "Prefix.tla", "tla-verdict.json"), outFiles(cwd));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(List.of("C::inc"), names(verdict.get("never_enabled")));
+		assertTrue(sliceOf(verdict).stream().allMatch(e -> "translated".equals(e.get("status"))), verdict.toString());
+	}
+
+	@Test
+	void C16d_2_twoActionsThatBothFireAreNeverReportedAsNeverEnabledBecauseOneNameExtendsTheOther() throws IOException {
+		Path model = stage("u16-prefix-both");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		List<String> lines = pluginLines(run);
+		assertEquals(2, lines.size(), run.transcript());
+		assertTrue(lines.get(1).startsWith("tla: scope actions=C_new,C_inc,C_inc_x ") && lines.get(1).contains(" never_enabled=none ")
+				&& lines.get(1).endsWith("distinct_states=4 initial_states=1"), run.transcript());
+		assertTrue(run.matching("PARTIAL_PASS").isEmpty(), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("pass", verdict.get("outcome"));
+		assertEquals(List.of(), names(verdict.get("never_enabled")));
+	}
+
+	@Test
+	void C16d_3_aProcessThatRunsToItsEndIsCountedAsFired() throws IOException {
+		Path model = stage("u16-process-fires");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertTrue(run.matching("PARTIAL_PASS").isEmpty(), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("pass", verdict.get("outcome"));
+		assertEquals(List.of("W_run", "Terminating"), names(verdict.get("actions")));
+		assertEquals(List.of(), names(verdict.get("never_enabled")));
+		assertEquals(3, ((Number) verdict.get("distinct_states")).intValue());
+	}
+
+	@Test
+	void C16d_4_aRefusedInvariantNamedLikeAProcessDoesNotRemoveTheInvariantThatReadsTheProcess() throws IOException {
+		Path model = stage("u16-inv-named-process");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertTrue(run.matching("ENABLED_OF_REFUSED_STEP").isEmpty(), run.transcript());
+		assertEquals(12, UseShell.exitCode(cwd, model, checkCommand()));
+		String file = Files.readString(cwd.resolve("out/tla-verdict.json"));
+		assertFalse(file.contains("ENABLED_OF_REFUSED_STEP"), file);
+		Map<String, Object> verdict = Json.object(file);
+		assertEquals("invariant_violated", verdict.get("outcome"));
+		assertEquals(List.of("SomeoneCanMove"), names(verdict.get("violated")));
+		Map<String, Object> refused = entry(verdict, "invariant", "W::run");
+		assertEquals("removed", refused.get("status"));
+		assertEquals("UNKNOWN_OPERATION", refused.get("code"));
+		assertEquals("translated", entry(verdict, "invariant", "Lock::SomeoneCanMove").get("status"));
+	}
+
 	private static int indexOfLine(Run run, String text) {
 		for (int i = 0; i < run.lines().size(); i++) {
 			if (run.lines().get(i).contains(text)) {

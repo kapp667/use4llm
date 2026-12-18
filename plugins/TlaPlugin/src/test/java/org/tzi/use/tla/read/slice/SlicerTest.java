@@ -55,12 +55,17 @@ import org.tzi.use.tla.api.RemovedByDependency;
 import org.tzi.use.tla.api.Settings;
 import org.tzi.use.tla.api.SettingsStep;
 import org.tzi.use.tla.api.Site;
+import org.tzi.use.tla.api.Slice;
 import org.tzi.use.tla.api.SliceEntry;
 import org.tzi.use.tla.api.StateConstraint;
 import org.tzi.use.tla.api.StateReduction;
 import org.tzi.use.tla.api.TemporalProperty;
 import org.tzi.use.tla.api.Translated;
 import org.tzi.use.tla.api.TypeRef;
+import org.tzi.use.tla.read.NoConstants;
+import org.tzi.use.tla.read.ReadTestPort;
+import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Models;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Steps;
 
@@ -686,5 +691,101 @@ class SlicerTest {
 			assertEquals(e.element().equals(reset) ? new Omitted(OmitReason.NOT_RUN) : new Translated(), e.status(), e.element().toString());
 		}
 		assertTrue(out.slice().removedSteps().isEmpty());
+	}
+
+	// ---- C16c: the refusal of an invariant lands on the invariant, and an EMPTY_SLICE carries its slice ----
+
+	private static final ClassRef COUNTER = new ClassRef("Counter");
+
+	/** The test resource models/NAME.use, read through the USE adapter like a loaded model. */
+	private static Outcome<LoweredModel> readModel(String name) {
+		return ReadTestPort.read(Optional.of(Models.compile(Env.resource("models/" + name + ".use"))), new NoConstants(), Set.of());
+	}
+
+	private static List<String> invariantNames(LoweredModel lowered) {
+		return lowered.model().invariants().stream().map(Ir.Invariant::name).toList();
+	}
+
+	@Test
+	void C16c_1_anAttributeAndAnInvariantOfOneQualifiedNameGetTheirOwnStatus() {
+		LoweredModel out = Out.ok(readModel("u16c-attr"));
+		InvariantName n = new InvariantName(COUNTER, "n");
+		assertRemovedByCode(out, n, RefusalCode.UNKNOWN_OPERATION);
+		assertEquals(1, ((RemovedByCode) status(out, n)).causes().toList().size(), status(out, n).toString());
+		assertEquals(new Translated(), status(out, attr(COUNTER, "n")));
+		assertEquals(List.of("Small"), invariantNames(out));
+	}
+
+	@Test
+	void C16c_2_anOperationWithAPostconditionAndAnInvariantOfOneQualifiedNameGetTheirOwnStatus() {
+		LoweredModel out = Out.ok(readModel("u16c-op"));
+		OpRef tick = op(COUNTER, "tick");
+		assertRemovedByCode(out, tick, RefusalCode.POSTCONDITION);
+		assertRemovedByDependency(out, new PostconditionRef(tick, "up"), tick);
+		assertEquals(new Translated(), status(out, new InvariantName(COUNTER, "tick")));
+		assertEquals(new Translated(), status(out, op(COUNTER, "bump")));
+		assertEquals(List.of("tick"), invariantNames(out));
+	}
+
+	/** Every element of the draft once, plus the extra ones, and none of them omitted: no kept element runs. */
+	private static Slice assertDecidedSlice(Outcome<LoweredModel> out, Draft draft, ElementRef... extra) {
+		Slice slice = refused(out).slice().orElseThrow(() -> new AssertionError("the refusal carries no slice: " + out));
+		List<ElementRef> listed = slice.entries().stream().map(SliceEntry::element).toList();
+		assertEquals(draft.elements().size() + extra.length, listed.size(), listed.toString());
+		assertTrue(listed.containsAll(draft.elements()), "every element of the draft in " + listed);
+		assertTrue(listed.containsAll(List.of(extra)), "the dropped init statements in " + listed);
+		assertEquals(Set.copyOf(listed).size(), listed.size(), "each element once: " + listed);
+		for (SliceEntry e : slice.entries()) {
+			assertFalse(e.status() instanceof Omitted, e.element() + " is " + e.status());
+		}
+		return slice;
+	}
+
+	private static ElementStatus statusIn(Slice slice, ElementRef element) {
+		return slice.entries().stream().filter(e -> e.element().equals(element)).map(SliceEntry::status).findFirst().orElseThrow();
+	}
+
+	@Test
+	void C16c_6_anEmptySliceForNoClassCarriesTheStatusOfEveryElement() {
+		ClassRef only = new ClassRef("D");
+		OpRef reset = op(only, "reset");
+		Fx fx = new Fx().clazz(only, attr(only, "n"), reset).refuse(on(only, RefusalCode.GENERALIZATION)).soil(reset);
+		Outcome<LoweredModel> out = slice(fx);
+		assertEmptySlice(out, "NO_CLASS", RefusalCode.GENERALIZATION, only);
+		Slice slice = assertDecidedSlice(out, fx.draft());
+		assertInstanceOf(RemovedByCode.class, statusIn(slice, only));
+	}
+
+	@Test
+	void C16c_6_anEmptySliceForARemovedInitOperationCarriesTheStatusOfEveryElement() {
+		Ir.AttrRef n = attr(C, "n");
+		OpRef setup = op(C, "setup");
+		OpRef reset = op(C, "reset");
+		Fx fx = new Fx().clazz(C, n, setup, reset).attr(n).initNamed(setup).refuse(on(setup, RefusalCode.UNKNOWN_OPERATION)).soil(reset);
+		Outcome<LoweredModel> out = slice(fx);
+		assertEmptySlice(out, "INIT_OPERATION_REMOVED", RefusalCode.UNKNOWN_OPERATION, setup);
+		Slice slice = assertDecidedSlice(out, fx.draft());
+		assertInstanceOf(RemovedByCode.class, statusIn(slice, setup));
+		assertEquals(new Translated(), statusIn(slice, n));
+		assertEquals(new Translated(), statusIn(slice, reset));
+	}
+
+	@Test
+	void C16c_6_anEmptySliceForAnInitThatUsesRemovedStateCarriesTheStatusOfEveryElementAndTheDroppedInitStatements() {
+		OpRef both = op(C, "both");
+		OpRef reset = op(C, "reset");
+		Ir.Expr var = new Ir.VarRead("c");
+		Ir.Stmt create = new Ir.Create(new Ir.LocalRef("c"), C);
+		Ir.Stmt setR = new Ir.AssignAttr(var, attr(C, "r"), new Ir.IntLit(1));
+		Ir.Stmt call = new Ir.ProcCall(both, var, List.of());
+		Fx fx = initFixture(body(create, setR, call)).element(both, reset)
+				.action(step(both, List.of(), assign(attr(C, "n"), 1), assign(attr(C, "r"), 1))).role(both, settingsStep()).soil(reset);
+		Outcome<LoweredModel> out = slice(fx);
+		assertEmptySlice(out, "INIT_USES_REMOVED", RefusalCode.REAL_TYPE, attr(C, "r"));
+		InitStatementRef dropped = new InitStatementRef(op(C, "setup"), 1);
+		Slice slice = assertDecidedSlice(out, fx.draft(), dropped);
+		RemovedByDependency removed = assertInstanceOf(RemovedByDependency.class, statusIn(slice, dropped), dropped.toString());
+		assertEquals(attr(C, "r"), removed.reads());
+		assertEquals(new Translated(), statusIn(slice, reset));
 	}
 }
