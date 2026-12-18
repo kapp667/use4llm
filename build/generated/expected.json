@@ -128,7 +128,8 @@
         "verify-tla-plugin-model",
         "verify-tla-plugin-pipeline",
         "verify-tla-plugin-process",
-        "verify-tla-plugin-refines"
+        "verify-tla-plugin-refines",
+        "verify-tla-plugin-slice"
       ]
     },
     "plugins/assembly-checks": {

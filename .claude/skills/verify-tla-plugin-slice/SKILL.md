@@ -1,0 +1,98 @@
+---
+name: verify-tla-plugin-slice
+description: Check that the slice that the TLA+ plugin cuts from a model with an untranslatable construct is included in the full model, and that every element of the model has one status. For 64 models of one class with an Integer and a Real attribute (every subset of four settings steps, four sets of invariants) and for the 44 corpus models, USE's `info model` lists each element, and `tla-verdict.json` must give each one translated, omitted or removed, with the right status for the family. TLC's labelled state graph of each slice is replayed edge by edge in the real USE shell on the full model, with `reset` and a shortest path, and USE must accept every call and reach the kept values of TLC's state. Use after any change to the Slicer, its reference sets, the refusal table, StateLowering, Lowering, the Emitter's treatment of a slice, or the slice entries of the verdict file.
+---
+
+# Verify the slice of a model
+
+The USE home is `bazel-bin/use-assembly/use_home`, built by `bazel build //use-assembly:use_home`. It holds `use-gui.jar`, the plugin jar of `lib/plugins` and the `examples/` that are the corpus.
+
+## The property
+
+When a model has a construct that the plugin cannot translate, the plugin checks the rest, the slice. Two promises make that safe.
+
+1. Included (claim n-8). Each trace that TLC explores on the slice is a run of the full model. For every edge of TLC's labelled state graph, USE accepts the call on the full model, and its state after the call has the objects of each class and the values of each kept attribute that TLC's target state has.
+2. One status for each element (claim n-9). Each class, attribute, operation, invariant and association that USE's `info model` lists appears once in `tla-verdict.json`, as `translated`, `omitted` (with its reason) or `removed` (with a code, or `depends` and a removed element). An operation, attribute or invariant of a removed class is removed. A translated invariant reads no removed attribute of its class. For the family, each element has the status that its definition gives it: whatever reads the Real attribute is removed.
+
+The harm if the first promise breaks: TLC explores a run that the model forbids, such as a call whose refused precondition was dropped, and a pass or a counterexample says nothing about the model. The harm if the second breaks: an element leaves the check in silence, so a reader takes a partial pass for a pass.
+
+No verifier runs on the plugin's Java code with the USE shell around it, so the check runs the real jar, the real USE shell and the real TLC on every case of a small scope. Python only builds the models, reads the files and compares.
+
+## Run it
+
+1. Build the USE home with `bazel build //use-assembly:use_home`. The jar to judge is `<USE home>/lib/plugins/TlaPlugin.jar`. `tla2tools.jar` is the pinned TLC jar.
+2. Run the check from the repository root.
+
+	```sh
+	python3 -I .claude/skills/verify-tla-plugin-slice/slice_check.py <USE home> <plugin jar> <tla2tools.jar> [--keep DIR] [--family-only | --corpus-only]
+	```
+
+	In CI the target is `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT_verify-tla-plugin-slice`, which runs `ci.sh` on the shipped home. A run takes about 100 s on 4 cores: 66 s for the family and 41 s for the corpus, measured at `37246b34`. `SLICE_FINDINGS=<n>` prints more than the first 60 findings.
+
+It prints one result and exits with the matching code.
+
+- `PASS 64 family cases, 44 corpus models (35 slices, 9 refused whole), 240 edges replayed in USE`, exit 0.
+- `FAIL N findings in ...`, then one line per finding with its condition (`status`, `replay` or `verdict`) and its case. Exit 1.
+- `USE home could not be built`. Exit 2. The environment is wrong, not the plugin.
+
+## What is checked
+
+The family is one class `Counter` with `n : Integer` and `r : Real`, `objects="1"` and `domain_Integer="0..8"`. The settings steps are `tick` (`pre n < 3`, `n := n + 1`), `zero` (`n := 0`), `boost` (`pre r > 1.0`, `n := 5`) and `drift` (`r := r + 0.5`). Every subset of the four gives 16 models. Each one meets four sets of invariants: none, `Small` (`n <= 6`), `Small` with `Pos` (`r >= 0.0`), and `Mixed` (`n <= 6 or r >= 0.0`). That is 64 models. `OPS` and `INV_SETS` in `slice_check.py` carry, next to each step and invariant, whether it reads the Real attribute, which is the whole expectation: `Counter::r` is removed, a step or invariant that reads it is removed, and the rest is translated.
+
+Each model runs `info model` and `tla out` through the real shell, then TLC alone on the generated spec with `-dump dot,actionlabels`, then one USE run that replays every edge. The corpus models are the `.use` files with an `operations` section among the `examples/` of the USE home, with `@tla(objects="1")` and `@tla(step="call")` added the way `docs/proof-chain/metrics/corpus.py` adds them, and the plugin's own model. They run the same way, and the family's expectation does not apply to them.
+
+### The status check
+
+`info_elements` reads the elements from the transcript of `info model`, with no help from the plugin. `judge_slice` compares them with the `slice` list of the verdict file. A model that the plugin refuses whole has no `slice` list. It counts as `refused whole`, and a family model refused whole is a finding.
+
+### The replay
+
+`replay_script` reads the dot graph of TLC. An initial state is a node with `style = filled`. A breadth-first search gives each state its shortest path of edges. For each edge, the script runs `reset`, the path and the edge in the real shell on the full model. An action `<Class>_new` is `!create <object> : <Class>`, where the object is the one that the target state adds. An action `<Class>_<op>` is `!<object>.<op>()` on the one live object. Then the script asks for `<Class>.allInstances()` and each kept attribute of each live object. The judge reads an error line, or a precondition that does not hold, in the answer to the calls as a refusal, and it compares each queried value with TLC's. An edge that the script cannot translate, because its action names no class, creates other than one object, or has several live objects, is a finding named `replay`. The replay never calls `undo` or `step`.
+
+## Read a failure
+
+Rerun with `--keep DIR` and read the folders `DIR/<work>/family-<case>` and `corpus-<model>`: the model, `out/` and `graph.dot` are there.
+
+- `status`: an element of `info model` has no entry or two, an entry names an element that is not in `info model`, the status is not translated, omitted or removed, a removal names neither a code nor a removed element, an element of a removed class is not removed, a translated invariant reads a removed attribute, or a family element has another status than its definition gives. Read `Slicer.entries` and the table of codes in `Slicer.TABLE`.
+- `replay`: USE refuses the call of an edge that TLC took (the slice gained a behavior, as when an operation keeps no guard), USE reaches other objects or other values than TLC, or TLC wrote no graph. Read the generated spec and `graph.dot`.
+- `verdict`: the run wrote no readable `tla-verdict.json`.
+
+Do not weaken a condition to make a case pass. A disagreement is a finding about the slicer or the emitter.
+
+## Shown to fail
+
+`make-broken-jar.sh <USE home> <plugin jar> <out jar> [precondition|invariant]` builds a broken jar from the checkout, in a scratch folder, and leaves the checkout alone.
+
+- `precondition` (claim n-8): `Slicer` does not remove an operation whose refusal is on the operation, so `boost` stays with its refused precondition dropped. Measured, the check prints `FAIL 304 findings`: 64 `status` findings (`Counter::boost` is translated, expected removed, in the 32 models with `boost`) and 240 `replay` findings. In 32 of the replay findings USE refuses the call, ``1 precondition in operation call `Counter::boost(self:Counter_1)' does not hold``, where TLC took the edge. The rest are the queries that USE could not answer after the refusal.
+- `invariant` (claim n-9): `Slicer.entries` reports a removed invariant as translated. Measured, the check prints `FAIL 487 findings`, all `status`: `Counter::Pos` and `Counter::Mixed` are translated, expected removed, and a translated invariant reads the removed `Counter::r`. The same finding appears on the corpus models whose invariants read a removed attribute.
+
+The real jar passes all 64 family models, all 44 corpus models and 240 replayed edges.
+
+## Coverage record
+
+| File | Covered part |
+|---|---|
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Slicer.java` | the table of refusal codes, the removal to a fixpoint, the init projection, the status of each element |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/References.java` | the reference set of each lowered element |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Refs.java` | the reference set record |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the refusals that the slicer turns into removals |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | the draft that the slicer reads |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec that TLC explores, and the action names that label the graph |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | the `slice` list of the verdict file |
+
+Sync commit: `37246b34`. The check was written and run on this commit. To see whether the covered code changed since the sync commit, run this command.
+
+```sh
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java
+```
+
+When it shows a change, read the change and run the check. A new refusal code with a row in the table needs a family model that raises it, or a note under "Not covered". Move the sync commit after the check passes on the new commit. Read each result with the pstack `/statechart` skill when TLC's graph is hard to follow.
+
+## Not covered
+
+- Edges of the corpus. Every corpus slice has at most one distinct state, so its graph has no edge to replay (measured: 0 edges in 35 slices). The corpus part judges the statuses only. The family judges the replay.
+- A class with several live objects, an operation with parameters, an association, an enumeration, a collection-valued attribute and a process. The replay stops with a `replay` finding on an edge it cannot translate, and the family has none.
+- A label of an existential disjunct written inline in `Next`, which TLC labels `Next`. A model with such an action has a `replay` finding, not a pass.
+- The codes of the removals. The check requires a code or a `depends`, and the family requires the status. The tests of the slicer judge the code of each refusal.
+- Partial pass, `-expect`, `DEADLOCK_ON_SLICE` and `PROPERTY_ON_SLICE`. `verify-tla-plugin-pipeline` covers them.
+- The postconditions that USE checks on TLC's traces. U17 adds that replay.
