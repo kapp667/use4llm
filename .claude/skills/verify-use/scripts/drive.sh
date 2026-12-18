@@ -2,7 +2,8 @@
 # Run one journey through the real USE shell and judge the transcript against the journey's expectation.
 # Usage: drive.sh <journey dir> <evidence dir>
 #   journey dir:   holds model.use, commands.cmd (USE shell commands, one per line, ending with exit),
-#                  expected.txt (the whole normalized transcript) and, optionally, exit-status (default 0)
+#                  expected.txt (the whole normalized transcript) and, optionally, exit-status (default 0) and
+#                  flags (extra USE options, such as -q, on one line)
 #   evidence dir:  must be new or empty. Gets run/ (the copy USE ran in), transcript.raw.txt (stdout and
 #                  stderr of USE), transcript.txt (normalized), status, expected.txt, diff.txt and verdict.
 # Normalizing drops the JVM's "Picked up ..." lines and replaces timings such as "in 0.010s" with "in <t>".
@@ -31,10 +32,12 @@ mkdir "$ev/run"
 cp "$journey"/model.use "$journey"/commands.cmd "$ev/run/"
 cp "$journey/expected.txt" "$ev/expected.txt"
 want_status="$(cat "$journey/exit-status" 2>/dev/null || echo 0)"
+flags="$(cat "$journey/flags" 2>/dev/null || true)"
 
 status=0
+# shellcheck disable=SC2086 # $flags holds options split on spaces
 (cd "$ev/run" && timeout --kill-after=10 "${DRIVE_TIMEOUT:-120}" java -Djava.awt.headless=true -Djava.util.prefs.userRoot="$ev/run" -Djava.io.tmpdir="$ev/run" -jar "$jar" \
-	-H="$USE_HOME" -nogui -nr model.use commands.cmd </dev/null >"$ev/transcript.raw.txt" 2>&1) || status=$?
+	-H="$USE_HOME" -nogui -nr $flags model.use commands.cmd </dev/null >"$ev/transcript.raw.txt" 2>&1) || status=$?
 echo "$status" >"$ev/status"
 grep -v '^Picked up ' "$ev/transcript.raw.txt" | sed -E 's/ in [0-9.,]+m?s([,.])/ in <t>\1/' >"$ev/transcript.txt" || true
 

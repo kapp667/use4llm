@@ -16,7 +16,7 @@ public final class EnabledChanges {
 			if (edited.equals(spec.main().tla())) {
 				throw new IllegalStateException("mutation EnabledFirstStepOnly leaves the spec unchanged: no text " + Pattern.quote("ENABLED W_run("));
 			}
-			return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
+			return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg(), spec.actions());
 		});
 	}
 }

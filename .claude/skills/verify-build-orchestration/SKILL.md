@@ -141,8 +141,19 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `97e54ce8`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+Sync commit: `947bd633`. It sizes `VerdictFileTest` medium in `build/model.toml`: a parallel CI run passed the
+60 s timeout of a small test. `scripts/test-timeouts.sh //plugins/TlaPlugin:it_VerdictFileTest` then passed it in 35.5 s
+alone with no warning. Before it, `8f2408c6` added `GeneratedActions` to the TLA+ plugin pattern of the handover row of
+`ci/rerun-scope.tsv`: the test reads handover models through `tla.handover`, as its siblings do. `ci/rerun-scope.sh --config=ci`
+failed on that test before the change and passed after it. No journey's steps changed. The previous sync commit was `f281edcd`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
+
+At `f281edcd`, `build/model.toml` changed by two entries since `97e54ce8`: the class `GeneratedActionsTest` joins the TLA+
+plugin's `class_sysprops` (it gets the `tla.handover` path, like its siblings), and the USE skill checks read
+`.claude/skills/verify-exit-status/**`. No journey's steps changed. The three journeys that need no CI log ran on the
+committed tree: `granularity-upward-edge` PASS, `unsandboxed-is-uncached` PASS, and `uncached-declared` FAIL with the same
+list as before, 13 tests tagged `external` and 9 `bazel run` targets with no `[[gate]]` row. `size-fits-ci` and
+`wait-per-change` did not run: they need a CI log of this tree.
 
 At `97e54ce8`, `build/model.toml` sizes `//plugins/ModelValidator:unit_TestSuite` large again. On the PR job of
 `f0a2ae42`, 153363679794, the suite timed out at the 300 s limit of the medium size that `350c6c52` gave it, and an

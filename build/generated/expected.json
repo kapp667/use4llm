@@ -162,6 +162,7 @@
         ".claude/skills/verify-goto/**",
         ".claude/skills/verify-await/**",
         ".claude/skills/verify-process/**",
+        ".claude/skills/verify-exit-status/**",
         "ci/journeys/use-home.sh"
       ],
       "javacopts": [],

@@ -26,11 +26,11 @@ class StepsShellTest {
 	}
 
 	@Test
-	void T4_theUndefinedAssertModelFailsTheRunWithTheAssertMessageAndExitCode2() {
+	void T4_theUndefinedAssertModelFailsTheRunWithTheAssertMessageAndExitCode14() {
 		String check = "tla -check -tlc " + Env.tlcJar() + " out";
 		var loud = UseShell.run(Env.tempDir("t4a"), Optional.of(Env.model("b/u3a-undef.use")), false, check);
 		assertFalse(loud.matching("Counter::probe: assertion").isEmpty(), loud.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("t4b"), Env.model("b/u3a-undef.use"), check));
+		assertEquals(14, UseShell.exitCode(Env.tempDir("t4b"), Env.model("b/u3a-undef.use"), check));
 	}
 
 	@Test

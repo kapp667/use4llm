@@ -42,6 +42,7 @@ public final class Log {
     private static boolean fPrintStackTraces = true;
     private static boolean fDidOutput = false;
     private static boolean fErrorReported = false;
+    private static int fLargestStatus = 0;
     private static boolean showWarnings = true;
     private static boolean fDebug = false;
     
@@ -193,6 +194,39 @@ public final class Log {
         fErr.println("Error: " + s);
         fDidOutput = true;
         fErrorReported = true;
+    }
+
+    /**
+     * Prints an error that carries its own exit status for a quiet run, from 3 to 125. A command uses it to report an
+     * outcome that a script must tell apart from USE's own errors, which {@link #error(String)} reports with status 2.
+     *
+     * @throws IllegalArgumentException if the status is outside 3 to 125
+     */
+    public static synchronized void error(String s, int status) {
+        if (status < 3 || status > 125) {
+            throw new IllegalArgumentException("exit status " + status + " is outside 3 to 125");
+        }
+        fErr.println("Error: " + s);
+        fDidOutput = true;
+        fLargestStatus = Math.max(fLargestStatus, status);
+    }
+
+    /**
+     * The exit status of a quiet run: 2 when an error with no status was reported, else the largest status reported,
+     * else 1 when the final check failed, else 0.
+     */
+    public static synchronized int quietExitStatus(boolean finalCheckPassed) {
+        return quietExitStatus(fErrorReported, fLargestStatus, finalCheckPassed);
+    }
+
+    static int quietExitStatus(boolean errorWithoutStatus, int largestStatus, boolean finalCheckPassed) {
+        if (errorWithoutStatus) {
+            return 2;
+        }
+        if (largestStatus != 0) {
+            return largestStatus;
+        }
+        return finalCheckPassed ? 0 : 1;
     }
 
     public static synchronized void error(Object location, String msg) {

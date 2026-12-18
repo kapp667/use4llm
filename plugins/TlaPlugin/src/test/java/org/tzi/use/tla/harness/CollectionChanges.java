@@ -32,7 +32,7 @@ public final class CollectionChanges {
 	}
 
 	private static GeneratedSpec withTla(GeneratedSpec spec, String tla) {
-		return new GeneratedSpec(new Module(spec.main().name(), tla), spec.atomic(), spec.cfg());
+		return new GeneratedSpec(new Module(spec.main().name(), tla), spec.atomic(), spec.cfg(), spec.actions());
 	}
 
 	private static SpecChange specEdit(String mutation, String regex, String replacement) {

@@ -366,6 +366,9 @@ public final class Shell implements Runnable, PPCHandler {
 		if (line.startsWith("help") || line.endsWith("--help")) {
 			cmdHelp(line);
 		} else if (line.equals("q") || line.equals("quit") || line.equals("exit")) {
+			if (Options.quiet) {
+				finalCheckWithoutOutput();
+			}
 			cmdExit();
 		} else if (isBlockedByConstants(line)) {
 			Log.error("The model constants " + String.join(", ", fSession.system().model().constants().keySet())
@@ -679,6 +682,13 @@ public final class Shell implements Runnable, PPCHandler {
 		}
 	}
 
+	private void finalCheckWithoutOutput() {
+		if (fSession.hasSystem()) {
+			fLastCheckResult = fSession.system().state().check(new PrintWriter(OutputStream.nullOutputStream()), false, false, false,
+					new ArrayList<String>());
+		}
+	}
+
 	/**
 	 * Terminates the program.
 	 */
@@ -698,15 +708,9 @@ public final class Shell implements Runnable, PPCHandler {
 
 		synchronized( fReadlineStack ) {
 			fFinished = true;
-			// -q exit codes: 2 if any error happened during the run, else 1 if
-			// the final check failed, else 0
 			int exitCode = 0;
 			if (Options.quiet) {
-				if (Log.isErrorReported()) {
-					exitCode = 2;
-				} else if (!lastCheckResult()) {
-					exitCode = 1;
-				}
+				exitCode = Log.quietExitStatus(lastCheckResult());
 			}
 
 			if (!Options.integrationTestMode) {

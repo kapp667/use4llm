@@ -22,11 +22,15 @@ status       `refused` when the transcript has an `Error: tla: <CODE>` line, `pa
 exit_q       the exit status under -q
 codes        the refusal codes, sorted and comma separated
 scope        `yes` when the transcript has the scope line `tla: scope ...`, otherwise `no`
+verdict, verdict_exit
+             `outcome` and `exit_status` of `out/tla-verdict.json`, or `-` when the run left no readable file
+readable     `yes` when the verdict file parses and its `exit_status` equals `exit_q`, otherwise `no`
 actions, left_alone, invariants, properties, distinct, initial
              the fields of the scope line, or `-` when the transcript has none
 """
 import collections
 import concurrent.futures as cf
+import json
 import os
 import re
 import subprocess
@@ -38,7 +42,7 @@ import live_acceptance as la
 TIMEOUT_S = 600
 JOBS = 4
 SELF_MODEL = "plugins/TlaPlugin/model/tla-plugin.use"
-COLUMNS = ["model", "steps", "status", "exit_q", "codes", "scope", "actions", "left_alone", "invariants", "properties", "distinct", "initial"]
+COLUMNS = ["model", "steps", "status", "exit_q", "verdict", "verdict_exit", "readable", "codes", "scope", "actions", "left_alone", "invariants", "properties", "distinct", "initial"]
 SCOPE_LINE = re.compile(r"^tla: scope (.*)$", re.MULTILINE)
 SCOPE_FIELD = re.compile(r"(\w+)=(\S+)")
 SCOPE_KEYS = {"actions": "actions", "left_alone": "left_alone", "invariants": "invariants", "properties": "properties", "distinct_states": "distinct", "initial_states": "initial"}
@@ -123,10 +127,23 @@ def row(repo, home, work, jar, model):
 		h.write(out)
 	codes = sorted(set(la.REFUSAL.findall(out)))
 	result |= {"status": "refused" if codes else ("pass" if exit_q == 0 else "other"), "exit_q": exit_q, "codes": ",".join(codes), "scope": "no"}
+	if found := verdict_file(folder):
+		result |= {"verdict": found[0], "verdict_exit": found[1]}
+	result["readable"] = "yes" if found and found[1] == exit_q else "no"
 	if line := SCOPE_LINE.search(out):
 		result["scope"] = "yes"
 		result |= {SCOPE_KEYS[k]: v for k, v in SCOPE_FIELD.findall(line.group(1)) if k in SCOPE_KEYS}
 	return result
+
+
+def verdict_file(folder):
+	"""`outcome` and `exit_status` of the run's `tla-verdict.json`, or None when it is missing or unreadable."""
+	try:
+		with open(os.path.join(folder, "out", "tla-verdict.json"), encoding="utf-8") as h:
+			data = json.load(h)
+		return str(data["outcome"]), int(data["exit_status"])
+	except (OSError, ValueError, KeyError, TypeError):
+		return None
 
 
 def main():

@@ -11,7 +11,7 @@ operations
   begin
     declare shell : Component, read : Component, core : Component, store : Component, tlc : Component, api : Component,
       modelReader : Port, readTestPort : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
-      m : Method, r : Refusal, run : Run, e : Entry;
+      m : Method, r : Refusal, run : Run, o : VerdictOutcome, e : Entry;
     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
     shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
@@ -42,10 +42,12 @@ operations
     m := new Method; m.name := 'withModel'; m.isStatic := true; m.returns := 'org.tzi.use.tla.core.Program'; m.params := 'org.tzi.use.tla.core.Program,org.tzi.use.tla.api.Ir$Model'; insert (coreTestPort, m) into Declares;
     m := new Method; m.name := 'emit'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.GeneratedSpec'; m.params := 'org.tzi.use.tla.core.Program'; insert (coreTestPort, m) into Declares;
     m := new Method; m.name := 'write'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.SpecFiles>'; m.params := 'org.tzi.use.tla.api.GeneratedSpec,java.nio.file.Path'; insert (specWriter, m) into Declares;
+    m := new Method; m.name := 'writeVerdict'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.nio.file.Path>'; m.params := 'org.tzi.use.tla.api.RunVerdict,java.nio.file.Path'; insert (specWriter, m) into Declares;
+    m := new Method; m.name := 'deleteVerdict'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>'; m.params := 'java.nio.file.Path'; insert (specWriter, m) into Declares;
     m := new Method; m.name := 'clear'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>'; m.params := 'java.lang.String,java.nio.file.Path'; insert (specWriter, m) into Declares;
     m := new Method; m.name := 'check'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>'; m.params := 'org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions'; insert (tlcRunner, m) into Declares;
     m := new Method; m.name := 'performCommand'; m.isStatic := false; m.returns := 'void'; m.params := 'org.tzi.use.main.shell.runtime.IPluginShellCmd'; insert (tlaCommand, m) into Declares;
-    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] <outDir>';
+    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>';
     r := new Refusal; r.name := 'NO_MODEL'; r.template := 'no model is loaded';
     r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command first';
     r := new Refusal; r.name := 'SETTING_UNKNOWN_KEY'; r.template := 'unknown @tla key \'{}\'';
@@ -113,8 +115,19 @@ operations
     r := new Refusal; r.name := 'NESTED_BLOCK'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'NAME_CLASH'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'NAME_RESERVED'; r.template := '{} is not supported.';
+    o := new VerdictOutcome; o.name := 'pass'; o.status := 0;
+    o := new VerdictOutcome; o.name := 'generated'; o.status := 0;
+    o := new VerdictOutcome; o.name := 'internal_error'; o.status := 2;
+    o := new VerdictOutcome; o.name := 'partial_pass'; o.status := 3;
+    o := new VerdictOutcome; o.name := 'refused'; o.status := 4;
+    o := new VerdictOutcome; o.name := 'timeout'; o.status := 5;
+    o := new VerdictOutcome; o.name := 'assumption_false'; o.status := 10;
+    o := new VerdictOutcome; o.name := 'deadlock'; o.status := 11;
+    o := new VerdictOutcome; o.name := 'invariant_violated'; o.status := 12;
+    o := new VerdictOutcome; o.name := 'property_violated'; o.status := 13;
+    o := new VerdictOutcome; o.name := 'evaluation_error'; o.status := 14;
     e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaPlugin'; e.iface := 'org.tzi.use.runtime.IPlugin'; e.shellCmd := ''; e.label := 'TLA+ plugin'; e.help := ''; insert (shell, e) into Enters;
-    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] <outDir>'; insert (shell, e) into Enters;
+    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (shell, e) into Enters;
     run := new Run; run.stage := 'idle'; run.loaded := false; run.constantsSet := false; run.writable := false;
     run.generates := false; run.files := false; run.reported := false; run.exitCode := 0
   end
@@ -151,7 +164,7 @@ attributes
   test : Boolean
 end
 
-@tla(objects="11")
+@tla(objects="13")
 class Method
 attributes
   name : String
@@ -165,6 +178,15 @@ class Refusal
 attributes
   name : String
   template : String
+end
+
+-- An outcome of tla: its name in tla-verdict.json and the exit status of a use -q run that ends with it.
+-- Status 0 is success: pass after TLC, generated when the run wrote the spec and did not call TLC.
+@tla(objects="11")
+class VerdictOutcome
+attributes
+  name : String
+  status : Integer
 end
 
 @tla(objects="1")
@@ -207,7 +229,7 @@ operations
   @tla(step="call")
   refuse()
   begin
-    self.files := false; self.reported := true; self.exitCode := 2; self.stage := 'refused'
+    self.files := false; self.reported := true; self.exitCode := 4; self.stage := 'refused'
   end
   pre mustRefuse: (self.stage = 'start' and not (self.loaded and self.constantsSet))
     or (self.stage = 'read' and not self.generates)
@@ -286,8 +308,11 @@ context Refusal inv UniqueCode:
   Refusal.allInstances()->forAll(r | r <> self implies r.name <> self.name)
 context Method inv UniqueMethod:
   self.port.methods->forAll(m | m <> self implies (m.name <> self.name or m.params <> self.params))
--- Never wrong in silence: a refused run leaves no spec, reports, and exits 2; a done run leaves a spec and exits 0.
+context VerdictOutcome inv OneStatusPerOutcome:
+  (self.status = 0 or (self.status >= 2 and self.status <= 125))
+    and VerdictOutcome.allInstances()->forAll(o | o <> self implies (o.name <> self.name and (self.status = 0 or o.status <> self.status)))
+-- Never wrong in silence: a refused run leaves no spec, reports, and exits 4; a done run leaves a spec and exits 0.
 context Run inv RefusedLeavesNoSpec:
-  self.stage = 'refused' implies (not self.files and self.reported and self.exitCode = 2)
+  self.stage = 'refused' implies (not self.files and self.reported and self.exitCode = 4)
 context Run inv DoneHasSpec:
   self.stage = 'done' implies (self.files and not self.reported and self.exitCode = 0)

@@ -1,2 +1,3 @@
 4ae15dcf953bb879345c466e16b4dbd04a4abb06de57b4c84b7e308c1d4abec2  out/MapAttr.cfg
 b87df77ad8dd5b9544a8f9b4cbf0c7fa07e63d5ebda131f7bc623412a1b8054d  out/MapAttr.tla
+fcec6a25eb4895a49477bc2f43f2326277a08ea6df8a0540da3c374ddc56033c  out/tla-verdict.json

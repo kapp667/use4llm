@@ -119,7 +119,7 @@ class ChoiceClaimsTest {
 		String line = "Error: tla: EVALUATION_ERROR Worker::run: self.p.free->including(3)->any(y : Integer | (y > 0)) has several matches";
 		var run = UseShell.run(Env.tempDir("u7-any"), Optional.of(model), false, CHECK);
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u7-any-q"), model, CHECK));
+		assertEquals(14, UseShell.exitCode(Env.tempDir("u7-any-q"), model, CHECK));
 		LoweredModel lowered = ClaimModels.lowered(Env.resource("models/any-three-matches.use"), new NoConstants());
 		TlcVerdict verdict = StepRun.checked(lowered, Optional.empty());
 		assertInstanceOf(EvaluationError.class, verdict, verdict.toString());

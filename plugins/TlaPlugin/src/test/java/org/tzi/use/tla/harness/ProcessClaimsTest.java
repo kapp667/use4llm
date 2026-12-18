@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.Deadlock;
 import org.tzi.use.tla.api.GeneratedSpec;
@@ -70,25 +69,23 @@ class ProcessClaimsTest {
 		return cwd.resolve("out");
 	}
 
-	/** The shell stops with the given line, exit code 2 with -q, and leaves the spec and its cfg in out/. Returns the out folder. */
-	private static Path assertShellStops(String file, String module, String line) {
+	/** The shell stops with the given line, exit status {@code status} with -q, and leaves the spec and its cfg in out/. Returns the out folder. */
+	private static Path assertShellStops(String file, String module, String line, int status) {
 		Path cwd = Env.tempDir("u6-" + module);
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/" + file)), false, CHECK);
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u6-q-" + module), Env.model("b/" + file), CHECK));
+		assertEquals(status, UseShell.exitCode(Env.tempDir("u6-q-" + module), Env.model("b/" + file), CHECK));
 		assertTrue(Files.exists(cwd.resolve("out/" + module + ".tla")) && Files.exists(cwd.resolve("out/" + module + ".cfg")), run.transcript());
 		return cwd.resolve("out");
 	}
 
-	/** The shell refuses the model with the given line, exit code 2 with -q, and leaves no file in out/. */
+	/** The shell refuses the model with the given line, exit status 4 with -q, and leaves no file in out/. */
 	private static void assertShellRefuses(String file, String line) throws IOException {
 		Path cwd = Env.tempDir("u6-refuse");
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/" + file)), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u6-refuse-q"), Env.model("b/" + file), "tla out"));
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u6-refuse-q"), Env.model("b/" + file), "tla out"));
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 
 	/** TLC with one worker on the module the shell left in out/: its output lines. */
@@ -133,7 +130,7 @@ class ProcessClaimsTest {
 
 	@Test
 	void C3_aProcessBlockedAtAnAwaitIsADeadlockAndKeepsItsProgramCounter() throws Exception {
-		Path out = assertShellStops("u9a-await.use", "Aw", "Error: tla: DEADLOCK after 1 steps");
+		Path out = assertShellStops("u9a-await.use", "Aw", "Error: tla: DEADLOCK after 1 steps", 11);
 		assertTlc(tlc(out, "Aw"), "Deadlock reached", 2);
 		TlcVerdict verdict = ProcessClaims.verdict("u9a-await.use", Optional.empty());
 		Deadlock deadlock = assertInstanceOf(Deadlock.class, verdict, verdict.toString());
@@ -164,13 +161,13 @@ class ProcessClaimsTest {
 		assertTlc(tlc(out, "Loop"), NO_ERROR, 25);
 		assertMutantChangesTheSpec("u9a-loop-done.use", "ProcessFairnessDropped");
 		TlcVerdict unfair = ProcessClaims.verdict("u9a-loop-done.use", mutation("ProcessFairnessDropped"));
-		assertEquals(ProcessClaims.ALL_DONE, assertInstanceOf(PropertyViolated.class, unfair, unfair.toString()).name());
+		assertEquals(ProcessClaims.ALL_DONE, String.join(", ", assertInstanceOf(PropertyViolated.class, unfair, unfair.toString()).names()));
 		assertClaimKillsItsMutant("b-18", "ProcessFairnessDropped");
 	}
 
 	@Test
 	void C6_aProcessThatIsNotFairCanStopBeforeTheEventuallyPropertyHolds() throws Exception {
-		Path out = assertShellStops("u9a-loop-done-unfair.use", "Loop", "Error: tla: PROPERTY_VIOLATED Eventually_Counter_allDone after 6 steps");
+		Path out = assertShellStops("u9a-loop-done-unfair.use", "Loop", "Error: tla: PROPERTY_VIOLATED Eventually_Counter_allDone after 6 steps", 13);
 		assertTrue(Files.readString(out.resolve("Loop.tla")).lines().anyMatch(l -> l.equals("Spec == Init /\\ [][Next]_vars")));
 		List<String> tlc = tlc(out, "Loop");
 		assertTlc(tlc, "Temporal property " + ProcessClaims.ALL_DONE + " was violated", 25);

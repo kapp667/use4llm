@@ -66,7 +66,7 @@ class LivenessClaimsTest {
 
 	private static void assertPropertyViolated(String name, TlcVerdict verdict) {
 		PropertyViolated violated = assertInstanceOf(PropertyViolated.class, verdict, verdict.toString());
-		assertEquals(name, violated.name());
+		assertEquals(List.of(name), violated.names());
 	}
 
 	private static LiveClaim claim(String id) {

@@ -1,2 +1,3 @@
 0cc91cc3a359aafc85d3945cff91a3ffe389b6b3531b4dcdef4926a7f2c93283  out/ConstProbe.cfg
 5613f4546ceced7ac38f6ada67d981785ea8b87b1cf6f6ee07e2d1b5d11e3ce9  out/ConstProbe.tla
+1ef5775c7923c089e637c97c63fed8df8cc4119704cb21fda80b21d48b63be20  out/tla-verdict.json

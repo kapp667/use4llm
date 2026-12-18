@@ -1,6 +1,6 @@
 # The tla command
 
-`tla [-check] [-tlc <jar>] <outDir>` generates the TLA+ spec of the loaded model into `outDir`. Any other argument list gives one usage line and changes nothing.
+`tla [-check] [-tlc <jar>] <outDir>` generates the TLA+ spec of the loaded model into `outDir`. Any other argument list gives one usage line, writes no file and exits 4 under `-q`. It deletes a stale `tla-verdict.json` in each folder that the line may name, so no verdict of an earlier run survives it.
 
 ## Sub-features
 
@@ -16,7 +16,7 @@
 
 Preconditions: doctor passes.
 
-- **Usage.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/usage <evidence>`. Each of `tla`, `tla -x out` and `tla -tlc` prints `Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>`. No `out/` folder appears.
+- **Usage.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/usage <evidence>`. Each of `tla`, `tla -x out` and `tla -tlc` prints `Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] <outDir>`. No `out/` folder appears, because the journey starts with no folder. The deleted verdict file, which needs a stale file in place, is judged by `verify-tla-plugin-pipeline`.
 
 ## Gotchas
 

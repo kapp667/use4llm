@@ -202,6 +202,7 @@ java_library(
         "src/test/java/org/tzi/use/util/AbstractBagTest.java",
         "src/test/java/org/tzi/use/util/AllTests.java",
         "src/test/java/org/tzi/use/util/CombinationTest.java",
+        "src/test/java/org/tzi/use/util/LogTest.java",
         "src/test/java/org/tzi/use/util/ReportTest.java",
         "src/test/java/org/tzi/use/util/StringUtilTest.java",
         "src/test/java/org/tzi/use/util/soil/AllTests.java",
@@ -944,6 +945,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/util/CombinationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_LogTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/util/LogTest.java",
     ],
     deps = [
         ":test_lib",
@@ -2118,6 +2130,28 @@ junit5_test(
 )
 
 junit5_test(
+    name = "unit_LogTest",
+    test_lib = ":test_LogTest",
+    test_class = "org.tzi.use.util.LogTest",
+    console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-core/src/test/resources/org/tzi/use/parser",
+        "use.examples": "$TEST_SRCDIR/_main/use-core/src/main/resources/examples",
+    },
+    inputs = glob([
+        "src/test/resources/org/tzi/use/parser/**",
+        "src/main/resources/examples/**",
+    ]),
+    workdir = "use-core",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "unit_ReportTest",
     test_lib = ":test_ReportTest",
     test_class = "org.tzi.use.util.ReportTest",
@@ -2298,6 +2332,7 @@ test_suite(
         ":unit_MTestSuiteVerdictTest",
         ":unit_AbstractBagTest",
         ":unit_CombinationTest",
+        ":unit_LogTest",
         ":unit_ReportTest",
         ":unit_StringUtilTest",
         ":unit_StateChangesTest",

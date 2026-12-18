@@ -5,12 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Ok;
@@ -28,22 +26,20 @@ import org.tzi.use.tla.support.UseShell;
 
 /**
  * Claims C3 to C9 of the U7 spec: each shape of choice that the plugin does not lower is refused with its message, the
- * run exits 2 with -q, and no spec is written. The rule that refuses is the claim's mutant: with it disabled, the
+ * run exits 4 with -q, and no spec is written (the verdict file is the only file left). The rule that refuses is the claim's mutant: with it disabled, the
  * refusal is gone.
  */
 class ChoiceRefusalsTest {
 	private static final List<CoverageRow> ROWS = ClaimParser.parse(Env.resource("coverage.tsv"));
 	private static final Set<UnitId> CLOSED = ClaimParser.closedUnits(Env.resource("closed-units.txt"));
 
-	/** The shell stops with the given line, exit code 2 with -q, and leaves no file in out/. */
+	/** The shell stops with the given line, exit code 4 with -q, and leaves only the verdict file in out/. */
 	private static void assertShellRefuses(Path model, String line) throws IOException {
 		Path cwd = Env.tempDir("u7-refuse");
 		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
 		assertEquals(List.of(line), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u7-refuse-q"), model, "tla out"));
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		assertEquals(4, UseShell.exitCode(Env.tempDir("u7-refuse-q"), model, "tla out"));
+		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
 	}
 
 	/** Every refusal of the model text under the disabled rules: those of the read stage, or else those of the plan. */
@@ -116,8 +112,7 @@ class ChoiceRefusalsTest {
 		Path cwd = Env.tempDir("u7-sequence");
 		var run = UseShell.run(cwd, Optional.of(ChoiceJudges.modelFile("models/refuse-with-sequence.use")), false, "tla out");
 		assertFalse(run.matching("The range of with must be a Set, found `Sequence(Integer)'.").isEmpty(), run.transcript());
-		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
-			assertEquals(0, files.count());
-		}
+		// USE may stop before the tla command runs, so the verdict file may be absent. Whatever is there is no spec.
+		assertTrue(UseShell.outFiles(cwd).stream().allMatch(name -> name.equals("tla-verdict.json")), run.transcript());
 	}
 }

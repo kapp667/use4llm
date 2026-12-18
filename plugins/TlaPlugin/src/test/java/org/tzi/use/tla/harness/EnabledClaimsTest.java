@@ -98,7 +98,7 @@ class EnabledClaimsTest {
 		Path model = Env.model("b/u7-lock.use");
 		var run = UseShell.run(Env.tempDir("u10-check"), Optional.of(model), false, CHECK);
 		assertEquals(List.of("Error: tla: INVARIANT_VIOLATED EnP2 after 1 steps"), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u10-check-q"), model, CHECK));
+		assertEquals(12, UseShell.exitCode(Env.tempDir("u10-check-q"), model, CHECK));
 	}
 
 	@Test

@@ -1,0 +1,16 @@
+FAIL refused: exit status 2, expected 4
+FAIL refused: tla-verdict.json exit_status MISSING, exit status 2
+FAIL refused: tla-verdict.json outcome MISSING, expected refused
+FAIL refused-codes: refusals in tla-verdict.json: MISSING
+FAIL invariant: exit status 2, expected 12
+FAIL invariant: tla-verdict.json exit_status MISSING, exit status 2
+FAIL invariant: tla-verdict.json outcome MISSING, expected invariant_violated
+FAIL invariant-names: violated is MISSING
+FAIL pass: tla-verdict.json exit_status MISSING, exit status 0
+FAIL pass: tla-verdict.json outcome MISSING, expected pass
+FAIL distinct: exit statuses 2 2 0 are not three distinct values
+FAIL pass-exit: a pass then exit gives 1, expected 0
+FAIL timeout: exit status 2, expected 5
+FAIL timeout: tla-verdict.json exit_status MISSING, exit status 2
+FAIL timeout: tla-verdict.json outcome MISSING, expected timeout
+FAIL timeout-code: tla-verdict.json names no TLC_TIMEOUT: MISSING

@@ -129,7 +129,7 @@ class ProcedureClaimsTest {
 		Path cwd = Env.tempDir("u8-undef");
 		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
 		assertEquals(List.of("Error: tla: DEADLOCK after 0 steps"), run.matching("Error: tla:"), run.transcript());
-		assertEquals(2, UseShell.exitCode(Env.tempDir("u8-undef-q"), model, CHECK));
+		assertEquals(11, UseShell.exitCode(Env.tempDir("u8-undef-q"), model, CHECK));
 		LoweredModel lowered = ClaimModels.lowered(Env.resource("models/undef-receiver.use"), new NoConstants());
 		TlcVerdict verdict = StepRun.checked(lowered, Optional.empty());
 		List<State> trace = assertInstanceOf(Deadlock.class, verdict, verdict.toString()).trace();

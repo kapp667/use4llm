@@ -91,7 +91,7 @@ public final class ExprChanges {
 			if (cfg.equals(spec.cfg())) {
 				throw new IllegalStateException("mutation InvariantDropped leaves the cfg unchanged: no line INVARIANT bounded");
 			}
-			return new GeneratedSpec(spec.main(), spec.atomic(), cfg);
+			return new GeneratedSpec(spec.main(), spec.atomic(), cfg, spec.actions());
 		});
 	}
 
@@ -103,7 +103,7 @@ public final class ExprChanges {
 			if (edited.equals(tla)) {
 				throw new IllegalStateException("mutation DivFloors leaves the spec unchanged: no definition of UseDiv(a, b)");
 			}
-			return new GeneratedSpec(new org.tzi.use.tla.api.Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
+			return new GeneratedSpec(new org.tzi.use.tla.api.Module(spec.main().name(), edited), spec.atomic(), spec.cfg(), spec.actions());
 		});
 	}
 }

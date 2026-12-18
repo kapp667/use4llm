@@ -1,10 +1,7 @@
 package org.tzi.use.tla.shell;
 
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.tzi.use.tla.api.AssumptionFalse;
 import org.tzi.use.tla.api.EvaluationError;
 import org.tzi.use.tla.api.GeneratedSpec;
@@ -14,20 +11,20 @@ import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.Refusal;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.TlcVerdict;
+import org.tzi.use.tla.api.VerdictOutcome;
 import org.tzi.use.util.Log;
 
-/** The one module that writes to the console. Every refusal goes through Log.error, so a -q run exits 2. */
+/** The one module that writes to the console. */
 final class Reporter {
-	private static final String NEXT = "Next == ";
-	private static final Pattern EXISTS = Pattern.compile("^\\(\\\\E \\w+ \\\\in .+ : (\\w+)\\(\\w+\\)\\)$");
-
 	private Reporter() {
 	}
 
 	static void refusals(List<Refusal> refusals) {
 		for (Refusal r : refusals) {
-			Log.error("tla: " + r.code() + " " + r.site().element() + ": " + r.message());
+			VerdictOutcome outcome = r.code() == RefusalCode.TLC_TIMEOUT ? VerdictOutcome.TIMEOUT : VerdictOutcome.REFUSED;
+			Log.error("tla: " + r.code() + " " + r.site().element() + ": " + r.message(), outcome.status());
 		}
 	}
 
@@ -35,18 +32,18 @@ final class Reporter {
 		Log.error("tla: INTERNAL_ERROR " + stage + ": " + error.getMessage());
 	}
 
-	/** A TLC verdict other than "no error" fails the run, so a -q run exits 2. */
-	static void verdict(TlcVerdict verdict) {
+	static void verdict(TlcVerdict verdict, VerdictOutcome outcome) {
+		int status = outcome.status();
 		if (verdict instanceof InvariantViolated v) {
-			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps");
+			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof AssumptionFalse a) {
-			Log.error("tla: ASSUMPTION_FALSE " + a.name());
+			Log.error("tla: ASSUMPTION_FALSE " + a.name(), status);
 		} else if (verdict instanceof org.tzi.use.tla.api.PropertyViolated p) {
-			Log.error("tla: PROPERTY_VIOLATED " + p.name() + " after " + Math.max(0, p.trace().size() - 1) + " steps");
+			Log.error("tla: PROPERTY_VIOLATED " + String.join(", ", p.names()) + " after " + Math.max(0, p.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof org.tzi.use.tla.api.Deadlock d) {
-			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps");
+			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof EvaluationError e) {
-			Log.error("tla: EVALUATION_ERROR " + e.message());
+			Log.error("tla: EVALUATION_ERROR " + e.message(), status);
 		}
 	}
 
@@ -55,17 +52,6 @@ final class Reporter {
 				+ " left_alone=" + names(lowered.leftAlone().stream().map(OpRef::toString).sorted().toList())
 				+ " invariants=" + names(cfgEntries(spec.cfg(), "INVARIANT ")) + " properties=" + names(cfgEntries(spec.cfg(), "PROPERTY "))
 				+ " distinct_states=" + done.distinct() + " initial_states=" + done.initial());
-	}
-
-	static List<String> actions(GeneratedSpec spec) {
-		String next = spec.main().tla().lines().filter(l -> l.startsWith(NEXT)).findFirst().orElse(NEXT + "FALSE").substring(NEXT.length());
-		if (next.equals("FALSE")) {
-			return List.of();
-		}
-		return Arrays.stream(next.split(" \\\\/ ")).map(d -> {
-			Matcher m = EXISTS.matcher(d);
-			return m.matches() ? m.group(1) : d;
-		}).toList();
 	}
 
 	private static List<String> cfgEntries(String cfg, String keyword) {
