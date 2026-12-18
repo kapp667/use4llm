@@ -285,7 +285,7 @@ record Ir.Model(String useName, List<Constant> constants, List<Assume> assumes,
 		StateShape state, Body init, List<Action> actions,
 		List<Process> processes, List<Procedure> procedures,
 		List<Operator> queries, List<Invariant> invariants,
-		Optional<RefinementMap> refinement)
+		Optional<Refinement> refinement)
 record StateShape(List<Pool> pools, List<AttrVar> attrs, List<AssocVar> assocs)
 record AttrVar(AttrRef attr, TypeTag type, Optional<Expr> init)   // init: the attribute's init: expression
 record Constant(String name, TypeTag type)
@@ -340,7 +340,7 @@ An `await` that does not open its step has no field (inventory 1.8, refusal 2.6)
 `Program` is everything the emitter writes from, and the typed value that the check seam mutates.
 
 ```
-record Program(CheckedModel model, CheckPlan plan, Prelude prelude, Slice slice)   // slice: LoweredModel.slice, unchanged, for the header comment
+record Program(CheckedModel model, CheckPlan plan, Prelude prelude, Slice slice)   // slice: LoweredModel.slice, unchanged, for the header comment. A three-argument constructor passes a Slice with no entries, because existing tests construct a Program without one.
 record CheckPlan(Map<ActionRef, Fairness> fairness, Exploration exploration)
 sealed interface Exploration permits Safety, Liveness, Viewed
 record Safety(List<InvariantRef> invariants, boolean checkDeadlock,
@@ -370,11 +370,10 @@ Every other `Undef` operand gives `Undef` through `ExprLowering`'s undefined rul
 ### Generated spec and verdict
 
 ```
-record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<SpecAction> actions)   // atomic: present exactly when the plan holds Refines. actions: the actions that Next joins, in order, Terminating included, empty when Next is FALSE
-record SpecAction(String name, Optional<ElementRef> source)   // name: the TLA+ name in Next. source: the class of a creation step or the operation of a call step, records or process set. Empty for Terminating only
+record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<String> actions, Map<String, ElementRef> sources)   // atomic: present exactly when the plan holds Refines. actions: the TLA+ names that Next joins, in order, Terminating included, empty when Next is FALSE. sources: the model element of each action name, for each creation step, call step, call record set and process set. A four-argument constructor without sources exists because existing tests call it.
 record Module(ModuleName name, String tla)
 sealed interface TlcVerdict permits
-	NoError(long distinct, long initial, StateGraph graph),   // TLC's distinct-state and initial-state counts, and the labelled graph of every -check run
+	NoError(long distinct, long initial, Optional<StateGraph> graph),   // TLC's distinct-state and initial-state counts, and the labelled graph of a -check run. The graph is an Optional because existing tests construct a NoError without one.
 	InvariantViolated(String name, List<State> trace),
 	PropertyViolated(List<String> names, List<State> trace),   // non-empty: TLC's plural line lists each name
 	Deadlock(List<State> trace),
@@ -382,7 +381,7 @@ sealed interface TlcVerdict permits
 	EvaluationError(String message, List<State> trace)
 ```
 
-`StateGraph(Map<StateId, State> states, Set<StateId> initial, Set<Edge> edges)` is the parsed state dump. `Edge(StateId from, StateId to, String action)` carries the TLA+ name of the action that labels it in TLC's `actionlabels` dump. `StateGraph.edgesPerAction()` returns `Map<String, Long>`, the number of edges each action labels, and is the one place that counts them. `TlcRunOptions(int timeoutSeconds)` has no dump flag, because every `-check` run writes the dump. A `State` maps each variable name that TLC prints to a value. `TlcRunner` cannot make a `TlaIdent`, which only `Naming` makes, so the harness reads each name through `Names`. The claims that compare state sets, values per state or successors per state read it: a-10, a-14, a-15, a-18, b-3, b-12 to b-14, b-19, b-38, b-43 to b-45, b-50 to b-52, b-55 and b-60. `TlcRunner` never returns `NoError` with 0 distinct states. It returns `VACUOUS_RUN` instead (refusal 2.27, trap 3.8).
+`StateGraph(Map<StateId, State> states, Set<StateId> initial, Set<Edge> edges)` is the parsed state dump. `Edge(StateId from, StateId to, String action)` carries the TLA+ name of the action that labels it in TLC's `actionlabels` dump. `StateGraph.edgesPerAction()` returns `Map<String, Long>`, the number of edges each action labels, and is the one place that counts them. `TlcRunOptions(boolean dumpGraph, int timeoutSeconds)` keeps the dump flag because existing tests pass it, and every `-check` run passes `true`, so every `-check` run writes the dump. A `State` maps each variable name that TLC prints to a value. `TlcRunner` cannot make a `TlaIdent`, which only `Naming` makes, so the harness reads each name through `Names`. The claims that compare state sets, values per state or successors per state read it: a-10, a-14, a-15, a-18, b-3, b-12 to b-14, b-19, b-38, b-43 to b-45, b-50 to b-52, b-55 and b-60. `TlcRunner` never returns `NoError` with 0 distinct states. It returns `VACUOUS_RUN` instead (refusal 2.27, trap 3.8).
 
 ### Slice and element status
 
@@ -409,7 +408,7 @@ record RemovedByDependency(ElementRef reads)         // "depends": the removed e
 record SliceEntry(ElementRef element, ElementStatus status)
 record Slice(List<SliceEntry> entries, List<ElementRef> removedSteps)
 	// entries: every element of the model once, in model order
-	// removedSteps: each removed class and each removed operation whose OpRole is not Query, in model order. Non-empty when the slice removed an action, a process or a procedure
+	// removedSteps: each removed class, and each removed operation that USE can run or that owns a step, in model order. That is an operation in Draft.soilBodies, the operation of a CallStep, CallRecords or Processes action, and each procedure of a Processes action. Non-empty when the slice removed an action, a process or a procedure.
 ```
 
 `Slice`'s compact constructor throws `PluginError` on an element listed twice, on `NOT_CHECKED` for a kind other than `INVARIANT`, on `DEAD_DECLARATION` for a kind other than `TYPE`, on `NOT_RUN` for a kind other than `OPERATION`, on a `RemovedByDependency` whose `reads` element has no `Removed` status in the same slice, and on a `removedSteps` element that has no `Removed` status. These are contracts of `Slicer`, not input checks. `Slice.whole()` is true when every status is `Translated`, so an `Omitted(NOT_RUN)` operation makes the slice not whole. `ClassRef`, `AttrRef` and `OpRef` keep their records and implement `ElementRef`. Each `ElementRef` prints as the verdict file names it: `Counter`, `Counter::r`, `Counter::boost`, `Counter::Pos`, `Counter::boost::post1`, `init#3`.
@@ -421,8 +420,8 @@ The elements of a model are the elements that USE's `info model` lists, plus eac
 sealed interface LoweringRefusal permits OnElement, OnModel
 record OnElement(ElementRef element, Refusal refusal)   // the element that holds the refused construct
 record OnModel(Refusal refusal)                        // a refusal that names no element, such as an MModel accessor outside the allow-list
-record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<LoweringRefusal> refusals)
-	// model: every element whose lowering raised no refusal. elements: every element of the model, in model order
+record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<LoweringRefusal> refusals, Set<OpRef> soilBodies)
+	// model: every element whose lowering raised no refusal. elements: every element of the model, in model order. soilBodies: every operation that is not a query, so each operation with a SOIL body or with no body, because USE runs both.
 ```
 
 ## Module contracts
@@ -431,7 +430,7 @@ record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<
 - Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the ports in the order that "Entry point" gives and hands the outcome to `Reporter`.
 - Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line. `-expect` without `-check`, or an `-expect` file that cannot be read or holds a line that is not `<kind> <element>`, with `TLA_USAGE` and the line. A `NoError` whose distinct-state count equals its initial-state count, with `ONLY_INITIAL_STATES`, because no step led out of the initial states and the invariants were checked on them alone. `TlcRunner` still returns that `NoError`, so a claim that expects a run with one state keeps its meaning. This rule comes before the partial pass, so a run whose kept actions all label no edge stays `ONLY_INITIAL_STATES`.
 - Decides the outcome of a `Deadlock` or a `PropertyViolated` on a slice. When `slice.removedSteps()` is not empty, a `Deadlock` becomes the refusal `DEADLOCK_ON_SLICE`, and a `PropertyViolated`, a temporal property or `Refines`, becomes the refusal `PROPERTY_ON_SLICE`. Each refusal names the removed steps and exits 4. A removed step can leave a state with no successor, or take away the step that a fairness argument or the refinement needs, so neither verdict holds for the full model. An `InvariantViolated`, an `AssumptionFalse` and an `EvaluationError` stay as TLC gives them, because every state that TLC reaches on the slice is a state of the full model (n-8).
-- Decides the outcome of every other `NoError` with one pure function, `RunScope.of(Slice slice, List<SpecAction> actions, StateGraph graph, Optional<ExpectedSlice> expected)`, which returns `RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<ElementRef> expectedButTranslated, VerdictOutcome outcome)`. A never-enabled element is the `source` of a `SpecAction` that labels no edge. `Terminating` has no source and never counts. The outcome is `partial_pass` when the slice is not whole or `neverEnabled` is not empty, and `pass` otherwise. With `-expect`, `unexpected` lists each removed, omitted or never-enabled element that the file does not name, and the outcome is `pass` exactly when `unexpected` is empty. `expectedButTranslated` lists each entry of the file that matches a `Translated` and enabled element, or that matches no element of the slice. It is reported and never fails the run. `never_enabled` counts edges per action name, so a label that TLC never reaches inside an action that labels some edge is not reported (not fixed in U16).
+- Decides the outcome of every other `NoError` with one pure function, `RunScope.of(Slice slice, GeneratedSpec spec, StateGraph graph, Optional<ExpectedSlice> expected)`, which returns `RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<ElementRef> expectedButTranslated, VerdictOutcome outcome)`. A never-enabled element is the `sources` entry of an action that labels no edge. `Terminating` has no source and never counts. The outcome is `partial_pass` when the slice is not whole or `neverEnabled` is not empty, and `pass` otherwise. With `-expect`, `unexpected` lists each removed, omitted or never-enabled element that the file does not name, and the outcome is `pass` exactly when `unexpected` is empty. `expectedButTranslated` lists each entry of the file that matches a `Translated` and enabled element, or that matches no element of the slice. It is reported and never fails the run. `never_enabled` counts edges per action name, so a label that TLC never reaches inside an action that labels some edge is not reported (not fixed in U16).
 - Parses `-expect <file>` at the boundary into `ExpectedSlice(Set<ExpectedEntry> entries)` with `record ExpectedEntry(ElementKind kind, String printed)`, one `<kind> <element>` per line, with `kind` and `element` as the verdict file's `slice` list writes them and blank lines ignored. An entry matches the slice element of the same kind whose printed form equals `printed`. The shell builds no `ClassRef`, `OpRef` or other branded name.
 - Never: reads a file named after the model, reads `.use` text, or catches a refusal to continue. Owns: nothing.
 
@@ -507,20 +506,21 @@ An inactive or negated invariant gives a spec that checks the opposite property,
 public final class Slicer {
 	public static Outcome<LoweredModel> slice(Draft draft, Set<RefusalCode> disabled)
 }
-final class References {                              // package-private, pure
-	static Refs of(Ir.Action a)                        // preconditions, parameter domains and body
-	static Refs of(Ir.Process p)                       // fairness, the steps, their awaits and Either and With branches
-	static Refs of(Ir.Procedure p)                     // the body and its frame locals
-	static Refs of(Ir.Invariant i)                     // the context class and the formula, EnabledOf included
-	static Refs of(Ir.Query q)
-	static Refs of(Ir.AttrVar a)                       // the owning class and the init: expression
-	static Refs of(Ir.AssocVar a)                      // the classes of both ends
-	static Refs of(TemporalProperty t)
-	static Refs of(StateReduction r)
-	static Refs of(Ir.RefinementMap m)                 // each mapped expression
-	static Refs of(Ir.Step s)                          // the await of an init step
-	static Refs of(Ir.Stmt s)                          // reads, for the init projection. InlineCall and ProcCall: the arguments and the callee's transitive reads
-	static Refs writes(Ir.Stmt s)                      // writes, for the init projection. InlineCall and ProcCall: the callee's transitive writes
+final class References {                              // package-private, pure, an instance over the callee bodies
+	References(Map<OpRef, Ir.Body> bodies, boolean transitive)   // transitive: a call adds the callee's references
+	Refs of(Ir.Action a)                        // preconditions, parameter domains and body
+	Refs of(Ir.Process p)                       // fairness, the steps, their awaits and Either and With branches
+	Refs of(Ir.Procedure p)                     // the body and its frame locals
+	Refs of(Ir.Invariant i)                     // the context class and the formula, EnabledOf included
+	Refs of(Ir.Query q)
+	Refs of(Ir.AttrVar a)                       // the owning class and the init: expression
+	Refs of(Ir.AssocVar a)                      // the classes of both ends
+	Refs of(TemporalProperty t)
+	Refs of(StateReduction r)
+	Refs of(Ir.Refinement m)                           // each mapped expression
+	Refs of(Ir.Step s)                          // the await of an init step
+	Refs of(Ir.Stmt s)                          // reads, for the init projection. InlineCall and ProcCall: the arguments and the callee's transitive reads
+	Refs writes(Ir.Stmt s)                      // writes, for the init projection. InlineCall and ProcCall: the callee's transitive writes
 }
 record Refs(Set<TypeRef> types, Set<ClassRef> classes, Set<AttrRef> attrs, Set<AssocRef> assocs, Set<OpRef> ops, Set<String> locals)   // ops: called operations and queries, and the processes that EnabledOf names
 ```
@@ -614,7 +614,7 @@ The call graph starts from each settings step, each process body and the `init` 
 Deadlock checking is on by default (trap 3.7), so a `View` needs it turned off in the annotations. A model with processes gets the stuttering step that is enabled when every process is done (1.11).
 
 ### Emitter
-- Input: `Program`. Output: `GeneratedSpec`. It is a total function and never refuses. Each `SpecAction` names the model element its action comes from, so a never-enabled action maps to an element without a second naming table.
+- Input: `Program`. Output: `GeneratedSpec`. It is a total function and never refuses. Each action name maps to its model element through `GeneratedSpec.sources`, so a never-enabled action maps to an element without a second naming table.
 - Never: decides scope. A case it cannot write means an earlier stage broke its contract, so it throws `PluginError`. Owns: the text.
 
 The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. If U12 encodes the bags of a-11 with the standard `Bags` module, the `EXTENDS` line adds `Bags`, and `Naming` reserves `Bags` as a module name and the operator names it defines. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`. The lines after it in the same comment list each removed element of `Program.slice` with its code or `depends` element, and each omitted element with its reason, in the format of the slice line of `Reporter`, or `none`.
