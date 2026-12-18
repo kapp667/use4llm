@@ -55,7 +55,7 @@ class StepsStore(unittest.TestCase):
     def test_only_the_model_skill_reads_the_home_with_the_model_validator(self):
         blocks = re.split(r"\njunit5_test\(", read(STEPS_MODULE + "/BUILD.bazel"))[1:]
         homes = {re.search(r'name = "([^"]+)"', b).group(1): re.findall(r'"//use-assembly:(use_home\w*)"', b) for b in blocks}
-        self.assertEqual(len(homes), 8)
+        self.assertEqual(len(homes), 9)  # U16 added verify-tla-plugin-slice
         self.assertEqual({n: h for n, h in homes.items() if "use_home" in h},
                          {"it_TlaPluginSkillsIT_verify-tla-plugin-model": ["use_home"]})
 
