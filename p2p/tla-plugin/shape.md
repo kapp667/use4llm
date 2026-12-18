@@ -533,7 +533,7 @@ The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one 
 - An evaluation error adds `message`.
 - A refusal or a timeout adds `refusals`, a list of objects with `code`, `site` and `message`.
 
-The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error names no folder, and an unwritable folder cannot hold the file, so the exit status alone gives the outcome in those two runs.
+The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error deletes `tla-verdict.json` in every word of the line that may name a folder, and writes none. An unwritable folder cannot hold the file, so the exit status alone gives the outcome in that case.
 
 `Source.of(Optional<MModel>, ConstantValues, Set<RefusalCode>)` in the USE adapter returns `Outcome<Source>` and raises `NO_MODEL` and `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
 

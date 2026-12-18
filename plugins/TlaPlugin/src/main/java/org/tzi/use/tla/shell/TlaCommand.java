@@ -56,7 +56,13 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		try {
 			args = Args.parse(cmd.getCmdArgumentList());
 		} catch (IllegalArgumentException e) {
-			Reporter.refusals(List.of(usage()));
+			List<Refusal> found = new ArrayList<>(List.of(usage()));
+			for (Path folder : Args.folders(cmd.getCmdArgumentList())) {
+				if (SpecWriter.deleteVerdict(folder) instanceof Refused<List<Path>> refused) {
+					found.addAll(refused.refusals().toList());
+				}
+			}
+			Reporter.refusals(found);
 			return;
 		}
 		reset();
@@ -230,6 +236,22 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 				throw new IllegalArgumentException("no output directory");
 			}
 			return new Args(out, check, jar, timeout);
+		}
+
+		/**
+		 * The words of a line that parse refused and that may name an output folder: every word that is not an option
+		 * and not the jar path of -tlc. A usage error deletes the verdict file in each, so no earlier verdict survives.
+		 */
+		static List<Path> folders(String[] words) {
+			List<Path> found = new ArrayList<>();
+			for (int i = 0; i < words.length; i++) {
+				if ("-tlc".equals(words[i])) {
+					i++;
+				} else if (!words[i].startsWith("-")) {
+					found.add(Path.of(words[i]));
+				}
+			}
+			return found;
 		}
 	}
 }
