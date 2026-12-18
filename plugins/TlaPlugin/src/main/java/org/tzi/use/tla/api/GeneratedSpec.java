@@ -6,8 +6,10 @@ import java.util.Optional;
 /**
  * The text of a spec, before SpecWriter writes it. atomic is present exactly when the plan holds Refines. actions are
  * the names of the actions that Next joins, in its order, and are empty when Next is FALSE. sources: the model element
- * that each action and its _next operator come from, the class of a creation step or the operation of a call step,
- * records or process set. Each edge label that an action marks in TLC's graph is one of these keys.
+ * that each operator of an action comes from, the class of a creation step or the operation of a call step, records or
+ * process set. For a call record set or a process set, these are its _next operator, its disjunction per record or
+ * object, and one operator per step. Each edge label that an action marks in TLC's graph, without its arguments, is one
+ * of these keys.
  */
 public record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<String> actions, java.util.Map<String, ElementRef> sources) {
 	public GeneratedSpec {

@@ -164,6 +164,7 @@ final class Emitter {
 		for (Ir.Step step : p.body().steps()) {
 			String n = b + "_" + step.label().name();
 			stepNames.add(n + "(r)");
+			sources.put(n, p.op());
 			St st = base();
 			st.locals.put("self", new Loc("r", false));
 			for (String f : frames(p.body())) {
@@ -178,6 +179,7 @@ final class Emitter {
 			for (Ir.Step step : q.body().steps()) {
 				String n = b + "_" + step.label().name();
 				stepNames.add(n + "(r)");
+				sources.put(n, p.op());
 				St st = base();
 				st.locals.put("self", new Loc(qb + "_self[r]", false));
 				for (String f : frames(q)) {
@@ -257,6 +259,7 @@ final class Emitter {
 		for (Ir.Step step : r.body().steps()) {
 			String n = base(r) + "_" + step.label().name();
 			stepNames.add(n + "(r)");
+			sources.put(n, r.op());
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
 			for (String f : frames(r)) {

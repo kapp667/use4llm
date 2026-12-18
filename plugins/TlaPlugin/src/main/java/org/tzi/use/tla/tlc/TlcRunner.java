@@ -318,7 +318,11 @@ public final class TlcRunner {
 		return Optional.empty();
 	}
 
-	/** Reads the GraphViz dump of TLC's state graph, or null when an edge has no action label. The ids are renumbered 0, 1, 2 in order of appearance. */
+	/**
+	 * Reads the GraphViz dump of TLC's state graph, or null when an edge has no action label. The ids are renumbered 0, 1, 2
+	 * in order of appearance. TLC labels an edge with the operator it split the action at, followed by that operator's
+	 * arguments when it has any, such as Buf_consume_Turn(1). Each edge keeps the operator name only.
+	 */
 	static StateGraph readGraph(String dot) {
 		Map<String, StateId> ids = new LinkedHashMap<>();
 		Map<StateId, State> states = new LinkedHashMap<>();
@@ -342,7 +346,9 @@ public final class TlcRunner {
 				if (!label.matches()) {
 					return null;
 				}
-				edges.add(new Edge(from, to, label.group(1)));
+				String action = label.group(1);
+				int args = action.indexOf('(');
+				edges.add(new Edge(from, to, args < 0 ? action : action.substring(0, args)));
 			}
 		}
 		return new StateGraph(states, initial, edges);
