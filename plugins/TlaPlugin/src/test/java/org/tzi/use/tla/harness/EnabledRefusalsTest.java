@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Removals;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -24,7 +26,6 @@ import org.tzi.use.tla.support.UseShell;
 class EnabledRefusalsTest {
 	private static final List<CoverageRow> ROWS = ClaimParser.parse(Env.resource("coverage.tsv"));
 	private static final Set<UnitId> CLOSED = ClaimParser.closedUnits(Env.resource("closed-units.txt"));
-	private static final String ONLY = "oclIsEnabled() is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()";
 
 	private static void assertClaimKillsItsMutant(String id, String mutation) {
 		CoverageRow row = ROWS.stream().filter(r -> r.id().value().equals(id)).findFirst().orElseThrow();
@@ -35,35 +36,20 @@ class EnabledRefusalsTest {
 		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation(mutation))), id + " fails on " + mutation);
 	}
 
-	/** The shell refuses the model with exactly these lines, exit code 4 with -q, and leaves only the verdict file in out/. */
-	private static void assertShellRefuses(Path model, String... lines) throws IOException {
-		Path cwd = Env.tempDir("u10-refuse");
-		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
-		assertEquals(List.of(lines), run.matching("Error: tla:"), run.transcript());
-		assertEquals(4, UseShell.exitCode(Env.tempDir("u10-refuse-q"), model, "tla out"));
-		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
-	}
-
 	@Test
-	void C5_oclIsEnabledInAStepIsRefusedAndTheInvariantsThatReadItsProcessAreRefusedWithIt() throws IOException {
-		String refusedStep = "the invariant reads oclIsEnabled() of W::run, whose process is refused";
-		assertShellRefuses(Env.model("b/refuse-enabled-body.use"),
-				"Error: tla: ENABLED_OUTSIDE_INVARIANT W::run: " + ONLY,
-				"Error: tla: ENABLED_OF_REFUSED_STEP Lock::SomeoneCanMove: " + refusedStep,
-				"Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP1: " + refusedStep,
-				"Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP2: " + refusedStep);
+	void C5_oclIsEnabledInAStepRemovesTheStepAndTheInvariantsThatReadItsProcessFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/refuse-enabled-body.use"), RefusalCode.ENABLED_OUTSIDE_INVARIANT, "W::run");
 		assertClaimKillsItsMutant("b-62", "DisableEnabledOutsideInvariant");
 	}
 
 	@Test
-	void C6_oclIsEnabledUnderAnEqualityInAnInvariantIsRefused() throws IOException {
-		assertShellRefuses(ChoiceJudges.modelFile("models/enabled-under-eq.use"), "Error: tla: ENABLED_OUTSIDE_INVARIANT Lock::EqTrue: " + ONLY);
+	void C6_oclIsEnabledUnderAnEqualityInAnInvariantRemovesThatInvariantFromTheSlice() throws IOException {
+		Removals.assertSliced(ChoiceJudges.modelFile("models/enabled-under-eq.use"), RefusalCode.ENABLED_OUTSIDE_INVARIANT, "Lock::EqTrue");
 	}
 
 	@Test
-	void C7_oclIsEnabledOnAReceiverThatIsNotAVariableIsRefused() throws IOException {
-		assertShellRefuses(ChoiceJudges.modelFile("models/enabled-not-variable.use"),
-				"Error: tla: UNKNOWN_EXPRESSION W::PeerEnabled: expression oclIsEnabled() on a receiver that is not a variable is not supported.");
+	void C7_oclIsEnabledOnAReceiverThatIsNotAVariableRemovesThatInvariantFromTheSlice() throws IOException {
+		Removals.assertSliced(ChoiceJudges.modelFile("models/enabled-not-variable.use"), RefusalCode.UNKNOWN_EXPRESSION, "W::PeerEnabled");
 	}
 
 	/** The invariant definitions of u10-keep.use as the plugin writes them before U10 (measured on the base): and, or, not and implies of parts with no oclIsEnabled() lower to one Holds each. */

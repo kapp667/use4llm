@@ -75,6 +75,8 @@ class CoverageTest {
 		}
 		assertEquals(new ClaimPredicate.Refused(org.tzi.use.tla.api.RefusalCode.NO_MODEL, "-"),
 				rows.stream().filter(r -> r.id().value().equals("a-17")).findFirst().orElseThrow().predicate());
+		assertEquals(new ClaimPredicate.Removed(org.tzi.use.tla.api.RefusalCode.REAL_TYPE, "C::r"),
+				rows.stream().filter(r -> r.id().value().equals("a-21")).findFirst().orElseThrow().predicate());
 		assertEquals(new ClaimPredicate.Refused(org.tzi.use.tla.api.RefusalCode.CONSTANTS_UNSET, "ConstProbe"),
 				rows.stream().filter(r -> r.id().value().equals("b-7")).findFirst().orElseThrow().predicate());
 	}
@@ -103,7 +105,7 @@ class CoverageTest {
 
 	@Test
 	void H6_anUntypedPredicateFailsTheParserNamingTheRow() {
-		for (String bad : List.of("Refused(NO_SUCH_CODE, x)", "Foo(3)", "DistinctStatesEqual(many)", "Refused(NO_MODEL)", "VerdictEquals(1)")) {
+		for (String bad : List.of("Refused(NO_SUCH_CODE, x)", "Foo(3)", "DistinctStatesEqual(many)", "Refused(NO_MODEL)", "Removed(NO_MODEL)", "Removed(NO_SUCH_CODE, x)", "VerdictEquals(1)")) {
 			String edited = COVERAGE.replace("\tVerdictEquals\t", "\t" + bad + "\t");
 			ClaimFormatException e = assertThrows(ClaimFormatException.class, () -> ClaimParser.parse(edited), bad);
 			assertTrue(e.getMessage().contains("a-1"), e.getMessage());

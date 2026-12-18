@@ -19,9 +19,9 @@ a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE
 a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	FunSetMissesOne	FunctionSet
 a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	FunUndefKept	Undefined element gives Undef
 a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	FunctionsUnguarded	Guard stops TLC past 65536 maps
-a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, C::r)	DisableRealType	REAL_TYPE
-a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, C::barePow)	DisableBarePow	BARE_POW
-a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, C::sortString)	DisableSortStringKey	SORT_STRING_KEY
+a-21	REFUSED	StateLowering,ExprLowering	U11	Removed(REAL_TYPE, C::r)	DisableRealType	REAL_TYPE
+a-22	REFUSED	ExprLowering	U11	Removed(BARE_POW, C::barePow)	DisableBarePow	BARE_POW
+a-23	REFUSED	ExprLowering	U11	Removed(SORT_STRING_KEY, C::sortString)	DisableSortStringKey	SORT_STRING_KEY
 b-1	PROVED	Emitter	U11	VerdictEquals	InvariantDropped	Module and EXTENDS
 b-2	PROVED	ExprLowering,Emitter	U11	ValuesPerStateEqual(query operations)	FactBaseZero	Query operations as operators
 b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	ConstantsChanged	CONSTANTS and their cfg values
@@ -34,8 +34,8 @@ b-11	REFUSED	ModelAnalysis	U9	Refused(REFINES_NON_PROCESS_STEP, -)	DisableRefine
 b-12	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	WriteAppended	Runs on a copy of probe-soil.use without the refused operations, col and os (issue 239)
 b-13	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	BranchesSwapped	As b-12
 b-14	PROVED	BodyLowering	U3	ValuesPerStateEqual(successors of the step)	ValueZero	As b-12
-b-15	REFUSED	BodyLowering	U3	Refused(OUTPUT_STATEMENT, op_print)	DisableOutputStatement	OUTPUT_STATEMENT. No spec is written, so it has no action for op_print
-b-16	REFUSED	BodyLowering	U3	Refused(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
+b-15	REFUSED	BodyLowering	U3	Removed(OUTPUT_STATEMENT, op_print)	DisableOutputStatement	OUTPUT_STATEMENT removes op_print from the slice. The spec of the rest is written and has no action for op_print
+b-16	REFUSED	BodyLowering	U3	Removed(UNLABELLED_WHILE, op_while_unlabelled)	DisableUnlabelledWhile	UNLABELLED_WHILE
 b-17	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	ProcessFairnessAdded	ProcessBody(NONE)
 b-18	PROVED	SettingsParser,CheckPlanner	U6	VerdictEquals	ProcessFairnessDropped	ProcessBody(WEAK)
 b-19	PROVED	BodyLowering,CheckPlanner	U5	ReachableValuesEqual(projected state sets)	WeakFairnessDropped	ConcurrentCalls, leads-to
@@ -55,13 +55,13 @@ b-33	PROVED	BodyLowering,Emitter	U3	InitialStateEqual	InitEmptied	Init from the 
 b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
 b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
 b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	GotoDropped	Jump to the opening label
-b-39	REFUSED	BodyLowering	U5	Refused(UNLABELLED_WHILE_AWAIT, -)	DisableUnlabelledWhileAwait	UNLABELLED_WHILE_AWAIT
-b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, -)	DisableChoiceOutsideProcess	CHOICE_OUTSIDE_PROCESS
+b-39	REFUSED	BodyLowering	U5	Removed(UNLABELLED_WHILE_AWAIT, Buf::consume)	DisableUnlabelledWhileAwait	UNLABELLED_WHILE_AWAIT
+b-41	REFUSED	BodyLowering	U7	Removed(CHOICE_OUTSIDE_PROCESS, World::setup)	DisableChoiceOutsideProcess	CHOICE_OUTSIDE_PROCESS
 b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in a labelled while
 b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in an if branch
 b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysCuts	Holding await adds no step boundary (1.7)
-b-46	REFUSED	BodyLowering	U5	Refused(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	DisableAwaitInNestedBlock	AWAIT_IN_NESTED_BLOCK
-b-47	REFUSED	BodyLowering	U6	Refused(AWAIT_NOT_FIRST, -)	DisableAwaitNotFirst	AWAIT_NOT_FIRST
+b-46	REFUSED	BodyLowering	U5	Removed(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)	DisableAwaitInNestedBlock	AWAIT_IN_NESTED_BLOCK
+b-47	REFUSED	BodyLowering	U6	Removed(AWAIT_NOT_FIRST, Inc::run)	DisableAwaitNotFirst	AWAIT_NOT_FIRST
 b-48	PROVED	BodyLowering	U5	ReachableValuesEqual(n)	GotoDropped	
 b-50	PROVED	BodyLowering	U6	ReachableValuesEqual(n, pc)	GotoEndsProcess	
 b-51	PROVED	BodyLowering	U6	ReachableValuesEqual(n, free, pc, t)	AwaitDropped	
@@ -70,8 +70,8 @@ b-53	REFUSED	ModelAnalysis	U6	Refused(LATE_PROCESS_CREATION, -)	DisableLateProce
 b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	DisableProcessWithoutInit	PROCESS_WITHOUT_INIT
 b-55	PROVED	BodyLowering,ModelAnalysis	U8	ReachableValuesEqual(full state with call frames)	ProcedureStepsMerged	Procedures and their stacks
 b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	DisableRecursiveProcedure	RECURSIVE_PROCEDURE
-b-58	REFUSED	BodyLowering	U8	Refused(PROCEDURE_RESULT, -)	DisableProcedureResult	PROCEDURE_RESULT
+b-58	REFUSED	BodyLowering	U8	Removed(PROCEDURE_RESULT, Lock::f)	DisableProcedureResult	PROCEDURE_RESULT
 b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	EnabledFirstStepOnly	Formula.EnabledOf
-b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	DisableEnabledOutsideInvariant	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
+b-62	REFUSED	Lowering	U10	Removed(ENABLED_OUTSIDE_INVARIANT, W::run)	DisableEnabledOutsideInvariant	ENABLED_OUTSIDE_INVARIANT removes the step, and the 3 invariants that read it are removed
 n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	DivFloors	div and mod table
 n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	EitherFirstBranchOnly	Either and With on full states

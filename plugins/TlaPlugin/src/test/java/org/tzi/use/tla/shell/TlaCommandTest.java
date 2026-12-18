@@ -8,10 +8,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.RefusalCode;
@@ -19,6 +22,7 @@ import org.tzi.use.tla.api.SpecFiles;
 import org.tzi.use.tla.api.TlcRunOptions;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Json;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.UseShell;
 import org.tzi.use.tla.support.UseShell.Run;
@@ -86,7 +90,7 @@ class TlaCommandTest {
 		String[] commands = { "constants N = 2, K = Set{1}", "tla out" };
 		Run run = UseShell.run(cwd, Optional.of(probeConstants()), false, commands);
 		assertTrue(run.matching("CONSTANTS_UNSET").isEmpty(), run.transcript());
-		assertTrue(run.matching("tla: ").isEmpty(), "a model that generates prints no refusal:\n" + run.transcript());
+		assertEquals(List.of("tla: slice removed=none omitted=none"), pluginLines(run), "a model that generates prints the slice line and no refusal:\n" + run.transcript());
 		assertEquals(0, UseShell.exitCode(cwd, probeConstants(), commands));
 		Path out = cwd.resolve("out");
 		assertEquals(2, specFiles(out), "one .tla and one .cfg");
@@ -105,13 +109,14 @@ class TlaCommandTest {
 	}
 
 	@Test
-	void S5_aModelWithNoElementReachesTheCoreAndEndsInAnInternalError() throws IOException {
+	void S5_aModelWithNoClassIsRefusedAsAnEmptySliceAndNotAsAnInternalError() throws IOException {
 		Path cwd = Env.tempDir("s5");
 		Path empty = cwd.resolve("empty.use");
 		Files.writeString(empty, "model Empty\n");
 		Run run = UseShell.run(cwd, Optional.of(empty), false, "tla out");
-		assertEquals(1, run.matching("tla: INTERNAL_ERROR core: ").size(), run.transcript());
-		assertEquals(2, UseShell.exitCode(cwd, empty, "tla out"));
+		assertEquals(1, run.matching("tla: EMPTY_SLICE -: ").size(), run.transcript());
+		assertTrue(run.matching("INTERNAL_ERROR").isEmpty(), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, empty, "tla out"));
 		assertNoSpec(cwd.resolve("out"));
 	}
 
@@ -176,7 +181,7 @@ class TlaCommandTest {
 		Path gen = Files.createDirectories(Env.tempDir("u14-judge").resolve("g"));
 		Path copy = Files.copy(model, gen.resolve(model.getFileName()));
 		Run run = UseShell.run(gen, Optional.of(copy), false, "tla out");
-		assertTrue(run.matching("tla: ").isEmpty(), run.transcript());
+		assertTrue(pluginLines(run).stream().allMatch(l -> l.startsWith("tla: slice ") || l.contains("GENERATED_PARTIAL")), run.transcript());
 		Path main = gen.resolve("out/" + module + ".tla");
 		Path cfg = gen.resolve("out/" + module + ".cfg");
 		assertTrue(Files.readAllLines(main).contains(nextLine), "the Next line of the generated module is '" + nextLine + "':\n" + Files.readString(main));
@@ -185,15 +190,16 @@ class TlaCommandTest {
 	}
 
 	@Test
-	void U14_S1_S10_aPassingCheckPrintsTheScopeAndKeepsTheSpec() throws IOException {
+	void U14_S1_S10_aCheckPrintsTheScopeKeepsTheSpecAndIsAPartialPassForANotRunOperation() throws IOException {
 		Path model = u14Model("fire");
 		Path cwd = model.getParent();
 		assertJudge(model, "Fire", "Next == Counter_new \\/ Counter_tick", 5, 1);
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
-		assertEquals(List.of("tla: scope actions=Counter_new,Counter_tick left_alone=Counter::reset invariants=Small properties=none distinct_states=5 initial_states=1"),
-				pluginLines(run), run.transcript());
+		assertEquals(List.of("tla: slice removed=none omitted=Counter::reset(not_run)",
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=none distinct_states=5 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover Counter::reset"), pluginLines(run), run.transcript());
 		assertEquals(List.of("Fire.cfg", "Fire.tla", "tla-verdict.json"), outFiles(cwd));
-		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
 	@Test
@@ -203,7 +209,8 @@ class TlaCommandTest {
 		assertJudge(model, "NoStep", "Next == FALSE", 1, 1);
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of(
-				"tla: scope actions=none left_alone=Counter::reset,Counter::tick invariants=Small properties=none distinct_states=1 initial_states=1",
+				"tla: slice removed=none omitted=Counter::reset(not_run),Counter::tick(not_run)",
+				"tla: scope actions=none invariants=Small properties=none never_enabled=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES NoStep: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action",
 				"tla: deleted out/NoStep.cfg", "tla: deleted out/NoStep.tla"), pluginLines(run), run.transcript());
 		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
@@ -217,7 +224,8 @@ class TlaCommandTest {
 		assertJudge(model, "SelfLoop", "Next == C_same", 1, 1);
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of(
-				"tla: scope actions=C_same left_alone=none invariants=none properties=none distinct_states=1 initial_states=1",
+				"tla: slice removed=none omitted=none",
+				"tla: scope actions=C_same invariants=none properties=none never_enabled=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES SelfLoop: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; no action of Next leads to a new state",
 				"tla: deleted out/SelfLoop.cfg", "tla: deleted out/SelfLoop.tla"), pluginLines(run), run.transcript());
 		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
@@ -225,15 +233,16 @@ class TlaCommandTest {
 	}
 
 	@Test
-	void U14_S4_aRunWithOneStateBeyondTheInitialOneIsNotRefused() throws IOException {
+	void U14_S4_aRunWithOneStateBeyondTheInitialOneIsNotRefusedButItsNeverEnabledActionIsAPartialPass() throws IOException {
 		Path model = u14Model("neverfire");
 		Path cwd = model.getParent();
 		assertJudge(model, "NeverFire", "Next == Counter_new \\/ Counter_tick", 2, 1);
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
-		assertEquals(List.of("tla: scope actions=Counter_new,Counter_tick left_alone=Counter::reset invariants=Small properties=none distinct_states=2 initial_states=1"),
-				pluginLines(run), run.transcript());
+		assertEquals(List.of("tla: slice removed=none omitted=Counter::reset(not_run)",
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=Counter::tick distinct_states=2 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover Counter::reset,Counter::tick"), pluginLines(run), run.transcript());
 		assertEquals(List.of("NeverFire.cfg", "NeverFire.tla", "tla-verdict.json"), outFiles(cwd));
-		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
 	}
 
 	@Test
@@ -243,11 +252,222 @@ class TlaCommandTest {
 		assertJudge(model, "Cars", "Next == FALSE", 1, 1);
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of(
-				"tla: scope actions=none left_alone=Car::increaseMileage invariants=MileageNotNegative properties=none distinct_states=1 initial_states=1",
+				"tla: slice removed=none omitted=Car::increaseMileage(not_run)",
+				"tla: scope actions=none invariants=MileageNotNegative properties=none never_enabled=none distinct_states=1 initial_states=1",
 				"Error: tla: ONLY_INITIAL_STATES Cars: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action",
 				"tla: deleted out/Cars.cfg", "tla: deleted out/Cars.tla"), pluginLines(run), run.transcript());
 		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
 		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+	}
+
+	// U16: a model with a construct the plugin cannot translate gets a verdict on the part it translates.
+
+	private static final String SLICE_LINE = "tla: slice removed=Counter::r(REAL_TYPE),Counter::boost(UNKNOWN_OPERATION),"
+			+ "Counter::drift(UNKNOWN_OPERATION),Counter::Pos(UNKNOWN_OPERATION) omitted=none";
+	private static final List<String> REMOVED = List.of("Counter::r", "Counter::boost", "Counter::drift", "Counter::Pos");
+
+	/** A fresh working folder that holds a copy of the test resource models/NAME.use. Returns the model file. */
+	private static Path stage(String name) throws IOException {
+		return Files.writeString(Env.tempDir("u16-" + name).resolve(name + ".use"), Env.resource("models/" + name + ".use"));
+	}
+
+	private static Map<String, Object> verdict(Path cwd) throws IOException {
+		return Json.object(Files.readString(cwd.resolve("out/tla-verdict.json")));
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> sliceOf(Map<String, Object> verdict) {
+		return (List<Map<String, Object>>) verdict.get("slice");
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<String> names(Object list) {
+		return ((List<Object>) list).stream().map(Object::toString).toList();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<String> refusalCodes(Map<String, Object> verdict) {
+		return ((List<Map<String, Object>>) verdict.get("refusals")).stream().map(r -> r.get("code").toString()).toList();
+	}
+
+	private static Path expectFile(Path cwd, String... elements) throws IOException {
+		return Files.writeString(cwd.resolve("expected.txt"), String.join("\n", elements) + "\n");
+	}
+
+	@Test
+	void C1_aModelWithUntranslatableElementsIsAPartialPassThatNamesWhatTheRunDidNotCover() throws IOException {
+		Path model = stage("u16-slice");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of(SLICE_LINE,
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=none distinct_states=5 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover Counter::r,Counter::boost,Counter::drift,Counter::Pos"), pluginLines(run), run.transcript());
+		assertEquals(List.of("Slice.cfg", "Slice.tla", "tla-verdict.json"), outFiles(cwd));
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		List<Map<String, Object>> slice = sliceOf(verdict);
+		assertEquals(List.of("Counter", "Counter::n", "Counter::r", "Counter::tick", "Counter::boost", "Counter::drift", "Counter::Small", "Counter::Pos"),
+				slice.stream().map(e -> e.get("element").toString()).toList());
+		for (Map<String, Object> entry : slice) {
+			String element = entry.get("element").toString();
+			if (REMOVED.contains(element)) {
+				assertEquals("removed", entry.get("status"), element);
+				assertEquals(element.equals("Counter::r") ? "REAL_TYPE" : "UNKNOWN_OPERATION", entry.get("code"), element);
+			} else {
+				assertEquals("translated", entry.get("status"), element);
+			}
+		}
+	}
+
+	@Test
+	void C2_anActionThatNeverLeavesTheInitialStateIsNamedAndMakesThePassPartial() throws IOException {
+		Path model = u14Model("neverfire");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("tla: slice removed=none omitted=Counter::reset(not_run)",
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=Counter::tick distinct_states=2 initial_states=1",
+				"Error: tla: PARTIAL_PASS the run did not cover Counter::reset,Counter::tick"), pluginLines(run), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(List.of("Counter::tick"), names(verdict.get("never_enabled")));
+	}
+
+	@Test
+	void C3_anExpectFileThatNamesEveryRemovedElementMakesThePartialPassAPass() throws IOException {
+		Path model = stage("u16-slice");
+		Path cwd = model.getParent();
+		String command = "tla -check -tlc " + Env.tlcJar() + " -expect " + expectFile(cwd, "Counter::r", "Counter::boost", "Counter::drift", "Counter::Pos") + " out";
+		Run run = UseShell.run(cwd, Optional.of(model), false, command);
+		assertTrue(run.matching("PARTIAL_PASS").isEmpty(), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, command));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("pass", verdict.get("outcome"));
+		assertEquals(List.of(), names(verdict.get("unexpected")));
+		assertEquals(List.of(), names(verdict.get("expected_translated")));
+	}
+
+	@Test
+	void C4_anExpectFileThatNamesOnlySomeRemovedElementsLeavesTheRestUnexpected() throws IOException {
+		Path model = stage("u16-slice");
+		Path cwd = model.getParent();
+		String command = "tla -check -tlc " + Env.tlcJar() + " -expect " + expectFile(cwd, "Counter::r") + " out";
+		Run run = UseShell.run(cwd, Optional.of(model), false, command);
+		assertEquals(1, run.matching("Error: tla: PARTIAL_PASS the run did not cover Counter::boost,Counter::drift,Counter::Pos").size(), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, command));
+		assertEquals(List.of("Counter::boost", "Counter::drift", "Counter::Pos"), names(verdict(cwd).get("unexpected")));
+	}
+
+	@Test
+	void C5_anExpectFileThatNamesATranslatedOrAnUnknownElementIsReportedAndDoesNotFailTheRun() throws IOException {
+		Path model = stage("u16-slice");
+		Path cwd = model.getParent();
+		String command = "tla -check -tlc " + Env.tlcJar() + " -expect "
+				+ expectFile(cwd, "Counter::r", "Counter::boost", "Counter::drift", "Counter::Pos", "Counter::n", "Counter::nosuch") + " out";
+		Run run = UseShell.run(cwd, Optional.of(model), false, command);
+		assertEquals(1, run.matching("tla: expected Counter::n is translated").size(), run.transcript());
+		assertEquals(1, run.matching("tla: expected Counter::nosuch is translated").size(), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, command));
+		assertEquals(List.of("Counter::n", "Counter::nosuch"), names(verdict(cwd).get("expected_translated")).stream().sorted().toList());
+	}
+
+	@Test
+	void C6_tlaWithoutCheckWritesTheSpecOfTheSliceAndExitsPartial() throws IOException {
+		Path model = stage("u16-slice");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, "tla out");
+		assertEquals(List.of(SLICE_LINE, "Error: tla: GENERATED_PARTIAL the spec leaves out Counter::r,Counter::boost,Counter::drift,Counter::Pos"),
+				pluginLines(run), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, "tla out"));
+		assertEquals(List.of("Slice.cfg", "Slice.tla", "tla-verdict.json"), outFiles(cwd));
+		assertEquals("generated_partial", verdict(cwd).get("outcome"));
+		List<String> header = Files.readAllLines(cwd.resolve("out/Slice.tla"));
+		assertTrue(header.get(0).startsWith("\\* Generated by the USE TLA+ plugin from Slice, digest "), header.get(0));
+		assertEquals("\\* " + SLICE_LINE.substring("tla: ".length()), header.get(1));
+	}
+
+	@Test
+	void C7_aDeadlockOnASliceThatRemovedAStepIsRefusedAndLeavesNoSpec() throws IOException {
+		Path model = stage("u16-slice-deadlock");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(1, run.matching("Error: tla: DEADLOCK_ON_SLICE SliceDeadlock: TLC found a deadlock on a slice that removed Counter::boost, Counter::drift; "
+				+ "the full model may not deadlock").size(), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals(List.of("DEADLOCK_ON_SLICE"), refusalCodes(verdict));
+		assertTrue(verdict.containsKey("slice"), verdict.toString());
+	}
+
+	@Test
+	void C8_aPropertyViolationOnASliceThatRemovedAStepIsRefusedAndLeavesNoSpec() throws IOException {
+		Path model = stage("u16-slice-property");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(1, run.matching("Error: tla: PROPERTY_ON_SLICE SliceProperty: TLC found Eventually_Counter_isThree violated on a slice that removed "
+				+ "Counter::drift; the full model may keep it").size(), run.transcript());
+		assertEquals(2, run.matching("tla: deleted out/SliceProperty.").size(), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+	}
+
+	@Test
+	void C9_aModelWithNoClassIsRefusedAsAnEmptySliceWithItsReason() throws IOException {
+		Path model = stage("u16-empty");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("Error: tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class"), pluginLines(run), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
+		assertEquals("refused", verdict(cwd).get("outcome"));
+	}
+
+	private static Stream<Arguments> everyReadingRun() {
+		return Stream.of(Arguments.of("u16-slice", "tla -check -tlc J out"), Arguments.of("u16-slice", "tla out"),
+				Arguments.of("u14-neverfire", "tla -check -tlc J out"), Arguments.of("u14-neverfire", "tla out"),
+				Arguments.of("self-model", "tla out"));
+	}
+
+	@ParameterizedTest(name = "C10 {0}: {1}")
+	@MethodSource("everyReadingRun")
+	void C10_everyRunThatReadTheModelPrintsOneSliceLineAndWritesTheSliceToTheVerdictFile(String name, String command) throws IOException {
+		Path model = name.equals("self-model") ? Env.modelDir().resolve("tla-plugin.use") : stage(name);
+		Path cwd = Env.tempDir("u16-c10");
+		String line = command.replace("J", Env.tlcJar().toString());
+		Run run = UseShell.run(cwd, Optional.of(model), false, line);
+		assertEquals(1, run.matching("tla: slice ").size(), run.transcript());
+		assertFalse(sliceOf(verdict(cwd)).isEmpty(), "the verdict file holds the slice");
+	}
+
+	@Test
+	void C11_theSelfModelIsRunOnItsTranslatedPartAndRefusedForOnlyTheInitialStates() throws IOException {
+		Path model = Env.modelDir().resolve("tla-plugin.use");
+		Path cwd = Env.tempDir("u16-c11");
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		List<String> lines = pluginLines(run);
+		assertTrue(lines.get(0).startsWith("tla: slice "), run.transcript());
+		assertTrue(lines.get(1).startsWith("tla: scope "), run.transcript());
+		assertTrue(lines.get(2).startsWith("Error: tla: ONLY_INITIAL_STATES TlaPlugin: TLC found 1 distinct states, "), run.transcript());
+		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals(List.of("ONLY_INITIAL_STATES"), refusalCodes(verdict));
+		assertEquals(8, sliceOf(verdict).stream().filter(e -> "class".equals(e.get("kind").toString().toLowerCase()) && "translated".equals(e.get("status"))).count());
+	}
+
+	@Test
+	void C12_aModelWithNothingRemovedKeepsTheGreenPassAndEveryElementTranslated() throws IOException {
+		Path model = stage("u16-whole");
+		Path cwd = model.getParent();
+		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
+		assertEquals(List.of("tla: slice removed=none omitted=none",
+				"tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=none distinct_states=5 initial_states=1"),
+				pluginLines(run), run.transcript());
+		assertEquals(0, UseShell.exitCode(cwd, model, checkCommand()));
+		Map<String, Object> verdict = verdict(cwd);
+		assertEquals("pass", verdict.get("outcome"));
+		assertTrue(sliceOf(verdict).stream().allMatch(e -> "translated".equals(e.get("status"))), verdict.toString());
 	}
 
 	private static int indexOfLine(Run run, String text) {

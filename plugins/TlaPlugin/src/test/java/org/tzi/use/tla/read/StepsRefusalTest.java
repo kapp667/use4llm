@@ -18,11 +18,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.tzi.use.tla.api.ElementStatus;
 import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.LoweredModel;
+import org.tzi.use.tla.api.OmitReason;
+import org.tzi.use.tla.api.Omitted;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
+import org.tzi.use.tla.api.SliceEntry;
+import org.tzi.use.tla.api.Translated;
 import org.tzi.use.tla.core.CoreTestPort;
 import org.tzi.use.tla.support.Models;
 import org.tzi.use.tla.support.Out;
@@ -80,10 +85,24 @@ class StepsRefusalTest {
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("refusals")
-	void eachConstructIsRefusedWithItsCodeAndElement(String id, String text, String codeName, String element) {
-		Outcome<LoweredModel> outcome = Steps.read(text);
+	void eachConstructIsRemovedFromTheSliceWithItsCodeAndElement(String id, String text, String codeName, String element) {
+		Outcome<LoweredModel> outcome = Steps.read(text.replaceFirst("model M\n", "model M\n" + KEPT_CLASS));
+		if (OMITTED.contains(id)) {
+			assertEquals(new Omitted(id.equals("R21b") ? OmitReason.NOT_CHECKED : OmitReason.DEAD_DECLARATION), statusOf(outcome, element), id + " on " + element);
+			return;
+		}
 		Refusal found = find(outcome, code(codeName), element);
 		assertNotNull(found, id + ": expected " + codeName + " on " + element + ", got " + outcome);
+	}
+
+	/** One class that the slice keeps, so that the construct under test never empties the slice. */
+	private static final String KEPT_CLASS = "@tla(objects=\"1\", step=\"new\")\nclass K\nattributes\n  k : Integer init: 0\nend\n";
+	/** The codes whose element the slice only omits: a dead declaration, or an invariant that is not checked. */
+	private static final Set<String> OMITTED = Set.of("R2", "R3", "R4", "R21b");
+
+	private static ElementStatus statusOf(Outcome<LoweredModel> outcome, String element) {
+		return Out.ok(outcome).slice().entries().stream().filter(e -> e.element().toString().equals(element)).map(SliceEntry::status).findFirst()
+				.orElseThrow(() -> new AssertionError(element + " has no entry in " + outcome));
 	}
 
 	@Test
@@ -104,23 +123,24 @@ class StepsRefusalTest {
 	@Test
 	void R12_anInitThatReadsNothingIsAcceptedBesideOneThatReadsState() {
 		String text = "model M\n" + ONE + "class C\nattributes\n  m : Integer init: 0\n  n : Integer init: self.m\nend\n";
-		List<Refusal> all = Out.refusals(Steps.read(text));
-		assertEquals(List.of("C::n"), all.stream().filter(r -> r.code() == code("INIT_READS_STATE"))
-				.map(r -> r.site().element()).toList());
+		Outcome<LoweredModel> out = Steps.read(text);
+		assertNotNull(find(out, code("INIT_READS_STATE"), "C::n"));
+		assertEquals(null, find(out, code("INIT_READS_STATE"), "C::m"));
+		assertEquals(new Translated(), statusOf(out, "C::m"));
 	}
 
 	@Test
-	void R21_anInactiveInvariantIsRefused() {
+	void R21_anInactiveInvariantIsOmittedAsNotChecked() {
 		var model = Models.compile("model M\n" + ONE + C0 + "end\nconstraints\ncontext C inv i: self.n >= 0\n");
 		invariant(model, "i").setActive(false);
-		assertNotNull(find(Steps.read(model, new NoConstants(), Set.of()), code("INACTIVE_INVARIANT"), "C::i"));
+		assertEquals(new Omitted(OmitReason.NOT_CHECKED), statusOf(Steps.read(model, new NoConstants(), Set.of()), "C::i"));
 	}
 
 	@Test
-	void R22_aNegatedInvariantIsRefused() {
+	void R22_aNegatedInvariantIsOmittedAsNotChecked() {
 		var model = Models.compile("model M\n" + ONE + C0 + "end\nconstraints\ncontext C inv i: self.n >= 0\n");
 		invariant(model, "i").setNegated(true);
-		assertNotNull(find(Steps.read(model, new NoConstants(), Set.of()), code("NEGATED_INVARIANT"), "C::i"));
+		assertEquals(new Omitted(OmitReason.NOT_CHECKED), statusOf(Steps.read(model, new NoConstants(), Set.of()), "C::i"));
 	}
 
 	@Test

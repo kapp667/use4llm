@@ -21,6 +21,10 @@ import org.tzi.use.tla.api.PropertyViolated;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.read.NoConstants;
+import org.tzi.use.tla.support.Models;
+import org.tzi.use.tla.support.Removals;
+import org.tzi.use.tla.support.Steps;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -177,12 +181,11 @@ class ProcessClaimsTest {
 	}
 
 	@Test
-	void C7_anAwaitThatDoesNotOpenAStepOfAProcessIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses("refuse-late-await.use", "Error: tla: AWAIT_NOT_FIRST Inc::run: an await that does not open its step "
-				+ "(an await of a process must be the first statement of its step) is not supported.");
-		// With the rule disabled the model is refused under another code: the claim cannot pass on the wrong rule.
-		var other = ProcessClaims.refusals("refuse-late-await.use", Set.of(RefusalCode.AWAIT_NOT_FIRST));
-		assertTrue(other.stream().anyMatch(r -> r.code() == RefusalCode.UNKNOWN_STATEMENT), other.toString());
+	void C7_anAwaitThatDoesNotOpenAStepOfAProcessRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/refuse-late-await.use"), RefusalCode.AWAIT_NOT_FIRST, "Inc::run");
+		// With the rule disabled the operation is removed under another code: the claim cannot pass on the wrong rule.
+		var other = Steps.read(Models.compile(ClaimModels.handoverText("b/refuse-late-await.use")), new NoConstants(), Set.of(RefusalCode.AWAIT_NOT_FIRST));
+		assertTrue(Removal.removed(other, RefusalCode.UNKNOWN_STATEMENT, "Inc::run"), other.toString());
 		assertClaimKillsItsMutant("b-47", "DisableAwaitNotFirst");
 	}
 
@@ -214,8 +217,7 @@ class ProcessClaimsTest {
 	}
 
 	@Test
-	void C12_aPreconditionOnAProcessIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses("u9a-race-pre.use", "Error: tla: UNKNOWN_MODEL_ELEMENT Inc::run: a precondition or a parameter of the process operation Inc::run "
-				+ "(no caller binds or checks them) is not lowered yet");
+	void C12_aPreconditionOnAProcessRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/u9a-race-pre.use"), RefusalCode.UNKNOWN_MODEL_ELEMENT, "Inc::run");
 	}
 }

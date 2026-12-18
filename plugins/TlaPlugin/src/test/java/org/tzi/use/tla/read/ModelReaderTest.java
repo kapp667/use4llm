@@ -75,8 +75,8 @@ class ModelReaderTest {
 	}
 
 	@Test
-	void lowering_aModelWithNoElementGivesOk() {
-		Out.ok(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()));
+	void lowering_aModelWithNoClassIsAnEmptySliceWithNoElement() {
+		Out.assertRefused(ReadTestPort.read(Optional.of(Models.compile("model Empty\n")), new NoConstants(), Set.of()), RefusalCode.EMPTY_SLICE, "-");
 	}
 	@Test
 	void lowering_lowersIntegerConstantsAndAClassWithAnInitializedAttribute() {
@@ -86,13 +86,15 @@ class ModelReaderTest {
 	}
 
 	@Test
-	void lowering_refusesEveryElementU3StillRefusesInTableOrder() {
+	void lowering_slicesEveryElementU3StillRefusesInModelOrder() {
 		var model = Models.compile("model L\nconstants\n  A : Integer\nenum E { e1 }\n\n@tla(objects=\"1\")\nclass C\nattributes\n  n : Integer init: 0\n"
 				+ "  d : Integer derive: self.n + 1\nend\n\n@tla(objects=\"1\")\nclass D\nattributes\n  r : Real\nend\n");
 		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1)));
 		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), full, Set.of());
-		assertEquals(Set.of(RefusalCode.ENUM_TYPE, RefusalCode.DERIVED_ATTRIBUTE, RefusalCode.REAL_TYPE), Out.codes(read));
-		List<String> elements = Out.refusals(read).stream().map(r -> r.site().element()).toList();
-		assertEquals(List.of("E", "C::d", "D::r"), elements, "enums, then each class in declaration order");
+		var entries = Out.ok(read).slice().entries().stream().filter(e -> !(e.status() instanceof org.tzi.use.tla.api.Translated)).toList();
+		assertEquals(List.of("E", "C::d", "D::r"), entries.stream().map(e -> e.element().toString()).toList(), "enums, then each class in declaration order");
+		assertEquals(new org.tzi.use.tla.api.Omitted(org.tzi.use.tla.api.OmitReason.DEAD_DECLARATION), entries.get(0).status());
+		assertEquals(RefusalCode.DERIVED_ATTRIBUTE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(1).status()).causes().head().code());
+		assertEquals(RefusalCode.REAL_TYPE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(2).status()).causes().head().code());
 	}
 }

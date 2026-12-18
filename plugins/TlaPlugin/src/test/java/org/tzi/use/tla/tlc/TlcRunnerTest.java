@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -15,10 +16,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.Edge;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.SpecFiles;
+import org.tzi.use.tla.api.StateGraph;
 import org.tzi.use.tla.api.TlcRunOptions;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.support.Env;
@@ -204,7 +207,7 @@ class TlcRunnerTest {
 		Path cwd = Env.tempDir(prefix);
 		Path model = Files.writeString(cwd.resolve("locked.use"), Env.resource("models/u9c-locked.use"));
 		var run = UseShell.run(cwd, Optional.of(model), false, "tla out");
-		assertTrue(run.matching("tla: ").isEmpty(), run.transcript());
+		assertTrue(run.matching("tla: ").stream().allMatch(l -> l.contains("tla: slice ")), "the slice line is the only plugin line:\n" + run.transcript());
 		return new SpecFiles(cwd.resolve("out/Locked.tla"), Optional.of(cwd.resolve("out/LockedAtomic.tla")), cwd.resolve("out/Locked.cfg"));
 	}
 
@@ -256,5 +259,31 @@ class TlcRunnerTest {
 		TlcVerdict verdict = Out.ok(TlcRunner.check(files, Env.tlcJar(), OPTIONS));
 		assertEquals("NoError[distinct=17, initial=1, graph=Optional.empty]", verdict.toString());
 		assertEquals(List.of("distinct", "initial", "graph"), java.util.Arrays.stream(NoError.class.getRecordComponents()).map(c -> c.getName()).toList());
+	}
+
+	// U16: the labelled graph, and a state label too long for a regular expression to recurse over.
+
+	@Test
+	void C13_theGraphOfARunLabelsEveryEdgeWithTheActionThatTookIt() throws IOException {
+		Path cwd = Env.tempDir("u16-c13");
+		Path model = Files.writeString(cwd.resolve("slice.use"), Env.resource("models/u16-slice.use"));
+		UseShell.run(cwd, Optional.of(model), false, "tla out");
+		SpecFiles files = new SpecFiles(cwd.resolve("out/Slice.tla"), Optional.empty(), cwd.resolve("out/Slice.cfg"));
+		NoError verdict = (NoError) Out.ok(TlcRunner.check(files, Env.tlcJar(), new TlcRunOptions(true, 120)));
+		StateGraph graph = verdict.graph().orElseThrow(() -> new AssertionError("a run with the dump has a graph"));
+		assertEquals(5, graph.states().size());
+		assertEquals(4, graph.edges().size());
+		assertTrue(graph.edges().stream().map(Edge::action).allMatch(a -> a.equals("Counter_new") || a.equals("Counter_tick")), graph.edges().toString());
+		assertEquals(Map.of("Counter_new", 1L, "Counter_tick", 3L), graph.edgesPerAction());
+	}
+
+	@Test
+	void C14_aStateLabelOfOneHundredThousandCharactersIsReadWithoutOverflowingTheStack() {
+		String entry = "(\\\"a\\\" :> 1) @@ ";
+		String label = "/\\\\ f = " + entry.repeat(100_000 / entry.length());
+		assertTrue(label.length() >= 99_000, "the label is long: " + label.length());
+		String dot = "strict digraph DiskGraph {\n1 [label=\"" + label + "\",style = filled]\n}\n";
+		StateGraph graph = TlcRunner.readGraph(dot);
+		assertEquals(1, graph.states().size());
 	}
 }

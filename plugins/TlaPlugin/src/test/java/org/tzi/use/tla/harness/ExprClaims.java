@@ -79,7 +79,7 @@ public final class ExprClaims implements Function<CoverageRow, LiveClaim> {
 
 	private static boolean refused(String model, RefusalCode code, String element, Optional<Mutation> mutant) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
-		return refusals(model, disabled).stream().anyMatch(r -> r.code() == code && r.site().element().equals(element));
+		return Removal.removed(Steps.read(Models.compile(ClaimModels.handoverText(model)), new NoConstants(), disabled), code, element);
 	}
 
 	private static boolean boundedViolated(Optional<Mutation> mutant) {

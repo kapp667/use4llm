@@ -100,15 +100,7 @@ public final class CallClaims implements Function<CoverageRow, LiveClaim> {
 
 	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
-		Outcome<LoweredModel> out = Steps.read(Models.compile(text(file, Optional.empty())), new NoConstants(), disabled);
-		if (out instanceof Refused<LoweredModel> refused) {
-			for (Refusal r : refused.refusals().toList()) {
-				if (r.code() == code && r.site().element().equals(element)) {
-					return true;
-				}
-			}
-		}
-		return false;
+		return Removal.removed(Steps.read(Models.compile(text(file, Optional.empty())), new NoConstants(), disabled), code, element);
 	}
 
 	/** The judge's projected states, one line each, as the PlusCal judge of the spec prints them (see resources/projections). */

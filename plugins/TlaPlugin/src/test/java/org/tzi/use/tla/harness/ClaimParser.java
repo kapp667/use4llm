@@ -57,6 +57,7 @@ public final class ClaimParser {
 			case "ReachableValuesEqual" -> new ClaimPredicate.ReachableValuesEqual(text(id, cell, arg));
 			case "ValuesPerStateEqual" -> new ClaimPredicate.ValuesPerStateEqual(text(id, cell, arg));
 			case "Refused" -> refused(id, cell, arg);
+			case "Removed" -> removed(id, cell, arg);
 			default -> throw new ClaimFormatException(id, "unknown predicate " + cell);
 		};
 	}
@@ -81,6 +82,13 @@ public final class ClaimParser {
 			throw new ClaimFormatException(id, "predicate needs an argument: " + cell);
 		}
 		return arg.trim();
+	}
+
+	private static ClaimPredicate removed(String id, String cell, String arg) {
+		return switch (refused(id, cell, arg)) {
+			case ClaimPredicate.Refused r -> new ClaimPredicate.Removed(r.code(), r.element());
+			default -> throw new ClaimFormatException(id, "Removed needs a code and an element: " + cell);
+		};
 	}
 
 	private static ClaimPredicate refused(String id, String cell, String arg) {

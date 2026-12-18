@@ -1,0 +1,25 @@
+-- U16: a counter with a temporal property that fails, and a settings step on a Real attribute that the slice removes.
+model SliceProperty
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+  r : Real init: 0.0
+operations
+  @tla(fair="weak", step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+
+  @tla(step="call")
+  drift()
+  begin
+    self.r := self.r + 0.5
+  end
+
+  @tla(property="eventually")
+  isThree() : Boolean = self.n = 3
+end

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Removals;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -72,9 +73,8 @@ class ProcedureRefusalsTest {
 	}
 
 	@Test
-	void C3_aLabelledOperationWithAResultTypeCalledFromAProcessIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses(Env.model("b/refuse-procedure-result.use"),
-				"Error: tla: PROCEDURE_RESULT Lock::f: a labelled operation with a result type, Lock::f (a procedure returns no value) is not supported.");
+	void C3_aLabelledOperationWithAResultTypeCalledFromAProcessRemovesItFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/refuse-procedure-result.use"), RefusalCode.PROCEDURE_RESULT, "Lock::f");
 		assertClaimKillsItsMutant("b-58", "DisableProcedureResult");
 	}
 
@@ -101,16 +101,12 @@ class ProcedureRefusalsTest {
 	}
 
 	@Test
-	void C9_aProcedureCallInAnEitherBranchIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses(ChoiceJudges.modelFile("models/refuse-call-in-either.use"),
-				"Error: tla: UNKNOWN_STATEMENT P::run: a procedure call inside an either branch "
-						+ "(a procedure call needs a label, a goto or the end of a loop turn or body after it) is not supported.");
+	void C9_aProcedureCallInAnEitherBranchRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(ChoiceJudges.modelFile("models/refuse-call-in-either.use"), RefusalCode.UNKNOWN_STATEMENT, "P::run");
 	}
 
 	@Test
-	void C10_aProcedureCallInAWithBodyIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses(ChoiceJudges.modelFile("models/refuse-call-in-with.use"),
-				"Error: tla: UNKNOWN_STATEMENT P::run: a procedure call inside a with body "
-						+ "(a procedure call needs a label, a goto or the end of a loop turn or body after it) is not supported.");
+	void C10_aProcedureCallInAWithBodyRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(ChoiceJudges.modelFile("models/refuse-call-in-with.use"), RefusalCode.UNKNOWN_STATEMENT, "P::run");
 	}
 }

@@ -62,7 +62,7 @@ public final class ProcedureClaims implements Function<CoverageRow, LiveClaim> {
 		return mutant -> switch (id) {
 			case "b-55" -> projects(PROC, mutant);
 			case "b-57" -> refused("refuse-recursive-procedure.use", RefusalCode.RECURSIVE_PROCEDURE, "Lock::rec", mutant);
-			case "b-58" -> refused("refuse-procedure-result.use", RefusalCode.PROCEDURE_RESULT, "Lock::f", mutant);
+			case "b-58" -> removed("refuse-procedure-result.use", RefusalCode.PROCEDURE_RESULT, "Lock::f", mutant);
 			default -> throw new IllegalStateException("no scenario for " + id);
 		};
 	}
@@ -76,6 +76,11 @@ public final class ProcedureClaims implements Function<CoverageRow, LiveClaim> {
 	private static boolean projects(Scenario s, Optional<Mutation> mutant) {
 		return StepRun.checked(lowered(s), mutant) instanceof NoError ok && ok.distinct() == s.distinct()
 				&& generatedRows(s, ok).equals(judgeRows(s));
+	}
+
+	private static boolean removed(String file, RefusalCode code, String element, Optional<Mutation> mutant) {
+		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
+		return Removal.removed(Steps.read(Models.compile(ClaimModels.handoverText("b/" + file)), new NoConstants(), disabled), code, element);
 	}
 
 	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {

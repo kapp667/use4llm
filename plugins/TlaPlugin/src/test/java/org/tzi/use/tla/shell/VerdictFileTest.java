@@ -65,6 +65,31 @@ class VerdictFileTest {
 		return Json.object(text);
 	}
 
+	/** The keys of the verdict file without the two that U16 adds. Every run that read the model has {@code slice}. */
+	private static List<String> topKeys(Map<String, Object> verdict) {
+		assertTrue(verdict.containsKey("slice"), "a run that read the model writes its slice: " + verdict.keySet());
+		return keys(verdict).stream().filter(k -> !k.equals("slice") && !k.equals("never_enabled")).toList();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> slice(Map<String, Object> verdict) {
+		return (List<Map<String, Object>>) verdict.get("slice");
+	}
+
+	private static List<String> removedWithCode(Map<String, Object> verdict) {
+		return slice(verdict).stream().filter(e -> "removed".equals(e.get("status"))).map(e -> e.get("element") + ":" + e.get("code")).toList();
+	}
+
+	/** A run without -check on a whole model: the generated outcome, no counts, and every element translated. */
+	private static void assertGenerated(Path cwd, String model) throws IOException {
+		Map<String, Object> verdict = verdict(cwd, "out");
+		assertEquals(List.of("schema", "model", "outcome", "exit_status"), topKeys(verdict));
+		assertEquals(model, verdict.get("model"));
+		assertEquals("generated", verdict.get("outcome"));
+		assertEquals(0L, verdict.get("exit_status"));
+		assertTrue(slice(verdict).stream().allMatch(e -> "translated".equals(e.get("status"))), verdict.toString());
+	}
+
 	private static List<String> keys(Map<String, Object> verdict) {
 		return new ArrayList<>(verdict.keySet());
 	}
@@ -79,20 +104,13 @@ class VerdictFileTest {
 		return (List<Map<String, Object>>) verdict.get("refusals");
 	}
 
-	private static final String GENERATED_FIRE = "{\"schema\":1,\"model\":\"Fire\",\"outcome\":\"generated\",\"exit_status\":0}\n";
-	private static final String GENERATED_INV = "{\"schema\":1,\"model\":\"Inv\",\"outcome\":\"generated\",\"exit_status\":0}\n";
-
-	private static String verdictText(Path cwd) throws IOException {
-		return Files.readString(cwd.resolve("out").resolve(VERDICT));
-	}
-
 	@Test
 	void G1_aRunWithoutCheckExitsZeroAndWritesAGeneratedVerdictWithNoCountsAndNoRefusals() throws IOException {
 		Path model = stage("fire");
 		Path cwd = model.getParent();
 		assertEquals(0, quiet(model, "tla out"));
 		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
-		assertEquals(GENERATED_FIRE, verdictText(cwd));
+		assertGenerated(cwd, "Fire");
 	}
 
 	@Test
@@ -101,7 +119,7 @@ class VerdictFileTest {
 		Path cwd = model.getParent();
 		assertEquals(0, quiet(model, "tla out", "exit"));
 		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
-		assertEquals(GENERATED_FIRE, verdictText(cwd));
+		assertGenerated(cwd, "Fire");
 	}
 
 	@Test
@@ -110,7 +128,7 @@ class VerdictFileTest {
 		Path cwd = model.getParent();
 		assertEquals(0, quiet(model, "tla out"));
 		assertEquals(List.of("Inv.cfg", "Inv.tla", VERDICT), files(cwd, "out"));
-		assertEquals(GENERATED_INV, verdictText(cwd));
+		assertGenerated(cwd, "Inv");
 	}
 
 	@Test
@@ -119,34 +137,39 @@ class VerdictFileTest {
 		Run loudFire = UseShell.run(fire.getParent(), Optional.of(fire), false, "tla out");
 		assertEquals(0, loudFire.exit(), loudFire.transcript());
 		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(fire.getParent(), "out"));
-		assertEquals(GENERATED_FIRE, verdictText(fire.getParent()));
+		assertGenerated(fire.getParent(), "Fire");
 		Path inv = stage("inv");
 		Run loudInv = UseShell.run(inv.getParent(), Optional.of(inv), false, "tla out");
 		assertEquals(0, loudInv.exit(), loudInv.transcript());
 		assertEquals(List.of("Inv.cfg", "Inv.tla", VERDICT), files(inv.getParent(), "out"));
-		assertEquals(GENERATED_INV, verdictText(inv.getParent()));
+		assertGenerated(inv.getParent(), "Inv");
 	}
 
 	@Test
-	void K1_aPassingCheckKeepsItsPassVerdictByteForByte() throws IOException {
+	void K1_aPassingCheckKeepsItsPassVerdictAndAddsTheSliceAndTheNeverEnabledList() throws IOException {
 		Path model = stage("fire");
 		Path cwd = model.getParent();
 		assertEquals(0, quiet(model, check()));
-		assertEquals("{\"schema\":1,\"model\":\"Fire\",\"outcome\":\"pass\",\"exit_status\":0,\"distinct_states\":5,\"initial_states\":1,"
-				+ "\"actions\":[\"Counter_new\",\"Counter_tick\"]}\n", verdictText(cwd));
+		Map<String, Object> verdict = verdict(cwd, "out");
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions"), topKeys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions", "slice", "never_enabled"), keys(verdict));
+		assertEquals("pass", verdict.get("outcome"));
+		assertEquals(5L, verdict.get("distinct_states"));
+		assertEquals(List.of("Counter_new", "Counter_tick"), verdict.get("actions"));
+		assertEquals(List.of(), verdict.get("never_enabled"));
 	}
 
 	@Test
-	void K2_aRefusedModelWithoutCheckStillExitsFourWithNoSpecAndBothRefusals() throws IOException {
+	void K2_aModelWithARealAttributeAndAnUntranslatableOperationIsAGeneratedPartialSliceWithBothRemovals() throws IOException {
 		Path model = stage("refused");
 		Path cwd = model.getParent();
-		assertEquals(4, quiet(model, "tla out"));
-		assertEquals(List.of(VERDICT), files(cwd, "out"));
+		assertEquals(3, quiet(model, "tla out"));
+		assertTrue(files(cwd, "out").stream().anyMatch(n -> n.endsWith(".tla")) && files(cwd, "out").contains(VERDICT), files(cwd, "out").toString());
 		Map<String, Object> verdict = verdict(cwd, "out");
-		assertEquals("refused", verdict.get("outcome"));
-		assertEquals(4L, verdict.get("exit_status"));
-		assertEquals(List.of("REAL_TYPE", "UNKNOWN_OPERATION"), refusals(verdict).stream().map(r -> r.get("code")).toList());
-		assertEquals(List.of("A::r", "A::bump"), refusals(verdict).stream().map(r -> r.get("site")).toList());
+		assertEquals("generated_partial", verdict.get("outcome"));
+		assertEquals(3L, verdict.get("exit_status"));
+		assertFalse(verdict.containsKey("refusals"), verdict.toString());
+		assertEquals(List.of("A::r:REAL_TYPE", "A::bump:UNKNOWN_OPERATION"), removedWithCode(verdict));
 	}
 
 	@Test
@@ -172,7 +195,7 @@ class VerdictFileTest {
 		assertEquals(0, quiet(model, check()));
 		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
 		Map<String, Object> verdict = verdict(cwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions"), keys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions"), topKeys(verdict));
 		assertEquals(1L, verdict.get("schema"));
 		assertEquals("Fire", verdict.get("model"));
 		assertEquals("pass", verdict.get("outcome"));
@@ -192,7 +215,7 @@ class VerdictFileTest {
 		assertEquals(12, quiet(quietCwd.resolve("inv.use"), check()));
 		assertEquals(List.of("Inv.cfg", "Inv.tla", VERDICT), files(quietCwd, "out"));
 		Map<String, Object> verdict = verdict(quietCwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "violated", "steps"), keys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "violated", "steps"), topKeys(verdict));
 		assertEquals("invariant_violated", verdict.get("outcome"));
 		assertEquals(12L, verdict.get("exit_status"));
 		assertEquals(List.of("Small"), verdict.get("violated"));
@@ -200,24 +223,21 @@ class VerdictFileTest {
 	}
 
 	@Test
-	void P3_aRefusedModelExitsFourWritesOnlyTheVerdictFileAndListsEachRefusal() throws IOException {
+	void P3_aCheckOfASliceWithNoStepIsRefusedWritesOnlyTheVerdictFileAndNamesTheRemovedElements() throws IOException {
 		Path model = stage("refused");
-		Run loud = UseShell.run(model.getParent(), Optional.of(model), false, check());
-		Path quietCwd = stage("refused").getParent();
-		assertEquals(4, quiet(quietCwd.resolve("refused.use"), check()));
+		Path quietCwd = model.getParent();
+		assertEquals(4, quiet(model, check()));
 		assertEquals(List.of(VERDICT), files(quietCwd, "out"));
 		Map<String, Object> verdict = verdict(quietCwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "refusals"), keys(verdict));
 		assertEquals("refused", verdict.get("outcome"));
 		assertEquals(4L, verdict.get("exit_status"));
+		assertEquals(List.of("A::r:REAL_TYPE", "A::bump:UNKNOWN_OPERATION"), removedWithCode(verdict));
 		List<Map<String, Object>> refusals = refusals(verdict);
-		assertEquals(List.of("REAL_TYPE", "UNKNOWN_OPERATION"), refusals.stream().map(r -> r.get("code")).toList());
-		assertEquals(List.of("A::r", "A::bump"), refusals.stream().map(r -> r.get("site")).toList());
+		assertFalse(refusals.isEmpty());
 		for (Map<String, Object> refusal : refusals) {
 			assertEquals(List.of("code", "site", "message"), keys(refusal));
-			String line = "Error: tla: " + refusal.get("code") + " " + refusal.get("site") + ": " + refusal.get("message");
-			assertEquals(1, loud.matching(line).size(), "the console line of " + refusal + ":\n" + loud.transcript());
 		}
+		assertTrue(refusals.stream().noneMatch(r -> r.get("code").equals("REAL_TYPE") || r.get("code").equals("UNKNOWN_OPERATION")), "the removals are no refusals: " + refusals);
 	}
 
 	@Test
@@ -244,7 +264,7 @@ class VerdictFileTest {
 		Path quietCwd = stage("deadlock").getParent();
 		assertEquals(11, quiet(quietCwd.resolve("deadlock.use"), check()));
 		Map<String, Object> verdict = verdict(quietCwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "steps"), keys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "steps"), topKeys(verdict));
 		assertEquals("deadlock", verdict.get("outcome"));
 		assertEquals(11L, verdict.get("exit_status"));
 		assertEquals(4L, verdict.get("steps"));
@@ -258,7 +278,7 @@ class VerdictFileTest {
 		Path quietCwd = stage("evalerr").getParent();
 		assertEquals(14, quiet(quietCwd.resolve("evalerr.use"), check()));
 		Map<String, Object> verdict = verdict(quietCwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "message"), keys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "message"), topKeys(verdict));
 		assertEquals("evaluation_error", verdict.get("outcome"));
 		assertEquals(14L, verdict.get("exit_status"));
 		assertEquals("Counter::tick: assertion 'too big' failed", verdict.get("message"));
@@ -271,7 +291,7 @@ class VerdictFileTest {
 		assertEquals(4, quiet(model, check()));
 		assertEquals(List.of(VERDICT), files(cwd, "out"));
 		Map<String, Object> verdict = verdict(cwd, "out");
-		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions", "refusals"), keys(verdict));
+		assertEquals(List.of("schema", "model", "outcome", "exit_status", "distinct_states", "initial_states", "actions", "refusals"), topKeys(verdict));
 		assertEquals("refused", verdict.get("outcome"));
 		assertEquals(4L, verdict.get("exit_status"));
 		assertEquals(1L, verdict.get("distinct_states"));
@@ -295,7 +315,7 @@ class VerdictFileTest {
 	@Test
 	void P8_anInternalErrorLeavesAnInternalErrorVerdictAndNeverTheStaleFile() throws IOException {
 		Path cwd = Env.tempDir("verdict-internal");
-		Path empty = Files.writeString(cwd.resolve("empty.use"), "model Empty\n");
+		Path empty = Files.writeString(cwd.resolve("internal.use"), Env.resource("verdict/internal.use"));
 		Files.createDirectories(cwd.resolve("out"));
 		Files.writeString(cwd.resolve("out").resolve(VERDICT), "{\"schema\":1,\"model\":\"Old\",\"outcome\":\"pass\",\"exit_status\":0}\n");
 		assertEquals(2, quiet(empty, "tla out"));

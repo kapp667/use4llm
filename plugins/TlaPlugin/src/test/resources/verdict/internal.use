@@ -1,0 +1,18 @@
+-- U16: a property that the emitter does not write yet. The plugin breaks its own contract and ends with INTERNAL_ERROR.
+model Internal
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(fair="weak", step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+
+  @tla(property="infinitelyOften")
+  isTwo() : Boolean = self.n = 2
+end

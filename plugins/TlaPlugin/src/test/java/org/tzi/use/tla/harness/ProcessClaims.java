@@ -108,7 +108,7 @@ public final class ProcessClaims implements Function<CoverageRow, LiveClaim> {
 
 	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
-		return refusals(file, disabled).stream().anyMatch(r -> r.code() == code && r.site().element().equals(element));
+		return Removal.removed(Steps.read(Models.compile(ClaimModels.handoverText("b/" + file)), new NoConstants(), disabled), code, element);
 	}
 
 	/** The judge's rows of the scenario, as the PlusCal judge of the spec prints them (see resources/projections). */
