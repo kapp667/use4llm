@@ -96,7 +96,7 @@ The plugin never refuses a model whole again.
 
 A slice changes what a green verdict means. "Holds within bounds, on slice T" is not "holds within bounds". The target keeps the guarantee only if every rule below holds. The first four rules come from the first version of this diagnostic. The last four are new at U12.
 
-1. The plugin omits only categories 1, 2 and 3.
+1. The plugin omits only categories 1, 2 and 3. A postcondition is not category 1, although the table above lists it there. USE fails and undoes a call whose postcondition is false: on the fork, a second `inc()` under `post: self.x < 2` prints "postcondition false in operation call" and leaves `x` at 1 (measured). A spec without the postcondition has more behaviors, so the plugin removes the operation as category 3.
 2. The plugin treats a category 4 element inside a kept element as a removal of the kept element. If that element is `Init`, the slice is empty, and the run is refused with `VACUOUS_RUN`.
 3. The dependency analysis is transitive. A kept invariant that reads an attribute of a removed class is removed too.
 4. Every verdict carries its scope. Under `-q`, a partial pass exits with a status distinct from a full pass.

@@ -14,7 +14,7 @@ Each arrow is a pure function, except the first and the last three. The first co
 read   Session (USE) --SessionReader--> Source
 read   Source --SettingsParser--> Settings
 read   Source + Settings --Lowering--> Draft              the lowered elements and every lowering refusal with its element
-read   Draft --Slicer--> LoweredModel                     ModelReader.read returns it, with its Slice
+slice  Draft --Slicer--> LoweredModel                     ModelReader.read returns it, with its Slice
 core   Ir.Model + Settings --ModelAnalysis--> CheckedModel
 core   CheckedModel + Settings --CheckPlanner--> Program
 core   Program --Emitter--> GeneratedSpec                 TlaGenerator.generate returns it
@@ -28,12 +28,13 @@ Each stage collects every refusal it finds. The pipeline stops at the first stag
 
 ## Components and ports
 
-A component is one Java package. It exposes only its port. Every other class in it is package-private, or public only for the types of its test port. Only the shell uses another component's port, so the shell is the one place that orders the stages.
+A component is one Java package. It exposes only its port. Every other class in it is package-private, or public only for the types of its test port. Only the shell uses another component's port, so the shell is the one place that orders the stages. The one exception is the USE adapter, which calls the slicer's port `Slicer` inside `ModelReader.read`.
 
 | Component | Package | Port it offers | Ports it uses | Modules inside | May depend on, besides `java..`, `org.tzi.use.tla.api..` and its own package |
 | --- | --- | --- | --- | --- | --- |
 | Shell | `org.tzi.use.tla.shell` | `TlaCommand`, as USE's `IPluginShellCmdDelegate`, which `useplugin.xml` names | `ModelReader`, `TlaGenerator`, `SpecWriter`, `TlcRunner` | `TlaCommand`, `Reporter` | `org.tzi.use.runtime..`, `org.tzi.use.main..`, `org.tzi.use.util.Log`, and the four ports it uses |
-| USE adapter | `org.tzi.use.tla.read` | `ModelReader`. Test port: `ReadTestPort` | none | `SessionReader`, `Source`, `SettingsParser`, `StateLowering`, `ExprLowering`, `BodyLowering`, `StdOps`, and `Slicer` with `References` in `org.tzi.use.tla.read.slice` | `org.tzi.use.uml..`, `org.tzi.use.main..` |
+| USE adapter | `org.tzi.use.tla.read` | `ModelReader`. Test port: `ReadTestPort` | `Slicer` | `SessionReader`, `Source`, `SettingsParser`, `StateLowering`, `ExprLowering`, `BodyLowering`, `StdOps` | `org.tzi.use.uml..`, `org.tzi.use.main..`, `com.google.common.base.Optional`, and the port it uses |
+| Slicer | `org.tzi.use.tla.read.slice` | `Slicer` | none | `Slicer`, `References`, the walk and the init projection | nothing else |
 | Core | `org.tzi.use.tla.core` | `TlaGenerator`. Test port: `CoreTestPort` | none | `ModelAnalysis`, `Naming`, `CheckPlanner`, `Emitter`, `Prelude` | nothing else |
 | Spec store | `org.tzi.use.tla.store` | `SpecWriter` | none | `SpecWriter` | nothing else |
 | Model checker | `org.tzi.use.tla.tlc` | `TlcRunner` | none | `TlcRunner` | nothing else |
@@ -41,13 +42,24 @@ A component is one Java package. It exposes only its port. Every other class in 
 
 The USE package names are from memory. The scaffold unit checks them on the USE jars.
 
-`org.tzi.use.tla.read.slice` is a package of the USE adapter, so the rules over `org.tzi.use.tla.read..` cover it. It imports `java..`, `org.tzi.use.tla.api..` and nothing else, so the slicer works on `Ir` alone and never on a USE object. `Slicer` and `Draft` are public for `Lowering` only. NullAway runs on this package at `ERROR`, with no finding allowed.
+`slice` is its own component, with its own row in the self-model and in `components.tsv`. Its `may_use` is empty, so it depends on `java..`, `org.tzi.use.tla.api..` and its own package only. The slicer therefore works on `Ir` alone and never on a USE object. `Slicer` is its one public class. `Draft` and `LoweringRefusal` are the types that the `Slicer` port carries, so they live in `org.tzi.use.tla.api`. NullAway runs on `org.tzi.use.tla.read.slice` at `ERROR`, with no finding allowed. The rules check the new rows as follows.
+
+| Rule | What it checks on `slice` and `read` |
+| --- | --- |
+| R1 | The package list gains `org.tzi.use.tla.read.slice`, so a slicer class resides in a component |
+| R2 | The `slice` row allows `java..`, `org.tzi.use.tla.api..` and `org.tzi.use.tla.read.slice` only. The `read` row's `ports_used` gains `org.tzi.use.tla.read.slice.Slicer`, so a `read` class may call `Slicer` and no other slicer class |
+| R3 | `slices().matching("org.tzi.use.tla.(*)..")` puts `read` and `read.slice` in one ArchUnit slice, so R3 sees no edge between them. R2 on the `slice` row forbids the edge from `slice` to `read` |
+| R5 | Its packages become exact: `resideOutsideOfPackages("org.tzi.use.tla.read", "org.tzi.use.tla.shell")`. An edit to the `slice` row then cannot open USE to the slicer |
+| R7a, R7b, R14 | One rule per row, on the row's exact package, so they check the `slice` row with no effect and no effect owner |
+| R8 | `Slicer` is a root, because `port-signatures.tsv` lists it. Every other slicer class is package-private |
+| Self-model `R2_OnlyShellUsesPorts` | A component that uses a port is the shell, or is `read` and uses only the port `org.tzi.use.tla.read.slice.Slicer` |
+| Self-model `R7_PureCoreAndApi` | Covers `slice` as well: `slice` has no effect |
 
 ### Port signatures
 
 ```java
 // org.tzi.use.tla.api
-record LoweredModel(Ir.Model model, Settings settings, List<OpRef> leftAlone, Slice slice)   // the USE adapter's output, the core's input. model and settings: the kept elements only. leftAlone: the kept operations that no action of Next runs. slice: the status of every element of the full model
+record LoweredModel(Ir.Model model, Settings settings, Slice slice)   // the USE adapter's output, the core's input. model and settings: the kept elements only. slice: the status of every element of the full model. An operation that no kept element reaches is Omitted(NOT_RUN) in slice
 record SpecFiles(Path main, Optional<Path> atomic, Path cfg)
 
 // org.tzi.use.tla.read
@@ -57,6 +69,11 @@ public final class ModelReader {
 }
 public final class ReadTestPort {                        // test only
 	static Outcome<LoweredModel> read(Optional<MModel> model, ConstantValues constants, Set<RefusalCode> disabled)
+}
+
+// org.tzi.use.tla.read.slice
+public final class Slicer {
+	static Outcome<LoweredModel> slice(Draft draft, Set<RefusalCode> disabled)   // the port that ModelReader.read and ReadTestPort.read call
 }
 
 // org.tzi.use.tla.core
@@ -85,7 +102,8 @@ public final class TlcRunner {
 
 | Port | Input | Output | Refuses | Never |
 | --- | --- | --- | --- | --- |
-| `ModelReader.read` | the USE session | the sliced model, its settings and its `Slice` | `NO_MODEL`, `CONSTANTS_UNSET`, every code of `SettingsParser`, every lowering refusal that the category table of `Slicer` does not cover, and `EMPTY_SLICE` | compiles text, returns a USE object, disables a rule, or returns a `Slice` in which an element has no status or two |
+| `ModelReader.read` | the USE session | the sliced model, its settings and its `Slice` | `NO_MODEL`, `CONSTANTS_UNSET`, every code of `SettingsParser`, every lowering refusal that the category table of `Slicer` does not cover, `SETTING_READS_REMOVED` and `EMPTY_SLICE` | compiles text, returns a USE object, disables a rule, or returns a `Slice` in which an element has no status or two |
+| `Slicer.slice` | the `Draft` of `Lowering` and the disabled codes | the sliced model, its settings and its `Slice` | see `Slicer` | reads a USE object, or is called from a component other than `read` |
 | `ModelReader.modelName` | the USE session | the name of the loaded model | nothing | reads more than the name |
 | `ReadTestPort.read` | a model that the test compiled, constant values that USE's `constants` command may refuse (b-5), and the disabled codes | as `ModelReader.read` | as `ModelReader.read`, less the disabled codes | is used by a main class other than itself (R4) |
 | `TlaGenerator.generate` | `LoweredModel` | `GeneratedSpec` | every code of `ModelAnalysis`, `Naming` and `CheckPlanner` | writes a file, runs TLC, prints, catches a refusal, holds state between calls, or imports a USE type. It throws `PluginError` only when a stage broke its contract |
@@ -116,8 +134,9 @@ The component table becomes `plugins/TlaPlugin/src/test/resources/components.tsv
 component	package	ports_used	may_use
 api	org.tzi.use.tla.api		
 core	org.tzi.use.tla.core		
-read	org.tzi.use.tla.read		org.tzi.use.main..,org.tzi.use.uml..
+read	org.tzi.use.tla.read	org.tzi.use.tla.read.slice.Slicer	com.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..
 shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log
+slice	org.tzi.use.tla.read.slice		
 store	org.tzi.use.tla.store		
 tlc	org.tzi.use.tla.tlc		
 ```
@@ -145,11 +164,11 @@ final class ArchitectureCaseTest   // one test per fixture case below
 
 | Rule | ArchUnit form | Fails when |
 | --- | --- | --- |
-| R1 | `classes().should().resideInAnyPackage(<the six packages of the table>)` | a main class sits in a package that no row names, a subpackage of a component included |
+| R1 | `classes().should().resideInAnyPackage(<the seven packages of the table>)` | a main class sits in a package that no row names, a subpackage of a component included |
 | R2 | `classes().that().resideInAPackage(row.pkg()).should().onlyDependOnClassesThat(allowedFor(row))` | a class of the row depends on a class that the row does not allow |
 | R3 | `slices().matching("org.tzi.use.tla.(*)..").should().beFreeOfCycles()` | two components depend on each other, directly or through a third |
 | R4 | `noClasses().that(areNotTestPorts()).should().dependOnClassesThat(isTestPort())` | a main class other than a test port depends on `org.tzi.use.tla.read.ReadTestPort` or `org.tzi.use.tla.core.CoreTestPort`. Both predicates match a test port and its nested classes |
-| R5 | `noClasses().that().resideOutsideOfPackages("org.tzi.use.tla.read..", "org.tzi.use.tla.shell..").should().dependOnClassesThat(resideInAPackage("org.tzi.use..").and(not(resideInAPackage("org.tzi.use.tla.."))))` | a class outside the USE adapter and the shell depends on a USE class |
+| R5 | `noClasses().that().resideOutsideOfPackages("org.tzi.use.tla.read", "org.tzi.use.tla.shell").should().dependOnClassesThat(resideInAPackage("org.tzi.use..").and(not(resideInAPackage("org.tzi.use.tla.."))))` | a class outside the USE adapter and the shell depends on a USE class |
 
 R5 repeats part of R2 on purpose. An edit to a row of `components.tsv` cannot open USE to a third component.
 
@@ -192,7 +211,7 @@ The counts of CI scripts are from `git ls-files 'ci/**' | grep -cE '\.py$'` and 
 
 ## Data types
 
-The types that a port carries live in `org.tzi.use.tla.api`. That is every type of this section except `Source`, `ConstantValues` and `Valued`, which stay in the USE adapter, `Draft` and `LoweringRefusal`, which stay in `org.tzi.use.tla.read.slice`, and `CheckedModel`, `Names`, `TlaIdent`, `Program`, `CheckPlan`, `Exploration` with its variants, `PropertyCheck` and `Prelude`, which stay in the core. The core's types are public only for `CoreTestPort`. Only the USE adapter depends on `org.tzi.use.uml..`, and rule R2 of the architecture test enforces it. No type that leaves the USE adapter holds a USE object.
+The types that a port carries live in `org.tzi.use.tla.api`. That is every type of this section except `Source`, `ConstantValues` and `Valued`, which stay in the USE adapter, and `CheckedModel`, `Names`, `TlaIdent`, `Program`, `CheckPlan`, `Exploration` with its variants, `PropertyCheck` and `Prelude`, which stay in the core. The core's types are public only for `CoreTestPort`. Only the USE adapter depends on `org.tzi.use.uml..`, and rule R2 of the architecture test enforces it. No type that leaves the USE adapter holds a USE object.
 
 ### Outcome and refusal
 
@@ -321,7 +340,7 @@ An `await` that does not open its step has no field (inventory 1.8, refusal 2.6)
 `Program` is everything the emitter writes from, and the typed value that the check seam mutates.
 
 ```
-record Program(CheckedModel model, CheckPlan plan, Prelude prelude)
+record Program(CheckedModel model, CheckPlan plan, Prelude prelude, Slice slice)   // slice: LoweredModel.slice, unchanged, for the header comment
 record CheckPlan(Map<ActionRef, Fairness> fairness, Exploration exploration)
 sealed interface Exploration permits Safety, Liveness, Viewed
 record Safety(List<InvariantRef> invariants, boolean checkDeadlock,
@@ -382,25 +401,27 @@ enum ElementKind { TYPE, CLASS, ATTRIBUTE, ASSOCIATION, OPERATION, INVARIANT, PO
 sealed interface ElementStatus permits Translated, Omitted, Removed
 record Translated()
 record Omitted(OmitReason reason)
-enum OmitReason { NOT_CHECKED, DEAD_DECLARATION }
+enum OmitReason { NOT_CHECKED, DEAD_DECLARATION, NOT_RUN }
 sealed interface Removed extends ElementStatus permits RemovedByCode, RemovedByDependency
 record RemovedByCode(NonEmptyList<Refusal> causes)  // every lowering refusal that names the element, in lowering order
 record RemovedByDependency(ElementRef reads)         // "depends": the removed element that this one reads, writes or belongs to
 
 record SliceEntry(ElementRef element, ElementStatus status)
-record Slice(List<SliceEntry> entries)               // every element of the model once, in model order
+record Slice(List<SliceEntry> entries, List<ElementRef> removedSteps)
+	// entries: every element of the model once, in model order
+	// removedSteps: each removed class and each removed operation whose OpRole is not Query, in model order. Non-empty when the slice removed an action, a process or a procedure
 ```
 
-`Slice`'s compact constructor throws `PluginError` on an element listed twice, on `NOT_CHECKED` for a kind other than `POSTCONDITION` or `INVARIANT`, and on `DEAD_DECLARATION` for a kind other than `TYPE`. These are contracts of `Slicer`, not input checks. `Slice.whole()` is true when every status is `Translated`. `ClassRef`, `AttrRef` and `OpRef` keep their records and implement `ElementRef`. Each `ElementRef` prints as the verdict file names it: `Counter`, `Counter::r`, `Counter::boost`, `Counter::Pos`, `Counter::boost::post1`, `init#3`.
+`Slice`'s compact constructor throws `PluginError` on an element listed twice, on `NOT_CHECKED` for a kind other than `INVARIANT`, on `DEAD_DECLARATION` for a kind other than `TYPE`, on `NOT_RUN` for a kind other than `OPERATION`, on a `RemovedByDependency` whose `reads` element has no `Removed` status in the same slice, and on a `removedSteps` element that has no `Removed` status. These are contracts of `Slicer`, not input checks. `Slice.whole()` is true when every status is `Translated`, so an `Omitted(NOT_RUN)` operation makes the slice not whole. `ClassRef`, `AttrRef` and `OpRef` keep their records and implement `ElementRef`. Each `ElementRef` prints as the verdict file names it: `Counter`, `Counter::r`, `Counter::boost`, `Counter::Pos`, `Counter::boost::post1`, `init#3`.
 
 The elements of a model are the elements that USE's `info model` lists, plus each top-level statement of the init operation that the projection drops. A kept top-level init statement is part of the init operation and has no entry.
 
 ```
-// org.tzi.use.tla.read.slice
-public sealed interface LoweringRefusal permits OnElement, OnModel
-public record OnElement(ElementRef element, Refusal refusal)   // the element that holds the refused construct
-public record OnModel(Refusal refusal)                        // a refusal that names no element, such as an MModel accessor outside the allow-list
-public record Draft(Ir.Model model, Settings settings, List<OpRef> leftAlone, List<ElementRef> elements, List<LoweringRefusal> refusals)
+// org.tzi.use.tla.api, the types of the Slicer port
+sealed interface LoweringRefusal permits OnElement, OnModel
+record OnElement(ElementRef element, Refusal refusal)   // the element that holds the refused construct
+record OnModel(Refusal refusal)                        // a refusal that names no element, such as an MModel accessor outside the allow-list
+record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<LoweringRefusal> refusals)
 	// model: every element whose lowering raised no refusal. elements: every element of the model, in model order
 ```
 
@@ -409,8 +430,9 @@ public record Draft(Ir.Model model, Settings settings, List<OpRef> leftAlone, Li
 ### TlaCommand
 - Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the ports in the order that "Entry point" gives and hands the outcome to `Reporter`.
 - Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line. `-expect` without `-check`, or an `-expect` file that cannot be read or holds a line that is not `<kind> <element>`, with `TLA_USAGE` and the line. A `NoError` whose distinct-state count equals its initial-state count, with `ONLY_INITIAL_STATES`, because no step led out of the initial states and the invariants were checked on them alone. `TlcRunner` still returns that `NoError`, so a claim that expects a run with one state keeps its meaning. This rule comes before the partial pass, so a run whose kept actions all label no edge stays `ONLY_INITIAL_STATES`.
-- Decides the outcome of every other `NoError` with one pure function, `RunScope.of(Slice slice, List<SpecAction> actions, StateGraph graph, Optional<ExpectedSlice> expected)`, which returns `RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<ElementRef> expectedButTranslated, VerdictOutcome outcome)`. A never-enabled element is the `source` of a `SpecAction` that labels no edge. `Terminating` has no source and never counts. The outcome is `partial_pass` when the slice is not whole or `neverEnabled` is not empty, and `pass` otherwise. With `-expect`, `unexpected` lists each removed, omitted or never-enabled element that the file does not name, and the outcome is `pass` exactly when `unexpected` is empty. `expectedButTranslated` lists each element of the file that is `Translated` and enabled, or that the model does not have. It is reported and never fails the run.
-- Parses `-expect <file>` at the boundary into `ExpectedSlice(Set<ElementRef> elements)`, one `<kind> <element>` per line, with `kind` and `element` as the verdict file's `slice` list writes them and blank lines ignored.
+- Decides the outcome of a `Deadlock` or a `PropertyViolated` on a slice. When `slice.removedSteps()` is not empty, a `Deadlock` becomes the refusal `DEADLOCK_ON_SLICE`, and a `PropertyViolated`, a temporal property or `Refines`, becomes the refusal `PROPERTY_ON_SLICE`. Each refusal names the removed steps and exits 4. A removed step can leave a state with no successor, or take away the step that a fairness argument or the refinement needs, so neither verdict holds for the full model. An `InvariantViolated`, an `AssumptionFalse` and an `EvaluationError` stay as TLC gives them, because every state that TLC reaches on the slice is a state of the full model (n-8).
+- Decides the outcome of every other `NoError` with one pure function, `RunScope.of(Slice slice, List<SpecAction> actions, StateGraph graph, Optional<ExpectedSlice> expected)`, which returns `RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<ElementRef> expectedButTranslated, VerdictOutcome outcome)`. A never-enabled element is the `source` of a `SpecAction` that labels no edge. `Terminating` has no source and never counts. The outcome is `partial_pass` when the slice is not whole or `neverEnabled` is not empty, and `pass` otherwise. With `-expect`, `unexpected` lists each removed, omitted or never-enabled element that the file does not name, and the outcome is `pass` exactly when `unexpected` is empty. `expectedButTranslated` lists each entry of the file that matches a `Translated` and enabled element, or that matches no element of the slice. It is reported and never fails the run. `never_enabled` counts edges per action name, so a label that TLC never reaches inside an action that labels some edge is not reported (not fixed in U16).
+- Parses `-expect <file>` at the boundary into `ExpectedSlice(Set<ExpectedEntry> entries)` with `record ExpectedEntry(ElementKind kind, String printed)`, one `<kind> <element>` per line, with `kind` and `element` as the verdict file's `slice` list writes them and blank lines ignored. An entry matches the slice element of the same kind whose printed form equals `printed`. The shell builds no `ClassRef`, `OpRef` or other branded name.
 - Never: reads a file named after the model, reads `.use` text, or catches a refusal to continue. Owns: nothing.
 
 ### SessionReader
@@ -428,7 +450,7 @@ public record Draft(Ir.Model model, Settings settings, List<OpRef> leftAlone, Li
 `Lowering` has three parts with one contract: `StateLowering` for the model's elements, `ExprLowering` for OCL expressions, and `BodyLowering` for SOIL bodies and their steps. It lowers bodies before invariants.
 
 - Input: `Source` and `Settings`. Output: `Draft`, which `Slicer` turns into `Outcome<LoweredModel>`. A lowering refusal reaches the user only through `Slicer`.
-- Records each refusal as an `OnElement` that names the class, attribute, association, operation, invariant, postcondition, constant or model-level type that holds the refused construct, the operation for a construct in a body, a precondition or a parameter. An element with a refusal is absent from `Draft.model`. Every other element is lowered whole. A refusal that names no element is an `OnModel`.
+- Records each refusal as an `OnElement` that names the class, attribute, association, operation, invariant, constant or model-level type that holds the refused construct, the operation for a construct in a body, a precondition, a parameter or a postcondition. An element with a refusal is absent from `Draft.model`. Every other element is lowered whole. A refusal that names no element is an `OnModel`.
 - Raises, as `OnElement` or `OnModel` refusals: every model element and property outside the allow-list below. Every operation and query outside `StdOps`. A `Real` type anywhere (2.26, a-21), a Map comprehension (2.21), an output statement (b-15), an unlabelled `while` (b-16), an unlabelled `while` that holds an `await` (2.7, b-39), a `for` loop (`FOR_LOOP`, trap 3.20), a nested block (`NESTED_BLOCK`), which becomes `AWAIT_IN_NESTED_BLOCK` when the block holds an `await` (2.8, b-46), an `await` that does not open a process step (2.6, b-47), `either` or `with` outside a process step (2.16, 2.17, b-41), a label or `goto` inside an `either` branch or a `with` body (2.18), `with` over a non-Set, and `oclIsEnabled()` outside an invariant's `Formula` (2.20). Each invariant whose `EnabledOf` names a process with a refused step (2.20, b-62). The third form of 2.20, `oclIsEnabled()` on a class with subclasses, cannot reach `ExprLowering`, because generalization is refused.
 - Never: uses `MStatementVisitor` or a default method of `ExpressionVisitor`. It dispatches with a Java `switch` over the concrete class and refuses the `default` branch with `UNKNOWN_STATEMENT` or `UNKNOWN_EXPRESSION`, naming the class. It never lowers an `ExpStdOp` or an `ExpQuery` by its class alone. Owns: the `Ir.Model`.
 
@@ -487,18 +509,24 @@ public final class Slicer {
 }
 final class References {                              // package-private, pure
 	static Refs of(Ir.Action a)                        // preconditions, parameter domains and body
+	static Refs of(Ir.Process p)                       // fairness, the steps, their awaits and Either and With branches
+	static Refs of(Ir.Procedure p)                     // the body and its frame locals
 	static Refs of(Ir.Invariant i)                     // the context class and the formula, EnabledOf included
 	static Refs of(Ir.Query q)
 	static Refs of(Ir.AttrVar a)                       // the owning class and the init: expression
 	static Refs of(Ir.AssocVar a)                      // the classes of both ends
-	static Refs of(Ir.Stmt s)                          // reads, for the init projection
-	static Refs writes(Ir.Stmt s)                      // writes, for the init projection
+	static Refs of(TemporalProperty t)
+	static Refs of(StateReduction r)
+	static Refs of(Ir.RefinementMap m)                 // each mapped expression
+	static Refs of(Ir.Step s)                          // the await of an init step
+	static Refs of(Ir.Stmt s)                          // reads, for the init projection. InlineCall and ProcCall: the arguments and the callee's transitive reads
+	static Refs writes(Ir.Stmt s)                      // writes, for the init projection. InlineCall and ProcCall: the callee's transitive writes
 }
-record Refs(Set<ClassRef> classes, Set<AttrRef> attrs, Set<AssocRef> assocs, Set<OpRef> ops, Set<String> locals)   // ops: called operations and queries, and the processes that EnabledOf names
+record Refs(Set<TypeRef> types, Set<ClassRef> classes, Set<AttrRef> attrs, Set<AssocRef> assocs, Set<OpRef> ops, Set<String> locals)   // ops: called operations and queries, and the processes that EnabledOf names
 ```
 
 - Input: `Draft`. Output: `Outcome<LoweredModel>`. Its `Ir.Model` and `Settings` hold the kept elements only, and its `Slice` lists every element of `Draft.elements`.
-- Refuses: an `OnModel` refusal, or an `OnElement` refusal whose code has no row in the category table or whose element kind the row does not list. The refusal returns every lowering refusal, as a whole-model refusal did before U16 (rule 5). An empty slice, with `EMPTY_SLICE` and one of the three reasons below.
+- Refuses: an `OnModel` refusal, or an `OnElement` refusal whose code has no row in the category table or whose element kind the row does not list. The refusal returns every lowering refusal, as a whole-model refusal did before U16 (rule 5). A temporal property, a state reduction or a refinement map whose `Refs` hold a removed element, with `SETTING_READS_REMOVED`, naming the setting and the removed element, because dropping a property or a reduction would change what the run checks in silence (rule 8). An empty slice, with `EMPTY_SLICE` and one of the three reasons below.
 - Never: reads text or a USE object, drops a precondition, a guard or a statement of a kept element, keeps an element whose reference set holds a removed element, removes an element that no refusal and no reference reaches, or turns a code with no row into an omission. Owns: the `Slice`.
 
 `References` switches over each sealed `Ir` type with no `default` branch, so a variant added to `Ir` fails the compile until it has its references.
@@ -511,10 +539,10 @@ Each row gives one code, or a group of codes that share every column, the elemen
 | --- | --- | --- | --- |
 | `DATA_TYPE`, `SIGNAL` | type | 2 | `Omitted(DEAD_DECLARATION)` |
 | `ENUM_TYPE` | type, attribute | 2 on a type. On an attribute, 4, an enum widened to a string, so 3 on the attribute | `Omitted(DEAD_DECLARATION)` on a type, `RemovedByCode` on an attribute |
-| `POSTCONDITION` | postcondition | 1 | `Omitted(NOT_CHECKED)`. The operation keeps its status |
+| `POSTCONDITION` | operation | 3. USE fails and undoes a call whose postcondition is false, so a spec without the postcondition has more behaviors (category 4 on the operation). U17 checks postconditions on TLC's traces and may restore these operations | `RemovedByCode` on the operation. Its postconditions and its dependents follow through the walk |
 | `INACTIVE_INVARIANT`, `NEGATED_INVARIANT`, `EXISTENTIAL_INVARIANT` | invariant | 1 | `Omitted(NOT_CHECKED)` |
 | `GENERALIZATION`, `ABSTRACT_CLASS`, `STATE_MACHINE` | class | 3 | `RemovedByCode` |
-| `UNKNOWN_MODEL_ELEMENT` | class with no `objects` setting, operation whose parameter has no domain or whose role gives no step | 3 | `RemovedByCode` |
+| `UNKNOWN_MODEL_ELEMENT` | class with no `objects` setting, operation whose parameter has no domain | 3 | `RemovedByCode` |
 | `DERIVED_ATTRIBUTE`, `INIT_READS_STATE` | attribute | 3 | `RemovedByCode` |
 | `REAL_TYPE` | attribute, operation, invariant | 3 on an attribute. In an expression, 4, so 3 on the element that holds it | `RemovedByCode` |
 | `UNKNOWN_TYPE` | attribute | 3 | `RemovedByCode` |
@@ -536,9 +564,9 @@ The walk computes the removed set `R` as a least fixpoint over the reference set
 | --- | --- | --- |
 | 0 | each element that a row with status `RemovedByCode` names | `RemovedByCode` |
 | n + 1 | each element whose owner is in `R`: the attributes, operations and invariants of a removed class, the postconditions of a removed operation, and each association with an end on a removed class | `RemovedByDependency(owner)` |
-| n + 1 | each kept action, invariant, query or attribute whose `Refs` hold an element of `R` | `RemovedByDependency(e)`, with `e` the first element of `R` in its `Refs`, in the order classes, attributes, associations, operations, each sorted by name |
+| n + 1 | each kept action, process, procedure, invariant, query or attribute whose `Refs` hold an element of `R` | `RemovedByDependency(e)`, with `e` the first element of `R` in its `Refs`, in the order classes, attributes, associations, operations, each sorted by name |
 
-The walk stops at the first round that adds nothing. `R` grows and the model is finite, so the walk ends, and `R` does not depend on the order of the elements. A model-level type read by a kept element is a `PluginError`, because the element that reads it was refused with `ENUM_TYPE` or `UNKNOWN_TYPE`. An element with an `Omitted` row and a `Removed` status from another refusal or the walk is `Removed`. After the walk, every element not in `R` and with no `Omitted` row is `Translated`. The `Settings` of the output drops each entry whose element is in `R`, and `leftAlone` drops each operation in `R`.
+The walk stops at the first round that adds nothing. `R` grows and the model is finite, so the walk ends, and `R` does not depend on the order of the elements. A model-level type read by a kept element is a `PluginError`, because the element that reads it was refused with `ENUM_TYPE` or `UNKNOWN_TYPE`. An element with an `Omitted` row and a `Removed` status from another refusal or the walk is `Removed`. After the walk, the slicer checks the temporal properties, the state reduction and the refinement map, and refuses with `SETTING_READS_REMOVED` when one of their `Refs` holds an element of `R`. An operation outside `R` with a SOIL body is `Omitted(NOT_RUN)` when no kept element reaches it. The roots are each operation whose `OpRole` is `SettingsStep`, `ConcurrentCalls` or `ProcessBody`, the init operation, and every kept invariant, query, temporal property, state reduction, refinement map and `assume`. An operation is reached when it is a root or sits in the `Refs.ops` of a reached element, to a fixpoint. A `NOT_RUN` operation stays out of `Next` as before, and the slice is not whole, so the run is a partial pass that `-expect` can name. An unreached query has no effect on a state and stays `Translated`. After that, every element not in `R` and with no `Omitted` status is `Translated`. The `Settings` of the output drops each entry whose element is in `R`.
 
 #### The init projection and `EMPTY_SLICE`
 
@@ -547,22 +575,24 @@ The init operation that `ModelSettings.init` names is projected after the walk. 
 | Top-level statement | Result |
 | --- | --- |
 | `References.writes` is not empty and every element in it is in `R`, or is a local that only dropped statements assign | dropped, with `InitStatementRef` and `RemovedByDependency(first written element)` |
-| any other statement whose `References.of` holds an element of `R` or a local that only dropped statements assign | `EMPTY_SLICE`, reason `INIT_READS_REMOVED`, naming the statement and the element |
+| any other statement whose `References.of` or `References.writes` holds an element of `R` or a local that only dropped statements assign | `EMPTY_SLICE`, reason `INIT_USES_REMOVED`, naming the statement and the element |
 | any other statement | kept unchanged |
+
+The writes and reads of an `InlineCall` or a `ProcCall` are those of the callee, transitively, so a call to a setup operation that writes kept and removed state empties the slice. A `Step.await` of the init body whose `References.of` holds an element of `R` empties the slice with `INIT_USES_REMOVED`, naming the step's label. `InitStatementRef.index` is the index of the `Ir` statement among the top-level `Stmt`s of `Ir.Model.init`, counted from 0 across its steps in order. It is not the index of the USE statement, because a labelled `while` lowers into several steps and a `Goto`.
 
 `EMPTY_SLICE` is a `RefusalCode` with exit 4, as every refusal but `TLC_TIMEOUT`. Its argument is one `EmptySliceReason`:
 
 ```
-enum EmptySliceReason { INIT_READS_REMOVED, INIT_OPERATION_REMOVED, NO_CLASS }
+enum EmptySliceReason { INIT_USES_REMOVED, INIT_OPERATION_REMOVED, NO_CLASS }
 ```
 
 | Reason | When | Site |
 | --- | --- | --- |
-| `INIT_READS_REMOVED` | a kept top-level init statement reads removed state | the init operation, and the statement's index and the removed element in the message |
+| `INIT_USES_REMOVED` | a kept top-level init statement reads or writes removed state, or an init step's `await` reads it | the init operation, and the statement's index and the removed element in the message |
 | `INIT_OPERATION_REMOVED` | the init operation is in `R` | the init operation |
 | `NO_CLASS` | the kept model has no pool, the case of a model with no class and no refusal included | `-` |
 
-A refused run leaves no `.tla` or `.cfg` file, as every refusal does. `Slicer` refuses a model with no class before the core, so the core never sees one. The `PluginError` "a model without a pooled class lands in U3" in `CheckPlanner` stays as a contract check that no input reaches.
+A refused run leaves no `.tla` or `.cfg` file, as every refusal does. Rule 2 of `tla-plugin-block-refusal.md` names `VACUOUS_RUN` for an empty init. `EMPTY_SLICE` replaces it there, because the slicer refuses before TLC runs. `Slicer` refuses a model with no class before the core, so the core never sees one. The `PluginError` "a model without a pooled class lands in U3" in `CheckPlanner` stays as a contract check that no input reaches.
 
 ### ModelAnalysis
 - Input: `Ir.Model` and `Settings`. Output: `Outcome<CheckedModel>`.
@@ -587,7 +617,7 @@ Deadlock checking is on by default (trap 3.7), so a `View` needs it turned off i
 - Input: `Program`. Output: `GeneratedSpec`. It is a total function and never refuses. Each `SpecAction` names the model element its action comes from, so a never-enabled action maps to an element without a second naming table.
 - Never: decides scope. A case it cannot write means an earlier stage broke its contract, so it throws `PluginError`. Owns: the text.
 
-The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. If U12 encodes the bags of a-11 with the standard `Bags` module, the `EXTENDS` line adds `Bags`, and `Naming` reserves `Bags` as a module name and the operator names it defines. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`.
+The emitter writes TLA+ directly, with the state encoding that PlusCal would give: a `pc` function per process set, a `stack` per process for procedures, and one frame variable per procedure local (inventory 1.12). It fully parenthesizes every compound subexpression and never writes a bulleted `/\` or `\/` list, which rules out tla.md rules 10 and 13 (trap 3.15). It writes `EXTENDS Integers, Sequences, FiniteSets, TLC` in every module (trap 3.14), `Map` literals and `put` as `:>` and `@@`, never `EXCEPT` (1.20), and the `Prelude` operators into each module. If U12 encodes the bags of a-11 with the standard `Bags` module, the `EXTENDS` line adds `Bags`, and `Naming` reserves `Bags` as a module name and the operator names it defines. The first line of every generated file is a header comment that names the plugin, the USE model and a digest of the whole `GeneratedSpec`. The lines after it in the same comment list each removed element of `Program.slice` with its code or `depends` element, and each omitted element with its reason, in the format of the slice line of `Reporter`, or `none`.
 
 ### SpecWriter
 - Input: `GeneratedSpec` and an output directory, or, for `clear`, the USE model's name and the output directory. Output: `Outcome<SpecFiles>`, or, for `clear`, the deleted files.
@@ -606,8 +636,9 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
 It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>` on every run, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it. The dump costs at most the 35% that U14 measured for TLC's coverage on the largest spec of the perf checks. Above that, the runner counts edges from TLC's coverage instead, and `decisions.tsv` records why.
 
 ### Reporter
-- Input: any `Outcome`. Output: lines on USE's console. Each refusal goes through `Log.error(line, 4)`, or `Log.error(line, 5)` for `TLC_TIMEOUT`. Each `TlcVerdict` other than `NoError` goes through `Log.error(line, status)` with the status of its outcome. A `partial_pass` goes through `Log.error(line, 3)`, with a line that names each element of `unexpected`, or of the whole slice and `neverEnabled` without `-expect`. Each element of `expectedButTranslated` gets one console line and no status. A `PluginError` goes through `Log.error(line)`, with no status, so a `-q` run exits 2 as it does for any USE error. A `-q` run exits 0 only on a written spec or `NoError` (trap 3.17). The `PROPERTY_VIOLATED` line joins the violated names with `, ` (#206).
-- Scope line: a `NoError` prints one line before any refusal of the shell, `tla: scope actions=<names> left_alone=<Class::op,...> invariants=<names> properties=<names> removed=<element(code|depends element),...> omitted=<element(not_checked|dead_declaration),...> never_enabled=<elements> distinct_states=<n> initial_states=<n>`, with `none` for an empty list. The action names come from the `Next` line of the generated module, the operations from `LoweredModel.leftAlone`, the invariants and properties from the cfg, `removed` and `omitted` from `LoweredModel.slice`, `never_enabled` from `RunScope`, and the counts from TLC.
+- Input: any `Outcome`. Output: lines on USE's console. Each refusal goes through `Log.error(line, 4)`, or `Log.error(line, 5)` for `TLC_TIMEOUT`. Each `TlcVerdict` other than `NoError` goes through `Log.error(line, status)` with the status of its outcome. A `partial_pass` goes through `Log.error(line, 3)`, with a line that names each element of `unexpected`, or of the whole slice and `neverEnabled` without `-expect`. A `generated_partial` goes through `Log.error(line, 3)`, with a line that names each removed and omitted element. Each element of `expectedButTranslated` gets one plain console line, never through `Log.error`, so it sets no status and a `-q` run does not exit 2 for it. A `PluginError` goes through `Log.error(line)`, with no status, so a `-q` run exits 2 as it does for any USE error. A `-q` run exits 0 only on a written spec or `NoError` (trap 3.17). The `PROPERTY_VIOLATED` line joins the violated names with `, ` (#206).
+- Slice line: every `Ok` of `ModelReader.read` prints one plain line, with or without `-check` and whatever a later stage returns, `tla: slice removed=<element(code|depends element),...> omitted=<element(not_checked|dead_declaration|not_run),...>`, with `none` for an empty list, from `LoweredModel.slice`.
+- Scope line: a `NoError` prints one line before any refusal of the shell, `tla: scope actions=<names> invariants=<names> properties=<names> never_enabled=<elements> distinct_states=<n> initial_states=<n>`, with `none` for an empty list. The action names come from the `Next` line of the generated module, the invariants and properties from the cfg, `never_enabled` from `RunScope`, and the counts from TLC. The operations that no action runs are the `not_run` entries of the slice line.
 - Never: prints a refusal as a warning, a success line next to a refusal other than the scope line, or a partial pass with status 0 unless `RunScope` gave `pass`. Owns: the console.
 
 ## Boundaries
@@ -644,19 +675,20 @@ The self-model holds the table, and the build generates `org.tzi.use.tla.api.Ver
 | `outcome` in the verdict file | `-q` status | When |
 | --- | --- | --- |
 | `pass` | 0 | TLC found no error, the distinct states exceed the initial states, and `RunScope` gave `pass`: the slice is whole and every action labels an edge, or `-expect` names every element that would make the run a partial pass |
-| `generated` | 0 | `tla` without `-check` wrote the spec and did not call TLC |
+| `generated` | 0 | `tla` without `-check` wrote the spec of a whole slice and did not call TLC |
+| `generated_partial` | 3 | `tla` without `-check` wrote the spec of a slice that is not whole and did not call TLC |
 | none | 1 | USE's final `check` failed and nothing else was reported |
 | `internal_error` | 2 | `PluginError` (`INTERNAL_ERROR`), or an error with no status |
 | `partial_pass` | 3 | TLC found no error, the distinct states exceed the initial states, and the slice is not whole or an action labels no edge of TLC's graph, unless `-expect` names every removed, omitted and never-enabled element |
-| `refused` | 4 | Any refusal but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES` and `EMPTY_SLICE` included |
+| `refused` | 4 | Any refusal but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES`, `EMPTY_SLICE`, `SETTING_READS_REMOVED`, `DEADLOCK_ON_SLICE` and `PROPERTY_ON_SLICE` included |
 | `timeout` | 5 | `TLC_TIMEOUT` |
 | `assumption_false` | 10 | `AssumptionFalse` |
-| `deadlock` | 11 | `Deadlock` |
+| `deadlock` | 11 | `Deadlock` on a slice with no removed step |
 | `invariant_violated` | 12 | `InvariantViolated` |
-| `property_violated` | 13 | `PropertyViolated` |
+| `property_violated` | 13 | `PropertyViolated` on a slice with no removed step |
 | `evaluation_error` | 14 | `EvaluationError` |
 
-The statuses 10 to 14 are TLC's own exit statuses. A status that two outcomes share would hide one of them. Status 0 is the one exception. Only a run with `-check` gives `pass`, and only a run without it gives `generated`. The plugin's own 5 differs from the 124 of GNU `timeout`.
+The statuses 10 to 14 are TLC's own exit statuses. A status that two outcomes share would hide one of them. Statuses 0 and 3 are the exceptions. Only a run with `-check` gives `pass` or `partial_pass`, and only a run without it gives `generated` or `generated_partial`. The plugin's own 5 differs from the 124 of GNU `timeout`.
 
 The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one JSON object on one line with a trailing newline, and its keys come in this order.
 
@@ -664,7 +696,7 @@ The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one 
 - `model`: the USE model's name, or `null` when no model is loaded.
 - `outcome` and `exit_status`: the row of the table.
 - A run with TLC's "no error" adds `distinct_states`, `initial_states` and `actions`, the names that `Next` joins. `ONLY_INITIAL_STATES` has these counts and `refusals` as well.
-- A run that reaches TLC adds `slice` and `never_enabled`. `slice` lists every element of the model once, in model order, as an object with `kind`, `element` and `status` (`translated`, `omitted` or `removed`). An omitted element adds `reason` (`not_checked` or `dead_declaration`). A removed element adds `code`, the code of its first cause, or `depends`, the element it reads. `never_enabled` lists the never-enabled elements.
+- Every run whose `ModelReader.read` returned `Ok` adds `slice`, with or without `-check`. A run that reaches TLC adds `never_enabled`. `slice` lists every element of the model once, in model order, as an object with `kind`, `element` and `status` (`translated`, `omitted` or `removed`). An omitted element adds `reason` (`not_checked`, `dead_declaration` or `not_run`). A removed element adds `code`, the code of its first cause, or `depends`, the element it reads. `never_enabled` lists the never-enabled elements.
 - A run with `-expect` adds `unexpected` and `expected_translated`.
 - `RunVerdict` carries these fields as `Optional<Slice> slice` and the three lists of `RunScope`.
 - A violation adds `violated`, the list of names that TLC prints (`PropertyViolated` carries a list), and `steps`.
@@ -679,7 +711,7 @@ The file is deleted when the command starts and written last, so a reader never 
 
 U1 builds a differential harness, `ClaimHarness`, in `plugins/TlaPlugin/src/test/`, in package `org.tzi.use.tla.harness`. It reaches the plugin through the shell command, the production ports and the test ports `ReadTestPort` and `CoreTestPort`, and through no package-private member. It runs each claim of `claims-a.tsv` and `claims-b.tsv` on the real tools.
 
-1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records, and gives each claim the `unit` and the typed `predicate` of its `coverage.tsv` row. A row is live when its unit has closed, and pending otherwise. The harness skips and counts a pending row. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)` or `Refused(code, element)`. A predicate the parser cannot place fails the harness.
+1. **Parse the claims.** `ClaimParser` reads the two TSV files into `Claim` records, and gives each claim the `unit` and the typed `predicate` of its `coverage.tsv` row. A row is live when its unit has closed, and pending otherwise. The harness skips and counts a pending row. The `predicate` column becomes one variant of a sealed `ClaimPredicate`: `VerdictEquals`, `DistinctStatesEqual(n)`, `ReachableValuesEqual(projection)`, `InitialStateEqual`, `ValuesPerStateEqual(query)`, `TraceLengthEqual(n)`, `Refused(code, element)` or `Removed(code, element)`. `Removed` holds when the run writes a spec and the verdict file lists the element as `removed` with that code. A predicate the parser cannot place fails the harness.
 2. **Run USE.** The harness runs the claim's scenario in the real USE build, `java -jar use-gui.jar -nogui -q`, with a timeout (trap 3.21). It fails on any error line in the output, not on the exit code alone (trap 3.17), and it counts an `N/A` invariant as a failure (trap 3.18).
 3. **Run the plugin.** The harness runs the claim, and later its mutant, in process: `ReadTestPort.read`, `CoreTestPort.plan`, `CoreTestPort.emit`, `SpecWriter.write` and `TlcRunner.check`. The scenario's last command in step 2 is `tla -check <dir>`. The harness fails when the digest in that run's generated header differs from the digest of the in-process run (kapp667/use4llm-plugins#241, M6). A refused claim reads the refusal from the console output of the step 2 run (class 4.10).
 4. **Run the judge.** The harness runs TLC on the claim's judge and cfg from `handover/judges/` with the pinned jar and one worker.
@@ -692,7 +724,7 @@ record ProgramChange(UnaryOperator<Program> change)   // a proved claim: applied
 record DisableRule(RefusalCode code)                  // a refused claim: in the disabled set of ReadTestPort.read and CoreTestPort.plan
 ```
 
-A `ProgramChange` edits the IR, the plan or the prelude. A change to the IR builds its `Program` with `CoreTestPort.withModel`. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the harness writes the spec with `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 no refusal names `op_print` or `Buf::blockwait` (inventory 4.7).
+A `ProgramChange` edits the IR, the plan or the prelude. A change to the IR builds its `Program` with `CoreTestPort.withModel`. For a-4 it makes `Range(3, 1)` non-empty. For a-16 it replaces `MapGet`'s prelude operator with a bare function application. For b-25 it replaces `Viewed` with a `Safety` that has no view. Under a `DisableRule`, the stage that owns the code accepts the construct and lowers it as the broken variant states, most often as `Skip`, and the harness writes the spec with `SpecWriter`. The predicate must then fail. For b-7 a spec file exists afterwards, and for b-15 and b-46 the verdict file lists `op_print` or `Buf::blockwait` as translated, not removed (inventory 4.7).
 
 The coverage table below becomes `plugins/TlaPlugin/src/test/resources/coverage.tsv` in the scaffold unit, which is then its one copy. Each row has a `unit` column and a typed `predicate` column. The coverage test fails when the ids differ from the ids of `claims-a.tsv` and `claims-b.tsv`, when a live row has no `Mutation`, and, from U13, on any pending row. Claim b-5 sets `N = 0`, which USE's `constants` command refuses (read: claim b-5). The harness calls `ReadTestPort.read` with those values, then `TlaGenerator.generate`, `SpecWriter.write` and `TlcRunner.check`, and compares TLC's `AssumptionFalse(Positive)` with USE's refusal of the same values. It is the one claim with no shell run to compare. Claims b-25 and b-26 run TLC with a `VIEW` and an `ACTION_CONSTRAINT`, but `s5-s5.use` carries no annotation for either (read). The scaffold spec writer adds the two annotation keys and a model copy that uses them.
 
@@ -700,7 +732,7 @@ Claims b-12 to b-14 share `models/b/probe-soil.use` with the refused b-15 and b-
 
 ## Coverage
 
-A refused claim names the module that refuses it. "Prelude" is the `Prelude.STANDARD` that the emitter writes. Every proved claim also passes through `Emitter` and `TlcRunner`, which the table lists only where they carry the meaning.
+A refused claim names the module that refuses it. A removed claim names the module that raises the code and `Slicer`, which removes the element. "Prelude" is the `Prelude.STANDARD` that the emitter writes. Every proved claim also passes through `Emitter` and `TlcRunner`, which the table lists only where they carry the meaning.
 
 | Claim | Status | Answered by | Note |
 | --- | --- | --- | --- |
@@ -724,9 +756,9 @@ A refused claim names the module that refuses it. "Prelude" is the `Prelude.STAN
 | a-18 | proved | ExprLowering, Prelude | `FunctionSet` |
 | a-19 | proved | ExprLowering, Prelude | Undefined element gives `Undef` |
 | a-20 | refused | Prelude, TlcRunner | Guard stops TLC past 65536 maps |
-| a-21 | refused | StateLowering, ExprLowering | `REAL_TYPE` |
-| a-22 | refused | ExprLowering | `BARE_POW` |
-| a-23 | refused | ExprLowering | `SORT_STRING_KEY` |
+| a-21 | removed | StateLowering, ExprLowering, Slicer | `Removed(REAL_TYPE, C::r)` |
+| a-22 | removed | ExprLowering, Slicer | `Removed(BARE_POW, <element>)` |
+| a-23 | removed | ExprLowering, Slicer | `Removed(SORT_STRING_KEY, <element>)` |
 | b-1 | proved | Emitter | Module and `EXTENDS` |
 | b-2 | proved | ExprLowering, Emitter | Query operations as operators |
 | b-3 | proved | SessionReader, StateLowering, Emitter | `CONSTANTS` and their cfg values |
@@ -739,8 +771,8 @@ A refused claim names the module that refuses it. "Prelude" is the `Prelude.STAN
 | b-12 | proved | BodyLowering | Runs on a copy of `probe-soil.use` without the refused operations, `col` and `os` (kapp667/use4llm-plugins#239) |
 | b-13 | proved | BodyLowering | As b-12 |
 | b-14 | proved | BodyLowering | As b-12 |
-| b-15 | refused | BodyLowering | `OUTPUT_STATEMENT`. No spec is written, so it has no action for `op_print` |
-| b-16 | refused | BodyLowering | `UNLABELLED_WHILE` |
+| b-15 | removed | BodyLowering, Slicer | `Removed(OUTPUT_STATEMENT, op_print)`. The spec has no action for `op_print` |
+| b-16 | removed | BodyLowering, Slicer | `Removed(UNLABELLED_WHILE, <operation>)` |
 | b-17 | proved | SettingsParser, CheckPlanner | `ProcessBody(NONE)` |
 | b-18 | proved | SettingsParser, CheckPlanner | `ProcessBody(WEAK)` |
 | b-19 | proved | BodyLowering, CheckPlanner | `ConcurrentCalls`, leads-to |
@@ -760,13 +792,13 @@ A refused claim names the module that refuses it. "Prelude" is the `Prelude.STAN
 | b-34 | proved | BodyLowering | `Assert` |
 | b-36 | proved | BodyLowering | Undefined assertion fails the call |
 | b-38 | proved | BodyLowering | Jump to the opening label |
-| b-39 | refused | BodyLowering | `UNLABELLED_WHILE_AWAIT` |
-| b-41 | refused | BodyLowering | `CHOICE_OUTSIDE_PROCESS` |
+| b-39 | removed | BodyLowering, Slicer | `Removed(UNLABELLED_WHILE_AWAIT, <operation>)` |
+| b-41 | removed | BodyLowering, Slicer | `Removed(CHOICE_OUTSIDE_PROCESS, <operation>)` |
 | b-43 | proved | BodyLowering | `await` in a labelled `while` |
 | b-44 | proved | BodyLowering | `await` in an `if` branch |
 | b-45 | proved | BodyLowering | Holding `await` adds no step boundary (1.7) |
-| b-46 | refused | BodyLowering | `AWAIT_IN_NESTED_BLOCK` |
-| b-47 | refused | BodyLowering | `AWAIT_NOT_FIRST` |
+| b-46 | removed | BodyLowering, Slicer | `Removed(AWAIT_IN_NESTED_BLOCK, Buf::blockwait)` |
+| b-47 | removed | BodyLowering, Slicer | `Removed(AWAIT_NOT_FIRST, <operation>)` |
 | b-48 | proved | BodyLowering | |
 | b-50 | proved | BodyLowering | |
 | b-51 | proved | BodyLowering | |
@@ -777,7 +809,7 @@ A refused claim names the module that refuses it. "Prelude" is the `Prelude.STAN
 | b-57 | refused | ModelAnalysis | `RECURSIVE_PROCEDURE` |
 | b-58 | refused | ModelAnalysis | `PROCEDURE_RESULT` |
 | b-60 | proved | ExprLowering, Emitter | `Formula.EnabledOf` |
-| b-62 | refused | Lowering | `ENABLED_OUTSIDE_INVARIANT` on the step, `ENABLED_OF_REFUSED_STEP` on each of the 3 invariants |
+| b-62 | removed | Lowering, Slicer | `Removed(ENABLED_OUTSIDE_INVARIANT, <step>)`, and `Removed(ENABLED_OF_REFUSED_STEP, <invariant>)` on each of the 3 invariants |
 
 The table has 23 rows from `claims-a.tsv` and 51 from `claims-b.tsv`, 74 in all. Recount with `awk -F'\t' 'FNR>1' claims-a.tsv claims-b.tsv | wc -l` in `p2p/tla-plugin/handover/`.
 
