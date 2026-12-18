@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `f281edcd`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
+Sync commit: `8f2408c6`. It adds `GeneratedActions` to the TLA+ plugin pattern of the handover row of
+`ci/rerun-scope.tsv`: the test reads handover models through `tla.handover`, as its siblings do. `ci/rerun-scope.sh --config=ci`
+failed on that test before the change and passed after it. No journey's steps changed. The previous sync commit was `f281edcd`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
 
 At `f281edcd`, `build/model.toml` changed by two entries since `97e54ce8`: the class `GeneratedActionsTest` joins the TLA+
