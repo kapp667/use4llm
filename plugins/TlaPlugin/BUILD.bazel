@@ -34,7 +34,7 @@ java_library(
         "-Werror",
         "-XDcompilePolicy=simple",
         "--should-stop=ifError=FLOW",
-        "'-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR'",
+        "'-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=org.tzi.use.tla.read.slice'",
     ],
     plugins = [
         "//build/java:errorprone",

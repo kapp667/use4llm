@@ -5,9 +5,7 @@ import java.util.List;
 import org.tzi.use.tla.api.AssumptionFalse;
 import org.tzi.use.tla.api.EvaluationError;
 import org.tzi.use.tla.api.GeneratedSpec;
-import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.NoError;
-import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.Refusal;
@@ -47,11 +45,42 @@ final class Reporter {
 		}
 	}
 
-	static void scope(NoError done, List<String> actions, LoweredModel lowered, GeneratedSpec spec) {
+	static void scope(NoError done, List<String> actions, List<org.tzi.use.tla.api.ElementRef> neverEnabled, GeneratedSpec spec) {
 		System.out.println("tla: scope actions=" + names(actions)
-				+ " left_alone=" + names(lowered.leftAlone().stream().map(OpRef::toString).sorted().toList())
 				+ " invariants=" + names(cfgEntries(spec.cfg(), "INVARIANT ")) + " properties=" + names(cfgEntries(spec.cfg(), "PROPERTY "))
+				+ " never_enabled=" + names(neverEnabled.stream().map(Object::toString).toList())
 				+ " distinct_states=" + done.distinct() + " initial_states=" + done.initial());
+	}
+
+	/** The slice line of every Ok of the model reader. */
+	static void slice(org.tzi.use.tla.api.Slice slice) {
+		System.out.println("tla: slice " + slice.text());
+	}
+
+	/** A spec written for a slice that is not whole: status 3. */
+	static void generatedPartial(org.tzi.use.tla.api.Slice slice) {
+		Log.error("tla: GENERATED_PARTIAL the spec leaves out " + names(outside(slice)), VerdictOutcome.GENERATED_PARTIAL.status());
+	}
+
+	/** A partial pass: status 3, naming each element that the run did not cover and that -expect, if given, does not name. */
+	static void partialPass(org.tzi.use.tla.api.RunScope scope, org.tzi.use.tla.api.Slice slice, boolean expect) {
+		List<String> left = new java.util.ArrayList<>();
+		if (expect) {
+			scope.unexpected().forEach(e -> left.add(e.toString()));
+		} else {
+			left.addAll(outside(slice));
+			scope.neverEnabled().stream().map(Object::toString).filter(e -> !left.contains(e)).forEach(left::add);
+		}
+		Log.error("tla: PARTIAL_PASS the run did not cover " + names(left), VerdictOutcome.PARTIAL_PASS.status());
+	}
+
+	/** An entry of the -expect file that the run covers: a plain line, which sets no status. */
+	static void expectedButTranslated(List<String> entries) {
+		entries.forEach(e -> System.out.println("tla: expected " + e + " is translated"));
+	}
+
+	private static List<String> outside(org.tzi.use.tla.api.Slice slice) {
+		return slice.entries().stream().filter(e -> !(e.status() instanceof org.tzi.use.tla.api.Translated)).map(e -> e.element().toString()).toList();
 	}
 
 	private static List<String> cfgEntries(String cfg, String keyword) {

@@ -18,7 +18,7 @@ public final class CoreTestPort {
 
 	/** The program with another model, the names and the plan kept. */
 	public static Program withModel(Program program, Ir.Model changed) {
-		return new Program(new CheckedModel(changed, program.model().names()), program.plan(), program.prelude());
+		return new Program(new CheckedModel(changed, program.model().names()), program.plan(), program.prelude(), program.slice());
 	}
 
 	public static GeneratedSpec emit(Program program) {

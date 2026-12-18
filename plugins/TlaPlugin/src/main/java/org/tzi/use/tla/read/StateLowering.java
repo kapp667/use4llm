@@ -10,7 +10,6 @@ import org.tzi.use.tla.api.ClassRef;
 import org.tzi.use.tla.api.ClassSettings;
 import org.tzi.use.tla.api.ConcurrentCalls;
 import org.tzi.use.tla.api.Ir;
-import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.OpRef;
 import org.tzi.use.tla.api.OpRole;
 import org.tzi.use.tla.api.ProcessBody;
@@ -59,11 +58,11 @@ final class StateLowering {
 		this.model = source.model();
 	}
 
-	static LoweredModel lower(Source source, Settings settings, Refusals refusals) {
+	static org.tzi.use.tla.api.Draft lower(Source source, Settings settings, Refusals refusals) {
 		return new StateLowering(source, settings, refusals).run();
 	}
 
-	private LoweredModel run() {
+	private org.tzi.use.tla.api.Draft run() {
 		modelLevel();
 		List<MClass> classes = new ArrayList<>();
 		for (MClass cls : model.classes()) {
@@ -88,14 +87,10 @@ final class StateLowering {
 			}
 		}
 		Optional<Ir.InitCall> init = Optional.empty();
-		List<OpRef> leftAlone = new ArrayList<>();
 		for (MClass cls : classes) {
 			for (MOperation op : sorted(cls.operations())) {
 				Optional<Ir.Action> call = operation(cls, op);
 				call.ifPresent(actions::add);
-				if (call.isEmpty() && !op.hasExpression() && !settings.model().init().equals(Optional.of(opRef(cls, op)))) {
-					leftAlone.add(opRef(cls, op));
-				}
 				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
 					OpRef ref = opRef(cls, op);
 					init = Optional.of(new Ir.InitCall(ref, BodyLowering.lower(refusals, ref, op.getStatement())));
@@ -104,13 +99,57 @@ final class StateLowering {
 		}
 		List<Ir.Invariant> invariants = invariants();
 		Optional<Ir.Refinement> refinement = refinement();
-		for (Ir.Action a : actions) {
-			if (a instanceof Ir.Processes p) {
-				p.procedures().forEach(q -> leftAlone.remove(q.op()));
+		Ir.Model lowered = new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
+		List<org.tzi.use.tla.api.ElementRef> elements = elements(classes);
+		return new org.tzi.use.tla.api.Draft(lowered, settings, elements, onElements(elements), soilBodies(classes));
+	}
+
+	/** Every element of the model, in model order: types, then each class with its attributes and operations, then associations, invariants and constants. */
+	private List<org.tzi.use.tla.api.ElementRef> elements(List<MClass> classes) {
+		List<org.tzi.use.tla.api.ElementRef> out = new ArrayList<>();
+		model.enumTypes().forEach(e -> out.add(new org.tzi.use.tla.api.TypeRef(e.name())));
+		model.dataTypes().forEach(d -> out.add(new org.tzi.use.tla.api.TypeRef(d.name())));
+		model.getSignals().forEach(s -> out.add(new org.tzi.use.tla.api.TypeRef(s.name())));
+		for (MClass cls : classes) {
+			out.add(new ClassRef(cls.name()));
+			List<MAttribute> own = new ArrayList<>(cls.attributes());
+			own.sort(Comparator.comparingInt(MAttribute::getPositionInModel).thenComparing(MAttribute::name));
+			own.forEach(a -> out.add(new Ir.AttrRef(new ClassRef(cls.name()), a.name())));
+			for (MOperation op : sorted(cls.operations())) {
+				OpRef ref = opRef(cls, op);
+				out.add(ref);
+				op.postConditions().forEach(post -> out.add(new org.tzi.use.tla.api.PostconditionRef(ref, post.name())));
 			}
 		}
-		Ir.Model lowered = new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
-		return new LoweredModel(lowered, settings, leftAlone);
+		List<MAssociation> assocs = new ArrayList<>(model.associations());
+		assocs.sort(Comparator.comparing(MAssociation::name));
+		assocs.forEach(a -> out.add(new org.tzi.use.tla.api.AssocRef(a.name())));
+		List<MClassInvariant> invs = new ArrayList<>(model.classInvariants());
+		invs.sort(Comparator.comparingInt(MClassInvariant::getPositionInModel).thenComparing(MClassInvariant::qualifiedName));
+		invs.forEach(i -> out.add(new org.tzi.use.tla.api.InvariantName(new ClassRef(i.cls().name()), i.name().substring(i.name().lastIndexOf(':') + 1))));
+		new java.util.TreeSet<>(model.constants().keySet()).forEach(c -> out.add(new org.tzi.use.tla.api.ConstantRef(c)));
+		return out;
+	}
+
+	/** Each refusal on the element its site names, or on the model when the site names no element or several. */
+	private List<org.tzi.use.tla.api.LoweringRefusal> onElements(List<org.tzi.use.tla.api.ElementRef> elements) {
+		Map<String, List<org.tzi.use.tla.api.ElementRef>> bySite = new java.util.HashMap<>();
+		elements.forEach(e -> bySite.computeIfAbsent(e.toString(), k -> new ArrayList<>()).add(e));
+		List<org.tzi.use.tla.api.LoweringRefusal> out = new ArrayList<>();
+		for (org.tzi.use.tla.api.Refusal r : refusals.all()) {
+			List<org.tzi.use.tla.api.ElementRef> named = bySite.getOrDefault(r.site().element(), List.of());
+			out.add(named.size() == 1 ? new org.tzi.use.tla.api.OnElement(named.get(0), r) : new org.tzi.use.tla.api.OnModel(r));
+		}
+		return out;
+	}
+
+	/** The operations that USE can run: a SOIL body, or no body at all, which USE runs by openter and opexit. Not a query. */
+	private static java.util.Set<OpRef> soilBodies(List<MClass> classes) {
+		java.util.Set<OpRef> out = new java.util.LinkedHashSet<>();
+		for (MClass cls : classes) {
+			cls.operations().stream().filter(op -> !op.hasExpression()).forEach(op -> out.add(opRef(cls, op)));
+		}
+		return out;
 	}
 
 	/**

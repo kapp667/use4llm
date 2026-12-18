@@ -24,6 +24,7 @@ java_plugin(
     deps = [
         "@m2_tla//:com_google_errorprone_error_prone_core",
         "@m2_tla//:io_github_eisop_dataflow_errorprone",
+        "@m2_tla//:com_uber_nullaway_nullaway",
     ],
     visibility = ["//visibility:public"],
 )
