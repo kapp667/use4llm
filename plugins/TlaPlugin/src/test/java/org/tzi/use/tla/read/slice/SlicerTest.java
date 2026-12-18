@@ -283,12 +283,17 @@ class SlicerTest {
 		return assertInstanceOf(Refused.class, out, out.toString());
 	}
 
-	private static void assertEmptySlice(Outcome<LoweredModel> out, String reason) {
+	/** The head refusal is EMPTY_SLICE with the reason, then the draft's own refusal, in draft order. */
+	private static Refusal assertEmptySlice(Outcome<LoweredModel> out, String reason, RefusalCode thenCode, ElementRef thenSite) {
 		Refused<LoweredModel> refused = refused(out);
-		assertEquals(1, refused.refusals().toList().size(), refused.toString());
-		Refusal only = refused.refusals().head();
-		assertEquals(RefusalCode.EMPTY_SLICE, only.code());
-		assertTrue(only.message().contains(reason), "the reason " + reason + " in " + only.message());
+		List<Refusal> all = refused.refusals().toList();
+		assertEquals(2, all.size(), refused.toString());
+		Refusal head = refused.refusals().head();
+		assertEquals(RefusalCode.EMPTY_SLICE, head.code());
+		assertTrue(head.message().contains(reason), "the reason " + reason + " in " + head.message());
+		assertEquals(thenCode, all.get(1).code(), refused.toString());
+		assertEquals(thenSite.toString(), all.get(1).site().element(), refused.toString());
+		return head;
 	}
 
 	// ---- S1, S2: the category table ----
@@ -621,7 +626,7 @@ class SlicerTest {
 		Ir.Body initBody = body(new Ir.Create(new Ir.LocalRef("c"), C), new Ir.ProcCall(both, new Ir.VarRead("c"), List.of()));
 		Fx fx = initFixture(initBody).element(both).action(step(both, List.of(), assign(attr(C, "n"), 1), assign(attr(C, "r"), 1)))
 				.role(both, settingsStep());
-		assertEmptySlice(slice(fx), "INIT_USES_REMOVED");
+		assertEmptySlice(slice(fx), "INIT_USES_REMOVED", RefusalCode.REAL_TYPE, attr(C, "r"));
 	}
 
 	@Test
@@ -629,9 +634,8 @@ class SlicerTest {
 		Ir.Body initBody = new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef("waitForR"), Optional.of(compare(Ir.CompareOp.GT, read(attr(C, "r")), 0)),
 				List.of(new Ir.Skip()))));
 		Outcome<LoweredModel> out = slice(initFixture(initBody));
-		assertEmptySlice(out, "INIT_USES_REMOVED");
-		Refusal only = refused(out).refusals().head();
-		assertTrue((only.message() + only.site().element()).contains("waitForR"), only.message());
+		Refusal head = assertEmptySlice(out, "INIT_USES_REMOVED", RefusalCode.REAL_TYPE, attr(C, "r"));
+		assertTrue((head.message() + head.site().element()).contains("waitForR"), head.message());
 	}
 
 	@Test
@@ -639,18 +643,21 @@ class SlicerTest {
 		Ir.AttrRef n = attr(C, "n");
 		OpRef setup = op(C, "setup");
 		Fx fx = new Fx().clazz(C, n, setup).attr(n).initNamed(setup).refuse(on(setup, RefusalCode.UNKNOWN_OPERATION));
-		assertEmptySlice(slice(fx), "INIT_OPERATION_REMOVED");
+		assertEmptySlice(slice(fx), "INIT_OPERATION_REMOVED", RefusalCode.UNKNOWN_OPERATION, setup);
 	}
 
 	@Test
 	void S14_aDraftWithNoClassIsRefusedAsNoClassWithNoElementAndNoPluginError() {
 		Outcome<LoweredModel> none = slice(new Fx().element(new TypeRef("t")));
-		assertEmptySlice(none, "NO_CLASS");
-		assertEquals("-", refused(none).refusals().head().site().element());
+		Refused<LoweredModel> noPool = refused(none);
+		assertEquals(1, noPool.refusals().toList().size(), noPool.toString());
+		assertEquals(RefusalCode.EMPTY_SLICE, noPool.refusals().head().code());
+		assertTrue(noPool.refusals().head().message().contains("NO_CLASS"), noPool.toString());
+		assertEquals("-", noPool.refusals().head().site().element());
 		ClassRef only = new ClassRef("D");
 		Outcome<LoweredModel> removed = slice(new Fx().clazz(only, attr(only, "n")).refuse(on(only, RefusalCode.GENERALIZATION)));
-		assertEmptySlice(removed, "NO_CLASS");
-		assertEquals("-", refused(removed).refusals().head().site().element());
+		Refusal head = assertEmptySlice(removed, "NO_CLASS", RefusalCode.GENERALIZATION, only);
+		assertEquals("-", head.site().element());
 	}
 
 	// ---- S15, S16 ----

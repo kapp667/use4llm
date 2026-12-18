@@ -56,7 +56,7 @@ b-34	PROVED	BodyLowering	U3	VerdictEquals	AssertAsInvariant	Assert
 b-36	PROVED	BodyLowering	U3	VerdictEquals	AssertAcceptsUndef	Undefined assertion fails the call
 b-38	PROVED	BodyLowering	U5	ReachableValuesEqual(n, k)	GotoDropped	Jump to the opening label
 b-39	REFUSED	BodyLowering	U5	Removed(UNLABELLED_WHILE_AWAIT, Buf::consume)	DisableUnlabelledWhileAwait	UNLABELLED_WHILE_AWAIT
-b-41	REFUSED	BodyLowering	U7	Removed(CHOICE_OUTSIDE_PROCESS, World::setup)	DisableChoiceOutsideProcess	CHOICE_OUTSIDE_PROCESS
+b-41	REFUSED	BodyLowering	U7	Refused(CHOICE_OUTSIDE_PROCESS, World::setup)	DisableChoiceOutsideProcess	CHOICE_OUTSIDE_PROCESS
 b-43	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in a labelled while
 b-44	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysBlocks	await in an if branch
 b-45	PROVED	BodyLowering	U5	ReachableValuesEqual(projected state sets)	AwaitAlwaysCuts	Holding await adds no step boundary (1.7)

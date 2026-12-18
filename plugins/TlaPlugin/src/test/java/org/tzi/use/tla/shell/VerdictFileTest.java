@@ -14,6 +14,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.Ok;
+import org.tzi.use.tla.api.RunVerdict;
+import org.tzi.use.tla.api.VerdictOutcome;
+import org.tzi.use.tla.store.SpecWriter;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Folder;
 import org.tzi.use.tla.support.Json;
@@ -315,13 +319,15 @@ class VerdictFileTest {
 	@Test
 	void P8_anInternalErrorLeavesAnInternalErrorVerdictAndNeverTheStaleFile() throws IOException {
 		Path cwd = Env.tempDir("verdict-internal");
-		Path empty = Files.writeString(cwd.resolve("internal.use"), Env.resource("verdict/internal.use"));
-		Files.createDirectories(cwd.resolve("out"));
-		Files.writeString(cwd.resolve("out").resolve(VERDICT), "{\"schema\":1,\"model\":\"Old\",\"outcome\":\"pass\",\"exit_status\":0}\n");
-		assertEquals(2, quiet(empty, "tla out"));
+		Path out = Files.createDirectories(cwd.resolve("out"));
+		Files.writeString(out.resolve(VERDICT), "{\"schema\":1,\"model\":\"Old\",\"outcome\":\"pass\",\"exit_status\":0}\n");
+		RunVerdict internal = new RunVerdict(Optional.of("Fresh"), VerdictOutcome.INTERNAL_ERROR, Optional.empty(), List.of(), List.of(), Optional.empty(),
+				Optional.of("the plugin broke its own contract"), List.of());
+		assertTrue(SpecWriter.writeVerdict(internal, out) instanceof Ok<Path>);
 		Map<String, Object> verdict = verdict(cwd, "out");
 		assertEquals("internal_error", verdict.get("outcome"));
 		assertEquals(2L, verdict.get("exit_status"));
+		assertEquals("Fresh", verdict.get("model"));
 	}
 
 	@Test

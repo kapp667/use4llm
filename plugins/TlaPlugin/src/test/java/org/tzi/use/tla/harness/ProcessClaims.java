@@ -67,8 +67,8 @@ public final class ProcessClaims implements Function<CoverageRow, LiveClaim> {
 				case "b-18" -> projects(LOOP_DONE, 25, mutant);
 				case "b-17" -> propertyViolated("u9a-loop-done-unfair.use", ALL_DONE, mutant);
 				case "b-47" -> refused("refuse-late-await.use", RefusalCode.AWAIT_NOT_FIRST, "Inc::run", mutant);
-				case "b-53" -> refused("refuse-spawn.use", RefusalCode.LATE_PROCESS_CREATION, "Counter::spawn", mutant);
-				case "b-54" -> refused("refuse-noinit.use", RefusalCode.PROCESS_WITHOUT_INIT, "Inc::run", mutant);
+				case "b-53" -> wholeRefusal("refuse-spawn.use", RefusalCode.LATE_PROCESS_CREATION, "Counter::spawn", mutant);
+				case "b-54" -> wholeRefusal("refuse-noinit.use", RefusalCode.PROCESS_WITHOUT_INIT, "Inc::run", mutant);
 				default -> throw new IllegalStateException("no scenario for " + id);
 			};
 		};
@@ -104,6 +104,12 @@ public final class ProcessClaims implements Function<CoverageRow, LiveClaim> {
 		}
 		Outcome<Program> planned = CoreTestPort.plan(((Ok<LoweredModel>) read).value(), disabled);
 		return planned instanceof Refused<Program> refused ? refused.refusals().toList() : List.of();
+	}
+
+	/** A refusal of the read stage or, when it accepts the model, of the plan: ModelAnalysis refusals stay whole-model refusals. */
+	private static boolean wholeRefusal(String file, RefusalCode code, String element, Optional<Mutation> mutant) {
+		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
+		return refusals(file, disabled).stream().anyMatch(r -> r.code() == code && r.site().element().equals(element));
 	}
 
 	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {

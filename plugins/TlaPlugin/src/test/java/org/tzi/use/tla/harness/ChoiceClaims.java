@@ -8,8 +8,6 @@ import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.read.NoConstants;
-import org.tzi.use.tla.support.Models;
-import org.tzi.use.tla.support.Steps;
 
 /**
  * The 3 live claims of U7: choice. a-14 runs pick.use (any, with, and the invariants that use them) and compares the
@@ -55,7 +53,7 @@ public final class ChoiceClaims implements Function<CoverageRow, LiveClaim> {
 
 	private static boolean refused(Optional<Mutation> mutant) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
-		return Removal.removed(Steps.read(Models.compile(ClaimModels.handoverText("b/refuse-either-outside.use")), new NoConstants(), disabled),
-				RefusalCode.CHOICE_OUTSIDE_PROCESS, "World::setup");
+		return ProcessClaims.refusals("refuse-either-outside.use", disabled).stream()
+				.anyMatch(r -> r.code() == RefusalCode.CHOICE_OUTSIDE_PROCESS && r.site().element().equals("World::setup"));
 	}
 }
