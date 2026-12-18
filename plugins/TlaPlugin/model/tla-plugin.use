@@ -9,22 +9,24 @@ class Plugin
 operations
   build()
   begin
-    declare shell : Component, read : Component, core : Component, store : Component, tlc : Component, api : Component,
-      modelReader : Port, readTestPort : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
+    declare shell : Component, read : Component, slice : Component, core : Component, store : Component, tlc : Component, api : Component,
+      modelReader : Port, readTestPort : Port, slicer : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
       m : Method, r : Refusal, run : Run, o : VerdictOutcome, e : Entry;
     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
     shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
     read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};
+    slice := new Component; slice.name := 'slice'; slice.pkg := 'org.tzi.use.tla.read.slice'; slice.holdsConstants := false; slice.mayUse := Set{};
     core := new Component; core.name := 'core'; core.pkg := 'org.tzi.use.tla.core'; core.holdsConstants := false; core.mayUse := Set{};
     store := new Component; store.name := 'store'; store.pkg := 'org.tzi.use.tla.store'; store.holdsConstants := false; store.mayUse := Set{};
     tlc := new Component; tlc.name := 'tlc'; tlc.pkg := 'org.tzi.use.tla.tlc'; tlc.holdsConstants := false; tlc.mayUse := Set{};
     api := new Component; api.name := 'api'; api.pkg := 'org.tzi.use.tla.api'; api.holdsConstants := true; api.mayUse := Set{};
-    read.effects := Set{'useModel'}; shell.effects := Set{'console'}; shell.effectOwner := 'org.tzi.use.tla.shell.Reporter';
+    read.effects := Set{'useModel'}; slice.effects := Set{}; shell.effects := Set{'console'}; shell.effectOwner := 'org.tzi.use.tla.shell.Reporter';
     store.effects := Set{'fs'}; tlc.effects := Set{'fs', 'process'}; core.effects := Set{}; api.effects := Set{};
-    read.effectOwner := ''; core.effectOwner := ''; store.effectOwner := ''; tlc.effectOwner := ''; api.effectOwner := '';
+    read.effectOwner := ''; slice.effectOwner := ''; core.effectOwner := ''; store.effectOwner := ''; tlc.effectOwner := ''; api.effectOwner := '';
     modelReader := new Port; modelReader.name := 'org.tzi.use.tla.read.ModelReader'; modelReader.test := false; insert (read, modelReader) into Offers;
     readTestPort := new Port; readTestPort.name := 'org.tzi.use.tla.read.ReadTestPort'; readTestPort.test := true; insert (read, readTestPort) into Offers;
+    slicer := new Port; slicer.name := 'org.tzi.use.tla.read.slice.Slicer'; slicer.test := false; insert (slice, slicer) into Offers;
     tlaGenerator := new Port; tlaGenerator.name := 'org.tzi.use.tla.core.TlaGenerator'; tlaGenerator.test := false; insert (core, tlaGenerator) into Offers;
     coreTestPort := new Port; coreTestPort.name := 'org.tzi.use.tla.core.CoreTestPort'; coreTestPort.test := true; insert (core, coreTestPort) into Offers;
     specWriter := new Port; specWriter.name := 'org.tzi.use.tla.store.SpecWriter'; specWriter.test := false; insert (store, specWriter) into Offers;
@@ -34,9 +36,11 @@ operations
     insert (shell, tlaGenerator) into Uses;
     insert (shell, specWriter) into Uses;
     insert (shell, tlcRunner) into Uses;
+    insert (read, slicer) into Uses;
     m := new Method; m.name := 'read'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>'; m.params := 'org.tzi.use.main.Session'; insert (modelReader, m) into Declares;
     m := new Method; m.name := 'modelName'; m.isStatic := true; m.returns := 'java.util.Optional<java.lang.String>'; m.params := 'org.tzi.use.main.Session'; insert (modelReader, m) into Declares;
     m := new Method; m.name := 'read'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>'; m.params := 'java.util.Optional<org.tzi.use.uml.mm.MModel>,org.tzi.use.tla.read.ConstantValues,java.util.Set<org.tzi.use.tla.api.RefusalCode>'; insert (readTestPort, m) into Declares;
+    m := new Method; m.name := 'slice'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>'; m.params := 'org.tzi.use.tla.api.Draft,java.util.Set<org.tzi.use.tla.api.RefusalCode>'; insert (slicer, m) into Declares;
     m := new Method; m.name := 'generate'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.GeneratedSpec>'; m.params := 'org.tzi.use.tla.api.LoweredModel'; insert (tlaGenerator, m) into Declares;
     m := new Method; m.name := 'plan'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.core.Program>'; m.params := 'org.tzi.use.tla.api.LoweredModel,java.util.Set<org.tzi.use.tla.api.RefusalCode>'; insert (coreTestPort, m) into Declares;
     m := new Method; m.name := 'withModel'; m.isStatic := true; m.returns := 'org.tzi.use.tla.core.Program'; m.params := 'org.tzi.use.tla.core.Program,org.tzi.use.tla.api.Ir$Model'; insert (coreTestPort, m) into Declares;
@@ -115,8 +119,13 @@ operations
     r := new Refusal; r.name := 'NESTED_BLOCK'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'NAME_CLASH'; r.template := '{} is not supported.';
     r := new Refusal; r.name := 'NAME_RESERVED'; r.template := '{} is not supported.';
+    r := new Refusal; r.name := 'EMPTY_SLICE'; r.template := 'the slice cannot run: {}';
+    r := new Refusal; r.name := 'SETTING_READS_REMOVED'; r.template := '@tla setting {} reads {}, which the slice removed';
+    r := new Refusal; r.name := 'DEADLOCK_ON_SLICE'; r.template := 'TLC found a deadlock on a slice that removed {}; the full model may not deadlock';
+    r := new Refusal; r.name := 'PROPERTY_ON_SLICE'; r.template := 'TLC found {} violated on a slice that removed {}; the full model may keep it';
     o := new VerdictOutcome; o.name := 'pass'; o.status := 0;
     o := new VerdictOutcome; o.name := 'generated'; o.status := 0;
+    o := new VerdictOutcome; o.name := 'generated_partial'; o.status := 3;
     o := new VerdictOutcome; o.name := 'internal_error'; o.status := 2;
     o := new VerdictOutcome; o.name := 'partial_pass'; o.status := 3;
     o := new VerdictOutcome; o.name := 'refused'; o.status := 4;
@@ -133,7 +142,7 @@ operations
   end
 end
 
-@tla(objects="6")
+@tla(objects="7")
 class Component
 attributes
   name : String
@@ -157,14 +166,14 @@ attributes
   help : String
 end
 
-@tla(objects="7")
+@tla(objects="8")
 class Port
 attributes
   name : String
   test : Boolean
 end
 
-@tla(objects="13")
+@tla(objects="14")
 class Method
 attributes
   name : String
@@ -173,7 +182,7 @@ attributes
   params : String
 end
 
-@tla(objects="66")
+@tla(objects="72")
 class Refusal
 attributes
   name : String
@@ -182,7 +191,8 @@ end
 
 -- An outcome of tla: its name in tla-verdict.json and the exit status of a use -q run that ends with it.
 -- Status 0 is success: pass after TLC, generated when the run wrote the spec and did not call TLC.
-@tla(objects="11")
+-- Status 3 is a partial run: partial_pass after TLC, generated_partial when the run wrote the spec of a slice and did not call TLC.
+@tla(objects="12")
 class VerdictOutcome
 attributes
   name : String
@@ -260,9 +270,10 @@ constraints
 -- R1: every port sits in exactly one component (the multiplicity of Offers), and no two components share a package.
 context Component inv R1_OnePackageEach:
   Component.allInstances()->forAll(c | c <> self implies (c.pkg <> self.pkg and c.name <> self.name))
--- R2: only the shell uses another component's port, and never a port of its own component.
+-- R2: only the shell uses another component's port, except that read uses the port Slicer of slice and no other; never a port of its own component.
 context Component inv R2_OnlyShellUsesPorts:
-  self.used->notEmpty() implies self.name = 'shell'
+  self.used->notEmpty() implies (self.name = 'shell'
+    or (self.name = 'read' and self.used->forAll(p | p.name = 'org.tzi.use.tla.read.slice.Slicer' and p.owner.name = 'slice')))
 context Component inv R2_NoOwnPort:
   self.used->forAll(p | p.owner <> self)
 -- R3: no two components use each other's ports.
@@ -278,11 +289,11 @@ context Component inv R5_UseOnlyInAdapterAndShell:
 context Component inv R6_OneConstantsHome:
   Component.allInstances()->select(c | c.holdsConstants)->size() = 1
   and (self.holdsConstants implies self.offered->isEmpty())
--- R7: effects come from a closed list; the core and the port types have none; each effect has its home components.
+-- R7: effects come from a closed list; the core, the slicer and the port types have none; each effect has its home components.
 context Component inv R7_EffectsClosed:
   self.effects->forAll(e | Set{'console', 'useModel', 'fs', 'process'}->includes(e))
 context Component inv R7_PureCoreAndApi:
-  (self.name = 'core' or self.name = 'api') implies self.effects->isEmpty()
+  (self.name = 'core' or self.name = 'api' or self.name = 'slice') implies self.effects->isEmpty()
 context Component inv R7_EffectHomes:
   (self.effects->includes('console') implies self.name = 'shell')
   and (self.effects->includes('useModel') implies self.name = 'read')
@@ -310,7 +321,12 @@ context Method inv UniqueMethod:
   self.port.methods->forAll(m | m <> self implies (m.name <> self.name or m.params <> self.params))
 context VerdictOutcome inv OneStatusPerOutcome:
   (self.status = 0 or (self.status >= 2 and self.status <= 125))
-    and VerdictOutcome.allInstances()->forAll(o | o <> self implies (o.name <> self.name and (self.status = 0 or o.status <> self.status)))
+    and VerdictOutcome.allInstances()->forAll(o | o <> self implies (o.name <> self.name and (self.status = 0 or self.status = 3 or o.status <> self.status)))
+    and VerdictOutcome.allInstances()->select(o | o.status = self.status)->size() <= 2
+-- A partial run has two outcomes, one for a spec that TLC checked and one for a spec that the plugin only generated, and both exit 3.
+context VerdictOutcome inv PartialOutcomesExit3:
+  (self.name = 'partial_pass' or self.name = 'generated_partial') implies
+    (self.status = 3 and VerdictOutcome.allInstances()->select(o | o.name = 'partial_pass' or o.name = 'generated_partial')->size() = 2)
 -- Never wrong in silence: a refused run leaves no spec, reports, and exits 4; a done run leaves a spec and exits 0.
 context Run inv RefusedLeavesNoSpec:
   self.stage = 'refused' implies (not self.files and self.reported and self.exitCode = 4)
