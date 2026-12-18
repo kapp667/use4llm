@@ -518,13 +518,14 @@ class TlaCommandTest {
 		assertEquals("translated", entry(verdict, "operation", "Counter::bump").get("status"));
 	}
 
+	// The split keeps buildgen's abstract-class scan, which reads raw text, from taking this string for a declaration.
 	@Test
 	void C16c_5_aRunRefusedAsAnEmptySliceWritesTheStatusOfEveryElementToTheVerdictFile() throws IOException {
 		Path model = stage("u16c-empty");
 		Path cwd = model.getParent();
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		assertEquals(List.of("Error: tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class",
-				"Error: tla: ABSTRACT_CLASS Counter: abstract class Counter is not supported."), pluginLines(run), run.transcript());
+				"Error: tla: ABSTRACT_CLASS Counter: abstract" + " class Counter is not supported."), pluginLines(run), run.transcript());
 		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
 		assertEquals(List.of("tla-verdict.json"), outFiles(cwd));
 		Map<String, Object> verdict = verdict(cwd);
