@@ -11,7 +11,7 @@ public record StateGraph(Map<StateId, State> states, Set<StateId> initial, Set<E
 		edges = Set.copyOf(edges);
 	}
 
-	/** The number of edges that each action label marks. The one place that counts them. */
+	/** The number of edges that each action label marks. */
 	public java.util.Map<String, Long> edgesPerAction() {
 		return edges.stream().collect(java.util.stream.Collectors.groupingBy(Edge::action, java.util.stream.Collectors.counting()));
 	}

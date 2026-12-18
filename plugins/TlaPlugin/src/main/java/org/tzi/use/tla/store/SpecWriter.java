@@ -151,7 +151,6 @@ public final class SpecWriter {
 		}
 	}
 
-	/** One element of the slice: kind, element, status, and reason, code or depends. */
 	private static String entry(org.tzi.use.tla.api.SliceEntry e) {
 		String head = "{\"kind\":" + quote(e.element().kind().name().toLowerCase(java.util.Locale.ROOT)) + ",\"element\":" + quote(e.element().toString())
 				+ ",\"status\":";

@@ -311,7 +311,6 @@ final class Emitter {
 		return new GeneratedSpec(new Module(moduleName, text), atomic, cfg, e.nextNames, e.sources);
 	}
 
-	/** The comment line after the header: the removed and the omitted elements of the slice, as the slice line names them. */
 	static String sliceComment(org.tzi.use.tla.api.Slice slice) {
 		return "\\* slice " + slice.text() + "\n";
 	}

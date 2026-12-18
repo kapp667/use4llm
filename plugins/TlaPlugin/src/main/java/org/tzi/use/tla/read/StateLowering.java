@@ -104,7 +104,6 @@ final class StateLowering {
 		return new org.tzi.use.tla.api.Draft(lowered, settings, elements, onElements(elements), soilBodies(classes));
 	}
 
-	/** Every element of the model, in model order: types, then each class with its attributes and operations, then associations, invariants and constants. */
 	private List<org.tzi.use.tla.api.ElementRef> elements(List<MClass> classes) {
 		List<org.tzi.use.tla.api.ElementRef> out = new ArrayList<>();
 		model.enumTypes().forEach(e -> out.add(new org.tzi.use.tla.api.TypeRef(e.name())));

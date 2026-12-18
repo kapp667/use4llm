@@ -21,8 +21,7 @@ import org.tzi.use.tla.api.TypeRef;
 import org.tzi.use.tla.api.View;
 
 /**
- * The reference set of each lowered element. Pure. Every switch covers its sealed type with no default branch, so a
- * new Ir variant fails the compile until it has its references. bodies: the body of each operation that a call can
+ * The reference set of each lowered element. bodies: the body of each operation that a call can
  * reach, for the transitive reads and writes of a call. transitive: a call adds the callee's references, and a process
  * set adds those of its procedures. Without it a call adds the callee only, so the walk names the callee as the cause.
  */
@@ -35,7 +34,6 @@ final class References {
 		this.transitive = transitive;
 	}
 
-	/** Preconditions, parameter domains and body, with the writes of the body. */
 	Refs of(Ir.Action a) {
 		Acc acc = new Acc();
 		switch (a) {
@@ -63,7 +61,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** The body and its frame locals. */
 	Refs of(Ir.Procedure p) {
 		Acc acc = new Acc();
 		acc.classes.add(p.op().cls());
@@ -71,7 +68,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** The context class and the formula, EnabledOf included. */
 	Refs of(Ir.Invariant i) {
 		Acc acc = new Acc();
 		acc.classes.add(i.context());
@@ -86,7 +82,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** The owning class, the type and the init: expression. */
 	Refs of(Ir.AttrVar a) {
 		Acc acc = new Acc();
 		acc.classes.add(a.attr().cls());
@@ -95,7 +90,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** The classes of both ends. */
 	Refs of(Ir.AssocVar a) {
 		Acc acc = new Acc();
 		acc.classes.add(a.first().cls());
@@ -127,7 +121,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** Each mapped attribute and each mapped expression. */
 	Refs of(Ir.Refinement m) {
 		Acc acc = new Acc();
 		for (Ir.Mapped x : m.maps()) {
@@ -137,7 +130,6 @@ final class References {
 		return acc.refs();
 	}
 
-	/** The await of a step. */
 	Refs of(Ir.Step s) {
 		Acc acc = new Acc();
 		s.await().ifPresent(acc::expr);
@@ -171,7 +163,6 @@ final class References {
 			return new Refs(types, classes, attrs, assocs, ops, locals);
 		}
 
-		/** Reads, and the writes too when withWrites holds, of every step of the body. */
 		void body(Ir.Body b, boolean withWrites) {
 			for (Ir.Step s : b.steps()) {
 				s.await().ifPresent(this::expr);

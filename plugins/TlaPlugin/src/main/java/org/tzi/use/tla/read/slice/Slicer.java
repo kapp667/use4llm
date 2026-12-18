@@ -52,7 +52,6 @@ import org.tzi.use.tla.api.Translated;
 
 /** Decides the slice after StateLowering, from the Draft alone. Reads no text and no USE object. */
 public final class Slicer {
-	/** What a row of the category table gives the element that its code names. */
 	private enum Effect {
 		REMOVE, NOT_CHECKED, DEAD_DECLARATION
 	}
@@ -151,7 +150,6 @@ public final class Slicer {
 		}
 	}
 
-	/** One round of the walk. True when it removed an element. */
 	private static boolean round(Draft draft, References refs, Map<ElementRef, Removed> removed) {
 		Ir.Model m = draft.model();
 		boolean grew = false;
@@ -208,7 +206,6 @@ public final class Slicer {
 		};
 	}
 
-	/** The element that an action comes from: the class of a creation step, else the operation. */
 	private static ElementRef owner(Ir.Action a) {
 		return switch (a) {
 			case Ir.CreateStep c -> c.cls();
@@ -222,7 +219,6 @@ public final class Slicer {
 		return new InvariantName(i.context(), i.name());
 	}
 
-	/** The body of each operation that a step or a call runs. */
 	private static Map<OpRef, Ir.Body> bodies(Ir.Model m) {
 		Map<OpRef, Ir.Body> out = new HashMap<>();
 		for (Ir.Action a : m.actions()) {
@@ -359,7 +355,6 @@ public final class Slicer {
 				.filter(e -> e instanceof ClassRef || (e instanceof OpRef op && steps.contains(op))).toList();
 	}
 
-	/** The settings of the kept elements. */
 	private static Settings keptSettings(Settings s, Map<ElementRef, Removed> removed) {
 		Map<ClassRef, ClassSettings> classes = new LinkedHashMap<>(s.classes());
 		classes.keySet().removeIf(removed::containsKey);

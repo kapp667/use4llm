@@ -52,7 +52,6 @@ final class Reporter {
 				+ " distinct_states=" + done.distinct() + " initial_states=" + done.initial());
 	}
 
-	/** The slice line of every Ok of the model reader. */
 	static void slice(org.tzi.use.tla.api.Slice slice) {
 		System.out.println("tla: slice " + slice.text());
 	}

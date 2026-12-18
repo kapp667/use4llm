@@ -60,7 +60,6 @@ public record Slice(List<SliceEntry> entries, List<ElementRef> removedSteps) {
 		return "removed=" + (removed.isEmpty() ? "none" : String.join(",", removed)) + " omitted=" + (omitted.isEmpty() ? "none" : String.join(",", omitted));
 	}
 
-	/** A slice of a model where every element is translated. */
 	public boolean whole() {
 		return entries.stream().allMatch(e -> e.status() instanceof Translated);
 	}
