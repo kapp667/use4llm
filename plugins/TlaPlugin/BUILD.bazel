@@ -2734,7 +2734,7 @@ junit5_test(
         "//use-gui:use-gui",
     ],
     workdir = "plugins/TlaPlugin",
-    size = "medium",
+    size = "large",
     tags = [
         "gate-pr",
     ],
