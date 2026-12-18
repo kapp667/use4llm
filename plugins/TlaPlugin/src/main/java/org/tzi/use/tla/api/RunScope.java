@@ -9,9 +9,8 @@ import java.util.Set;
 
 /**
  * What a run with TLC's "no error" covered. neverEnabled: the source of each action that no edge label maps to through
- * GeneratedSpec.sources, matched by the exact name, never by a prefix. unexpected:
- * with -expect, each removed, omitted or never-enabled element that the file does not name. expectedButTranslated:
- * each entry of the file that names a translated and enabled element, or no element.
+ * GeneratedSpec.sources. unexpected: with -expect, each removed, omitted or never-enabled element that the file does not
+ * name. expectedButTranslated: each entry of the file that names a translated and enabled element, or no element.
  */
 public record RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<String> expectedButTranslated, VerdictOutcome outcome) {
 	public RunScope {
