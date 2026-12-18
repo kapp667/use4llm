@@ -25,8 +25,17 @@ scope        `yes` when the transcript has the scope line `tla: scope ...`, othe
 verdict, verdict_exit
              `outcome` and `exit_status` of `out/tla-verdict.json`, or `-` when the run left no readable file
 readable     `yes` when the verdict file parses and its `exit_status` equals `exit_q`, otherwise `no`
-actions, left_alone, invariants, properties, distinct, initial
+reached_tlc  `yes` when the transcript has the scope line, which the plugin prints after TLC ran, otherwise `no`
+removed, omitted
+             the number of elements of the verdict file's `slice` list with that status, or `-` when the verdict
+             file has no `slice` list (a refusal of the whole model)
+actions, never_enabled, invariants, properties, distinct, initial
              the fields of the scope line, or `-` when the transcript has none
+disagreements
+             the number of findings of `verify-tla-plugin-slice`'s `judge_slice` on the row: an element of
+             `info model` with no status, a status with no element, a removed element with no code and no
+             dependency, an element kept in a removed class, a translated invariant that reads a removed attribute.
+             `-` when the verdict file has no `slice` list
 """
 import collections
 import concurrent.futures as cf
@@ -42,11 +51,12 @@ import live_acceptance as la
 TIMEOUT_S = 600
 JOBS = 4
 SELF_MODEL = "plugins/TlaPlugin/model/tla-plugin.use"
-COLUMNS = ["model", "steps", "status", "exit_q", "verdict", "verdict_exit", "readable", "codes", "scope", "actions", "left_alone", "invariants", "properties", "distinct", "initial"]
+COLUMNS = ["model", "steps", "status", "exit_q", "verdict", "verdict_exit", "readable", "codes", "scope", "reached_tlc", "removed", "omitted", "actions", "never_enabled", "invariants", "properties", "distinct", "initial", "disagreements"]
 SCOPE_LINE = re.compile(r"^tla: scope (.*)$", re.MULTILINE)
 SCOPE_FIELD = re.compile(r"(\w+)=(\S+)")
-SCOPE_KEYS = {"actions": "actions", "left_alone": "left_alone", "invariants": "invariants", "properties": "properties", "distinct_states": "distinct", "initial_states": "initial"}
+SCOPE_KEYS = {"actions": "actions", "never_enabled": "never_enabled", "invariants": "invariants", "properties": "properties", "distinct_states": "distinct", "initial_states": "initial"}
 OPHEAD = re.compile(r"^(\s*)(\w+)(\s*\([^)]*\)\s*(:\s*[\w(),\s]+?)?)\s*(\n\s*)?(begin)\b", re.MULTILINE)
+SLICE_CHECK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".claude", "skills", "verify-tla-plugin-slice")
 SIGNATURE = re.compile(r"^\s+(\w+)\(")
 
 
@@ -117,7 +127,7 @@ def row(repo, home, work, jar, model):
 	with open(source, "w", encoding="utf-8") as h:
 		h.write(text)
 	result = dict.fromkeys(COLUMNS, "-") | {"model": os.path.basename(model), "steps": steps}
-	check = f"tla -check -tlc {jar} out\n"
+	check = f"info model\ntla -check -tlc {jar} out\n"
 	try:
 		out, _ = use(source, check)
 		_, exit_q = use(source, check, "-q")
@@ -130,10 +140,29 @@ def row(repo, home, work, jar, model):
 	if found := verdict_file(folder):
 		result |= {"verdict": found[0], "verdict_exit": found[1]}
 	result["readable"] = "yes" if found and found[1] == exit_q else "no"
+	result["reached_tlc"] = "no"
+	result |= slice_columns(folder, out)
 	if line := SCOPE_LINE.search(out):
-		result["scope"] = "yes"
+		result["scope"] = result["reached_tlc"] = "yes"
 		result |= {SCOPE_KEYS[k]: v for k, v in SCOPE_FIELD.findall(line.group(1)) if k in SCOPE_KEYS}
 	return result
+
+
+def slice_columns(folder, transcript):
+	"""`removed`, `omitted` and `disagreements` of a run whose verdict file has a `slice` list, else an empty dict."""
+	try:
+		with open(os.path.join(folder, "out", "tla-verdict.json"), encoding="utf-8") as h:
+			verdict = json.load(h)
+	except (OSError, ValueError):
+		return {}
+	entries = verdict.get("slice")
+	if entries is None:
+		return {}
+	sys.path.insert(0, SLICE_CHECK)
+	import slice_check
+	count = collections.Counter(e["status"] for e in entries)
+	return {"removed": count["removed"], "omitted": count["omitted"],
+		"disagreements": len(slice_check.judge_slice("", transcript, verdict))}
 
 
 def verdict_file(folder):

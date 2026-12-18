@@ -1,45 +1,45 @@
-model	steps	status	exit_q	verdict	verdict_exit	readable	codes	scope	actions	left_alone	invariants	properties	distinct	initial
-Cars.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	none	Car::increaseMileage	MileageNotNegative	none	1	1
-CoffeeDispenser.use	1	refused	4	refused	4	yes	STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	-	-	-	-	-	-
-Currency.use	0	refused	4	refused	4	yes	AGGREGATION,DATA_TYPE,DERIVED_ATTRIBUTE,ENUM_TYPE,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-Employee.use	0	refused	4	refused	4	yes	POSTCONDITION,REAL_TYPE	no	-	-	-	-	-	-
-Fruits.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,ASSOCIATION_CLASS,END_CONSTRAINT,ENUM_TYPE,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-Graph.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-civstat.use	0	refused	4	refused	4	yes	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-Dates.use	0	refused	4	refused	4	yes	DATA_TYPE	no	-	-	-	-	-	-
-Time.use	0	refused	4	refused	4	yes	DATA_TYPE	no	-	-	-	-	-	-
-NestedOperationCalls.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-Shapes.use	0	refused	4	refused	4	yes	DATA_TYPE	no	-	-	-	-	-	-
-tollcoll.use	0	refused	4	refused	4	yes	POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-OCL2MM.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,GENERALIZATION,ORDERED_END	no	-	-	-	-	-	-
-UML13All.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-UML13Core.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-UML2MM.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,DERIVED_ATTRIBUTE,DERIVED_END,END_CONSTRAINT,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-actionsemantics.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-AB.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-CallSequence.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	none	C1::op1,C2::op2	none	none	1	1
-CarRental2.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-CarRental3.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,DATA_TYPE,GENERALIZATION,NARY_ASSOCIATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	-	-	-	-	-	-
-Date.use	0	refused	4	refused	4	yes	DATA_TYPE,UNKNOWN_TYPE	no	-	-	-	-	-	-
-Lists.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,GENERALIZATION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-Math.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-Polygon.use	0	refused	4	refused	4	yes	GENERALIZATION,ORDERED_END,POSTCONDITION,REAL_TYPE	no	-	-	-	-	-	-
-RecursiveOperations.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	none	none	none	none	1	1
-composition_2.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,END_CONSTRAINT,GENERALIZATION,UNKNOWN_EXPRESSION	no	-	-	-	-	-	-
-Sudoku.use	0	refused	4	refused	4	yes	AGGREGATION,UNKNOWN_EXPRESSION	no	-	-	-	-	-	-
-SwapLinks.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-Tree.use	0	refused	4	refused	4	yes	UNKNOWN_EXPRESSION	no	-	-	-	-	-	-
-CarRental.use	0	refused	4	refused	4	yes	AGGREGATION,GENERALIZATION	no	-	-	-	-	-	-
-EmployeeExtended.use	0	refused	4	refused	4	yes	REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-NestedOperationCalls.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-bart.use	0	refused	4	refused	4	yes	ENUM_TYPE,GENERALIZATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-percom.use	0	refused	4	refused	4	yes	UNKNOWN_EXPRESSION	no	-	-	-	-	-	-
-civstat.use	0	refused	4	refused	4	yes	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-coffeedispenser.use	1	refused	4	refused	4	yes	STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	-	-	-	-	-	-
-train.use	0	refused	4	refused	4	yes	AGGREGATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-zug.use	0	refused	4	refused	4	yes	AGGREGATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-Employee.use	0	refused	4	refused	4	yes	POSTCONDITION,REAL_TYPE	no	-	-	-	-	-	-
-civstat.use	1	refused	4	refused	4	yes	ENUM_TYPE,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_MODEL_ELEMENT,UNKNOWN_OPERATION	no	-	-	-	-	-	-
-fac.use	0	refused	4	refused	4	yes	POSTCONDITION	no	-	-	-	-	-	-
-projectworld.use	1	refused	4	refused	4	yes	ENUM_TYPE,GENERALIZATION,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_MODEL_ELEMENT	no	-	-	-	-	-	-
-tla-plugin.use	5	refused	4	refused	4	yes	UNKNOWN_EXPRESSION,UNKNOWN_MODEL_ELEMENT,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	-	-	-	-	-	-
+model	steps	status	exit_q	verdict	verdict_exit	readable	codes	scope	reached_tlc	removed	omitted	actions	never_enabled	invariants	properties	distinct	initial	disagreements
+Cars.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	0	1	none	none	MileageNotNegative	none	1	1	0
+CoffeeDispenser.use	1	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	-	-	-	-	-	-	-	-	-
+Currency.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	6	4	none	none	none	none	1	1	0
+Employee.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	8	0	none	none	WorksFor_employer_mult	none	1	1	0
+Fruits.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	16	1	none	none	inv1,neverViolated	none	1	1	0
+Graph.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	3	0	none	none	none	none	1	1	0
+civstat.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	23	2	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
+Dates.use	0	refused	4	refused	4	yes	DATA_TYPE,EMPTY_SLICE	no	no	-	-	-	-	-	-	-	-	-
+Time.use	0	refused	4	refused	4	yes	DATA_TYPE,EMPTY_SLICE	no	no	-	-	-	-	-	-	-	-	-
+NestedOperationCalls.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2	0	none	none	none	none	1	1	0
+Shapes.use	0	refused	4	refused	4	yes	DATA_TYPE,EMPTY_SLICE	no	no	-	-	-	-	-	-	-	-	-
+tollcoll.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	35	0	none	none	Current_point_mult	none	1	1	0
+OCL2MM.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	39	0	none	none	none	none	1	1	0
+UML13All.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	445	8	none	none	none	none	1	1	0
+UML13Core.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,EMPTY_SLICE,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	no	-	-	-	-	-	-	-	-	-
+UML2MM.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,DERIVED_ATTRIBUTE,DERIVED_END,END_CONSTRAINT,ENUM_TYPE,GENERALIZATION,ORDERED_END,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_TYPE	no	no	-	-	-	-	-	-	-	-	-
+actionsemantics.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	675	10	none	none	AttributeValue_pred_succ_predecessor_mult,AttributeValue_pred_succ_successor_mult,LinkEndValue_pred_succ_predecessor_mult,LinkEndValue_pred_succ_successor_mult	none	1	1	0
+AB.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	5	0	none	none	R_b_mult	none	1	1	0
+CallSequence.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	0	2	none	none	none	none	1	1	0
+CarRental2.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	28	0	none	none	Assignment_rental_mult,Assignment_car_mult,Classification_carGroup_mult,Fleet_branch_mult,Provider_branch_mult,Quality_higher_mult,Quality_lower_mult,Reservation_carGroup_mult	none	1	1	0
+CarRental3.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	31	1	none	none	Assignment_rental_mult,Assignment_car_mult,Classification_carGroup_mult,Fleet_branch_mult,Provider_branch_mult,Quality_higher_mult,Quality_lower_mult,Reservation_carGroup_mult	none	1	1	0
+Date.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	1	1	none	none	none	none	1	1	0
+Lists.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	25	0	none	none	none	none	1	1	0
+Math.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2	0	none	none	none	none	1	1	0
+Polygon.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	11	0	none	none	none	none	1	1	0
+RecursiveOperations.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	0	0	none	none	none	none	1	1	0
+composition_2.use	0	refused	4	refused	4	yes	ABSTRACT_CLASS,AGGREGATION,EMPTY_SLICE,END_CONSTRAINT,GENERALIZATION,UNKNOWN_EXPRESSION	no	no	-	-	-	-	-	-	-	-	-
+Sudoku.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	7	0	none	none	allowedValue,ColumnFields_column_mult,ColumnFields_fields_mult,RowFields_row_mult,RowFields_fields_mult,SquareFields_square_mult,SquareFields_fields_mult	none	1	1	0
+SwapLinks.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	3	0	none	none	R1_rb1_mult,R2_rb2_mult	none	1	1	0
+Tree.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	3	0	none	none	Parentship_parent_mult	none	1	1	0
+CarRental.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	5	0	none	none	Owns_company_mult,WorksFor_employer_mult,managedBy_managedStation_mult,managedBy_manager_mult	none	1	1	0
+EmployeeExtended.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	6	1	none	none	i1a,i1c,Controls_department_mult,WorksIn_department_mult	none	1	1	0
+NestedOperationCalls.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2	0	none	none	none	none	1	1	0
+bart.use	0	refused	4	refused	4	yes	ENUM_TYPE,GENERALIZATION,POSTCONDITION,REAL_TYPE,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION	no	no	-	-	-	-	-	-	-	-	-
+percom.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	6	0	none	none	personNamesAreUnique,companyNamesAreUnique,BossWorker_boss_mult,CompanyJob_employer_mult,PersonJob_employee_mult	none	1	1	0
+civstat.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	23	2	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
+coffeedispenser.use	1	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	-	-	-	-	-	-	-	-	-
+train.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	14	0	none	none	NameIsKeyAttribute,Assignment_train_mult,JourneyWay_way_mult,RFrom_fromStation_mult,ResJourney_journey_mult,ResWaggon_waggon_mult,Rto_to_mult,WaggonOrder_predecessor_mult,WaggonOrder_successor_mult	none	1	1	0
+zug.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	14	0	none	none	NameIstSchluesselattribut,Einsatz_zug_mult,FahrtStrecke_strecke_mult,RBis_bis_mult,RVon_von_mult,Reihung_vorgaenger_mult,Reihung_nachfolger_mult,ResFahrt_fahrt_mult,ResWaggon_waggon_mult	none	1	1	0
+Employee.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	8	0	none	none	inv1,WorksFor_employer_mult	none	1	1	0
+civstat.use	1	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	23	4	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
+fac.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2	0	none	none	none	none	1	1	0
+projectworld.use	1	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	19	4	none	none	CarriesOut_company_mult,Employs_employer_mult,Employs_employees_mult,IsQualified_qualifications_mult,Member_members_mult,Requires_requirements_mult	none	1	1	0
+tla-plugin.use	5	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	30	0	Run_readOk,Run_generateOk,Run_writeOk,Run_refuse	Run::readOk,Run::generateOk,Run::writeOk,Run::refuse	R1_OnePackageEach,R10_OneMainOneCommand,UniqueCode,OneStatusPerOutcome,PartialOutcomesExit3,RefusedLeavesNoSpec,DoneHasSpec,Declares_port_mult,Enters_home_mult,Offers_owner_mult	none	1	1	0
