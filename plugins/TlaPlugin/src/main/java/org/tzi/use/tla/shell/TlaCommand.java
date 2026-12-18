@@ -109,6 +109,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	private void run(Session session, Optional<String> name, Args args) {
 		Outcome<LoweredModel> read = ModelReader.read(session);
 		if (read instanceof Refused<LoweredModel> refused) {
+			slice = refused.slice();
 			refuse(refused.refusals().toList(), name, args.outDir());
 			return;
 		}

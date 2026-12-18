@@ -130,13 +130,24 @@ final class StateLowering {
 		return out;
 	}
 
-	/** Each refusal on the element its site names, or on the model when the site names no element or several. */
+	/**
+	 * Each refusal on the element entered when it was raised, else on the one element other than an invariant that its
+	 * site names, else on the model.
+	 */
 	private List<org.tzi.use.tla.api.LoweringRefusal> onElements(List<org.tzi.use.tla.api.ElementRef> elements) {
 		Map<String, List<org.tzi.use.tla.api.ElementRef>> bySite = new java.util.HashMap<>();
 		elements.forEach(e -> bySite.computeIfAbsent(e.toString(), k -> new ArrayList<>()).add(e));
 		List<org.tzi.use.tla.api.LoweringRefusal> out = new ArrayList<>();
-		for (org.tzi.use.tla.api.Refusal r : refusals.all()) {
-			List<org.tzi.use.tla.api.ElementRef> named = bySite.getOrDefault(r.site().element(), List.of());
+		for (int i = 0; i < refusals.all().size(); i++) {
+			org.tzi.use.tla.api.Refusal r = refusals.all().get(i);
+			Optional<org.tzi.use.tla.api.ElementRef> owner = refusals.owner(i);
+			if (owner.isPresent()) {
+				out.add(new org.tzi.use.tla.api.OnElement(owner.get(), r));
+				continue;
+			}
+			// Only invariants() enters an owner, so a refusal raised with no owner never names an invariant.
+			List<org.tzi.use.tla.api.ElementRef> named = bySite.getOrDefault(r.site().element(), List.of()).stream()
+					.filter(e -> !(e instanceof org.tzi.use.tla.api.InvariantName)).toList();
 			out.add(named.size() == 1 ? new org.tzi.use.tla.api.OnElement(named.get(0), r) : new org.tzi.use.tla.api.OnModel(r));
 		}
 		return out;
@@ -526,6 +537,7 @@ final class StateLowering {
 		for (MClassInvariant inv : all) {
 			String simple = inv.name().substring(inv.name().lastIndexOf(':') + 1);
 			String element = inv.cls().name() + "::" + simple;
+			refusals.enter(new org.tzi.use.tla.api.InvariantName(new ClassRef(inv.cls().name()), simple));
 			boolean ok = true;
 			if (!inv.isActive()) {
 				refusals.refuse(RefusalCode.INACTIVE_INVARIANT, element, "inactive invariant " + element);
@@ -541,7 +553,7 @@ final class StateLowering {
 			}
 			Optional<Ir.Formula> body = new ExprLowering(refusals, element).formula(inv.bodyExpression());
 			for (org.tzi.use.tla.api.OpRef process : body.map(StateLowering::processes).orElse(List.of())) {
-				if (refusals.refused(process.toString())) {
+				if (refusals.refused(process)) {
 					refusals.refuse(RefusalCode.ENABLED_OF_REFUSED_STEP, element, process);
 					ok = false;
 				}
@@ -550,6 +562,7 @@ final class StateLowering {
 				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
 				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), body.get(), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
 			}
+			refusals.leave();
 		}
 		return out;
 	}

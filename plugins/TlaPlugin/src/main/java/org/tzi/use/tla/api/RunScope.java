@@ -8,7 +8,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * What a run with TLC's "no error" covered. neverEnabled: the source of each action that labels no edge. unexpected:
+ * What a run with TLC's "no error" covered. neverEnabled: the source of each action that no edge label maps to through
+ * GeneratedSpec.sources, matched by the exact name, never by a prefix. unexpected:
  * with -expect, each removed, omitted or never-enabled element that the file does not name. expectedButTranslated:
  * each entry of the file that names a translated and enabled element, or no element.
  */
@@ -24,7 +25,7 @@ public record RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpecte
 		Set<ElementRef> never = new LinkedHashSet<>();
 		for (String action : spec.actions()) {
 			ElementRef source = spec.sources().get(action);
-			boolean labelled = edges.keySet().stream().anyMatch(l -> l.equals(action) || l.startsWith(action + "_"));
+			boolean labelled = edges.keySet().stream().map(spec.sources()::get).anyMatch(e -> e != null && e.equals(source));
 			if (source != null && !labelled) {
 				never.add(source);
 			}

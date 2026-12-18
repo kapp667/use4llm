@@ -111,20 +111,21 @@ public final class Slicer {
 		}
 		Optional<OpRef> initOp = s.model().init();
 		if (initOp.isPresent() && removed.containsKey(initOp.get())) {
-			return empty(all, initOp.get().toString(), EmptySliceReason.INIT_OPERATION_REMOVED, "the init operation " + initOp.get() + " is removed");
+			return empty(all, decided(draft, removed, omitted, List.of()), initOp.get().toString(), EmptySliceReason.INIT_OPERATION_REMOVED,
+					"the init operation " + initOp.get() + " is removed");
 		}
 		List<SliceEntry> dropped = new ArrayList<>();
 		Optional<Ir.InitCall> init = m.init();
 		if (init.isPresent()) {
 			Outcome<Ir.InitCall> projected = project(all, init.get(), refs, removed, dropped);
 			if (projected instanceof Refused<Ir.InitCall> r) {
-				return new Refused<>(r.refusals());
+				return new Refused<>(r.refusals(), decided(draft, removed, omitted, dropped));
 			}
 			init = Optional.of(((Ok<Ir.InitCall>) projected).value());
 		}
 		List<Ir.Pool> pools = m.state().pools().stream().filter(p -> !removed.containsKey(p.cls())).toList();
 		if (pools.isEmpty()) {
-			return empty(all, "-", EmptySliceReason.NO_CLASS, "the slice holds no class");
+			return empty(all, decided(draft, removed, omitted, dropped), "-", EmptySliceReason.NO_CLASS, "the slice holds no class");
 		}
 		List<Ir.Action> actions = m.actions().stream().filter(a -> !removed.containsKey(owner(a))).toList();
 		List<Ir.Invariant> invariants = m.invariants().stream().filter(i -> !removed.containsKey(name(i)) && !omitted.containsKey(name(i))).toList();
@@ -262,7 +263,7 @@ public final class Slicer {
 		for (Ir.Step st : init.body().steps()) {
 			Optional<ElementRef> awaitHit = first(refs.of(st), removed);
 			if (awaitHit.isPresent()) {
-				return empty(all, init.op().toString(), EmptySliceReason.INIT_USES_REMOVED,
+				return empty(all, Optional.empty(), init.op().toString(), EmptySliceReason.INIT_USES_REMOVED,
 						"the await of init step " + st.label().name() + " reads " + awaitHit.get());
 			}
 			List<Ir.Stmt> keep = new ArrayList<>();
@@ -273,7 +274,7 @@ public final class Slicer {
 					Optional<ElementRef> hit = first(r, removed).or(() -> first(w, removed));
 					Optional<String> local = Stream.concat(r.locals().stream(), w.locals().stream()).filter(droppedLocals::contains).findFirst();
 					if (hit.isPresent() || local.isPresent()) {
-						return empty(all, init.op().toString(), EmptySliceReason.INIT_USES_REMOVED, "init statement " + index + " of "
+						return empty(all, Optional.empty(), init.op().toString(), EmptySliceReason.INIT_USES_REMOVED, "init statement " + index + " of "
 								+ init.op() + " uses " + hit.map(ElementRef::toString).orElseGet(local::get));
 					}
 					keep.add(x);
@@ -372,12 +373,21 @@ public final class Slicer {
 		return new Settings(model, classes, ops, invariants, s.properties());
 	}
 
-	/** EMPTY_SLICE, then every lowering refusal, so that the reader sees why each element left the slice. */
-	private static <T> Outcome<T> empty(List<Refusal> all, String site, EmptySliceReason reason, String detail) {
+	/**
+	 * EMPTY_SLICE, then every lowering refusal, so that the reader sees why each element left the slice, with the
+	 * status of every element when the caller has decided them.
+	 */
+	private static <T> Outcome<T> empty(List<Refusal> all, Optional<Slice> slice, String site, EmptySliceReason reason, String detail) {
 		List<Refusal> out = new ArrayList<>();
 		out.add(Refusal.of(RefusalCode.EMPTY_SLICE, Site.of(site), reason + ", " + detail));
 		out.addAll(all);
-		return refused(out);
+		return new Refused<>(new NonEmptyList<>(out.get(0), out.subList(1, out.size())), slice);
+	}
+
+	/** The statuses of a slice that runs nothing: no kept element is reached, so no operation is marked NOT_RUN. */
+	private static Optional<Slice> decided(Draft draft, Map<ElementRef, Removed> removed, Map<ElementRef, OmitReason> omitted,
+			List<SliceEntry> dropped) {
+		return Optional.of(new Slice(entries(draft, removed, omitted, Set.of(), dropped), removedSteps(draft, removed)));
 	}
 
 	private static <T> Outcome<T> refused(List<Refusal> all) {

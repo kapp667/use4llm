@@ -195,6 +195,7 @@ final class Emitter {
 		actionNames.add(b + "_next");
 		nextNames.add(b);
 		sources.put(b, p.op());
+		sources.put(b + "_next", p.op());
 	}
 
 	/** The parameters and locals of a call record, each a frame variable [1..N -> value]. */
@@ -295,6 +296,7 @@ final class Emitter {
 		actionNames.add(base(r) + "_next");
 		nextNames.add(base(r));
 		sources.put(base(r), r.op());
+		sources.put(base(r) + "_next", r.op());
 	}
 
 	static GeneratedSpec emit(Program p) {
