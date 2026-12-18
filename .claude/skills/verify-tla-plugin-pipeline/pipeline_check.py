@@ -128,19 +128,19 @@ def run_use(run, home, commands, quiet):
     return p.returncode, [l for l in text.splitlines() if not l.startswith("Picked up ")]
 
 
-def tlc_alone(run, tlc_jar):
+def tlc_alone(run, tlc_jar, module="Scope"):
     """TLC on the files that `tla out` wrote, with no plugin: (distinct states, initial states, the action labels of
-    the edges of its state graph)."""
+    the edges of its state graph, each cut at its first parenthesis, so Buf_consume_Turn(1) is Buf_consume_Turn)."""
     out = run / "out"
     dot = run / "graph.dot"
     p = subprocess.run(["java", "-cp", str(tlc_jar), "tlc2.TLC", "-workers", "1", "-metadir", str(run / "meta"), "-config",
-                        "Scope.cfg", "-dump", "dot,actionlabels", str(dot), "Scope.tla"], cwd=out, stdin=subprocess.DEVNULL,
+                        f"{module}.cfg", "-dump", "dot,actionlabels", str(dot), f"{module}.tla"], cwd=out, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, check=False)
     distinct = re.search(r"(\d+) states generated, (\d+) distinct states found", p.stdout)
     initial = re.search(r"Finished computing initial states: (\d+) distinct state", p.stdout)
     if p.returncode != 0 or not distinct or not initial:
         raise RuntimeError("TLC alone gave no counts: " + p.stdout[-300:])
-    labels = set(re.findall(r'^-?\d+ -> -?\d+ \[label="(\w+)"', dot.read_text(), re.MULTILINE))
+    labels = set(re.findall(r'^-?\d+ -> -?\d+ \[label="([^"(]+)', dot.read_text(), re.MULTILINE))
     return int(distinct.group(2)), int(initial.group(1)), labels
 
 
@@ -213,6 +213,41 @@ def scope_case(case, work, home, tlc_jar):
     elif distinct > initial and data.get("never_enabled") != never:
         found.append(("verdict", f"never_enabled {data.get('never_enabled')}, expected {never}"))
     return [(f"steps={pattern or 'none'} names={','.join(names)} invariant={inv} left={left}", c, why) for c, why in found]
+
+
+# The record case of claim C16e-1. A call record whose body has a label, a while and an await fires from the initial
+# state, so a run that reports it never enabled is wrong. The judge is TLC run alone on the spec: one edge of its graph
+# is labelled with an operator of `consume`, and one with `put`.
+RECORD_MODEL = REPO / "p2p/tla-plugin/handover/models/b/u8-loop.use"
+RECORD_ELEMENTS = (("Buf::put", lambda l: l == "Buf_put"), ("Buf::consume", lambda l: l.startswith("Buf_consume_")))
+
+
+def record_case(work, home, tlc_jar):
+    """Runs the labelled call record case and returns its findings as (condition, why)."""
+    run = work / "record"
+    run.mkdir()
+    shutil.copy(RECORD_MODEL, run / "Scope.use")
+    run_use(run, home, "tla out\n", False)
+    module = "LoopToy"
+    distinct, initial, labels = tlc_alone(run, tlc_jar, module)
+    _, lines = run_use(run, home, f"tla -check -tlc {tlc_jar} out\n", False)
+    exit_q, _ = run_use(run, home, f"tla -check -tlc {tlc_jar} out\n", True)
+    never = [name for name, fires in RECORD_ELEMENTS if not any(fires(l) for l in labels)]
+    found = []
+    if never or distinct == initial:
+        found.append(("case", f"TLC alone labels the edges {sorted(labels)} with {distinct} and {initial} states, so the case no longer fires every element"))
+    scope = [m.group(1) for l in lines if (m := SCOPE_LINE.match(l))]
+    got = dict(SCOPE_FIELD.findall(scope[0])) if len(scope) == 1 else {}
+    if got.get("never_enabled") != "none":
+        found.append(("record", f"never_enabled={got.get('never_enabled')}, expected none: TLC alone fires every element"))
+    if any("PARTIAL_PASS" in l for l in lines):
+        found.append(("record", "the run printed PARTIAL_PASS for an element that fires"))
+    if exit_q != 0:
+        found.append(("record", f"-q run exited {exit_q}, expected 0"))
+    data = read_verdict(run / "out" / VERDICT_FILE)
+    if data is None or (data.get("outcome"), data.get("never_enabled")) != ("pass", []):
+        found.append(("verdict", f"verdict {data and (data.get('outcome'), data.get('never_enabled'))}, expected ('pass', [])"))
+    return [("record=u8-loop", c, why) for c, why in found]
 
 
 # The outcome cases of claim n-6 of U15. Each model reaches one outcome of the table. The judge is TLC run alone on the
@@ -759,13 +794,14 @@ def main(argv):
             outcome_findings += [
                 f for found in pool.map(lambda c: slice_case(c, work, home, tlc_jar), SLICE_CASES) for f in found
             ]
+        outcome_findings += record_case(work, home, tlc_jar)
         outcome_findings += timeout_case(work, home, tlc_jar)
         scope_findings += outcome_findings
         no_model = sum(1 for c, _ in CASES if c[0] == "none")
         scope = (
             f"{len(CASES)} cases (model x constants x folder x existing file; {no_model} without a model, "
             f"one per constants value) in {runs} USE runs, {len(SCOPE_CASES)} scope cases "
-            f"(settings steps x invariant x operation left alone), {len(OUTCOME_CASES)} outcome cases, the timeout case, {len(USAGE_CASES)} usage cases and {len(SLICE_CASES)} slice cases"
+            f"(settings steps x invariant x operation left alone), {len(OUTCOME_CASES)} outcome cases, the timeout case, {len(USAGE_CASES)} usage cases, {len(SLICE_CASES)} slice cases and the record case"
         )
         if not findings and not scope_findings:
             print(f"PASS {scope}")
