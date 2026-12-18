@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel]
 #   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
@@ -20,10 +20,12 @@
 #     pass (claim n-10 of U16).
 #   noemptyslice: a slicer that lets a slice with no class through to the planner, which throws, as the head did before
 #     U16 for a model with no class, so the run ends with INTERNAL_ERROR and status 2 (claim n-11 of U16).
+#   prefixlabel: a run scope that matches an edge label to an action by its name or by its name followed by an
+#     underscore, as before U16 round 3, so an action whose name starts another's counts as fired (claim C16d-1).
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -71,6 +73,10 @@ nousagedelete)
 partialzero)
 	rel=shell/Reporter.java
 	edit='s/names(left), VerdictOutcome.PARTIAL_PASS.status());/names(left), 0);/'
+	;;
+prefixlabel)
+	rel=api/RunScope.java
+	edit='s/boolean labelled = .*/boolean labelled = edges.keySet().stream().anyMatch(l -> l.equals(action) || l.startsWith(action + "_"));/'
 	;;
 noemptyslice)
 	rel=read/slice/Slicer.java

@@ -83,6 +83,22 @@ def family_expected(ops, invs):
 	return want
 
 
+# ---- Two elements that print one qualified name ------------------------------------------------------------------
+
+# An invariant prints as `Class::name`, exactly as an attribute or an operation of that class does. Each model has a
+# removed invariant (or operation) and a translated element of the same printed name, and the rest must reach TLC.
+COLLIDE_HEAD = '@tla(domain_Integer="0..5", invariants="every-state")\nmodel Collide\n\n@tla(objects="1", step="new")\nclass Counter\nattributes\n  n : Integer init: 0\noperations\n'
+COLLIDE_TICK = '  @tla(step="call")\n  tick()\n  begin\n    self.n := self.n + 1\n  end\n  pre below: self.n < 3\n'
+COLLISIONS = [
+	("collide-attribute", COLLIDE_HEAD + COLLIDE_TICK + "end\n\nconstraints\ncontext Counter inv n: self.n * 1.0 <= 4.0\ncontext Counter inv Small: self.n <= 4\n",
+		{("attribute", "Counter::n"): "translated", ("invariant", "Counter::n"): "removed", ("invariant", "Counter::Small"): "translated",
+			("operation", "Counter::tick"): "translated"}),
+	("collide-operation", COLLIDE_HEAD + COLLIDE_TICK + "  post up: self.n = self.n@pre + 1\n" + COLLIDE_TICK.replace("tick", "bump").replace("< 3", "< 2")
+		+ "end\n\nconstraints\ncontext Counter inv tick: self.n <= 4\n",
+		{("operation", "Counter::tick"): "removed", ("operation", "Counter::bump"): "translated", ("invariant", "Counter::tick"): "translated"}),
+]
+
+
 # ---- Running USE and TLC ---------------------------------------------------------------------------------------
 
 
@@ -330,8 +346,11 @@ def run_model(home, folder, source, tlc_jar, label, want=None):
 	except (OSError, ValueError):
 		return [f"{label}: verdict: no readable tla-verdict.json"], 0, "none"
 	if "slice" not in verdict:
-		return ([f"{label}: status: refused whole, expected a slice"] if want else []), 0, "whole:" + ",".join(sorted({r["code"] for r in verdict.get("refusals", [])}))
+		return ([f"{label}: status: refused with no status for any element, expected a slice"] if want else []), 0, "whole:" + ",".join(sorted({r["code"] for r in verdict.get("refusals", [])}))
 	findings = judge_slice(label, transcript, verdict, want)
+	if verdict["outcome"] == "refused":
+		refused = ",".join(sorted({r["code"] for r in verdict.get("refusals", [])}))
+		return findings + ([f"{label}: status: refused ({refused}), expected a slice that runs"] if want else []), 0, "whole:" + refused
 	dot, note = tlc_graph(folder, tlc_jar)
 	if dot is None:
 		findings.append(f"{label}: replay: {note}")
@@ -347,6 +366,15 @@ def family_case(args):
 	source = folder / "Slice.use"
 	source.write_text(family_text(ops, invs), encoding="utf-8")
 	return run_model(home, folder, source, tlc_jar, name, family_expected(ops, invs))
+
+
+def collision_case(args):
+	home, work, tlc_jar, name, text, want = args
+	folder = Path(work) / name
+	folder.mkdir(parents=True)
+	source = folder / "Collide.use"
+	source.write_text(text, encoding="utf-8")
+	return run_model(home, folder, source, tlc_jar, name, want)
 
 
 def corpus_models(home):
@@ -398,6 +426,8 @@ def main(argv):
 		findings, edges = [], 0
 		with cf.ThreadPoolExecutor(JOBS) as pool:
 			family = list(pool.map(family_case, cases))
+			if "--corpus-only" not in argv:
+				family += list(pool.map(collision_case, [(home, work / "family", tlc_jar, *c) for c in COLLISIONS]))
 			(work / "corpus").mkdir()
 			rows = list(pool.map(corpus_case, [(home, work / "corpus", tlc_jar, m, corpus) for m in models]))
 		for f, e, _ in family + rows:
@@ -406,7 +436,7 @@ def main(argv):
 		whole = sum(1 for _, _, o in rows if o.startswith("whole:"))
 		if keep:
 			subprocess.run(["cp", "-r", str(work), str(keep)], check=False)
-		summary = f"{len(family)} family cases, {len(rows)} corpus models ({len(rows) - whole} slices, {whole} refused whole), {edges} edges replayed in USE"
+		summary = f"{len(family)} family cases, {len(rows)} corpus models ({len(rows) - whole} reach TLC, {whole} refused before TLC), {edges} edges replayed in USE"
 		if findings:
 			print(f"FAIL {len(findings)} findings in {summary}")
 			for f in findings[:FINDINGS_SHOWN]:

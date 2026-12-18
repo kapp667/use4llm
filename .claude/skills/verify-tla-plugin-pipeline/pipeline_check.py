@@ -75,7 +75,10 @@ CASES = [(case, expected(case)) for case in itertools.product(*DIMENSIONS)]
 # The scope cases of claims n-3 and n-4. A pattern gives one settings step for each letter: E is a step with a
 # precondition that holds in the initial state, D one that never holds.
 STEP_PATTERNS = ("", "E", "D", "EE", "ED", "DD")
-SCOPE_CASES = list(itertools.product(STEP_PATTERNS, (0, 1), (0, 1)))
+# The last case names a step `step1_b` after a step `step1` whose precondition never holds: `C_step1` is a prefix of the
+# label of the one edge that TLC takes, and only the exact name `C_step1_b` marks an edge (claim C16d-1).
+PREFIX_CASE = ("DE", 0, 0, ("step1", "step1_b"))
+SCOPE_CASES = [(p, i, l, tuple(f"step{k}" for k in range(1, len(p) + 1))) for p, i, l in itertools.product(STEP_PATTERNS, (0, 1), (0, 1))] + [PREFIX_CASE]
 SCOPE_LINE = re.compile(r"^tla: scope (.*)$", re.MULTILINE)
 SCOPE_FIELD = re.compile(r"(\w+)=(\S+)")
 ONLY_INITIAL = "tla: ONLY_INITIAL_STATES "
@@ -100,12 +103,12 @@ TLC_OUTCOME = {11: "deadlock", 12: "invariant_violated", 13: "property_violated"
 def scope_model(case):
     """The model of a scope case: a class C whose init operation makes the object, one step for each letter of the
     pattern, an operation with no @tla key when `left` is 1, and the invariant Small when `inv` is 1."""
-    pattern, inv, left = case
+    pattern, inv, left, names = case
     head = 'init="C::setup", domain_Integer="0..5"' + (', invariants="every-state"' if inv else "")
     steps = "".join(
-        f'  @tla(step="call")\n  step{i}()\n  begin\n    self.n := self.n + 1\n  end\n'
+        f'  @tla(step="call")\n  {name}()\n  begin\n    self.n := self.n + 1\n  end\n'
         f"  pre lim{i}: self.n < {3 if letter == 'E' else 0}\n"
-        for i, letter in enumerate(pattern, 1)
+        for i, (letter, name) in enumerate(zip(pattern, names), 1)
     )
     idle = "  idle()\n  begin\n    self.n := 0\n  end\n" if left else ""
     invariant = "\nconstraints\ncontext C inv Small: self.n <= 3\n" if inv else ""
@@ -143,8 +146,8 @@ def tlc_alone(run, tlc_jar):
 
 def scope_case(case, work, home, tlc_jar):
     """Runs one scope case and returns its findings as (condition, why)."""
-    pattern, inv, left = case
-    run = work / f"scope-{pattern or 'none'}-{inv}-{left}"
+    pattern, inv, left, names = case
+    run = work / f"scope-{pattern or 'none'}-{inv}-{left}-{names[-1] if names else 'none'}"
     run.mkdir()
     (run / "Scope.use").write_text(scope_model(case))
     run_use(run, home, "tla out\n", False)
@@ -157,7 +160,7 @@ def scope_case(case, work, home, tlc_jar):
     _, lines = run_use(run, home, f"tla -check -tlc {tlc_jar} out\n", False)
     exit_q, _ = run_use(run, home, f"tla -check -tlc {tlc_jar} out\n", True)
     found = []
-    never = [f"C::step{i}" for i, a in enumerate(next_actions, 1) if a not in labels]
+    never = [f"C::{n}" for n, a in zip(names, next_actions) if a not in labels]
     partial = distinct > initial and bool(never or left)
     covered = (["C::idle"] if left else []) + never
     expect = {
@@ -174,7 +177,7 @@ def scope_case(case, work, home, tlc_jar):
     else:
         got = dict(SCOPE_FIELD.findall(scope[0]))
         found += [("scope", f"{k}={got.get(k)}, expected {v}") for k, v in expect.items() if got.get(k) != v]
-    if next_actions != [f"C_step{i}" for i in range(1, len(pattern) + 1)]:
+    if next_actions != [f"C_{n}" for n in names]:
         found.append(("scope", f"Next names {next_actions}, expected one action for each step of {pattern!r}"))
     if (distinct == initial) != ("E" not in pattern):
         found.append(("initial", f"TLC finds {distinct} distinct and {initial} initial states for steps {pattern!r}"))
@@ -209,7 +212,7 @@ def scope_case(case, work, home, tlc_jar):
         found.append(("verdict", f"status {data.get('exit_status')} with {data.get('distinct_states')} and {data.get('initial_states')} states, expected {exit_q}, {distinct} and {initial}"))
     elif distinct > initial and data.get("never_enabled") != never:
         found.append(("verdict", f"never_enabled {data.get('never_enabled')}, expected {never}"))
-    return [(f"steps={pattern or 'none'} invariant={inv} left={left}", c, why) for c, why in found]
+    return [(f"steps={pattern or 'none'} names={','.join(names)} invariant={inv} left={left}", c, why) for c, why in found]
 
 
 # The outcome cases of claim n-6 of U15. Each model reaches one outcome of the table. The judge is TLC run alone on the

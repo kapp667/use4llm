@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that the slice check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [precondition|invariant]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [precondition|invariant|owner]
 #   precondition (default, claim n-8): a slicer that keeps an operation whose refused precondition it dropped. The
 #     operation stays in the slice with no guard, so TLC fires it where USE refuses the call.
 #   invariant (claim n-9): a slicer that reports an invariant that reads a removed attribute as translated.
+#   owner (claim C16c-1): a lowering that ties a refusal to its element by the site string only, so an invariant and an
+#     attribute or operation that print one name leave the refusal on no single element and the slicer refuses the model.
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [precondition|invariant]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [precondition|invariant|owner]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -22,6 +24,10 @@ precondition)
 	;;
 invariant)
 	edit='s/if (removed.containsKey(e)) {/if (removed.containsKey(e) \&\& !(e instanceof InvariantName)) {/'
+	;;
+owner)
+	rel=read/StateLowering.java
+	edit='s/if (owner.isPresent()) {/if (false) {/; s/\.filter(e -> !(e instanceof org.tzi.use.tla.api.InvariantName)).toList();/.toList();/'
 	;;
 *)
 	echo "unknown variant: $variant" >&2
