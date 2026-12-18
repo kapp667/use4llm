@@ -94,6 +94,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/read/SettingsParserTest.java",
         "src/test/java/org/tzi/use/tla/read/StepsIrTest.java",
         "src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java",
+        "src/test/java/org/tzi/use/tla/read/slice/SlicerTest.java",
         "src/test/java/org/tzi/use/tla/shell/LivenessShellTest.java",
         "src/test/java/org/tzi/use/tla/shell/StepsShellTest.java",
         "src/test/java/org/tzi/use/tla/shell/TimeoutShellTest.java",
@@ -564,6 +565,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SlicerTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/read/slice/SlicerTest.java",
     ],
     deps = [
         ":test_lib",
@@ -2475,6 +2487,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_SlicerTest",
+    test_lib = ":test_SlicerTest",
+    test_class = "org.tzi.use.tla.read.slice.SlicerTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_LivenessShellTest",
     test_lib = ":test_LivenessShellTest",
     test_class = "org.tzi.use.tla.shell.LivenessShellTest",
@@ -3016,6 +3069,7 @@ test_suite(
         ":it_SettingsParserTest",
         ":it_StepsIrTest",
         ":it_StepsRefusalTest",
+        ":it_SlicerTest",
         ":it_LivenessShellTest",
         ":it_StepsShellTest",
         ":it_TimeoutShellTest",
