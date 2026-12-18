@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `8f2408c6`. It adds `GeneratedActions` to the TLA+ plugin pattern of the handover row of
+Sync commit: `947bd633`. It sizes `VerdictFileTest` medium in `build/model.toml`: a parallel CI run passed the
+60 s timeout of a small test. `scripts/test-timeouts.sh //plugins/TlaPlugin:it_VerdictFileTest` then passed it in 35.5 s
+alone with no warning. Before it, `8f2408c6` added `GeneratedActions` to the TLA+ plugin pattern of the handover row of
 `ci/rerun-scope.tsv`: the test reads handover models through `tla.handover`, as its siblings do. `ci/rerun-scope.sh --config=ci`
 failed on that test before the change and passed after it. No journey's steps changed. The previous sync commit was `f281edcd`. Every other `BUILD.bazel` and `.bzl` file of the tree also decides
 `rerun-scope`, `no-lost-guarantee` and `unsandboxed-is-uncached`, and is not listed.
