@@ -369,4 +369,98 @@ class VerdictFileTest {
 		Path model = stage("fire");
 		assertEquals(2, quiet(model, check(), "!create x : NoSuchClass"));
 	}
+
+	private static final String USAGE_LINE = "Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>";
+
+	/** A working folder with inv.use, after a passing run of fire.use into each folder. Returns inv.use. */
+	private static Path stagePass(String... folders) throws IOException {
+		Path fire = stage("fire");
+		Path cwd = fire.getParent();
+		for (String folder : folders) {
+			assertEquals(0, quiet(fire, "tla -check -tlc " + Env.tlcJar() + " " + folder));
+			assertEquals("pass", verdict(cwd, folder).get("outcome"));
+		}
+		return Files.writeString(cwd.resolve("inv.use"), Env.resource("verdict/inv.use"));
+	}
+
+	@Test
+	void C1_aBoundThatIsNotAnIntegerExitsFourAndDeletesTheStalePassVerdict() throws IOException {
+		Path inv = stagePass("out");
+		Path cwd = inv.getParent();
+		assertEquals(4, quiet(inv, "tla -check -timeout 5s -tlc " + Env.tlcJar() + " out"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla"), files(cwd, "out"));
+	}
+
+	@Test
+	void C2_anUnknownOptionExitsFourAndDeletesTheStalePassVerdict() throws IOException {
+		Path inv = stagePass("out");
+		Path cwd = inv.getParent();
+		assertEquals(4, quiet(inv, "tla -bogus out"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla"), files(cwd, "out"));
+	}
+
+	@Test
+	void C3_twoFoldersOnTheLineLoseTheirStalePassVerdicts() throws IOException {
+		Path inv = stagePass("out", "other");
+		Path cwd = inv.getParent();
+		assertEquals(4, quiet(inv, "tla out other"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla"), files(cwd, "out"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla"), files(cwd, "other"));
+	}
+
+	@Test
+	void C4_aTimeoutWithoutABoundDeletesTheStalePassVerdictOfTheFolderItTookAsTheBound() throws IOException {
+		Path inv = stagePass("out");
+		Path cwd = inv.getParent();
+		assertEquals(4, quiet(inv, "tla -check -timeout out"));
+		assertEquals(List.of("Fire.cfg", "Fire.tla"), files(cwd, "out"));
+	}
+
+	@Test
+	void C5_aLineWithNoFolderExitsFourAndKeepsTheVerdictOfTheFolderItNeverNamed() throws IOException {
+		Path inv = stagePass("out");
+		Path cwd = inv.getParent();
+		String line = "tla -check -tlc " + Env.tlcJar();
+		assertEquals(4, quiet(inv, line));
+		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
+		assertEquals("pass", verdict(cwd, "out").get("outcome"));
+		Run loud = UseShell.run(cwd, Optional.of(inv), false, line);
+		assertEquals(List.of(USAGE_LINE), consoleErrors(loud), loud.transcript());
+	}
+
+	@Test
+	void C6_aUsageErrorWithNoStaleFileCreatesNoFolderAndWritesNoFile() {
+		Path inv = stage("inv");
+		Path cwd = inv.getParent();
+		assertEquals(4, quiet(inv, "tla -bogus out"));
+		assertEquals(List.of(), files(cwd, "out"));
+		assertFalse(Files.exists(cwd.resolve("out")), "no folder is created by a usage error");
+	}
+
+	@Test
+	void C7_aVerdictFileThatCannotBeDeletedAddsAnOutputUnwritableRefusalAfterTheUsageOne() throws IOException {
+		Path inv = stage("inv");
+		Path cwd = inv.getParent();
+		Files.createDirectories(cwd.resolve("out").resolve(VERDICT).resolve("x"));
+		assertEquals(4, quiet(inv, "tla -bogus out"));
+		assertTrue(Files.isDirectory(cwd.resolve("out").resolve(VERDICT).resolve("x")), "the folder named like the verdict file is kept");
+		Run loud = UseShell.run(cwd, Optional.of(inv), false, "tla -bogus out");
+		assertEquals(List.of(USAGE_LINE, "Error: tla: OUTPUT_UNWRITABLE out: output directory cannot be written"), consoleErrors(loud),
+				loud.transcript());
+	}
+
+	@Test
+	void C8_aValidCheckAfterAStalePassStillExitsTwelveWithAnInvariantViolatedVerdict() throws IOException {
+		Path inv = stagePass("out");
+		Path cwd = inv.getParent();
+		assertEquals(12, quiet(inv, check()));
+		assertEquals("invariant_violated", verdict(cwd, "out").get("outcome"));
+	}
+
+	@Test
+	void C9_aValidPassingCheckStillExitsZeroWithAPassVerdict() throws IOException {
+		Path fire = stage("fire");
+		assertEquals(0, quiet(fire, check()));
+		assertEquals("pass", verdict(fire.getParent(), "out").get("outcome"));
+	}
 }
