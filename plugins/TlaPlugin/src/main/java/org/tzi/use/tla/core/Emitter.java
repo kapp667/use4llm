@@ -729,7 +729,8 @@ final class Emitter {
 		for (java.util.Map.Entry<String, Ir.Expr> p : c.params().entrySet()) {
 			String x = "p__" + p.getKey();
 			String domain = ex(p.getValue(), st);
-			st.locals.put(p.getKey(), new Loc(x, false));
+			boolean undef = p.getValue() instanceof Ir.SetLit d && d.elements().stream().anyMatch(Ir.UndefLit.class::isInstance);
+			st.locals.put(p.getKey(), new Loc(x, undef));
 			formals.add(x);
 			parts.add("(" + x + " \\in " + domain + ")");
 			bound.append("\\E ").append(x).append(" \\in ").append(domain).append(" : ");
