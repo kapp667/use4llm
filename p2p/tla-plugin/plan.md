@@ -376,7 +376,7 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
   - Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
   - Formal: commit 3.
   - Perf: none.
-- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path. Also #275, a `StackOverflowError` while the plugin reads TLC's state graph, which exits 0 with no `tla-verdict.json`, because U17's larger graphs make it likelier.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U18 Lowering in measured frequency order
@@ -419,7 +419,7 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
   9. Encoding. A probe with an Integer and an object parameter was judged by a replay in the real USE shell, with `reset` and a shortest path. The existential form `C_op == \E self \in C : \E p \in D : ...` labels every edge `C_op`, with no argument. The step-operator form `C_op(self, p) == self \in C /\ p \in D /\ ...`, with `Next` as the disjunction of `C_op` over the pool and the domain, labels each edge with its arguments, for example `Company_hire(Company_1,Worker_1)`. Both forms give 12 states and 36 edges. The replay of the step-operator graph finds 0 disagreements on 36 edges, and 6 on a variant that binds the wrong object. A judge of the existential form must search for an argument, so it accepts a wrong binding when another value reaches the same state. The last sentence is inferred.
   10. Coverage. The reader of TLC's labelled graph already cuts each label at its first parenthesis, so `Company_hire(Company_1,Worker_1)` maps to `Company::hire` by exact name. An operation counts as fired when any argument labels an edge, and `never_enabled` stays per operation.
 - [x] Decisions, each with a `replan` row of 2026-12-19 in `decisions.tsv`:
-  - A Boolean parameter of a settings step with no `param_<name>` setting ranges over `{TRUE, FALSE}`. A `param_<name>` setting still narrows it.
+  - A Boolean parameter of a settings step with no `param_<name>` or `domain_Boolean` setting ranges over `{FALSE, TRUE, Undef}`, because USE accepts a null Boolean argument. A setting still narrows it to its values. The build widened the prototype's `{TRUE, FALSE}`, because a model that violates an invariant in USE through `put(null)` passed with it.
   - The plugin emits a settings step with a parameter in the step-operator form. The operator takes `self` and the parameters as arguments and is guarded by `self \in C` and by each parameter's domain. `Next` takes the disjunction over the pool and the domains. `GeneratedSpec.sources` maps the operator to the operation. A step without a parameter keeps its form.
   - `verify-tla-plugin-slice` replays a step with the arguments that its edge label carries. An edge of a step with a parameter whose label carries no argument is a finding.
   - U18a does not build object parameters, because no corpus row gains an edge through them (finding 6). They enter U18's order when a corpus row keeps a step with an object parameter and starts with an object of that class.
@@ -430,8 +430,8 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
 
 | New claim | Construct | Judge | Predicate | Broken variant |
 | --- | --- | --- | --- | --- |
-| n-12 | A Boolean parameter of a settings step | `verify-tla-plugin-slice`: each edge of TLC's labelled graph, replayed in USE with the arguments of its label | Each step with a Boolean parameter and no setting takes both values. USE accepts the call of every edge and reaches TLC's target state, on the self-model and on a family step with a Boolean parameter | An emitter that binds the negation of a Boolean argument |
-| n-13 | The arguments of a step on its edges | The labelled graph, the replay and the scope line | Every edge of a step with a parameter carries its arguments in its label, and the scope line counts the operation as fired by exact name | An emitter that keeps the existential form, whose labels carry no argument |
+| n-12 | A Boolean parameter of a settings step | `verify-tla-plugin-slice`: each edge of TLC's labelled graph, replayed in USE with the arguments of its label | Each step with a Boolean parameter and no setting takes `FALSE`, `TRUE` and `Undef`, given to USE as `null`. USE accepts the call of every edge and reaches TLC's target state, on the self-model and on a family step with a Boolean parameter | An emitter that binds the negation of a Boolean argument, leaves out `Undef`, or reads an undefined argument without a guard |
+| n-13 | The arguments of a step on its edges | The labelled graph, the replay and the scope line | Every edge of a step with a parameter carries its arguments in its label, in the operation's declaration order, and the scope line counts the operation as fired by exact name | An emitter that keeps the existential form, whose labels carry no argument, or lists the parameters in hash order |
 
 | Unit | Claims |
 | --- | --- |
@@ -444,7 +444,7 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
 | Corpus steps, the sum of `steps` | 9 with the runner of the head, 19 read past the first body | 19 |
 | Steps removed for a parameter with no domain | 3, the two `accept` and `Run::start` | 2, the two `accept`, each with the refusal |
 | Corpus actions that label an edge | 0 | 5, the steps of `Run` in the self-model |
-| Rows that explore more than their initial states | 0 of 44 | 1 of 44, the self-model, with 83 distinct states and `partial_pass` |
+| Rows that explore more than their initial states | 0 of 44 | 1 of 44, the self-model, with 330 distinct states and `partial_pass` (83 with the prototype's domain `{TRUE, FALSE}`) |
 | Edges that USE refuses or ends in another state | 0 | 0 on every row, and more than 0 on the broken variant of n-12 |
 
 - [x] Build phase: High weight, because no commit changes USE and the change alters what a verdict covers. Each commit runs only the targets it names, with `--config=ci`.

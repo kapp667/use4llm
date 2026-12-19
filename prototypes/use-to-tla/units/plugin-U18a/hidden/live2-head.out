@@ -1,0 +1,2 @@
+FAIL order exit=0 formals=[Lamp_put(self, p__a, p__x)] tlc_on_after_TRUE,FALSE=FALSE use=[-> true : Boolean]
+FAIL undef exit=0 use_check_failures=1 "outcome":"pass" domain=[p__x \in {FALSE, TRUE}]
