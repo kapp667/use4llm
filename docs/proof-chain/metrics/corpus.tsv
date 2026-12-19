@@ -1,6 +1,6 @@
 model	steps	status	exit_q	verdict	verdict_exit	readable	codes	scope	reached_tlc	removed	omitted	actions	never_enabled	invariants	properties	distinct	initial	disagreements
 Cars.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	0	1	none	none	MileageNotNegative	none	1	1	0
-CoffeeDispenser.use	1	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	5	0	-	-	-	-	-	-	0
+CoffeeDispenser.use	3	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	5	0	-	-	-	-	-	-	0
 Currency.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	6	4	none	none	none	none	1	1	0
 Employee.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	8	0	none	none	WorksFor_employer_mult	none	1	1	0
 Fruits.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	16	1	none	none	inv1,neverViolated	none	1	1	0
@@ -35,11 +35,11 @@ NestedOperationCalls.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2
 bart.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	25	2	none	none	correctLength,BelongsTo_segment_mult,BelongsTo_track_mult,Boundary_gate_mult,Boundary_segment_mult,ControlBegin_scb_mult,ControlBegin_sb_mult,ControlEnd_sce_mult,ControlEnd_se_mult,On_track_mult,SegmentOrder_previous_mult,SegmentOrder_next_mult	none	1	1	0
 percom.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	6	0	none	none	personNamesAreUnique,companyNamesAreUnique,BossWorker_boss_mult,CompanyJob_employer_mult,PersonJob_employee_mult	none	1	1	0
 civstat.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	23	2	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
-coffeedispenser.use	1	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	5	0	-	-	-	-	-	-	0
+coffeedispenser.use	3	refused	4	refused	4	yes	EMPTY_SLICE,STATE_MACHINE,UNKNOWN_MODEL_ELEMENT	no	no	5	0	-	-	-	-	-	-	0
 train.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	14	0	none	none	NameIsKeyAttribute,Assignment_train_mult,JourneyWay_way_mult,RFrom_fromStation_mult,ResJourney_journey_mult,ResWaggon_waggon_mult,Rto_to_mult,WaggonOrder_predecessor_mult,WaggonOrder_successor_mult	none	1	1	0
 zug.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	14	0	none	none	NameIstSchluesselattribut,Einsatz_zug_mult,FahrtStrecke_strecke_mult,RBis_bis_mult,RVon_von_mult,Reihung_vorgaenger_mult,Reihung_nachfolger_mult,ResFahrt_fahrt_mult,ResWaggon_waggon_mult	none	1	1	0
 Employee.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	8	0	none	none	inv1,WorksFor_employer_mult	none	1	1	0
-civstat.use	1	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	23	4	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
+civstat.use	4	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	24	4	none	none	nameIsUnique,Marriage_wife_mult,Marriage_husband_mult	none	1	1	0
 fac.use	0	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	2	0	none	none	none	none	1	1	0
-projectworld.use	1	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	19	4	none	none	CarriesOut_company_mult,Employs_employer_mult,Employs_employees_mult,IsQualified_qualifications_mult,Member_members_mult,Requires_requirements_mult	none	1	1	0
-tla-plugin.use	5	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	30	0	Run_readOk,Run_generateOk,Run_writeOk,Run_refuse	Run::readOk,Run::generateOk,Run::writeOk,Run::refuse	R1_OnePackageEach,R10_OneMainOneCommand,UniqueCode,OneStatusPerOutcome,PartialOutcomesExit3,RefusedLeavesNoSpec,DoneHasSpec,Declares_port_mult,Enters_home_mult,Offers_owner_mult	none	1	1	0
+projectworld.use	4	refused	4	refused	4	yes	ONLY_INITIAL_STATES	yes	yes	19	4	none	none	CarriesOut_company_mult,Employs_employer_mult,Employs_employees_mult,IsQualified_qualifications_mult,Member_members_mult,Requires_requirements_mult	none	1	1	0
+tla-plugin.use	5	refused	3	partial_pass	3	yes	PARTIAL_PASS	yes	yes	29	0	Run_start,Run_readOk,Run_generateOk,Run_writeOk,Run_refuse	none	R1_OnePackageEach,R10_OneMainOneCommand,UniqueCode,OneStatusPerOutcome,PartialOutcomesExit3,RefusedLeavesNoSpec,DoneHasSpec,Declares_port_mult,Enters_home_mult,Offers_owner_mult	none	83	1	0
