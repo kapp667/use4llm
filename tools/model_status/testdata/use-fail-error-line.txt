@@ -1,0 +1,11 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> !a := new Account
+run.cmd> !a.balance := 10
+run.cmd> nosuchcommand
+Error: Unknown command `nosuchcommand'. Try `help'.
+run.cmd> ?a.balance
+-> 10 : Integer
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

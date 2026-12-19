@@ -1,0 +1,36 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate off.properties
+08:19:08 INFO: No configuration name given. Using first configuration of the file.
+
+08:19:08 INFO: Start model transformation for `Two'
+
+08:19:08 INFO: Invariant transformation successful
+
+08:19:08 INFO: Model transformation successful
+
+08:19:08 INFO: Translation time (USE to Kodkod): 55 ms
+
+08:19:08 INFO: Model configuration successful
+
+08:19:08 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+08:19:08 INFO: Universe: 15 atoms, 4 of them Integer values
+
+08:19:09 INFO: Translation time (Kodkod to SAT): 74 ms; Solving time: 2 ms; SAT variables: 11 (3 primary); Clauses: 15
+
+08:19:09 INFO: Create object diagram
+
+08:19:09 INFO: SATISFIABLE
+
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `A::isOne': OK.
+checking invariant (2) `A::isTwo': FAILED.
+  -> false : Boolean
+checked 2 invariants in 0.015s, 1 failure.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

@@ -1,0 +1,21 @@
+# Hand-written, closed list 4.7 of plugins/docs/bazel-migration/shape.md. The tests of the nightly model status
+# (design: one classifier and one history entry, both pure functions). The library and the binary join this file
+# in the pull request that writes classify.py and history.py.
+load("@rules_python//python:defs.bzl", "py_test")
+
+# classify(tool, transcript, timed_out) -> (status, detail), on recorded transcripts of the real tools.
+py_test(
+    name = "classify_test",
+    size = "small",
+    srcs = ["classify_test.py"],
+    data = glob(["testdata/**"]),
+    tags = ["gate-pr"],
+)
+
+# history_entry(previous_tsv, current_tsv, heading) -> the entry appended to history.md.
+py_test(
+    name = "history_test",
+    size = "small",
+    srcs = ["history_test.py"],
+    tags = ["gate-pr"],
+)

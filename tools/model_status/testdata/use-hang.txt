@@ -1,0 +1,3 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> !a := new A
+run.cmd> !a.spin()
