@@ -49,7 +49,8 @@ OPS = [
 	Op("zero", "self.n := 0", None, False),
 	Op("boost", "self.n := 5", ("rich", "self.r > 1.0"), True),
 	Op("drift", "self.r := self.r + 0.5", None, True),
-	Op("pick", "self.n := if up then 5 else 1 endif", None, False, "up : Boolean"),
+	# `a` sorts before `up`, so the declaration order (up, a) differs from the alphabetical and the hash order.
+	Op("pick", "self.n := if up then 5 else 1 endif", None, False, "up : Boolean, a : Boolean"),
 ]
 INV_SETS = [
 	[],
@@ -269,6 +270,11 @@ def use_value(v):
 	return v
 
 
+def use_argument(v):
+	"""A call argument. USE accepts `null` for an undefined Boolean and refuses `undefined`, which is not a value."""
+	return "null" if v == "Undef" else use_value(v)
+
+
 def replay_script(dot, arity):
 	"""The script that replays every edge of the graph, and the data to judge it. `arity` gives the parameters of each
 	operation, by `Class::op`. Returns (script, edges, nodes, state, classes, unjudged)."""
@@ -317,7 +323,7 @@ def replay_script(dot, arity):
 		if params:
 			if args[0] not in before or before != after:
 				return None, f"action {label} names {args[0]}, which is not alive among {sorted(before)}"
-			return f"!{args[0]}.{op}({', '.join(use_value(x) for x in args[1:])})", None
+			return f"!{args[0]}.{op}({', '.join(use_argument(x) for x in args[1:])})", None
 		if len(before) != 1 or before != after:
 			return None, f"action {name} with {len(before)} objects alive"
 		return f"!{next(iter(before))}.{op}()", None
@@ -384,7 +390,7 @@ def replay_findings(label, dot, home, folder, source, arity):
 # ---- The cases -------------------------------------------------------------------------------------------------
 
 
-def run_model(home, folder, source, tlc_jar, label, want=None):
+def run_model(home, folder, source, tlc_jar, label, want=None, undef_step=None):
 	"""One model: `info model`, `tla out`, TLC's graph and the replay. Returns (findings, edges, verdict outcome)."""
 	transcript, _ = use(home, folder, source, "info model\ntla out\n")
 	try:
@@ -401,6 +407,8 @@ def run_model(home, folder, source, tlc_jar, label, want=None):
 	if dot is None:
 		findings.append(f"{label}: replay: {note}")
 		return findings, 0, verdict["outcome"], 0
+	if undef_step and not re.search(rf'{undef_step}\(\w+,(?:[^",)]*,)*Undef[,)]', dot):
+		findings.append(f"{label}: replay: no edge of {undef_step} carries an Undef argument, and USE accepts null for a Boolean")
 	more, edges, skipped = replay_findings(label, dot, home, folder, source, info_model(transcript)[1])
 	return findings + more, edges, verdict["outcome"], skipped
 
@@ -411,7 +419,8 @@ def family_case(args):
 	folder.mkdir(parents=True)
 	source = folder / "Slice.use"
 	source.write_text(family_text(ops, invs), encoding="utf-8")
-	return run_model(home, folder, source, tlc_jar, name, family_expected(ops, invs))
+	undef_step = "Counter_pick" if any(o.name == "pick" for o in ops) else None
+	return run_model(home, folder, source, tlc_jar, name, family_expected(ops, invs), undef_step)
 
 
 def collision_case(args):
