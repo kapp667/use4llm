@@ -1,0 +1,19 @@
+-- U18a round 2: a Boolean parameter with no setting, and an invariant that fails when USE accepts null.
+@tla(invariants="every-state")
+model U
+
+@tla(objects="1", step="new")
+class Lamp
+attributes
+  on : Boolean init: false
+operations
+  @tla(step="call")
+  put(x : Boolean)
+  begin
+    self.on := x
+  end
+end
+
+constraints
+context Lamp
+  inv defined: self.on = true or self.on = false

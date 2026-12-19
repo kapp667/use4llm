@@ -15,7 +15,7 @@ import org.tzi.use.tla.support.Gen;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Steps;
 
-/** Claims C6 to C8 of the U18a spec: the module text of a settings step with and without a parameter. */
+/** Claims C6 to C8 of the U18a spec, and C6', C14 and C15 of its round 2: the module text of a settings step with and without a parameter. */
 class EmitterTest {
 	private static final String POOL = "{Lamp_Pool[i] : i \\in 1..Len(Lamp_Pool)}";
 
@@ -33,14 +33,36 @@ class EmitterTest {
 		GeneratedSpec spec = spec(Env.resource("models/u18a-bool-int.use"));
 		String module = Gen.module(spec);
 		assertTrue(Gen.operator(module, "Lamp_set").startsWith(
-				"Lamp_set(self, p__b, p__k) == (self \\in Lamp) /\\ (p__b \\in {FALSE, TRUE}) /\\ (p__k \\in {1}) /\\ "),
+				"Lamp_set(self, p__b, p__k) == (self \\in Lamp) /\\ (p__b \\in {FALSE, TRUE, Undef}) /\\ (p__k \\in {1}) /\\ "),
 				Gen.operator(module, "Lamp_set"));
 		assertTrue(module.contains("Next == Lamp_new \\/ (\\E self \\in " + POOL
-				+ " : \\E p__b \\in {FALSE, TRUE} : \\E p__k \\in {1} : Lamp_set(self, p__b, p__k))"), module);
+				+ " : \\E p__b \\in {FALSE, TRUE, Undef} : \\E p__k \\in {1} : Lamp_set(self, p__b, p__k))"), module);
 		assertEquals(List.of("Lamp_new", "Lamp_set"), spec.actions());
 		assertEquals("Lamp::set", spec.sources().get("Lamp_set").toString());
 		assertFalse(Gen.operator(module, "Lamp_set").contains("\\E self \\in Lamp :"), Gen.operator(module, "Lamp_set"));
 		assertFalse(Gen.operator(module, "Next").contains("\\E self \\in Lamp :"), Gen.operator(module, "Next"));
+		assertEquals(0, Gen.sany(spec).exit(), Gen.sany(spec).output());
+	}
+
+	/** Declared as (x, a), so the argument order of the operator is neither alphabetical nor a hash order. */
+	@Test
+	void C14_theOperatorAndNextListTheArgumentsInDeclarationOrder() {
+		GeneratedSpec spec = spec(Env.resource("models/u18a-order.use"));
+		String module = Gen.module(spec);
+		assertTrue(Gen.operator(module, "Lamp_put").startsWith("Lamp_put(self, p__x, p__a) == (self \\in Lamp) /\\ (p__x \\in {FALSE, TRUE, Undef})"
+				+ " /\\ (p__a \\in {FALSE, TRUE, Undef}) /\\ "), Gen.operator(module, "Lamp_put"));
+		assertTrue(module.contains("\\E p__x \\in {FALSE, TRUE, Undef} : \\E p__a \\in {FALSE, TRUE, Undef} : Lamp_put(self, p__x, p__a))"), module);
+		assertEquals(0, Gen.sany(spec).exit(), Gen.sany(spec).output());
+	}
+
+	/** An argument that can be Undef is read as USE reads null: the assignment of the body is guarded. */
+	@Test
+	void C15_aBodyThatReadsAnArgumentWithAnUndefinedValueGuardsTheAssignmentOnIt() {
+		GeneratedSpec spec = spec(Env.resource("models/u18a-undef-read.use"));
+		String module = Gen.module(spec);
+		String operator = Gen.operator(module, "Lamp_put");
+		assertTrue(java.util.regex.Pattern.compile("\\(IF \\(*p__x\\)* = Undef\\)* THEN Undef ELSE").matcher(operator).find(), operator);
+		assertTrue(operator.startsWith("Lamp_put(self, p__x) == (self \\in Lamp) /\\ (p__x \\in {FALSE, TRUE, Undef}) /\\ "), operator);
 		assertEquals(0, Gen.sany(spec).exit(), Gen.sany(spec).output());
 	}
 

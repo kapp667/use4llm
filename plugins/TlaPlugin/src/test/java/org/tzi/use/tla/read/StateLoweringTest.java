@@ -14,7 +14,7 @@ import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Out;
 import org.tzi.use.tla.support.Steps;
 
-/** Claims C2 to C5 of the U18a spec: the domain of a settings step's parameter, through ReadTestPort. */
+/** Claims C2 to C5 of the U18a spec, and C2' to C4' of its round 2: the domain of a settings step's parameter, through ReadTestPort. */
 class StateLoweringTest {
 	private static final String NO_DOMAIN = "a parameter of a settings step with no domain: ";
 
@@ -41,11 +41,16 @@ class StateLoweringTest {
 		return new Ir.SetLit(elements);
 	}
 
+	/** The domain of a Boolean parameter with no setting: every value USE accepts, the undefined one last. */
+	private static Ir.Expr boolsAndUndef() {
+		return new Ir.SetLit(List.of(new Ir.BoolLit(false), new Ir.BoolLit(true), new Ir.UndefLit()));
+	}
+
 	@Test
-	void C2_aBooleanParameterWithNoSettingRangesOverFalseAndTrue() {
+	void C2_aBooleanParameterWithNoSettingRangesOverFalseTrueAndUndef() {
 		Ir.CallStep set = lampSet("u18a-bool-only.use");
 		assertEquals(List.of("b"), List.copyOf(set.params().keySet()));
-		assertEquals(bools(false, true), set.params().get("b"));
+		assertEquals(boolsAndUndef(), set.params().get("b"));
 	}
 
 	@Test
@@ -56,11 +61,28 @@ class StateLoweringTest {
 	}
 
 	@Test
+	void C3_aDomainBooleanModelSettingNarrowsABooleanParameterTheSameWay() {
+		Ir.CallStep set = lampSet("u18a-bool-domain.use");
+		assertEquals(bools(true), set.params().get("b"));
+	}
+
+	@Test
 	void C4_theParametersKeepTheDeclarationOrderOfTheOperation() {
 		Ir.CallStep set = lampSet("u18a-bool-int.use");
 		assertEquals(List.of("b", "k"), List.copyOf(set.params().keySet()));
-		assertEquals(bools(false, true), set.params().get("b"));
+		assertEquals(boolsAndUndef(), set.params().get("b"));
 		assertEquals(new Ir.SetLit(List.of(new Ir.IntLit(1))), set.params().get("k"));
+	}
+
+	/** Declared as (x, a): neither alphabetical order nor a HashMap's order of the two keys. */
+	@Test
+	void C4_theParametersKeepTheDeclarationOrderWhenItIsNotTheAlphabeticalOrder() {
+		LoweredModel lowered = Out.ok(read("u18a-order.use"));
+		Ir.CallStep put = lowered.model().actions().stream().filter(a -> a instanceof Ir.CallStep).map(a -> (Ir.CallStep) a)
+				.filter(c -> c.op().toString().equals("Lamp::put")).findFirst().orElseThrow();
+		assertEquals(List.of("x", "a"), List.copyOf(put.params().keySet()));
+		assertEquals(boolsAndUndef(), put.params().get("x"));
+		assertEquals(boolsAndUndef(), put.params().get("a"));
 	}
 
 	private static void assertNoDomain(String model, String param) {

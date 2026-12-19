@@ -456,7 +456,7 @@ class TlaCommandTest {
 		Map<String, Object> verdict = verdict(cwd);
 		assertEquals(List.of(), refusalCodes(verdict));
 		assertEquals("partial_pass", verdict.get("outcome"));
-		assertEquals(83L, verdict.get("distinct_states"));
+		assertEquals(330L, verdict.get("distinct_states"));
 		assertEquals(1L, verdict.get("initial_states"));
 		assertEquals(List.of(), names(verdict.get("never_enabled")));
 		assertEquals(8, sliceOf(verdict).stream().filter(e -> "class".equals(e.get("kind").toString().toLowerCase()) && "translated".equals(e.get("status"))).count());
