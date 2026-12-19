@@ -444,17 +444,21 @@ class TlaCommandTest {
 	}
 
 	@Test
-	void C11_theSelfModelIsRunOnItsTranslatedPartAndRefusedForOnlyTheInitialStates() throws IOException {
+	void C11_theSelfModelIsRunOnItsTranslatedPartAndExploresItsRunSteps() throws IOException {
 		Path model = Env.modelDir().resolve("tla-plugin.use");
 		Path cwd = Env.tempDir("u16-c11");
 		Run run = UseShell.run(cwd, Optional.of(model), false, checkCommand());
 		List<String> lines = pluginLines(run);
 		assertTrue(lines.get(0).startsWith("tla: slice "), run.transcript());
 		assertTrue(lines.get(1).startsWith("tla: scope "), run.transcript());
-		assertTrue(lines.get(2).startsWith("Error: tla: ONLY_INITIAL_STATES TlaPlugin: TLC found 1 distinct states, "), run.transcript());
-		assertEquals(4, UseShell.exitCode(cwd, model, checkCommand()));
+		assertTrue(lines.get(2).startsWith("Error: tla: PARTIAL_PASS"), run.transcript());
+		assertEquals(3, UseShell.exitCode(cwd, model, checkCommand()));
 		Map<String, Object> verdict = verdict(cwd);
-		assertEquals(List.of("ONLY_INITIAL_STATES"), refusalCodes(verdict));
+		assertEquals(List.of(), refusalCodes(verdict));
+		assertEquals("partial_pass", verdict.get("outcome"));
+		assertEquals(83L, verdict.get("distinct_states"));
+		assertEquals(1L, verdict.get("initial_states"));
+		assertEquals(List.of(), names(verdict.get("never_enabled")));
 		assertEquals(8, sliceOf(verdict).stream().filter(e -> "class".equals(e.get("kind").toString().toLowerCase()) && "translated".equals(e.get("status"))).count());
 	}
 

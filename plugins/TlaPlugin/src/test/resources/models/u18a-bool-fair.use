@@ -1,0 +1,22 @@
+-- U18a: a settings step with a Boolean parameter and no param_ setting.
+@tla(invariants="every-state")
+model BoolParam
+
+@tla(objects="1", step="new")
+class Lamp
+attributes
+  on : Boolean init: false
+  n : Integer init: 0
+operations
+  @tla(step="call", fair="weak")
+  set(b : Boolean)
+  begin
+    self.on := b;
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+end
+
+constraints
+context Lamp
+  inv small: self.n <= 3

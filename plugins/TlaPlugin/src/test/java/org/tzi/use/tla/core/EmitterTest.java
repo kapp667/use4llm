@@ -1,0 +1,65 @@
+package org.tzi.use.tla.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.GeneratedSpec;
+import org.tzi.use.tla.api.LoweredModel;
+import org.tzi.use.tla.api.RemovedByCode;
+import org.tzi.use.tla.api.Refusal;
+import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Gen;
+import org.tzi.use.tla.support.Out;
+import org.tzi.use.tla.support.Steps;
+
+/** Claims C6 to C8 of the U18a spec: the module text of a settings step with and without a parameter. */
+class EmitterTest {
+	private static final String POOL = "{Lamp_Pool[i] : i \\in 1..Len(Lamp_Pool)}";
+
+	/** The spec of a model whose steps are all read: a removal of a step fails with its reason. */
+	private static GeneratedSpec spec(String useText) {
+		LoweredModel lowered = Out.ok(Steps.read(useText));
+		List<List<String>> removed = lowered.slice().entries().stream().filter(e -> e.status() instanceof RemovedByCode)
+				.flatMap(e -> ((RemovedByCode) e.status()).causes().toList().stream()).map(Refusal::args).toList();
+		assertEquals(List.of(), removed, "nothing is removed from the slice");
+		return Out.ok(Gen.generate(lowered));
+	}
+
+	@Test
+	void C6_aStepWithParametersIsAnOperatorOverSelfAndItsArgumentsAppliedByNext() {
+		GeneratedSpec spec = spec(Env.resource("models/u18a-bool-int.use"));
+		String module = Gen.module(spec);
+		assertTrue(Gen.operator(module, "Lamp_set").startsWith(
+				"Lamp_set(self, p__b, p__k) == (self \\in Lamp) /\\ (p__b \\in {FALSE, TRUE}) /\\ (p__k \\in {1}) /\\ "),
+				Gen.operator(module, "Lamp_set"));
+		assertTrue(module.contains("Next == Lamp_new \\/ (\\E self \\in " + POOL
+				+ " : \\E p__b \\in {FALSE, TRUE} : \\E p__k \\in {1} : Lamp_set(self, p__b, p__k))"), module);
+		assertEquals(List.of("Lamp_new", "Lamp_set"), spec.actions());
+		assertEquals("Lamp::set", spec.sources().get("Lamp_set").toString());
+		assertFalse(Gen.operator(module, "Lamp_set").contains("\\E self \\in Lamp :"), Gen.operator(module, "Lamp_set"));
+		assertFalse(Gen.operator(module, "Next").contains("\\E self \\in Lamp :"), Gen.operator(module, "Next"));
+		assertEquals(0, Gen.sany(spec).exit(), Gen.sany(spec).output());
+	}
+
+	@Test
+	void C7_aStepWithoutParameterKeepsItsNullaryOperatorNamedInNext() {
+		GeneratedSpec spec = spec(Steps.withOp(Steps.stepOp("tick", "self.n := self.n + 1")));
+		String module = Gen.module(spec);
+		assertTrue(Gen.operator(module, "C_tick").startsWith("C_tick == \\E self \\in C : ("), Gen.operator(module, "C_tick"));
+		String next = Gen.operator(module, "Next");
+		assertTrue(next.contains("C_tick") && !next.contains("C_tick("), next);
+		assertEquals("C::tick", spec.sources().get("C_tick").toString());
+	}
+
+	@Test
+	void C8_anIntegerParameterWithParamSettingIsAStepOperatorToo() {
+		GeneratedSpec spec = spec(Env.resource("models/step-param.use"));
+		String module = Gen.module(spec);
+		assertTrue(Gen.operator(module, "C_add").startsWith("C_add(self, p__p) == (self \\in C) /\\ (p__p \\in {1, 2}) /\\ "),
+				Gen.operator(module, "C_add"));
+		assertTrue(module.contains("(\\E self \\in {C_Pool[i] : i \\in 1..Len(C_Pool)} : \\E p__p \\in {1, 2} : C_add(self, p__p))"), module);
+	}
+}
