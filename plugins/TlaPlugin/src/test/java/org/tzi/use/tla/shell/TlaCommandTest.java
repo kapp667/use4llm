@@ -287,7 +287,7 @@ class TlaCommandTest {
 
 	@SuppressWarnings("unchecked")
 	private static List<String> refusalCodes(Map<String, Object> verdict) {
-		return ((List<Map<String, Object>>) verdict.get("refusals")).stream().map(r -> r.get("code").toString()).toList();
+		return ((List<Map<String, Object>>) verdict.getOrDefault("refusals", List.of())).stream().map(r -> r.get("code").toString()).toList();
 	}
 
 	private static Path expectFile(Path cwd, String... elements) throws IOException {
