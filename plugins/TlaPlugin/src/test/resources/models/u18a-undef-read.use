@@ -1,0 +1,15 @@
+-- U18a round 2: a body that reads a Boolean parameter that can be undefined.
+@tla(invariants="every-state")
+model UndefRead
+
+@tla(objects="1", step="new")
+class Lamp
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  put(x : Boolean)
+  begin
+    self.n := if x then 1 else 2 endif
+  end
+end

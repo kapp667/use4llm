@@ -376,7 +376,7 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
   - Live: the first corpus model whose slice at the U16 head keeps an operation with a body and a postcondition. The replan row that opens U17 names it. Pass: each postcondition of that operation has a status in the verdict file.
   - Formal: commit 3.
   - Perf: none.
-- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path.
+- [ ] Issues taken in passing, each confirmed or set aside by the prototype: the postcondition part of #18, and #34, the continue after a failed postcondition in a resumed segment, because U17 evaluates postconditions on that path. Also #275, a `StackOverflowError` while the plugin reads TLC's state graph, which exits 0 with no `tla-verdict.json`, because U17's larger graphs make it likelier.
 - [ ] Build phase: High weight. The prototype's closing edit writes the rest of this item.
 
 ### U18 Lowering in measured frequency order
@@ -403,6 +403,62 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
   - Perf: none.
 - [ ] Issues taken in passing, each when its construct comes up in the frequency order: #240 (from U14), #211 and #230, generated names that clash, the nested `sortedBy` and the missing conversion rows of #254, #43, a `for` loop over an undefined collection, and #53, the statements that `MStatementVisitor` skips.
 - [ ] Build phase: the weight of each construct. Standard applies to a row that an existing formal skill judges, High to a construct with a new judge, and Full USE to a construct that changes USE. The prototype's closing edit writes the rest of this item.
+
+#### U18a Operation parameters
+
+- [x] Need: a settings step whose operation has parameters reaches TLC as an action whose parameters range over a bounded domain that keeps USE's meaning, instead of being removed with "a parameter of a settings step with no domain".
+- [x] Prototype findings, measured at `492f285b` unless a line says otherwise:
+  1. The corpus runner marks too few steps. `command_operations` stops at the `end` of the first operation body that `info model` prints, so it keeps only the first command of each class. Read past that `end`, the corpus has 19 steps, not 9. Each `CoffeeDispenser.use` has 3, the SOIL `civstat.use` has 4, `projectworld.use` has 4 and the self-model has 5.
+  2. The 19 steps by parameter type. An object of a class is a parameter of 5 steps, `hire`, `fire`, `start` and `finish` of `projectworld.use` and `marry` of `civstat.use`. An enumeration and a String are parameters of 1 step, `birth`. An Integer is a parameter of 2 steps, `accept` in each `CoffeeDispenser.use`. A Boolean is a parameter of 1 step, `Run::start` of the self-model, which has four. No step has a Real or a collection parameter, because the operations with a collection parameter return a value and are not steps.
+  3. The parameter is the first cause of removal on 3 steps only. The 8 steps of `civstat.use` and `projectworld.use` all have a postcondition, and `POSTCONDITION` removes them. The parameter removes the two `accept` steps, and `STATE_MACHINE` removes their class anyway. The Boolean parameters remove `Run::start`, so the other four steps of `Run` are never enabled.
+  4. The U16 finding that every corpus step is removed for a parameter with no domain is wrong. It came from the undercount of finding 1, and from reading the parameter refusal on steps that `POSTCONDITION` removes first.
+  5. Boolean. With the domain `{TRUE, FALSE}` on the four parameters of `Run::start`, the self-model goes from `ONLY_INITIAL_STATES` with exit 4 and 1 state to `partial_pass` with exit 3 and 83 distinct states. All 5 actions label an edge, and no action is never enabled. The status check of `verify-tla-plugin-slice` finds nothing.
+  6. Object. A corpus model with no `init` setting starts with every class empty, so a step over an object of a class is never enabled, even when its parameter has a domain. No corpus row gains an edge through an object parameter, at this head or after U17 restores the operations that `POSTCONDITION` removes.
+  7. Enumeration. `ENUM_TYPE` removes an enumeration attribute, and its type becomes a `dead_declaration`. An enumeration parameter needs the enumeration-type construct of U18 first.
+  8. Integer and String. A declared domain already works, through `param_<name>` or `domain_<Type>`. A step with `param_k="1..2"` lowers to `\E self \in C : \E p__k \in {1, 2} : ...`. The model gives no bound for these types, so no default domain keeps USE's meaning, and the refusal stays.
+  9. Encoding. A probe with an Integer and an object parameter was judged by a replay in the real USE shell, with `reset` and a shortest path. The existential form `C_op == \E self \in C : \E p \in D : ...` labels every edge `C_op`, with no argument. The step-operator form `C_op(self, p) == self \in C /\ p \in D /\ ...`, with `Next` as the disjunction of `C_op` over the pool and the domain, labels each edge with its arguments, for example `Company_hire(Company_1,Worker_1)`. Both forms give 12 states and 36 edges. The replay of the step-operator graph finds 0 disagreements on 36 edges, and 6 on a variant that binds the wrong object. A judge of the existential form must search for an argument, so it accepts a wrong binding when another value reaches the same state. The last sentence is inferred.
+  10. Coverage. The reader of TLC's labelled graph already cuts each label at its first parenthesis, so `Company_hire(Company_1,Worker_1)` maps to `Company::hire` by exact name. An operation counts as fired when any argument labels an edge, and `never_enabled` stays per operation.
+- [x] Decisions, each with a `replan` row of 2026-12-19 in `decisions.tsv`:
+  - A Boolean parameter of a settings step with no `param_<name>` or `domain_Boolean` setting ranges over `{FALSE, TRUE, Undef}`, because USE accepts a null Boolean argument. A setting still narrows it to its values. The build widened the prototype's `{TRUE, FALSE}`, because a model that violates an invariant in USE through `put(null)` passed with it.
+  - The plugin emits a settings step with a parameter in the step-operator form. The operator takes `self` and the parameters as arguments and is guarded by `self \in C` and by each parameter's domain. `Next` takes the disjunction over the pool and the domains. `GeneratedSpec.sources` maps the operator to the operation. A step without a parameter keeps its form.
+  - `verify-tla-plugin-slice` replays a step with the arguments that its edge label carries. An edge of a step with a parameter whose label carries no argument is a finding.
+  - U18a does not build object parameters, because no corpus row gains an edge through them (finding 6). They enter U18's order when a corpus row keeps a step with an object parameter and starts with an object of that class.
+  - Enumeration parameters go with the enumeration-type construct of U18 (finding 7).
+  - Integer and String parameters keep the declared domain and the refusal (finding 8).
+  - The corpus runner reads every operation of a class (finding 1).
+- [x] Claims: n-12 and n-13, in the tables below.
+
+| New claim | Construct | Judge | Predicate | Broken variant |
+| --- | --- | --- | --- | --- |
+| n-12 | A Boolean parameter of a settings step | `verify-tla-plugin-slice`: each edge of TLC's labelled graph, replayed in USE with the arguments of its label | Each step with a Boolean parameter and no setting takes `FALSE`, `TRUE` and `Undef`, given to USE as `null`. USE accepts the call of every edge and reaches TLC's target state, on the self-model and on a family step with a Boolean parameter | An emitter that binds the negation of a Boolean argument, leaves out `Undef`, or reads an undefined argument without a guard |
+| n-13 | The arguments of a step on its edges | The labelled graph, the replay and the scope line | Every edge of a step with a parameter carries its arguments in its label, in the operation's declaration order, and the scope line counts the operation as fired by exact name | An emitter that keeps the existential form, whose labels carry no argument, or lists the parameters in hash order |
+
+| Unit | Claims |
+| --- | --- |
+| U18a (outside the claim harness) | n-12, n-13 |
+
+- [x] Targets in `corpus.tsv`. The baseline was measured at `492f285b`, with the corpus runner read past the first body's `end`. The target was measured on the prototype.
+
+| Measure | Baseline | Target |
+| --- | --- | --- |
+| Corpus steps, the sum of `steps` | 9 with the runner of the head, 19 read past the first body | 19 |
+| Steps removed for a parameter with no domain | 3, the two `accept` and `Run::start` | 2, the two `accept`, each with the refusal |
+| Corpus actions that label an edge | 0 | 5, the steps of `Run` in the self-model |
+| Rows that explore more than their initial states | 0 of 44 | 1 of 44, the self-model, with 330 distinct states and `partial_pass` (83 with the prototype's domain `{TRUE, FALSE}`) |
+| Edges that USE refuses or ends in another state | 0 | 0 on every row, and more than 0 on the broken variant of n-12 |
+
+- [x] Build phase: High weight, because no commit changes USE and the change alters what a verdict covers. Each commit runs only the targets it names, with `--config=ci`.
+  1. Corpus runner: `command_operations` reads every operation of a class. Check: the rerun gives 19 steps, the rows without steps keep every column, and `ruff check` passes on `corpus.py`.
+  2. Test: `StateLoweringTest` and `EmitterTest` gain a Boolean parameter with no setting, a Boolean parameter narrowed by `param_<name>`, and the step-operator form with its sources. `step-param.use` and `u16e-g1-locked.use` keep their meaning in the new form. Check: the new tests fail on the parent with the refusal "a parameter of a settings step with no domain".
+  3. Code: `StateLowering` gives a Boolean parameter its domain, and `Emitter` writes the step-operator form for a step with a parameter. Check: the tests of commit 2, `it_StepsShellTest`, `it_TlaCommandTest`, `it_SpecWriterTest` and `ExprClaimsTest` pass.
+  4. Skill: maintain `verify-tla-plugin-slice` with pstack `maintain-formal-verification-skill`, for n-12 and n-13. The replay reads the arguments of each label, and the family gains a step with a Boolean parameter. Check: it passes on the head and fails on both broken variants.
+  5. Skills: maintain the `verify-tla-plugin` journeys whose status changes, the journey of the self-model among them, and `ci/verification-sync.sh`. Check: each journey passes on the head.
+  6. Corpus rerun. Check: `corpus.tsv` meets every target above.
+  - Unit: the targets of commits 2 and 3 pass.
+  - Live: under `use -q`, the self-model exits 3 with `partial_pass`, all five steps of `Run` fire, and no action is never enabled. The head gives exit 4 with `ONLY_INITIAL_STATES`.
+  - Formal: `verify-tla-plugin-slice` judges n-12 and n-13. Each broken variant must fail.
+  - Perf: none. The step-operator form adds one disjunct per pool object and argument value, 16 on the self-model.
+  - The unit fits one PR.
 
 ### Where each choice of the replan is settled
 

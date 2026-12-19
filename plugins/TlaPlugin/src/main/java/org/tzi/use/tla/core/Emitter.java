@@ -87,6 +87,8 @@ final class Emitter {
 	private final Map<org.tzi.use.tla.api.OpRef, Ir.Procedure> procs = new HashMap<>();
 	private final List<String> vars = new ArrayList<>();
 	private final List<String> nextNames = new ArrayList<>();
+	/** The Next disjunct of each call step with a parameter: its step operator over the pool and the domains. */
+	private final java.util.Map<org.tzi.use.tla.api.OpRef, String> stepRefs = new java.util.HashMap<>();
 	private final java.util.Map<String, org.tzi.use.tla.api.ElementRef> sources = new java.util.HashMap<>();
 	private final Map<String, Integer> poolSize = new HashMap<>();
 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
@@ -463,10 +465,16 @@ final class Emitter {
 		for (Ir.Action a : m.actions()) {
 			if (a instanceof Ir.CallStep c) {
 				String n = Names.call(c.op().cls().name(), c.op().name());
-				actionNames.add(n);
 				nextNames.add(n);
 				sources.put(n, c.op());
-				s.append(n).append(" == ").append(callStep(c)).append('\n');
+				if (c.params().isEmpty()) {
+					actionNames.add(n);
+					s.append(n).append(" == ").append(callStep(c)).append('\n');
+				} else {
+					String ref = stepOperator(c, n, s);
+					stepRefs.put(c.op(), ref);
+					actionNames.add(ref);
+				}
 			}
 		}
 		List<String> done = new ArrayList<>();
@@ -499,7 +507,7 @@ final class Emitter {
 						spec.append(" /\\ (\\A r \\in ").append(poolSet(f.getKey().cls().name())).append(" : ").append(wf).append(n).append("(r)))");
 						return;
 					}
-					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + n + ")"));
+					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + stepRefs.getOrDefault(f.getKey(), n) + ")"));
 				});
 		s.append(spec).append('\n');
 		m.refinement().ifPresent(r -> s.append(abs(r)).append('\n'));
@@ -537,7 +545,7 @@ final class Emitter {
 	/** A class property holds for every object of the pool while it exists: the object is in the class's variable. */
 	private String propertyText(PropertyCheck pc) {
 		return switch (pc) {
-			case PropertyCheck.Angle a -> "[]<><<" + q(a.step()) + ">>_vars";
+			case PropertyCheck.Angle a -> "[]<><<" + stepRefs.getOrDefault(a.step(), q(a.step())) + ">>_vars";
 			case PropertyCheck.Refines r -> "Abs!Spec";
 			case PropertyCheck.Temporal t -> switch (t.property()) {
 				case org.tzi.use.tla.api.Always a -> "[](\\A self \\in " + a.query().cls().name() + " : " + holdsQuery(a.query()) + ")";
@@ -698,17 +706,42 @@ final class Emitter {
 	private String callStep(Ir.CallStep c) {
 		St st = base();
 		st.locals.put("self", new Loc("self", false));
-		StringBuilder bound = new StringBuilder();
-		for (String p : new java.util.TreeSet<>(c.params().keySet())) {
-			st.locals.put(p, new Loc("p__" + p, false));
-			bound.append("\\E p__").append(p).append(" \\in ").append(ex(c.params().get(p), st)).append(" : ");
-		}
 		List<String> parts = new ArrayList<>();
 		for (Ir.Expr pre : c.pres()) {
 			parts.add(truth(pre, st));
 		}
 		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
-		return "\\E self \\in " + c.op().cls().name() + " : " + bound + "(" + String.join(" /\\ ", parts) + ")";
+		return "\\E self \\in " + c.op().cls().name() + " : (" + String.join(" /\\ ", parts) + ")";
+	}
+
+	/**
+	 * Writes a call step with a parameter as a step operator, C_op(self, p__a, ...), guarded by self \in C and each
+	 * parameter's domain. Returns its Next disjunct, which binds self over the pool: TLC splits a constant bound, so it
+	 * labels each edge with the arguments, such as C_op(C_1,TRUE), and a bound that reads a variable labels it Next.
+	 */
+	private String stepOperator(Ir.CallStep c, String n, StringBuilder s) {
+		St st = base();
+		st.locals.put("self", new Loc("self", false));
+		String cls = c.op().cls().name();
+		List<String> formals = new ArrayList<>(List.of("self"));
+		List<String> parts = new ArrayList<>(List.of("(self \\in " + cls + ")"));
+		StringBuilder bound = new StringBuilder("\\E self \\in " + poolSet(cls) + " : ");
+		for (java.util.Map.Entry<String, Ir.Expr> p : c.params().entrySet()) {
+			String x = "p__" + p.getKey();
+			String domain = ex(p.getValue(), st);
+			boolean undef = p.getValue() instanceof Ir.SetLit d && d.elements().stream().anyMatch(Ir.UndefLit.class::isInstance);
+			st.locals.put(p.getKey(), new Loc(x, undef));
+			formals.add(x);
+			parts.add("(" + x + " \\in " + domain + ")");
+			bound.append("\\E ").append(x).append(" \\in ").append(domain).append(" : ");
+		}
+		for (Ir.Expr pre : c.pres()) {
+			parts.add(truth(pre, st));
+		}
+		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
+		String args = String.join(", ", formals);
+		s.append(n).append("(").append(args).append(") == ").append(String.join(" /\\ ", parts)).append('\n');
+		return "(" + bound + n + "(" + args + "))";
 	}
 
 	private void unchanged(List<String> parts, Set<String> written) {

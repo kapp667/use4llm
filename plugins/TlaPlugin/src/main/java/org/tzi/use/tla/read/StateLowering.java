@@ -454,7 +454,7 @@ final class StateLowering {
 		}
 		OpRole role = settings.ops().get(ref);
 		if (role instanceof ConcurrentCalls cc && op.hasStatement()) {
-			Map<String, Ir.Expr> params = new java.util.HashMap<>();
+			Map<String, Ir.Expr> params = new java.util.LinkedHashMap<>();
 			for (var p : op.paramList()) {
 				org.tzi.use.tla.api.FiniteDomain d = cc.params().get(p.name());
 				if (d == null) {
@@ -490,11 +490,16 @@ final class StateLowering {
 			}
 			return Optional.empty();
 		}
-		Map<String, Ir.Expr> params = new java.util.HashMap<>();
+		Map<String, Ir.Expr> params = new java.util.LinkedHashMap<>();
 		for (var p : op.paramList()) {
 			org.tzi.use.tla.api.FiniteDomain d = role instanceof SettingsStep step ? step.params().get(p.name()) : null;
 			if (d == null) {
 				d = basic(p.type()).map(b -> settings.model().domains().get(b)).orElse(null);
+			}
+			if (d == null && p.type().isTypeOfBoolean()) {
+				// USE accepts an undefined Boolean argument, so the default domain holds Undef as an attribute does.
+				params.put(p.name(), new Ir.SetLit(List.of(new Ir.BoolLit(false), new Ir.BoolLit(true), new Ir.UndefLit())));
+				continue;
 			}
 			if (d == null) {
 				refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a parameter of a settings step with no domain: " + p.name() + " of " + element);

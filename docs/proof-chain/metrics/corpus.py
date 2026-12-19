@@ -58,18 +58,23 @@ SCOPE_KEYS = {"actions": "actions", "never_enabled": "never_enabled", "invariant
 OPHEAD = re.compile(r"^(\s*)(\w+)(\s*\([^)]*\)\s*(:\s*[\w(),\s]+?)?)\s*(\n\s*)?(begin)\b", re.MULTILINE)
 SLICE_CHECK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".claude", "skills", "verify-tla-plugin-slice")
 SIGNATURE = re.compile(r"^\s+(\w+)\(")
+OPERATION_INDENT = re.compile(r"^  \S")
 
 
 def command_operations(use, source):
-	"""The names of the operations that USE's `info model` lists with no return type."""
+	"""The names of the operations that USE's `info model` lists with no return type.
+
+	A signature sits at two spaces of indentation. An operation body ends with an indented `end`, and only an `end` at the
+	margin closes the class.
+	"""
 	names = set()
 	in_operations = False
 	for line in use(source, "info model\n")[0].splitlines():
 		if line.strip() == "operations":
 			in_operations = True
-		elif line.strip() == "end":
+		elif line.rstrip() == "end":
 			in_operations = False
-		elif in_operations and (m := SIGNATURE.match(line)) and not has_return_type(line.strip()):
+		elif in_operations and OPERATION_INDENT.match(line) and (m := SIGNATURE.match(line)) and not has_return_type(line.strip()):
 			names.add(m.group(1))
 	return names
 

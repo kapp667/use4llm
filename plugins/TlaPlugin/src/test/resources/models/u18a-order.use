@@ -1,0 +1,18 @@
+-- U18a round 2: two Boolean parameters declared in non-alphabetical order, no param_ setting.
+@tla(invariants="every-state")
+model Q
+
+@tla(objects="1", step="new")
+class Lamp
+attributes
+  on : Boolean init: false
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  put(x : Boolean, a : Boolean)
+  begin
+    self.on := x;
+    self.n := self.n + 1
+  end
+  pre below: self.n < 1
+end
