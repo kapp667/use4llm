@@ -1,7 +1,28 @@
 # Hand-written, closed list 4.7 of plugins/docs/bazel-migration/shape.md. The tests of the nightly model status
-# (design: one classifier and one history entry, both pure functions). The library and the binary join this file
-# in the pull request that writes classify.py and history.py.
-load("@rules_python//python:defs.bzl", "py_test")
+# (design: one classifier and one history entry, both pure functions, and the runner that starts the JVMs).
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+py_library(
+    name = "lib",
+    srcs = [
+        "classify.py",
+        "history.py",
+    ],
+    imports = ["."],
+)
+
+# `bazel run //tools/model_status -- --out DIR`: one JVM per model and tool, outside Bazel's action graph.
+# The USE home holds the ModelValidator, the TLA+ plugin and the bundled Filmstrip jar (A10).
+py_binary(
+    name = "model_status",
+    srcs = ["run.py"],
+    main = "run.py",
+    data = ["//use-assembly:use_home"],
+    deps = [
+        ":lib",
+        "@rules_python//python/runfiles",
+    ],
+)
 
 # classify(tool, transcript, timed_out) -> (status, detail), on recorded transcripts of the real tools.
 py_test(
@@ -10,6 +31,7 @@ py_test(
     srcs = ["classify_test.py"],
     data = glob(["testdata/**"]),
     tags = ["gate-pr"],
+    deps = [":lib"],
 )
 
 # history_entry(previous_tsv, current_tsv, heading) -> the entry appended to history.md.
@@ -18,4 +40,5 @@ py_test(
     size = "small",
     srcs = ["history_test.py"],
     tags = ["gate-pr"],
+    deps = [":lib"],
 )

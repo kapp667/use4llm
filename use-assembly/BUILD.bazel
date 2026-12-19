@@ -71,7 +71,7 @@ use_home(
     named_plugins = MODEL_VALIDATOR | TLA_PLUGIN,
     named_libs = {"//use-core:use-core": "use-core-7.5.0.jar"},
     resources = HOME_RESOURCES,
-    visibility = ["//ci:__pkg__", "//plugins/TlaPlugin/checks:__pkg__"],
+    visibility = ["//ci:__pkg__", "//plugins/TlaPlugin/checks:__pkg__", "//tools/model_status:__pkg__"],
 )
 
 # USE alone: the shell tests, the USE skills and the prototype's own steps.
