@@ -1,0 +1,17 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> filmstrip fs.use
+Transforming model ...
+Exception in thread "Thread-1" java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripMMVisitor.createFilmstripElements(FilmstripMMVisitor.java:311)
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripMMVisitor.initModel(FilmstripMMVisitor.java:76)
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripMMVisitor.visitModel(FilmstripMMVisitor.java:662)
+	at org.tzi.use.uml.mm.MModel.processWithVisitor(MModel.java:1005)
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripMMVisitor.transformModel(FilmstripMMVisitor.java:66)
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripTransformer.transform(FilmstripTransformer.java:33)
+	at org.tzi.use.plugin.filmstrip.logic.FilmstripTransformer.transformAndSave(FilmstripTransformer.java:84)
+	at org.tzi.use.plugin.filmstrip.TransformIntoFilmstripCommand.performCommand(TransformIntoFilmstripCommand.java:39)
+	at org.tzi.use.runtime.shell.impl.PluginShellCmd.executeCmd(PluginShellCmd.java:81)
+	at org.tzi.use.main.shell.Shell.processLine(Shell.java:501)
+	at org.tzi.use.main.shell.Shell.processLineSafely(Shell.java:301)
+	at org.tzi.use.main.shell.Shell.run(Shell.java:214)
+	at java.base/java.lang.Thread.run(Thread.java:1583)

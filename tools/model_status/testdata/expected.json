@@ -1,0 +1,22 @@
+[
+  {"case": "use-pass", "file": "use-pass.txt", "tool": "use", "timed_out": false, "status": "pass", "detail": "2 invariants, 0 failures", "source": "recorded"},
+  {"case": "use-fail-invariant", "file": "use-fail-invariant.txt", "tool": "use", "timed_out": false, "status": "fail", "detail": "1 invariant, 1 failure", "source": "recorded"},
+  {"case": "use-fail-error-line", "file": "use-fail-error-line.txt", "tool": "use", "timed_out": false, "status": "fail", "detail": "Unknown command `nosuchcommand'. Try `help'.", "source": "recorded"},
+  {"case": "use-fail-load", "file": "use-fail-load.txt", "tool": "use", "timed_out": false, "status": "fail", "detail": "model.use:line 6:0 mismatched input '<EOF>' expecting 'end'", "source": "recorded"},
+  {"case": "use-timeout", "file": "use-hang.txt", "tool": "use", "timed_out": true, "status": "timeout", "detail": "timed out", "source": "recorded"},
+  {"case": "use-crash-no-sentinel", "file": "use-hang.txt", "tool": "use", "timed_out": false, "status": "crash", "detail": "END-OF-RUN line missing", "source": "recorded"},
+  {"case": "use-crash-284", "file": "filmstrip-crash.txt", "tool": "use", "timed_out": false, "status": "crash", "detail": "java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'", "source": "recorded"},
+  {"case": "mv-pass-sat", "file": "mv-pass-sat.txt", "tool": "mv", "timed_out": false, "status": "pass", "detail": "SATISFIABLE, 2 invariants, 0 failures", "source": "recorded"},
+  {"case": "mv-pass-unsat", "file": "mv-pass-unsat.txt", "tool": "mv", "timed_out": false, "status": "pass", "detail": "TRIVIALLY_UNSATISFIABLE", "source": "recorded"},
+  {"case": "mv-fail-bad-bounds", "file": "mv-fail-bad-bounds.txt", "tool": "mv", "timed_out": false, "status": "fail", "detail": "The configuration breaks these rules. mv -vc also reports rules that do not stop the search.", "source": "recorded"},
+  {"case": "mv-fail-missing-file", "file": "mv-fail-missing-file.txt", "tool": "mv", "timed_out": false, "status": "fail", "detail": "Cannot read file nosuch.properties!", "source": "recorded"},
+  {"case": "mv-wrong", "file": "mv-wrong.txt", "tool": "mv", "timed_out": false, "status": "wrong", "detail": "SATISFIABLE, 2 invariants, 1 failure", "source": "recorded"},
+  {"case": "mv-crash-plugin-error", "file": "mv-crash-plugin-error.txt", "tool": "mv", "timed_out": false, "status": "crash", "detail": "java.lang.StringIndexOutOfBoundsException: Range [4, 1) out of bounds for length 1", "source": "recorded"},
+  {"case": "mv-skip", "file": "mv-skip-no-load.txt", "tool": "mv", "timed_out": false, "status": "skip", "detail": "model does not load: model.use:line 6:0 mismatched input '<EOF>' expecting 'end'", "source": "recorded"},
+  {"case": "filmstrip-crash", "file": "filmstrip-crash.txt", "tool": "filmstrip", "timed_out": false, "status": "crash", "detail": "java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'", "source": "recorded"},
+  {"case": "filmstrip-pass", "file": "filmstrip-pass-constructed.txt", "tool": "filmstrip", "timed_out": false, "status": "pass", "detail": "", "source": "constructed: no model gets past the crash today"},
+  {"case": "tla-pass", "file": "tla-pass.txt", "tool": "tla", "timed_out": false, "status": "pass", "detail": "slice removed=none omitted=none", "source": "recorded"},
+  {"case": "tla-fail-refusal", "file": "tla-fail-slice.txt", "tool": "tla", "timed_out": false, "status": "fail", "detail": "tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class", "source": "recorded"},
+  {"case": "tla-fail-no-sentinel", "file": "tla-fail-no-sentinel.txt", "tool": "tla", "timed_out": false, "status": "fail", "detail": "tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first", "source": "recorded"},
+  {"case": "tla-skip", "file": "tla-skip-no-load.txt", "tool": "tla", "timed_out": false, "status": "skip", "detail": "model does not load: model.use:line 6:0 mismatched input '<EOF>' expecting 'end'", "source": "recorded"}
+]
