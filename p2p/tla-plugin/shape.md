@@ -278,7 +278,7 @@ An operation has exactly one `OpRole`, so the parser refuses an operation marked
 
 ### The intermediate model
 
-`Ir` states what the spec means, in terms that map one to one onto TLA+. It holds no USE object and no text.
+`Ir` states what the spec means, in terms that map one to one onto TLA+. It holds no USE object and no text. `CallStep.params` keeps the operation's declaration order.
 
 ```
 record Ir.Model(String useName, List<Constant> constants, List<Assume> assumes,
@@ -370,7 +370,7 @@ Every other `Undef` operand gives `Undef` through `ExprLowering`'s undefined rul
 ### Generated spec and verdict
 
 ```
-record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<String> actions, Map<String, ElementRef> sources)   // atomic: present exactly when the plan holds Refines. actions: the TLA+ names that Next joins, in order, Terminating included, empty when Next is FALSE. sources: the model element of each action name, for each creation step, call step, call record set and process set, and, for each process set and call record set, its `_next` operator, its disjunction per record or object, and each of its step operators, mapped to the same element. A four-argument constructor without sources exists because existing tests call it.
+record GeneratedSpec(Module main, Optional<Module> atomic, String cfg, List<String> actions, Map<String, ElementRef> sources)   // atomic: present exactly when the plan holds Refines. actions: the TLA+ names that Next joins, in order, Terminating included, empty when Next is FALSE. A call step with a parameter is a step operator `C_op(self, p__a, ...)`: `actions` and `sources` name it `C_op`, and `Next`, fairness and `Angle` apply it over the pool and the domains. sources: the model element of each action name, for each creation step, call step, call record set and process set, and, for each process set and call record set, its `_next` operator, its disjunction per record or object, and each of its step operators, mapped to the same element. A four-argument constructor without sources exists because existing tests call it.
 record Module(ModuleName name, String tla)
 sealed interface TlcVerdict permits
 	NoError(long distinct, long initial, Optional<StateGraph> graph),   // TLC's distinct-state and initial-state counts, and the labelled graph of a -check run. The graph is an Optional because existing tests construct a NoError without one.

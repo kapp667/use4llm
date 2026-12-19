@@ -114,7 +114,7 @@ public final class Ir {
 	public record CallStep(OpRef op, List<Expr> pres, Body body, Map<String, Expr> params) implements Action {
 		public CallStep {
 			pres = List.copyOf(pres);
-			params = Map.copyOf(params);
+			params = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(params));
 		}
 	}
 
