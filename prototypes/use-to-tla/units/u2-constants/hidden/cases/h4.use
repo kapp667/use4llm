@@ -1,0 +1,4 @@
+model H4
+constants
+  N : Integer
+class C end

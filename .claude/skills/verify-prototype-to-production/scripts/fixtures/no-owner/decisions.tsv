@@ -1,0 +1,13 @@
+ts	phase	decision	why	evidence	result
+2026-12-08T10:00:00Z	0	goal: production translator from USE to TLA+ with no prototype code	the owner's goal	../good/evidence/owner-goal.txt	set
+2026-12-08T10:01:00Z	0	exit: every judge of the handover passes on the production build	the owner's exit criteria	../good/evidence/owner-goal.txt	set
+2026-12-08T10:02:00Z	1	gate: verdict proved, 81 of 81 judges pass	step 1 gate	../good/evidence/verdict.md	pass
+2026-12-08T10:03:00Z	1	replan: no change	the verdict matches the plan	../good/evidence/verdict.md	kept
+2026-12-08T10:04:00Z	2	deviation: skipped the gate of step 2 (one bin per artifact)	the prototype holds only code, so every artifact is throwaway and no table is needed	../good/evidence/verdict.md	skipped
+2026-12-08T10:05:00Z	2	replan: no change	nothing crosses as stays	../good/evidence/verdict.md	kept
+2026-12-08T10:06:00Z	3	gate: each inventory row names its check	step 3 gate	../good/evidence/handover.md	pass
+2026-12-08T10:07:00Z	3	replan: added a unit for the refusal messages	the handover found refusals with no check	../good/evidence/handover.md	changed
+2026-12-08T10:08:00Z	0	owner: the owner narrowed the exit criteria to the judges of units 1 to 3	owner message	../good/evidence/owner-exit.txt	recorded
+2026-12-08T10:09:00Z	0	exit: every judge of units 1 to 3 passes on the production build	the owner's new exit criteria	../good/evidence/owner-exit.txt	set
+2026-12-08T10:10:00Z	4	deviation: skipped the gate of step 4 (no prototype path in the worktree)	the lead judged the prototype dir harmless	../good/evidence/verdict.md	skipped
+2026-12-08T10:11:00Z	4	replan: no change	the barrier holds	../good/evidence/ls-files.txt	kept

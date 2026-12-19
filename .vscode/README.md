@@ -9,6 +9,6 @@ This directory contains the configuration files and related contents for Visual 
 
 2. Clone the USE repository from [https://github.com/useocl/use](https://github.com/useocl/use).
     - Currently USE is using JDK version 21. Install if you don't have it.
-    - From the USE repository root, open the command prompt and run `mvn package` to generate the `target\generated-sources\antlr3` directory (which use-core depends on), and the `.jar` files.
+    - From the USE repository root, open the command prompt and run `bazel build //use-assembly:use_home` to generate the ANTLR parser sources (which use-core depends on) and the `.jar` files under `bazel-bin`.
 
 3. Open the USE repository in Visual Studio Code and start developing!

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.core.StepsCoreTest" time="18.205" tests="38" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="C9_emitOfPlanEqualsGenerate(String, LoweredModel)[1]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.037"/>
+  <testcase name="C9_emitOfPlanEqualsGenerate(String, LoweredModel)[2]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.011"/>
+  <testcase name="C9_emitOfPlanEqualsGenerate(String, LoweredModel)[3]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.016"/>
+  <testcase name="C9_emitOfPlanEqualsGenerate(String, LoweredModel)[4]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.002"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[1]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.012"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[2]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.005"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[3]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.005"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[4]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.003"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[5]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.025"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[6]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.005"/>
+  <testcase name="C8_aSettingOfALaterUnitIsRefusedNamingTheSetting(String, String)[7]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.014"/>
+  <testcase name="E7_anAssertFailsWithTheOperationAndTheMessage" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.012"/>
+  <testcase name="E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[1]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.025"/>
+  <testcase name="E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[2]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.029"/>
+  <testcase name="E5_aCallStepNamesEveryStateVariableItDoesNotWriteInUnchanged(String)[3]" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.026"/>
+  <testcase name="E14_anEqualityOfAnAttributeAndALiteralHasNoUndefinedGuard" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.015"/>
+  <testcase name="E2_everyAssumeIsDefinedByName" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.018"/>
+  <testcase name="C7_aModelNamedIntegersIsRefusedAsAReservedModuleName" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.002"/>
+  <testcase name="C5_twoElementsThatMapToOneIdentifierAreRefusedNamingBoth" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.019"/>
+  <testcase name="E3_theCallStepRangesOverTheLiveObjectsWithItsPreconditionAsATruthTest" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.016"/>
+  <testcase name="E13_arithmeticOnTwoLiteralsHasNoUndefinedGuard" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.009"/>
+  <testcase name="C10_withModelReplacesTheModelAndKeepsThePlan" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.01"/>
+  <testcase name="E15_aDisjunctionUsesTheThreeValuedOperator" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.002"/>
+  <testcase name="E16_aCreateInABodyFailsWithAnAssertWhenThePoolIsFull" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.026"/>
+  <testcase name="E4_theTickStepLeavesTheObjectSetUnchanged" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.02"/>
+  <testcase name="E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[1]" classname="org.tzi.use.tla.core.StepsCoreTest" time="3.247"/>
+  <testcase name="E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[2]" classname="org.tzi.use.tla.core.StepsCoreTest" time="3.585"/>
+  <testcase name="E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[3]" classname="org.tzi.use.tla.core.StepsCoreTest" time="4.395"/>
+  <testcase name="E10_E11_E12_theModuleShapeHolds(String, GeneratedSpec)[4]" classname="org.tzi.use.tla.core.StepsCoreTest" time="3.17"/>
+  <testcase name="C1_theProbeConstantsPlanChecksListedAndKeepsDeadlockOffForSettingsSteps" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.017"/>
+  <testcase name="E8_theInitialStateOfTheInitModelIsOneStateWithItsLink" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.024"/>
+  <testcase name="E6_anIfElseTestsTheConditionAndWritesTheAttributeInBothBranches" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.021"/>
+  <testcase name="C3_theInitModelChecksItsInvariantThenTheMultiplicityOfTheAssociation" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.02"/>
+  <testcase name="C2_aGivenCheckDeadlockTrueIsKept" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.018"/>
+  <testcase name="E1_constantsAndTheirCfgValues" classname="org.tzi.use.tla.core.StepsCoreTest" time="2.847"/>
+  <testcase name="C6_anAttributeNamedPcIsAccepted" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.012"/>
+  <testcase name="E9_theMultiplicityCheckIsDefinedAndListedInTheCfg" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.023"/>
+  <testcase name="C4_anAttributeNamedInitIsRefusedAsReserved" classname="org.tzi.use.tla.core.StepsCoreTest" time="0.014"/>
+</testsuite>

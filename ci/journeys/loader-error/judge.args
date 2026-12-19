@@ -1,0 +1,1 @@
+--expect NONE --require 'Config num is invalid\.' --require 'C_x: Not the correct syntax' --forbid 'Config num is valid\.' --allow 'C_x: Not the correct syntax'

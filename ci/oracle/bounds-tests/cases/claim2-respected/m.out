@@ -1,0 +1,61 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+m.cmd> mv -validate keep.properties
+19:15:38 INFO: No configuration name given. Using first configuration of the file.
+
+19:15:38 INFO: Start model transformation for `R176'
+
+19:15:38 INFO: Invariant transformation successful
+
+19:15:38 INFO: Model transformation successful
+
+19:15:38 INFO: Translation time (USE to Kodkod): 42 ms
+
+19:15:39 INFO: Model configuration successful
+
+19:15:39 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+19:15:39 INFO: Universe: 15 atoms, 4 of them Integer values
+
+19:15:39 INFO: Translation time (Kodkod to SAT): 32 ms; Solving time: 0 ms; SAT variables: 0 (0 primary); Clauses: 0
+
+19:15:39 INFO: Create object diagram
+
+19:15:39 INFO: TRIVIALLY_SATISFIABLE
+
+m.cmd> info state
+State: state#1
+class : #objects + #objects in subclasses
+-----------------------------------------
+A     :        1                        1
+B     :        0                        0
+-----------------------------------------
+total :        1                         
+
+association : #links
+--------------------
+--------------------
+total       :      0
+m.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `A::big': OK.
+checked 1 invariant in 0.009s, 0 failures.
+m.cmd> info model
+model R176
+
+
+class A
+attributes
+  s : Integer
+end
+
+class B < A
+end
+
+constraints
+context self : A inv big:
+  (self.s > 6)
+
+1 object total in current state.
+m.cmd> exit

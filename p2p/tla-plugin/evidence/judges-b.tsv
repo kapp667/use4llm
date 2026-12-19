@@ -1,0 +1,76 @@
+judge	kind	states	verdict	evidence_line	copies
+analysis/phase-s/await/Judge.tla	probe	states of PlusCal producer and consumers blocked at await	independent	analysis/phase-s/await/Judge.tla:2 "Hand-written judge: the PlusCal producer and consumers of..."	
+analysis/phase-s/await/Judge.cfg	spec	runs Judge.tla without deadlock check	independent	analysis/phase-s/await/Judge.cfg:2 "CHECK_DEADLOCK FALSE"	
+analysis/phase-s/i193/Judge.tla	probe	PlusCal labelled while with jump back to its label	independent	analysis/phase-s/i193/Judge.tla:2 "Hand-written judge for ... the PlusCal counter of i193/entr..."	
+analysis/phase-s/i193/Judge.cfg	spec	runs Judge.tla	independent	analysis/phase-s/i193/Judge.cfg:1 "SPECIFICATION Spec"	
+analysis/phase-s/s1/Judge.tla	spec	Tail, SubSeq, concat and stable sort values of s1.use	independent	analysis/phase-s/s1/Judge.tla:3 "Each ASSUME is an invariant of s1.use that USE's check reports"	
+analysis/phase-s/s2/Judge.tla	spec	record variable step, record sets and Cartesian product values	independent	analysis/phase-s/s2/Judge.tla:5 "Set(Tuple(first, second)) is the record set [first : A, secon..."	
+analysis/phase-s/s3/Judge.tla	spec	UNION, integer power and Bags values of s3.use	independent	analysis/phase-s/s3/Judge.tla:3 "invariants of s3.use stated with UNION, the integer power ^ a..."	
+analysis/phase-s/s4/Judge.tla	probe	macro and inlined call run as one PlusCal step	independent	analysis/phase-s/s4/Judge.tla:3 "In PlusCal a label is one step: the loop label L holds the wh..."	
+analysis/phase-s/s5/Judge.tla	spec	two bounded counters, weak fairness on tick, view and AC keys	independent	analysis/phase-s/s5/Judge.tla:12 "Spec == Init /\ [][Next]_vars /\ WF_vars(tick)"	
+analysis/phase-s/s5/JudgeFlip.tla	spec	angle action form needs the action to change b	independent	analysis/phase-s/s5/JudgeFlip.tla:3 "The angle form <<A>>_b needs A to change b."	
+analysis/phase-s/s6/Judge.tla	spec	clock tick with deadline invariant, RTBound without RealTime	independent	analysis/phase-s/s6/Judge.tla:11 "Deadline == now <= 3"	
+analysis/phase-s/s6/Judge.cfg	spec	checks Deadline	independent	analysis/phase-s/s6/Judge.cfg:2 "INVARIANT Deadline"	
+analysis/phase-s/u1/Judge.tla	spec	SUBSET and Cardinality values of u1.use	independent	analysis/phase-s/u1/Judge.tla:11 "ASSUME Cardinality(SUBSET {1, 2, 3}) = 8"	
+analysis/phase-s/u2/Judge.tla	spec	counter bounded by constants N, K with assumptions	independent	analysis/phase-s/u2/Judge.tla:15 "Listed == n = 0 \/ n \in K \/ n = N"	
+analysis/phase-s/u3a/Judge.tla	probe	PlusCal assert holds at LIMIT 4, fails at 3	independent	analysis/phase-s/u3a/Judge.tla:2 "Hand-written judge: the PlusCal assert of the counter in ass..."	
+analysis/phase-s/u3a/Judge.cfg	spec	runs Judge.tla without deadlock check	independent	analysis/phase-s/u3a/Judge.cfg:1 "SPECIFICATION Spec"	
+analysis/phase-s/u3b/Judge.tla	probe	PlusCal backward and forward goto values of n	independent	analysis/phase-s/u3b/Judge.tla:2 "the PlusCal goto counter of u3b/goto.use. A backward goto loops"	
+analysis/phase-s/u3b/Judge.cfg	spec	checks Below	independent	analysis/phase-s/u3b/Judge.cfg:2 "INVARIANT Below"	
+analysis/phase-s/u4a/Choice.tla	probe	PlusCal either and with branches of one step	independent	analysis/phase-s/u4a/Choice.tla:8 "A: either await x > 0; x := x - 1 or x := x + 2 end either;"	
+analysis/phase-s/u4a/Choice.cfg	spec	Choice with Free = {{1, 2}}	independent	analysis/phase-s/u4a/Choice.cfg:1 "CONSTANT Free = {1, 2}"	
+analysis/phase-s/u4a/ChoiceOne.cfg	spec	Choice with Free = {{1}}	independent	analysis/phase-s/u4a/ChoiceOne.cfg:1 "CONSTANT Free = {1}"	
+analysis/phase-s/u4b/Pick.tla	spec	any() picks the unique match above 2, else Undef	independent	analysis/phase-s/u4b/Pick.tla:4 "The judge does not copy the translator's rule"	
+analysis/phase-s/u4b/Pick.cfg	spec	checks Picked and OkDefined	independent	analysis/phase-s/u4b/Pick.cfg:5 "INVARIANT Picked"	
+analysis/phase-s/u5/MapAttr.tla	spec	USE Map put, get, keys as TLA+ functions	independent	analysis/phase-s/u5/MapAttr.tla:13 "ASSUME Put(1 :> \"a\", 1, \"z\") = (1 :> \"z\") \* put rep..."	
+analysis/phase-s/u5/MapAttr.cfg	spec	checks TypeOK and PutIsExcept	independent	analysis/phase-s/u5/MapAttr.cfg:4 "INVARIANT PutIsExcept"	
+analysis/phase-s/u6/FunSet.tla	spec	Set(K)->functions(Set(V)) is [S -> T]	independent	analysis/phase-s/u6/FunSet.tla:8 "Funs == [S -> T]"	
+analysis/phase-s/u6/FunSet.cfg	spec	checks TypeOK	independent	analysis/phase-s/u6/FunSet.cfg:3 "INVARIANT TypeOK"	
+analysis/phase-s/u7/Lock.tla	probe	PlusCal lock: enabled steps of two processes	independent	analysis/phase-s/u7/Lock.tla:7 "Acq: await free; free := FALSE;"	
+analysis/phase-s/u7/Lock.cfg	spec	prints Show per state	independent	analysis/phase-s/u7/Lock.cfg:2 "INVARIANT Show"	
+analysis/phase-s/u7/LockFail.tla	probe	undefined assignment is no transition; SomeoneCanMove fails	independent	analysis/phase-s/u7/LockFail.tla:4 "there is no transition, written as the guard other[self] \..."	
+analysis/phase-s/u7/LockFail.cfg	spec	checks SomeoneCanMove	independent	analysis/phase-s/u7/LockFail.cfg:3 "INVARIANT SomeoneCanMove"	
+analysis/phase-s/u8/Busy.tla	probe	assignments around a true await run in one step	independent	analysis/phase-s/u8/Busy.tla:2 "busy := true; await true; busy := false runs in one step"	
+analysis/phase-s/u8/If.tla	probe	call runs through await in then branch when it holds	independent	analysis/phase-s/u8/If.tla:2 "the call runs through the await in the then"	
+analysis/phase-s/u8/Loop.tla	probe	labelled while turn stops at await only when false	independent	analysis/phase-s/u8/Loop.tla:5 "A call never stops before an await that holds."	
+analysis/phase-s/u8/Judge.cfg	spec	runs the u8 judges without deadlock check	independent	analysis/phase-s/u8/Judge.cfg:1 "SPECIFICATION Spec"	
+analysis/phase-s/u9a/Await.tla	probe	one process blocks at await free	independent	analysis/phase-s/u9a/Await.tla:8 "W: await free;"	
+analysis/phase-s/u9a/Goto.tla	probe	process with while and goto back to Start	independent	analysis/phase-s/u9a/Goto.tla:13 "Fin: if n < 10 then goto Start end if;"	
+analysis/phase-s/u9a/Locked.tla	probe	two processes increment under an await lock	independent	analysis/phase-s/u9a/Locked.tla:5 "process Inc \in {\"p1\", \"p2\"}"	
+analysis/phase-s/u9a/Loop.tla	probe	two fair processes loop over labelled while	independent	analysis/phase-s/u9a/Loop.tla:5 "fair process Inc \in {\"p1\", \"p2\"}"	
+analysis/phase-s/u9a/Race.tla	probe	lost update between Read and Write labels	independent	analysis/phase-s/u9a/Race.tla:9 "Write: n := t + 1;"	
+analysis/phase-s/u9a/Judge.cfg	spec	runs the u9a judges without deadlock check	independent	analysis/phase-s/u9a/Judge.cfg:1 "SPECIFICATION Spec"	
+analysis/phase-s/u9b/Proc.tla	probe	PlusCal procedures acquire and add per process	independent	analysis/phase-s/u9b/Proc.tla:5 "procedure acquire()"	
+analysis/phase-s/u9b/ProcRace.tla	probe	race inside a PlusCal procedure with parameter	independent	analysis/phase-s/u9b/ProcRace.tla:5 "procedure add(k)"	
+analysis/phase-s/u9b/Judge.cfg	spec	runs the u9b judges with defaultInitValue	independent	analysis/phase-s/u9b/Judge.cfg:2 "CONSTANT defaultInitValue = defaultInitValue"	
+analysis/phase-s/u9c/LockedAtomic.tla	spec	atomic reading of locked.use: run() is one step	independent	analysis/phase-s/u9c/LockedAtomic.tla:9 "Run(p) == free /\ n' = n + 1 /\ free' = TRUE"	
+analysis/phase-s/u9c/LockedRight.tla	spec	lock refines atomic run when the lock is hidden	independent	analysis/phase-s/u9c/LockedRight.tla:4 "INSTANCE LockedAtomic WITH ... free <- TRUE"	
+analysis/phase-s/u9c/LockedWrong.tla	spec	identity map: Acq is neither stutter nor Run	independent	analysis/phase-s/u9c/LockedWrong.tla:4 "INSTANCE LockedAtomic WITH ... free <- free"	
+analysis/phase-s/u9c/RaceAtomic.tla	spec	atomic reading of race.use with last := p	independent	analysis/phase-s/u9c/RaceAtomic.tla:7 "Run(p) == n' = n + 1 /\ last' = p"	
+analysis/phase-s/u9c/RaceLast.tla	probe	PlusCal race that records the last writer	independent	analysis/phase-s/u9c/RaceLast.tla:9 "Write: n := t + 1; last := self;"	
+analysis/phase-s/u9c/RaceRefines.tla	spec	lost update violates refinement of the atomic race	independent	analysis/phase-s/u9c/RaceRefines.tla:2 "the lost update ... is no Run and no stutter"	
+analysis/phase-s/u7/project.py	golden	the 9 ENABLED rows of the lock judge table	independent	analysis/phase-s/u7/project.py:10 "TABLE = \"\"\"Acq Acq 0 T T T" (spec section 2)	
+analysis/tla-inventory/extract.tsv	golden	TLA+ and PlusCal constructs defined by tla2tools.jar	independent	analysis/tla-inventory/extract.tsv:2 "builtin STRING strings modeling"	
+analysis/tla-inventory/tla-inventory.tsv	golden	per construct: translated or refused today, with code lines	restates the code	analysis/tla-inventory/tla-inventory.tsv:2 "translated Ops.java:124 writes one module and its..."	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:212
+analysis/tla-inventory/probe_check.py	script	each probe op's ops.tsv status matches the inventory	restates the code	analysis/tla-inventory/probe_check.py:52 'want = "refused" if r["tla_today"] == "refused" else...'	translator/plugin/src/org/tzi/use/plugin/tla/TlaOpsCommand.java:127
+analysis/phase-s/run-193.sh	script	labelled-while call step exists; states match the judge	restates the code	analysis/phase-s/run-193.sh:59 "grep -q '^Step_call_COp_while_labelledCall_op_while_labelled_lw('"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:830
+analysis/phase-s/run-await.sh	script	USE, generated spec and judge reach the same 12 states	restates the code	analysis/phase-s/run-await.sh:25 'grep -q "pre when$s: self.target.n > 0" ...segments.use'	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:983
+analysis/phase-s/run-s1.sh	script	15 invariants hold; judge agrees; SubSeq mutant caught	restates the code	analysis/phase-s/run-s1.sh:67 'tlaops mut "-Dtla.mutant=subseq"'	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:935
+analysis/phase-s/run-s2.sh	script	records and record sets translated; judge agrees	restates the code	analysis/phase-s/run-s2.sh:61 "grep -q '\[first :' gen/UseOps.tla"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:924
+analysis/phase-s/run-s3.sh	script	UNION, power, bags translated; judge agrees	restates the code	analysis/phase-s/run-s3.sh:58 "grep -q 'BagPlus' gen/UseOps.tla"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:466
+analysis/phase-s/run-s4.sh	script	inlined call matches PlusCal macro judge	restates the code	analysis/phase-s/run-s4.sh:29 'grep -q '''i >= 0 ? args.get(i) : "Undef"''' "$ops"'	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:1410
+analysis/phase-s/run-s5.sh	script	view, AC, deadlock and angle keys match the judge	restates the code	analysis/phase-s/run-s5.sh:106 "grep -q '^View == <<st.att\[\"C::n\"\]>>$'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:605
+analysis/phase-s/run-s6.sh	script	deadline holds at bound 3, violated at bound 2	restates the code	analysis/phase-s/run-s6.sh:54 "grep -q 'Invariant Inv_Clock_deadline is violated'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:328
+analysis/phase-s/run-u1.sh	script	SUBSET translated; judge agrees; mutant caught	restates the code	analysis/phase-s/run-u1.sh:66 "grep -q 'SUBSET' gen/UseOps.tla"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:914
+analysis/phase-s/run-u2.sh	script	constants: trace ends at n = 3 like the judge	restates the code	analysis/phase-s/run-u2.sh:83 "grep -q '\"Counter::n\" :> (O_Counter1 :> 3)'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:208
+analysis/phase-s/run-u3a.sh	script	assert fails on third tick in USE, spec and judge	restates the code	analysis/phase-s/run-u3a.sh:80 "grep -q '\"Counter::n\" :> (O_Counter1 :> 2)'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:208
+analysis/phase-s/run-u3b.sh	script	goto values of n match the judge	restates the code	analysis/phase-s/run-u3b.sh:72 "grep -q '\"CounterCountCall::pc\" :> (O_CounterCountCall1 :> ...'"	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:584
+analysis/phase-s/run-u4a.sh	script	either and with states match the judge	restates the code	analysis/phase-s/run-u4a.sh:76 "grep -q '^  \\E r \\in x.r :$'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:830
+analysis/phase-s/run-u4b.sh	script	any() states and invariants match the judge	restates the code	analysis/phase-s/run-u4b.sh:67 "grep -qE 'IF m_[0-9]+ = \{\} THEN Undef ELSE IF Cardinality...'"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:392
+analysis/phase-s/run-u5.sh	script	Map put and get values match the judge	restates the code	analysis/phase-s/run-u5.sh:71 "grep -qE '\(\(a_[0-9]+ :> a_[0-9]+\) @@ a_[0-9]+\)'"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:826
+analysis/phase-s/run-u6.sh	script	function sets: firstA fails in USE and spec	restates the code	analysis/phase-s/run-u6.sh:69 "grep -qE '... ELSE \[a_[0-9]+ -> a_[0-9]+\]'"	translator/plugin/src/org/tzi/use/plugin/tla/Translator.java:922
+analysis/phase-s/run-u7.sh	script	oclIsEnabled table and SomeoneCanMove match the judge	restates the code	analysis/phase-s/run-u7.sh:68 "grep -qE 'ENABLED \(Step_call_W_run_Acq\(a_[0-9]+\) ...'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:830
+analysis/phase-s/run-u8.sh	script	await-through states match judges; refusals named	restates the code	analysis/phase-s/run-u8.sh:125 "grep -q 'split refused Buf::consume: a while that holds an awa..."	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:650
+analysis/phase-s/run-u9a.sh	script	process step states of USE, spec and judges agree	restates the code	analysis/phase-s/run-u9a.sh:92 "grep -q '^ProcSet_Inc == {o \\in InitState.objs : ...'"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:391
+analysis/phase-s/run-u9b.sh	script	procedure states of USE, spec and judges agree	restates the code	analysis/phase-s/run-u9b.sh:55 "mutant inline Split.java 'else if (x instanceof Jump j && inve..."	translator/plugin/src/org/tzi/use/plugin/tla/Split.java:648
+analysis/phase-s/run-u9c.sh	script	refinement verdicts and trace lengths match the judges	restates the code	analysis/phase-s/run-u9c.sh:90 "grep -q '^Atomic == INSTANCE UseOpsAtomic WITH st <- '"	translator/plugin/src/org/tzi/use/plugin/tla/Ops.java:537

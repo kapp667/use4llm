@@ -1,0 +1,12 @@
+constants N = 'x', Names = Set{}, B = true
+*Error: The value of constant `N' has type `String', expected `Integer'.
+constants N = oclUndefined(Integer), Names = Set{}, B = true
+*Error: The value of constant `N' is undefined.
+constants N = 1, Names = Set{1}, B = true
+*Error: The value of constant `Names' has type `Set(Integer)', expected `Set(String)'.
+?1
+*Error: The model constants N, Names, B have no values. Give them first with the command `constants'.
+constants N = 1, Names = Set{'a'}, B = true
+?Names
+*-> Set{'a'} : Set(String)
+exit

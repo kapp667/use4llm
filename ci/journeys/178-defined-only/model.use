@@ -1,0 +1,7 @@
+model Und
+class A
+attributes
+  s : Integer
+end
+constraints
+context A inv sUndefined: self.s.isUndefined()

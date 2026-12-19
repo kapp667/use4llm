@@ -1,0 +1,3 @@
+Error: tla: PROPERTY_VIOLATED Refines after 1 steps
+PASS PropertyViolated Refines with a 2-state trace, exit 2
+exit 0

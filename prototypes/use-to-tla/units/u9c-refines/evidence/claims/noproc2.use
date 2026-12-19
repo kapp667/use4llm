@@ -1,0 +1,14 @@
+model NoProc2
+
+class Counter
+attributes
+  n : Integer
+end
+
+association Own between
+  Counter [0..1] role owner
+  Counter [*] role owned
+end
+
+refines atomic
+refines atomic

@@ -1,0 +1,9 @@
+diff --git a/use-core/BUILD.bazel b/use-core/BUILD.bazel
+index b3c9eb5d..c51c6004 100644
+--- a/use-core/BUILD.bazel
++++ b/use-core/BUILD.bazel
+@@ -1422,3 +1422,4 @@ filegroup(
+         "//visibility:public",
+     ],
+ )
++# edited by hand

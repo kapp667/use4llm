@@ -1,0 +1,66 @@
+!create b : Buffer
+!b.n := 0
+!create p : Producer
+!p.buf := b
+!create c1 : Consumer
+!c1.buf := b
+!c1.got := 0
+!c1.ticket := 0
+!create c2 : Consumer
+!c2.buf := b
+!c2.got := 0
+!c2.ticket := 0
+# claim 9: two awaits in one body, and a goto loop
+!c1.twice()
+*Call 1 !c1.twice() blocked at await (self.buf.n > 0).
+!p.put()
+resume 1
+*Call 1 !c1.twice() blocked at await (self.buf.n > 0).
+?Tuple{n = b.n, got1 = c1.got}
+*-> Tuple{n=0,got1=0} : Tuple(n:Integer,got1:Integer)
+!p.put()
+resume 1
+*Call 1 !c1.twice() finished.
+?Tuple{n = b.n, got1 = c1.got}
+*-> Tuple{n=0,got1=2} : Tuple(n:Integer,got1:Integer)
+!c2.loop()
+*Call 2 !c2.loop() blocked at await (self.buf.n > 0).
+!p.put()
+resume 2
+*Call 2 !c2.loop() blocked at await (self.buf.n > 0).
+!p.put()
+resume 2
+*Call 2 !c2.loop() finished.
+?Tuple{n = b.n, got2 = c2.got}
+*-> Tuple{n=0,got2=2} : Tuple(n:Integer,got2:Integer)
+# claim 10: undefined condition
+!c1.undef()
+*Error: Await condition `(self.buf.u > 0)' is undefined.
+resume
+*No blocked calls.
+# claim 11: not a whole shell command
+!c1.outer()
+*Error: Call `self.twice()' blocked at `await (self.buf.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+!begin c1.twice() end
+*Error: Call `c1.twice()' blocked at `await (self.buf.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+resume
+*No blocked calls.
+?Tuple{n = b.n, got1 = c1.got}
+*-> Tuple{n=0,got1=2} : Tuple(n:Integer,got1:Integer)
+# claim 12: failure after resume
+!c1.bad()
+*Call 3 !c1.bad() blocked at await (self.buf.n > 0).
+!p.put()
+resume 3
+*Error: Assertion `(self.buf.n > 5)' is false.
+*Call 3 !c1.bad() is discarded; the commands it ran before stay.
+?Tuple{n = b.n, got1 = c1.got}
+*-> Tuple{n=1,got1=2} : Tuple(n:Integer,got1:Integer)
+resume
+*No blocked calls.
+# claim 14: outside an operation body
+!await b.n > 0
+*<input>:1:0: await is allowed only in an operation body
+!begin await b.n > 0 end
+*<input>:1:6: await is allowed only in an operation body
+exit

@@ -1,0 +1,36 @@
+[default]
+
+Integer_min = -10
+Integer_max = 10
+# Integer = Set{ ... }
+
+String_max = 10
+# String = Set{ ... }
+
+Real_min = -2.0
+Real_max = 2.0
+Real_step = 0.5
+
+# --------------------------------------------------------------------- Customer
+Customer_min = 1
+Customer_max = 1
+
+# Customer_age = Set{ ... }
+Customer_age_min = 1
+Customer_age_max = 1
+
+# Customer_CustomerCard (owner:Customer, card:CustomerCard)  - - - - - - - - - -
+Customer_CustomerCard_min = 1
+Customer_CustomerCard_max = 1
+
+# ----------------------------------------------------------------- CustomerCard
+CustomerCard_min = 1
+CustomerCard_max = 1
+
+# CustomerCard_valid = Set{ ... }
+
+# ----------------------------------------------------------------------- Engine
+Engine_min = 1
+Engine_max = 1
+
+# Engine_hp = Set{1, 2}

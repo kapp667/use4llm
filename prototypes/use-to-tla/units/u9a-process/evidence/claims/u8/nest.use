@@ -1,0 +1,47 @@
+model Nest
+
+class Buf
+attributes
+  n : Integer
+  log : Integer
+operations
+  guarded(b : Boolean)
+  begin
+    self.log := self.log + 1;
+    if b then
+      await self.n > 0;
+      self.n := self.n - 1
+    end;
+    self.log := self.log + 10
+  end
+  consume()
+  begin
+    declare k : Integer;
+    k := 0;
+    while k < 2 do
+      await self.n > 0;
+      self.n := self.n - 1;
+      k := k + 1
+    end;
+    self.log := self.log + 100
+  end
+  blockwait()
+  begin
+    declare t : Integer;
+    t := 7;
+    begin
+      declare u : Integer;
+      u := t + 1;
+      label W: await self.n > 0;
+      self.log := u
+    end
+  end
+  outer()
+  begin
+    self.consume()
+  end
+  put()
+  begin
+    self.n := self.n + 1
+  end
+end

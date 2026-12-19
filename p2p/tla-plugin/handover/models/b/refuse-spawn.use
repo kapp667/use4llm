@@ -1,0 +1,44 @@
+-- The race of PlusCal probe Race.tla as a USE process class: two processes read n, then write t + 1.
+@tla(init="World::setup", invariants="every-state")
+model Race
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    p := new Inc;
+    p.c := c;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+operations
+  @tla(step="call")
+  spawn()
+  begin
+    declare q : Inc;
+    q := new Inc
+  end
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1
+  end
+end

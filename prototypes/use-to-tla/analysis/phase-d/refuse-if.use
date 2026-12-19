@@ -1,0 +1,17 @@
+-- Phase D: a label inside an if is unit D3; Split refuses it.
+model RefuseIf
+
+class Register
+attributes
+  n : Integer
+operations
+  bump(k : Integer)
+  begin
+    declare t : Integer;
+    t := self.n;
+    if k > 0 then
+      label write:
+      self.n := t + k
+    end
+  end
+end

@@ -1,0 +1,8 @@
+objects Person 2
+objects BirthCall 2
+domain String 'Ada' 'Bob'
+domain Person objects
+step new Person
+step new BirthCall call birthCheck
+step call BirthCall::birthWrite
+invariants every-state

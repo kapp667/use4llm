@@ -1,0 +1,2 @@
+u9c-locked with-exit.cmd: exit 1
+u9c-locked no-exit.cmd: exit 0

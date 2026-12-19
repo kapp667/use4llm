@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f->get(1) <> f->get(2))
+-> true : Boolean

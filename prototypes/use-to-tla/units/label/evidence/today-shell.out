@@ -1,0 +1,36 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+shell-today.cmd> !r := new Register
+shell-today.cmd> !label w: r.n := 7
+<input>:line 1:6 missing EOF at 'w'
+shell-today.cmd> ?r.n
+-> null : OclVoid
+shell-today.cmd> info model
+model Plain
+
+
+class Register
+attributes
+  n : Integer
+operations
+  incBy(k : Integer)
+    begin
+      declare i : Integer, t : Integer;
+      i := 0;
+      while (i < k) do 
+        t := self.n;
+        self.n := (t + 1);
+        i := (i + 1);
+      end;
+      if (k > 2) then
+        self.n := (self.n + 100)
+      else
+        self.n := self.n
+      end;
+    end
+end
+
+constraints
+1 object total in current state.
+shell-today.cmd> 
+use> 
+exit=0

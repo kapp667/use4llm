@@ -1,0 +1,66 @@
+1. Requirements
+===============
+- USE (downloads available here: http://sourceforge.net/projects/useocl/)
+
+2. Installation
+===============
+Please, copy the jar-file into the lib/plugins directory of USE.
+
+The Java based solver SAT4j comes with the plugin and needs no installation.
+
+Native solvers are installed by hand, before USE starts. Copy a solver's
+library into lib/plugins/modelValidatorPlugin/x64 under the USE directory, or
+into lib/plugins/modelValidatorPlugin/x86 for a 32-bit Java. Then start USE
+with -Djava.library.path set to that folder, for example in VMARGS in bin/use
+or bin/start_use.bat. Name the library after the solver in lower case, as
+Java expects on your system: libminisat.so on Linux, libminisat.dylib on
+macOS or minisat.dll on Windows for MiniSat, and the same for lingeling,
+minisatprover and cryptominisat. The plingeling solver is an executable named
+plingeling in the same folder. Select the solver with
+`mv -config satsolver:=MiniSat', or `mv -config satsolver:=MiniSat; save' to
+keep it. When the plugin cannot load the solver, the command lists the
+solvers it can load.
+
+3. Usage
+===============
+The shell command 'plugins' shows all available Model Validator commands.
+For further information, please feel free to use our sourceforge forums. A
+quick reference guide is included in the Model Validator ZIP archive.
+
+4. What the translation refuses
+===============================
+The plugin refuses to validate a model with an expression it cannot
+translate faithfully, and names that expression, rather than answer with a
+verdict that USE could contradict.
+
+any() is refused. On a Set or Bag with several matching elements, USE
+returns the first one its hash-based collection iterates: Set{3, 20}->any(true)
+is 20, and objects are placed by the hash of their names. The plugin does not
+model that choice, so a translated any() could change a verdict. On a Sequence
+or OrderedSet, the message names the order instead. In USE's examples,
+Metamodels/UML23/UML2MM.use and Others/Sudoku/Sudoku.use use any(). Where only
+the existence of a match or a property of all matches matters,
+select(...)->notEmpty() or select(...)->forAll(...) expresses it and is
+translated.
+
+sortedBy() is refused: it returns an OrderedSet or a Sequence, and the plugin
+does not keep the order of a collection. Where only the elements matter, for
+example in ->size() or ->forAll(...), use the source collection instead.
+byUseId() and object references such as @ada are refused as well; write the
+object as the variable ada instead.
+
+oclIsKindOf(), oclIsTypeOf() and oclAsType() are refused when the source or the
+target type is a collection, as in Set{1, 2}->oclIsKindOf(Set(Integer)) or
+1.oclIsKindOf(Set(Integer)). USE answers them with the runtime type of the
+value, which it computes for a collection from its elements. The plugin does not
+compute that type. A test on each element, such as
+Set{1, 2}->forAll(x | x.oclIsKindOf(Integer)), is translated.
+
+Origin of mv -vc
+
+The rules that mv -vc checks, their messages and the command come from the
+configuration checker of ModelValidator 5.2.0, written at the University of
+Bremen like the rest of this plugin. Its source is not published upstream. The
+copy used is use-validator/src/main/java in the GitHub repository
+vune0210/Use_web at commit fc89009. The tests of this repository check each rule
+that the plugin keeps.

@@ -1,0 +1,8 @@
+!create c : C
+!c.n := 1
+!c.bump(4)
+?c.n
+-> 5 : Integer
+undo
+?c.n
+-> 1 : Integer

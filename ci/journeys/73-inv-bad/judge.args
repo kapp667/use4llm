@@ -1,0 +1,1 @@
+--expect NONE --require 'ERROR: A configuration value cannot be read: Person::adult: .?maybe.? is not a state of an invariant' --require 'does not search with this configuration' --forbid 'SATISFIABLE' --forbid 'Config inv-bad is valid' --allow 'ERROR: A configuration value cannot be read' --allow 'ERROR: Error while reading .properties file'

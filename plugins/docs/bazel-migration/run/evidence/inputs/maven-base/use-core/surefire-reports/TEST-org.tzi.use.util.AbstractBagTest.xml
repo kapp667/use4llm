@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.util.AbstractBagTest" time="0.014" tests="6" errors="0" skipped="0" failures="0">
+  <testcase name="testSameBagSizeWithObjectsValuesAreTheSame" classname="org.tzi.use.util.AbstractBagTest" time="0.012"/>
+  <testcase name="testSameBagSize" classname="org.tzi.use.util.AbstractBagTest" time="0.0"/>
+  <testcase name="testSameBagSizeObjects" classname="org.tzi.use.util.AbstractBagTest" time="0.0"/>
+  <testcase name="testBagWithoutSameSizeWithObjects" classname="org.tzi.use.util.AbstractBagTest" time="0.001"/>
+  <testcase name="testBagWithoutSameSize" classname="org.tzi.use.util.AbstractBagTest" time="0.0"/>
+  <testcase name="testSameBagSizeWithSameValues" classname="org.tzi.use.util.AbstractBagTest" time="0.0"/>
+</testsuite>

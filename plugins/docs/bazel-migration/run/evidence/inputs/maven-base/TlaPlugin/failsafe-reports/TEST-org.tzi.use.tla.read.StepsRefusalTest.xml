@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.read.StepsRefusalTest" time="0.581" tests="35" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="R22_aNegatedInvariantIsRefused" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.032"/>
+  <testcase name="R33_aRefinesClauseIsRefusedNamingTheModelElement" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.036"/>
+  <testcase name="R21_anActiveInvariantIsNotRefused" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.003"/>
+  <testcase name="R12_anInitThatReadsNothingIsAcceptedBesideOneThatReadsState" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.02"/>
+  <testcase name="R21_anInactiveInvariantIsRefused" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="R29_theMessageNamesTheStatementClass" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.02"/>
+  <testcase name="R30_theMessageNamesTheExpressionClass" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.016"/>
+  <testcase name="R31_theMessageNamesTheOperation" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.009"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[1]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.026"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[2]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.025"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[3]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.005"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[4]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[5]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[6]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.019"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[7]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.019"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[8]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[9]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.015"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[10]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.006"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[11]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.011"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[12]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.006"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[13]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[14]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[15]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.014"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[16]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.022"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[17]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.013"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[18]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.009"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[19]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[20]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.011"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[21]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.005"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[22]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[23]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.008"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[24]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.002"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[25]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.012"/>
+  <testcase name="eachConstructIsRefusedWithItsCodeAndElement(String, String, String, String)[26]" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.005"/>
+  <testcase name="R1_anImportedModelIsRefused(Path)" classname="org.tzi.use.tla.read.StepsRefusalTest" time="0.055"/>
+</testsuite>

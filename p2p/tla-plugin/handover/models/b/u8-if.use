@@ -1,0 +1,33 @@
+-- The if toy. guarded() counts its start in log, then waits at an await in the then
+-- branch of an if when no item was ever put, takes the item, and counts its end in log. The
+-- producer put() adds one item, once.
+@tla(domain_Integer="-1..11")
+model IfToy
+
+@tla(objects="1", step="new")
+class Buf
+attributes
+  n : Integer init: 0
+  log : Integer init: 0
+  puts : Integer init: 0
+operations
+  @tla(step="call")
+  put()
+  begin
+    if self.puts < 1 then
+      self.n := self.n + 1;
+      self.puts := self.puts + 1
+    end
+  end
+
+  @tla(calls="1")
+  guarded()
+  begin
+    self.log := self.log + 1;
+    if self.puts = 0 then
+      await self.n > 0;
+      self.n := self.n - 1
+    end;
+    self.log := self.log + 10
+  end
+end

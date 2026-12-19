@@ -1,0 +1,49 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate loyal.properties
+19:16:50 INFO: No configuration name given. Using first configuration of the file.
+
+19:16:50 INFO: Start model transformation for `Loyal'
+
+19:16:50 INFO: Invariant transformation successful
+
+19:16:50 INFO: Model transformation successful
+
+19:16:50 INFO: Translation time (USE to Kodkod): 10 ms
+
+19:16:50 INFO: Model configuration successful
+
+19:16:50 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+19:16:50 INFO: Universe: 70 atoms, 21 of them Integer values
+
+19:16:50 INFO: Translation time (Kodkod to SAT): 42 ms; Solving time: 3 ms; SAT variables: 131 (37 primary); Clauses: 190
+
+19:16:50 INFO: Create object diagram
+
+19:16:51 INFO: SATISFIABLE
+
+run.cmd> info state
+State: state#1
+class        : #objects + #objects in subclasses
+------------------------------------------------
+Customer     :        1                        1
+CustomerCard :        1                        1
+Engine       :        1                        1
+------------------------------------------------
+total        :        3                         
+
+association           : #links
+------------------------------
+Customer_CustomerCard :      1
+------------------------------
+total                 :      1
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checked 0 invariants in 0.004s, 0 failures.
+run.cmd> ?Customer.allInstances()->collect(o | o.age)->asBag()
+-> Bag{10} : Bag(Integer)
+run.cmd> ?Customer.allInstances()->select(o | o.age.isDefined())->size()
+-> 1 : Integer
+run.cmd> exit

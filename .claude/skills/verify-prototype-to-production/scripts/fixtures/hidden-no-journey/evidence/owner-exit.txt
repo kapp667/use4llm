@@ -1,0 +1,1 @@
+Owner, 2026-12-08: limit the exit criteria to the judges of units 1 to 3.

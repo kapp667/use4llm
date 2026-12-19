@@ -1,0 +1,38 @@
+-- Phase S, unit S2: tuples as TLA+ records and product as a record set. A tuple-valued attribute
+-- is stepped by inc and constrained by invariants whose truth USE decides in every reachable
+-- state. The hand-written judges/a/RecordJudge.tla states the same values with records.
+@tla(invariants="every-state")
+model S2
+
+@tla(objects="1", step="new")
+class C
+attributes
+  t : Tuple(lo:Integer, hi:Integer) init: Tuple{lo=1, hi=5}
+operations
+  @tla(step="call")
+  inc()
+  begin
+    self.t := Tuple{lo = self.t.lo + 1, hi = self.t.hi}
+  end
+  pre below: self.t.lo < 3
+end
+
+constraints
+context C
+  inv range: self.t.lo >= 1 and self.t.lo <= 3
+  inv hiKept: self.t.hi = 5
+  inv rebuilt: self.t = Tuple{lo=self.t.lo, hi=5}
+  inv notSwapped: self.t <> Tuple{lo=5, hi=self.t.lo}
+  inv fieldLo: Tuple{lo=1, hi=2}.lo = 1
+  inv fieldHi: Tuple{lo=1, hi=2}.hi = 2
+  inv eqSame: Tuple{lo=1, hi=2} = Tuple{lo=1, hi=2}
+  inv neqSwapped: Tuple{lo=1, hi=2} <> Tuple{lo=2, hi=1}
+  inv setDedup: Set{Tuple{a=1}, Tuple{a=1}, Tuple{a=2}}->size() = 2
+  inv setIncludes: Set{Tuple{a=1, b='x'}}->includes(Tuple{a=1, b='x'})
+  inv setExcludes: Set{Tuple{a=1, b='x'}}->excludes(Tuple{a=1, b='y'})
+  inv productSize: Set{1, 2}->product(Set{3, 4})->size() = 4
+  inv productHas: Set{1, 2}->product(Set{3})->includes(Tuple{first=2, second=3})
+  inv productFirst: Set{1, 2}->product(Set{3})->forAll(p | p.second = 3 and p.first >= 1)
+  inv productOrder: Set{1}->product(Set{2})->excludes(Tuple{first=2, second=1})
+  inv productEmpty: Set{1}->select(x | x > 1)->product(Set{3})->isEmpty()
+  inv productSeq: Sequence{1, 1}->product(Sequence{2})->size() = 1

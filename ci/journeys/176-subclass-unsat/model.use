@@ -1,0 +1,9 @@
+model SubX
+class A
+attributes
+  s : Integer
+end
+class B < A
+end
+constraints
+context A inv sBig: self.s > 6

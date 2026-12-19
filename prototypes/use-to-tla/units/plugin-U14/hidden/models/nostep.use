@@ -1,0 +1,22 @@
+@tla(domain_Integer="0..5", invariants="every-state")
+model NoStep
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  
+  tick()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 3
+  reset()
+  begin
+    self.n := 0
+  end
+end
+
+constraints
+context Counter inv Small: self.n <= 3

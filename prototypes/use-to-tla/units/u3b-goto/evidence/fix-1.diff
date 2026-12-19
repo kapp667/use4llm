@@ -1,0 +1,575 @@
+diff --git try/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTGotoStatement.java try/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTGotoStatement.java
+new file mode 100644
+index 0000000..e2cf832
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTGotoStatement.java
+@@ -0,0 +1,65 @@
++/*
++ * USE - UML based specification environment
++ * Copyright (C) 1999-2010 Mark Richters, University of Bremen
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
++ */
++
++package org.tzi.use.parser.soil.ast;
++
++import java.io.PrintWriter;
++
++import org.antlr.runtime.Token;
++import org.tzi.use.uml.sys.soil.MGotoStatement;
++import org.tzi.use.uml.sys.soil.MStatement;
++import org.tzi.use.util.StringUtil;
++import org.tzi.use.util.soil.exceptions.CompilationFailedException;
++
++/**
++ * The statement {@code goto L}. It is allowed only in an operation body, and
++ * {@link ASTStatement#generateStatement(org.tzi.use.parser.Context, org.tzi.use.uml.mm.MOperation)}
++ * checks its label once the whole body is compiled.
++ */
++public class ASTGotoStatement extends ASTStatement {
++
++	private final String fName;
++
++	public ASTGotoStatement(Token start, String name) {
++		super(start);
++		fName = name;
++	}
++
++	public String getName() {
++		return fName;
++	}
++
++	@Override
++	protected MStatement generateStatement() throws CompilationFailedException {
++		if (!fSymtable.addGoto(this)) {
++			throw new CompilationFailedException(this,
++					"goto " + StringUtil.inQuotes(fName) + " is allowed only in an operation body");
++		}
++		return new MGotoStatement(fName);
++	}
++
++	@Override
++	protected void printTree(StringBuilder prelude, PrintWriter target) {
++		target.println(prelude + "[GOTO " + fName + "]");
++	}
++
++	@Override
++	public String toString() {
++		return "goto " + fName;
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+index 6c9bca7..bee8254 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+@@ -284,6 +284,7 @@ public abstract class ASTStatement extends AST {
+ 		// build symbol table from ...
+     	SymbolTable symbolTable = new SymbolTable();
+     	symbolTable.storeState(Options.explicitVariableDeclarations);
++    	symbolTable.enterOperationBody();
+     	// ... parameters and ...
+     	for (VarDecl p : operation.paramList()) {
+     		symbolTable.setType(p.name(), p.type());
+@@ -299,9 +300,46 @@ public abstract class ASTStatement extends AST {
+     	}
+     	
+     	MStatement result = generateStatement(context, symbolTable);
+-    	
++
++    	java.util.Map<String, Boolean> labels = new java.util.HashMap<>();
++    	collectLabels(result instanceof org.tzi.use.uml.sys.soil.MBlockStatement root ? root.getBody() : result, true, labels);
++    	for (ASTGotoStatement g : symbolTable.gotos()) {
++    		Boolean reachable = labels.get(g.getName());
++    		if (reachable == null) {
++    			throw new CompilationFailedException(g,
++    					"Unknown label " + StringUtil.inQuotes(g.getName()) + " in goto");
++    		}
++    		if (!reachable) {
++    			throw new CompilationFailedException(g,
++    					"goto " + StringUtil.inQuotes(g.getName())
++    							+ " cannot jump into a for loop or a nested block with declarations");
++    		}
++    	}
++
+     	return result;
+ 	}
++
++	/**
++	 * Maps each label of s to whether a goto may reach it: not inside a for
++	 * loop or a block with declarations other than the body itself.
++	 */
++	private static void collectLabels(MStatement s, boolean reachable, java.util.Map<String, Boolean> out) {
++		if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
++			out.put(l.getName(), reachable);
++			collectLabels(l.getStatement(), reachable, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
++			for (MStatement c : q.getStatements()) collectLabels(c, reachable, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MConditionalExecutionStatement c) {
++			collectLabels(c.getThenStatement(), reachable, out);
++			collectLabels(c.getElseStatement(), reachable, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MWhileStatement w) {
++			collectLabels(w.getBody(), reachable, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MIterationStatement f) {
++			collectLabels(f.getBody(), false, out);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MBlockStatement b) {
++			collectLabels(b.getBody(), reachable && b.getVariableDeclarations().isEmpty(), out);
++		}
++	}
+ 	
+ 	
+ 	/**
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java
+index c12b0b6..e8fbce9 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MBlockStatement.java
+@@ -136,4 +136,10 @@ public class MBlockStatement extends MStatement {
+ 	public void processWithVisitor(MStatementVisitor v) throws Exception {
+ 		v.visit(this);
+ 	}
++
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		return fBody.resume(label, context, result);
++	}
+ }
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java
+index 0a10986..ddb706d 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MConditionalExecutionStatement.java
+@@ -164,4 +164,10 @@ public class MConditionalExecutionStatement extends MStatement {
+ 	public void processWithVisitor(MStatementVisitor v) throws Exception {
+ 		v.visit(this);
+ 	}
++
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		return fThenStatement.resume(label, context, result) || fElseStatement.resume(label, context, result);
++	}
+ }
+diff --git try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java
+new file mode 100644
+index 0000000..6b8b549
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java
+@@ -0,0 +1,95 @@
++/*
++ * USE - UML based specification environment
++ * Copyright (C) 1999-2010 Mark Richters, University of Bremen
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
++ */
++
++package org.tzi.use.uml.sys.soil;
++
++import org.tzi.use.uml.ocl.value.Value;
++import org.tzi.use.uml.sys.StatementEvaluationResult;
++import org.tzi.use.util.soil.exceptions.EvaluationFailedException;
++
++/**
++ * The statement {@code goto L}: control moves to the statement labelled
++ * {@code L} in the same operation body. The statement throws a {@link Jump},
++ * and {@link #runBody} runs the body again from the label.
++ */
++public class MGotoStatement extends MStatement {
++
++	/** The signal a goto sends up to the operation body that holds its label. */
++	public static final class Jump extends RuntimeException {
++		private static final long serialVersionUID = 1L;
++		private final String fLabel;
++		Jump(String label) {
++			super(null, null, false, false);
++			fLabel = label;
++		}
++	}
++
++	private final String fName;
++
++	public MGotoStatement(String name) {
++		fName = name;
++	}
++
++	public String getName() {
++		return fName;
++	}
++
++	/**
++	 * Runs an operation body, and runs it from the label of each goto it executes.
++	 */
++	public static void runBody(MStatement body, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		String label = null;
++		while (true) {
++			if (Thread.currentThread().isInterrupted()) {
++				throw new EvaluationFailedException("Execution of goto interrupted.");
++			}
++			try {
++				if (label == null) {
++					body.execute(context, result);
++				} else if (!body.resume(label, context, result)) {
++					throw new IllegalStateException("goto " + label + ": the body holds no such label");
++				}
++				return;
++			} catch (Jump j) {
++				label = j.fLabel;
++			}
++		}
++	}
++
++	@Override
++	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		throw new Jump(fName);
++	}
++
++	@Override
++	protected String shellCommand() {
++		return "goto " + fName;
++	}
++
++	@Override
++	public String toString() {
++		return shellCommand();
++	}
++
++	@Override
++	public void processWithVisitor(MStatementVisitor v) throws Exception {
++		v.visit(this);
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java
+index b09e36d..d28a017 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java
+@@ -86,4 +86,14 @@ public class MLabelledStatement extends MStatement {
+ 	public void processWithVisitor(MStatementVisitor v) throws Exception {
+ 		v.visit(this);
+ 	}
++
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		if (fName.equals(label)) {
++			fStatement.execute(context, result);
++			return true;
++		}
++		return fStatement.resume(label, context, result);
++	}
+ }
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+index dfa5904..fc79bf4 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+@@ -124,7 +124,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
+         Value resultValue = null;
+         
+         try {
+-            operationBody.execute(context, result);
++            MGotoStatement.runBody(operationBody, context, result);
+ 
+             if (fOperation.hasResultType()) {
+                 resultValue = context.getVarEnv().lookUp("result");
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java
+index 0a56a65..49c74ec 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MSequenceStatement.java
+@@ -199,4 +199,18 @@ public class MSequenceStatement extends MStatement {
+ 	public void processWithVisitor(MStatementVisitor v) throws Exception {
+ 		v.visit(this);
+ 	}
++
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		for (int i = 0; i < fStatements.size(); ++i) {
++			if (fStatements.get(i).resume(label, context, result)) {
++				for (int j = i + 1; j < fStatements.size(); ++j) {
++					fStatements.get(j).execute(context, result);
++				}
++				return true;
++			}
++		}
++		return false;
++	}
+ }
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
+index 240c818..d344155 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatement.java
+@@ -73,6 +73,18 @@ public abstract class MStatement {
+ 	 */
+     public abstract Value execute(SoilEvaluationContext context, StatementEvaluationResult result) throws EvaluationFailedException;
+ 
++	/**
++	 * Runs this statement from the statement labelled {@code label} inside it,
++	 * as a goto to that label does.
++	 *
++	 * @return {@code true} if this statement holds the label and ran from it,
++	 *         {@code false} if it does not hold the label and did nothing
++	 */
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		return false;
++	}
++
+ 	/**
+      * Returns the shell command for the statement prefixed by the shell prefix
+      * {@link #SHELL_PREFIX}.
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
+index 25c5c12..5f9cea4 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MStatementVisitor.java
+@@ -1,64 +1,67 @@
+-/*
+- * USE - UML based specification environment
+- * Copyright (C) 1999-2010 Mark Richters, University of Bremen
+- *
+- * This program is free software: you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License as published by
+- * the Free Software Foundation, either version 3 of the License, or
+- * (at your option) any later version.
+- *
+- * This program is distributed in the hope that it will be useful,
+- * but WITHOUT ANY WARRANTY; without even the implied warranty of
+- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+- * GNU General Public License for more details.
+- *
+- * You should have received a copy of the GNU General Public License
+- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+- */
+-
+-package org.tzi.use.uml.sys.soil;
+-
+-/**
+- * Visitor interface for SOIL statements.
+- * @author Frank Hilken
+- */
+-public interface MStatementVisitor {
+-	
+-	void visit(MAttributeAssignmentStatement s) throws Exception;
+-	void visit(MBlockStatement s) throws Exception;
+-	void visit(MConditionalExecutionStatement s) throws Exception;
+-	void visit(MEmptyStatement s) throws Exception;
+-	void visit(MEnterOperationStatement s) throws Exception;
+-	void visit(MExitOperationStatement s) throws Exception;
+-	void visit(MIterationStatement s) throws Exception;
+-	void visit(MLinkDeletionStatement s) throws Exception;
+-	void visit(MLinkInsertionStatement s) throws Exception;
+-	void visit(MNewLinkObjectStatement s) throws Exception;
+-	void visit(MNewObjectStatement s) throws Exception;
+-	void visit(MObjectDestructionStatement s) throws Exception;
+-	void visit(MObjectRestorationStatement s) throws Exception;
+-	void visit(MOperationCallInverseStatement s) throws Exception;
+-	void visit(MLibraryOperationCallStatement s) throws Exception;
+-	void visit(MObjectOperationCallStatement s) throws Exception;
+-	void visit(MSequenceStatement s) throws Exception;
+-	void visit(MVariableAssignmentStatement s) throws Exception;
+-	void visit(MVariableDestructionStatement s) throws Exception;
+-	void visit(MWhileStatement s) throws Exception;
+-
+-	/**
+-	 * A label changes nothing in execution, so by default a labelled
+-	 * statement is visited as its inner statement. A visitor that cares
+-	 * about labels overrides this method.
+-	 */
+-	default void visit(MLabelledStatement s) throws Exception {
+-		s.getStatement().processWithVisitor(this);
+-	}
+-
+-	/**
+-	 * An assert statement changes no state, so by default a visitor skips it.
+-	 * A visitor that cares about assertions overrides this method.
+-	 */
+-	default void visit(MAssertStatement s) throws Exception {
+-	}
+-	
+-}
++/*
++ * USE - UML based specification environment
++ * Copyright (C) 1999-2010 Mark Richters, University of Bremen
++ *
++ * This program is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ *
++ * You should have received a copy of the GNU General Public License
++ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
++ */
++
++package org.tzi.use.uml.sys.soil;
++
++/**
++ * Visitor interface for SOIL statements.
++ * @author Frank Hilken
++ */
++public interface MStatementVisitor {
++	
++	void visit(MAttributeAssignmentStatement s) throws Exception;
++	void visit(MBlockStatement s) throws Exception;
++	void visit(MConditionalExecutionStatement s) throws Exception;
++	void visit(MEmptyStatement s) throws Exception;
++	void visit(MEnterOperationStatement s) throws Exception;
++	void visit(MExitOperationStatement s) throws Exception;
++	void visit(MIterationStatement s) throws Exception;
++	void visit(MLinkDeletionStatement s) throws Exception;
++	void visit(MLinkInsertionStatement s) throws Exception;
++	void visit(MNewLinkObjectStatement s) throws Exception;
++	void visit(MNewObjectStatement s) throws Exception;
++	void visit(MObjectDestructionStatement s) throws Exception;
++	void visit(MObjectRestorationStatement s) throws Exception;
++	void visit(MOperationCallInverseStatement s) throws Exception;
++	void visit(MLibraryOperationCallStatement s) throws Exception;
++	void visit(MObjectOperationCallStatement s) throws Exception;
++	void visit(MSequenceStatement s) throws Exception;
++	void visit(MVariableAssignmentStatement s) throws Exception;
++	void visit(MVariableDestructionStatement s) throws Exception;
++	void visit(MWhileStatement s) throws Exception;
++
++	/**
++	 * A label changes nothing in execution, so by default a labelled
++	 * statement is visited as its inner statement. A visitor that cares
++	 * about labels overrides this method.
++	 */
++	default void visit(MLabelledStatement s) throws Exception {
++		s.getStatement().processWithVisitor(this);
++	}
++
++	/**
++	 * An assert statement changes no state, so by default a visitor skips it.
++	 * A visitor that cares about assertions overrides this method.
++	 */
++	default void visit(MAssertStatement s) throws Exception {
++	}
++
++	default void visit(MGotoStatement s) throws Exception {
++	}
++	
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java
+index b6e35a8..1f19475 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java
+@@ -115,4 +115,14 @@ public class MWhileStatement extends MStatement {
+ 	public void processWithVisitor(MStatementVisitor v) throws Exception {
+ 		v.visit(this);
+ 	}
++
++	@Override
++	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		if (!fBody.resume(label, context, result)) {
++			return false;
++		}
++		execute(context, result);
++		return true;
++	}
+ }
+diff --git a/use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java b/use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
+index 820100c..46c8e4e 100644
+--- a/use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
++++ b/use-core/src/main/java/org/tzi/use/util/soil/SymbolTable.java
+@@ -99,6 +99,9 @@ public class SymbolTable {
+ 
+ 	/** the labels of the statements compiled so far, see addLabel */
+ 	private Set<String> fLabels = new HashSet<String>();
++
++	/** the gotos of the operation body being compiled, or null outside an operation body */
++	private java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> fGotos = null;
+ 	
+ 	/**
+ 	 * constructs an empty symbol table
+@@ -140,6 +143,29 @@ public class SymbolTable {
+ 	 * @param name the label
+ 	 * @return {@code true} if the label was new, {@code false} if it was already used
+ 	 */
++	/** Marks the start of an operation body, where gotos are allowed. */
++	public void enterOperationBody() {
++		fGotos = new java.util.ArrayList<>();
++	}
++
++	/**
++	 * Records a goto of the operation body.
++	 *
++	 * @return {@code false} if no operation body is being compiled
++	 */
++	public boolean addGoto(org.tzi.use.parser.soil.ast.ASTGotoStatement g) {
++		if (fGotos == null) {
++			return false;
++		}
++		fGotos.add(g);
++		return true;
++	}
++
++	/** @return the gotos of the operation body, empty outside one */
++	public java.util.List<org.tzi.use.parser.soil.ast.ASTGotoStatement> gotos() {
++		return fGotos == null ? java.util.Collections.emptyList() : fGotos;
++	}
++
+ 	public boolean addLabel(String name) {
+ 		return fLabels.add(name);
+ 	}
+diff --git a/use-core/src/main/resources/grammars/base/SoilBase.gpart b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+index 71c5fc2..d5bc229 100644
+--- a/use-core/src/main/resources/grammars/base/SoilBase.gpart
++++ b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+@@ -69,6 +69,7 @@ singleStat returns [ASTStatement n]
+     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
+   // handled in stat rule                 // ii.   (sequence)
+   | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
++  | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
+   | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
+   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
+   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
+@@ -354,6 +355,23 @@ assertStat returns [ASTAssertStatement n]
+   { $n = new ASTAssertStatement($start, $cond.n, $msg); }
+ ;
+ 
++////////////////////////////////////////////////////////////////////////////////
++// goto statement: goto L
++// Control moves to the statement labelled L in the same operation body.
++// `goto` stays an ordinary identifier: the rule applies only when the tokens
++// are IDENT("goto") IDENT.
++////////////////////////////////////////////////////////////////////////////////
++keyGoto:
++  {input.LT(1).getText().equals("goto")}? IDENT ;
++
++gotoStat returns [ASTGotoStatement n]
++:
++  keyGoto
++  name = IDENT
++
++  { $n = new ASTGotoStatement($start, $name.getText()); }
++;
++
+ ////////////////////////////////////////////////////////////////////////////////
+ // block statement
+ ////////////////////////////////////////////////////////////////////////////////

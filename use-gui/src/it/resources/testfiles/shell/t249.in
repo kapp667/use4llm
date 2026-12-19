@@ -1,0 +1,25 @@
+!create b : Box
+!b.x := 0
+!create fr : FailRun
+!fr.b := b
+!create rf : RunFail
+!rf.b := b
+!create ff : FailFail
+!ff.b := b
+?fr.oclIsEnabled()
+*-> true : Boolean
+?rf.oclIsEnabled()
+*-> true : Boolean
+?ff.oclIsEnabled()
+*-> false : Boolean
+?Tuple{fr = fr.oclIsEnabled(), rf = rf.oclIsEnabled(), ff = ff.oclIsEnabled()}
+*-> Tuple{fr=true,rf=true,ff=false} : Tuple(fr:Boolean,rf:Boolean,ff:Boolean)
+?let u : FailRun = oclUndefined(FailRun) in u.oclIsEnabled()
+*-> null : OclVoid
+?b.x
+*-> 0 : Integer
+step
+*Process ff at label A.
+*Process fr at label A.
+*Process rf at label A.
+exit

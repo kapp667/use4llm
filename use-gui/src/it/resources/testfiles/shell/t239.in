@@ -1,0 +1,19 @@
+!create c : C
+!c.n := 0
+!c.pick()
+*Error: `either' runs only in a process step, which names its choice.
+!with v in Set{1} do c.n := v end
+*Error: `with v in Set {1}' runs only in a process step, which names its choice.
+step c 2
+*Error: A step cannot end inside either or with. The step of c is undone.
+?c.n
+*-> 0 : Integer
+step c 1
+*Process c at label D.
+?c.n
+*-> 1 : Integer
+step c
+*Process c is done.
+?c.n
+*-> 11 : Integer
+exit

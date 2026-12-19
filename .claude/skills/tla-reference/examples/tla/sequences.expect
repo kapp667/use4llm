@@ -1,0 +1,9 @@
+<<"first", "a">>
+<<"subseq-empty", <<>>>>
+<<"append", <<"a", "b", "c", "d">>>>
+<<"concat", <<1, 2>>>>
+<<"tail", <<"b", "c">>>>
+<<"select", <<2, 4>>>>
+<<"in-seq", TRUE>>
+<<"bag", [x |-> 2]>>
+<<"bagtoset", {"x"}>>

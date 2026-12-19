@@ -1,0 +1,45 @@
+model Misc
+
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+  seen : Boolean
+operations
+  probe(w : W)
+  begin
+    self.seen := w.oclIsEnabled()
+  end
+  ask(w : W) : Boolean = w.oclIsEnabled()
+end
+
+class W
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false;
+    label Crit: either await self.l.n = 0; with v in Set{5, 7, 9} do await v > 8; self.l.n := v end | await self.l.n = 1; self.l.n := 0 end;
+    label Rel: self.l.free := true
+  end
+end
+
+class Spy
+attributes
+  w : W
+operations
+  process run()
+  begin
+    label S: await self.w.oclIsEnabled()
+  end
+end
+
+class Plain
+attributes
+  k : Integer
+end
+
+constraints
+context Lock inv SomeoneCanMove: W.allInstances()->exists(w | w.oclIsEnabled())

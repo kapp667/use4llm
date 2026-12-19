@@ -1,0 +1,8 @@
+# Phase D: the names of phase B's hand-written birth-target.use and the names Split writes.
+# One identifier per line: the name in birth-target.use, a tab, the name in the generated model.
+BirthTarget	BirthLabelled
+BirthCall	PersonBirthCall
+birthCheck	birth_entry
+birthWrite	birth_write
+p	target
+aName	n

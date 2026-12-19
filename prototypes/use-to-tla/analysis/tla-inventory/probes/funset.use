@@ -1,0 +1,17 @@
+-- Probe: Set(K)->functions(Set(V)), the set of all total maps, written as TLA+'s [S -> T].
+@tla(domain_Integer="0..2", invariants="every-state")
+model FunSetProbe
+
+@tla(objects="1", step="new")
+class Reg
+attributes
+  m : Map(Integer, String)
+  b : Boolean init: false
+operations
+  @tla(step="call")
+  function_set_exists(k : Integer)
+  begin
+    self.m := Map{1 |-> 'a', 2 |-> 'b'}->put(k, 'a');
+    self.b := Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f = self.m)
+  end
+end

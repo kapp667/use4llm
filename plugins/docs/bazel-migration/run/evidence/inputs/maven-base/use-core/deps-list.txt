@@ -1,0 +1,33 @@
+
+The following files have been resolved:
+   com.google.guava:guava:jar:33.5.0-jre:compile -- module com.google.common
+   com.google.guava:failureaccess:jar:1.0.3:compile -- module com.google.common.util.concurrent.internal
+   com.google.guava:listenablefuture:jar:9999.0-empty-to-avoid-conflict-with-guava:compile -- module listenablefuture (auto)
+   org.jspecify:jspecify:jar:1.0.0:compile -- module org.jspecify
+   com.google.errorprone:error_prone_annotations:jar:2.41.0:compile -- module com.google.errorprone.annotations
+   com.google.j2objc:j2objc-annotations:jar:3.1:compile -- module com.google.j2objc.annotations
+   org.eclipse.jdt:org.eclipse.jdt.annotation:jar:2.2.600:compile (optional) -- module org.eclipse.jdt.annotation [auto]
+   org.antlr:antlr-runtime:jar:3.5.3:compile -- module antlr.runtime (auto)
+   jline:jline:jar:2.14.6:compile -- module jline (auto)
+   com.googlecode.combinatoricslib:combinatoricslib:jar:2.3:compile -- module combinatoricslib (auto)
+   org.jruby:jruby-core:jar:9.3.1.0:compile -- module org.jruby.dist [auto]
+   com.ximpleware:vtd-xml:jar:2.13.4:compile -- module vtd.xml (auto)
+   com.google.guava:guava-testlib:jar:33.5.0-jre:test -- module com.google.common.testlib
+   junit:junit:jar:4.13.2:test -- module junit [auto]
+   org.hamcrest:hamcrest-core:jar:1.3:test -- module hamcrest.core (auto)
+   org.junit.jupiter:junit-jupiter:jar:5.7.0:test -- module org.junit.jupiter
+   org.junit.jupiter:junit-jupiter-api:jar:5.7.0:test -- module org.junit.jupiter.api
+   org.opentest4j:opentest4j:jar:1.2.0:test -- module org.opentest4j
+   org.junit.platform:junit-platform-commons:jar:1.7.0:test -- module org.junit.platform.commons
+   org.junit.jupiter:junit-jupiter-params:jar:5.7.0:test -- module org.junit.jupiter.params
+   org.junit.jupiter:junit-jupiter-engine:jar:5.7.0:test -- module org.junit.jupiter.engine
+   org.junit.vintage:junit-vintage-engine:jar:5.7.0:test -- module org.junit.vintage.engine
+   org.apiguardian:apiguardian-api:jar:1.1.0:test -- module org.apiguardian.api
+   org.junit.platform:junit-platform-engine:jar:1.7.0:test -- module org.junit.platform.engine
+   com.tngtech.archunit:archunit-junit5:jar:1.3.0:test -- module com.tngtech.archunit.junit5 [auto]
+   com.tngtech.archunit:archunit-junit5-api:jar:1.3.0:test -- module com.tngtech.archunit.junit5.api [auto]
+   com.tngtech.archunit:archunit:jar:1.3.0:test -- module com.tngtech.archunit [auto]
+   org.slf4j:slf4j-api:jar:2.0.12:test -- module org.slf4j
+   com.tngtech.archunit:archunit-junit5-engine:jar:1.3.0:test -- module com.tngtech.archunit.junit5.engine [auto]
+   com.tngtech.archunit:archunit-junit5-engine-api:jar:1.3.0:test -- module com.tngtech.archunit.junit5.engineapi [auto]
+

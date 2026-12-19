@@ -1,0 +1,789 @@
+diff --git a/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt b/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
+index 5c6a4ff4..f9456e15 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
+@@ -3,21 +3,14 @@ cmds.cmd> tla -check -tlc <tla2tools.jar> out
+ Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+ Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+ Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
+-Error: tla: UNKNOWN_EXPRESSION Component::R1_OnePackageEach: expression ExpAllInstances is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R2_OnlyShellUsesPorts: operation notEmpty(Set(Port)) is not supported.
++Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R4_NoTestPortUsed: expression ExpNavigation is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R5_UseOnlyInAdapterAndShell: operation notEmpty(Set(String)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R6_OneConstantsHome: operation size(Set(Component)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_EffectsClosed: operation includes(Set(String), String) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_PureCoreAndApi: operation isEmpty(Set(String)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_EffectHomes: operation includes(Set(String), String) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation includes(Set(String), String) is not supported.
++Error: tla: UNKNOWN_EXPRESSION Component::R6_OneConstantsHome: expression ExpNavigation is not supported.
++Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation substring(String, Integer, Integer) is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Entry::R10_EntryInShell: expression ExpNavigation is not supported.
+-Error: tla: UNKNOWN_OPERATION Entry::R10_OneMainOneCommand: operation size(Set(Entry)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Entry::R10_CommandIsThePortAndItsUsage: operation size(Set(Entry)) is not supported.
+-Error: tla: UNKNOWN_EXPRESSION Refusal::UniqueCode: expression ExpAllInstances is not supported.
++Error: tla: UNKNOWN_EXPRESSION Entry::R10_CommandIsThePortAndItsUsage: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Method::UniqueMethod: expression ExpNavigation is not supported.
+ cmds.cmd> 
+ use> 
+diff --git a/.claude/skills/verify-tla-plugin/journeys/choice-lowered/expected-files.txt b/.claude/skills/verify-tla-plugin/journeys/choice-lowered/expected-files.txt
+index 4a82c5dc..0c9e87a5 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/choice-lowered/expected-files.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/choice-lowered/expected-files.txt
+@@ -1,2 +1,2 @@
+-616c892192e3457375a170800e8377f12029ca06c78517e322e1ba2830dba057  out/Pick.cfg
+-d899b147af15326e2074fc4f6372b4079ac305a321b95fb821db7b4178102d8f  out/Pick.tla
++b2dad14a142b2630f0f162f71925ff92d35b0cb3ca6330c74805137e20767392  out/Pick.cfg
++c7e8881ecaf230930cfbcc2770b2d2e47d601e15c86cb6b0128279a3d0f25497  out/Pick.tla
+diff --git a/.claude/skills/verify-tla-plugin/journeys/property-violated/expected-files.txt b/.claude/skills/verify-tla-plugin/journeys/property-violated/expected-files.txt
+index 9863c4ff..1e4f81e4 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/property-violated/expected-files.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/property-violated/expected-files.txt
+@@ -1,2 +1,2 @@
+-c25197fad3cbeb7b039b609271e50bd2dbacb76a5866df4f15b9e1a650b775c4  out/Counter.cfg
+-b51cc574602faf101ea13d7321393521b7f86022d0d16cbf17e8c734293df76c  out/Counter.tla
++08f15d22f0574f3312d5daf51519b1e609cfc5d955c7798b35adb0d15f30f9ee  out/Counter.cfg
++6136fd9222edd20284bc3ffbc0a853496f92d61857fcac5a707fba0587434c94  out/Counter.tla
+diff --git a/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt b/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
+index 1d2dc2a8..f3fbf132 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
+@@ -5,20 +5,13 @@ Model TlaPlugin (0 data types, 7 classes, 4 associations, 18 invariants, 6 opera
+ use> Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+ Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+ Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
+-Error: tla: UNKNOWN_EXPRESSION Component::R1_OnePackageEach: expression ExpAllInstances is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R2_OnlyShellUsesPorts: operation notEmpty(Set(Port)) is not supported.
++Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R4_NoTestPortUsed: expression ExpNavigation is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R5_UseOnlyInAdapterAndShell: operation notEmpty(Set(String)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R6_OneConstantsHome: operation size(Set(Component)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_EffectsClosed: operation includes(Set(String), String) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_PureCoreAndApi: operation isEmpty(Set(String)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R7_EffectHomes: operation includes(Set(String), String) is not supported.
+-Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation includes(Set(String), String) is not supported.
++Error: tla: UNKNOWN_EXPRESSION Component::R6_OneConstantsHome: expression ExpNavigation is not supported.
++Error: tla: UNKNOWN_OPERATION Component::R14_ConsoleOwner: operation substring(String, Integer, Integer) is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Entry::R10_EntryInShell: expression ExpNavigation is not supported.
+-Error: tla: UNKNOWN_OPERATION Entry::R10_OneMainOneCommand: operation size(Set(Entry)) is not supported.
+-Error: tla: UNKNOWN_OPERATION Entry::R10_CommandIsThePortAndItsUsage: operation size(Set(Entry)) is not supported.
+-Error: tla: UNKNOWN_EXPRESSION Refusal::UniqueCode: expression ExpAllInstances is not supported.
++Error: tla: UNKNOWN_EXPRESSION Entry::R10_CommandIsThePortAndItsUsage: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Method::UniqueMethod: expression ExpNavigation is not supported.
+ use> 
+diff --git a/build/baseline/entries/TlaPlugin.jar.txt b/build/baseline/entries/TlaPlugin.jar.txt
+index 92ac8e30..3101fdde 100644
+--- a/build/baseline/entries/TlaPlugin.jar.txt
++++ b/build/baseline/entries/TlaPlugin.jar.txt
+@@ -26,6 +26,7 @@ org/tzi/use/tla/api/InvariantScope.class
+ org/tzi/use/tla/api/InvariantSettings.class
+ org/tzi/use/tla/api/InvariantViolated.class
+ org/tzi/use/tla/api/Ir$Action.class
++org/tzi/use/tla/api/Ir$AllOf.class
+ org/tzi/use/tla/api/Ir$And.class
+ org/tzi/use/tla/api/Ir$AnyOf.class
+ org/tzi/use/tla/api/Ir$Arith.class
+@@ -38,6 +39,8 @@ org/tzi/use/tla/api/Ir$Assume.class
+ org/tzi/use/tla/api/Ir$AttrRead.class
+ org/tzi/use/tla/api/Ir$AttrRef.class
+ org/tzi/use/tla/api/Ir$AttrVar.class
++org/tzi/use/tla/api/Ir$Binary.class
++org/tzi/use/tla/api/Ir$BinaryOp.class
+ org/tzi/use/tla/api/Ir$Body.class
+ org/tzi/use/tla/api/Ir$BoolKind.class
+ org/tzi/use/tla/api/Ir$BoolLit.class
+@@ -57,11 +60,14 @@ org/tzi/use/tla/api/Ir$EnabledOf.class
+ org/tzi/use/tla/api/Ir$End.class
+ org/tzi/use/tla/api/Ir$ExistsObj.class
+ org/tzi/use/tla/api/Ir$Expr.class
++org/tzi/use/tla/api/Ir$Filter.class
++org/tzi/use/tla/api/Ir$FirstMatch.class
+ org/tzi/use/tla/api/Ir$ForAllObj.class
+ org/tzi/use/tla/api/Ir$Formula.class
+ org/tzi/use/tla/api/Ir$Goto.class
+ org/tzi/use/tla/api/Ir$Holds.class
+ org/tzi/use/tla/api/Ir$If.class
++org/tzi/use/tla/api/Ir$IfThen.class
+ org/tzi/use/tla/api/Ir$Implies.class
+ org/tzi/use/tla/api/Ir$InitCall.class
+ org/tzi/use/tla/api/Ir$IntLit.class
+@@ -69,6 +75,7 @@ org/tzi/use/tla/api/Ir$IntT.class
+ org/tzi/use/tla/api/Ir$Invariant.class
+ org/tzi/use/tla/api/Ir$IsUndef.class
+ org/tzi/use/tla/api/Ir$LabelRef.class
++org/tzi/use/tla/api/Ir$Let.class
+ org/tzi/use/tla/api/Ir$LinkInsert.class
+ org/tzi/use/tla/api/Ir$LocalRef.class
+ org/tzi/use/tla/api/Ir$Mapped.class
+@@ -84,11 +91,14 @@ org/tzi/use/tla/api/Ir$Processes.class
+ org/tzi/use/tla/api/Ir$Quant.class
+ org/tzi/use/tla/api/Ir$QuantKind.class
+ org/tzi/use/tla/api/Ir$Query.class
++org/tzi/use/tla/api/Ir$QueryCall.class
++org/tzi/use/tla/api/Ir$Range.class
+ org/tzi/use/tla/api/Ir$Refinement.class
+ org/tzi/use/tla/api/Ir$SeqLit.class
+ org/tzi/use/tla/api/Ir$SeqT.class
+ org/tzi/use/tla/api/Ir$SetKind.class
+ org/tzi/use/tla/api/Ir$SetLit.class
++org/tzi/use/tla/api/Ir$SetMap.class
+ org/tzi/use/tla/api/Ir$SetOp.class
+ org/tzi/use/tla/api/Ir$SetT.class
+ org/tzi/use/tla/api/Ir$Skip.class
+@@ -98,6 +108,8 @@ org/tzi/use/tla/api/Ir$Stmt.class
+ org/tzi/use/tla/api/Ir$StrLit.class
+ org/tzi/use/tla/api/Ir$StrT.class
+ org/tzi/use/tla/api/Ir$TypeTag.class
++org/tzi/use/tla/api/Ir$Unary.class
++org/tzi/use/tla/api/Ir$UnaryOp.class
+ org/tzi/use/tla/api/Ir$UndefLit.class
+ org/tzi/use/tla/api/Ir$VarRead.class
+ org/tzi/use/tla/api/Ir$With.class
+diff --git a/p2p/tla-plugin/handover/models/a/divmod.use b/p2p/tla-plugin/handover/models/a/divmod.use
+new file mode 100644
+index 00000000..d2272ece
+--- /dev/null
++++ b/p2p/tla-plugin/handover/models/a/divmod.use
+@@ -0,0 +1,16 @@
++-- n-1: USE's div and mod on negative operands and a zero divisor. The query dm gives both;
++-- the invariant calls it, so the plugin lowers it as an operator.
++@tla(invariants="every-state")
++model DivMod
++
++@tla(objects="1", step="new")
++class C
++attributes
++  n : Integer init: 0
++operations
++  dm(a : Integer, b : Integer) : Sequence(Integer) = Sequence{a div b, a.mod(b)}
++end
++
++constraints
++context C
++  inv callsDm: self.dm(7, 2) = Sequence{3, 1}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+index acf2e45f..f3cc0bef 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+@@ -2,7 +2,7 @@ package org.tzi.use.tla.harness;
+ 
+ import java.util.function.Function;
+ 
+-/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures), of U9 (refinement) and of U10 (ENABLED). */
++/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures), of U9 (refinement), of U10 (ENABLED) and of U11 (scalar and set expressions). */
+ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefusalClaims u1 = new RefusalClaims();
+ 	private final StepClaims u3 = new StepClaims();
+@@ -13,6 +13,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final ProcedureClaims u8 = new ProcedureClaims();
+ 	private final RefinesClaims u9 = new RefinesClaims();
+ 	private final EnabledClaims u10 = new EnabledClaims();
++	private final ExprClaims u11 = new ExprClaims();
+ 
+ 	@Override
+ 	public LiveClaim apply(CoverageRow row) {
+@@ -25,6 +26,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 			case 8 -> u8.apply(row);
+ 			case 9 -> u9.apply(row);
+ 			case 10 -> u10.apply(row);
++			case 11 -> u11.apply(row);
+ 			default -> u1.apply(row);
+ 		};
+ 	}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+index 15a8f4cb..54fe3103 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+@@ -65,7 +65,7 @@ class ClaimHarnessTest {
+ 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+ 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+ 		ClaimHarness.write(summary, Env.work());
+-		assertEquals("claims live=48 pending=28 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
++		assertEquals("claims live=62 pending=14 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+ 		assertTrue(summary.ok());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+index a46ff86c..081084cc 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+@@ -63,11 +63,11 @@ class CoverageTest {
+ 	}
+ 
+ 	@Test
+-	void H2_fortyEightRowsAreLiveAndTwentyEightArePending() {
++	void H2_sixtyTwoRowsAreLiveAndFourteenArePending() {
+ 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
+ 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
+-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62"), live);
+-		assertEquals(28, rows.size() - live.size());
++		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1"), live);
++		assertEquals(14, rows.size() - live.size());
+ 		for (CoverageRow row : rows) {
+ 			if (live.contains(row.id().value())) {
+ 				assertTrue(row.mutation().isPresent(), row.id().value());
+@@ -127,7 +127,7 @@ class CoverageTest {
+ 	}
+ 
+ 	@Test
+-	void H11_theTwoNewClaimsHaveTheirUnitsAndPredicatesAndOnlyTheOneOfU7IsLive() {
++	void H11_theTwoNewClaimsHaveTheirUnitsAndPredicatesAndBothAreLive() {
+ 		var rows = ClaimParser.parse(COVERAGE);
+ 		CoverageRow n1 = rows.stream().filter(r -> r.id().value().equals("n-1")).findFirst().orElseThrow();
+ 		CoverageRow n2 = rows.stream().filter(r -> r.id().value().equals("n-2")).findFirst().orElseThrow();
+@@ -135,7 +135,7 @@ class CoverageTest {
+ 		assertEquals(new UnitId(7), n2.unit());
+ 		assertEquals(new ClaimPredicate.ReachableValuesEqual("div-mod table"), n1.predicate());
+ 		assertEquals(new ClaimPredicate.ReachableValuesEqual("full state with pc"), n2.predicate());
+-		assertFalse(CoverageCheck.isLive(n1, CLOSED));
++		assertTrue(CoverageCheck.isLive(n1, CLOSED));
+ 		assertTrue(CoverageCheck.isLive(n2, CLOSED));
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ExprClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ExprClaims.java
+new file mode 100644
+index 00000000..15a4c837
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ExprClaims.java
+@@ -0,0 +1,162 @@
++package org.tzi.use.tla.harness;
++
++import java.io.IOException;
++import java.io.PrintWriter;
++import java.io.StringWriter;
++import java.io.UncheckedIOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
++import java.util.function.Function;
++import java.util.regex.Pattern;
++import org.tzi.use.parser.ocl.OCLCompiler;
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.InvariantViolated;
++import org.tzi.use.tla.api.LoweredModel;
++import org.tzi.use.tla.api.Module;
++import org.tzi.use.tla.api.NoError;
++import org.tzi.use.tla.api.Outcome;
++import org.tzi.use.tla.api.Refusal;
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.api.Refused;
++import org.tzi.use.tla.read.NoConstants;
++import org.tzi.use.tla.support.Env;
++import org.tzi.use.tla.support.Models;
++import org.tzi.use.tla.support.Steps;
++import org.tzi.use.tla.support.UseShell;
++import org.tzi.use.uml.mm.MModel;
++import org.tzi.use.uml.ocl.expr.Evaluator;
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.value.VarBindings;
++import org.tzi.use.uml.sys.MSystem;
++
++/**
++ * The 14 live claims of U11: scalar and set expressions. a-1 to a-8 run core.use, whose 27 invariants USE's check
++ * accepts at n = 0, 1 and 2: TLC must find no error in the 4 reachable states, and a copy of the model with the claim's
++ * first listed invariant negated must make TLC report that invariant. a-21 to a-23 are refusals. b-1 and b-2 run
++ * probe-query.use: TLC's verdict is USE's (fact(3) = 6 breaks bounded), and the query values TLC prints in each
++ * reachable state equal USE's. n-1 compares div and mod for a in -20..20 and b in -5..5 with USE's evaluator. A TLC
++ * run that fails or does not count its states fails with its output and kills no mutant.
++ */
++public final class ExprClaims implements Function<CoverageRow, LiveClaim> {
++	public static final long CORE_STATES = 4;
++	public static final int QUERY_STATES = 6;
++
++	/** The first invariant that each core.use claim lists. */
++	private static final Map<String, String> FIRST = Map.of("a-1", "overlapFirst", "a-2", "forAllSome", "a-3", "collectSet", "a-4", "arith", "a-5",
++			"strings", "a-6", "anySeq", "a-7", "undefinedIdiom", "a-8", "recursion");
++
++	/** USE's values of n, fact(3), twice(2) and fact(n) in each reachable state of probe-query.use with an object (measured). */
++	public static final List<String> QUERY_ROWS = List.of("<<0, 6, 4, 1>>", "<<1, 6, 4, 1>>", "<<2, 6, 4, 2>>", "<<4, 6, 4, 24>>", "<<6, 6, 4, 720>>");
++
++	@Override
++	public LiveClaim apply(CoverageRow row) {
++		String id = row.id().value();
++		return mutant -> switch (id) {
++			case "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8" -> core(FIRST.get(id), mutant);
++			case "a-21" -> refused("a/real.use", RefusalCode.REAL_TYPE, "C::r", mutant);
++			case "a-22" -> refused("a/barepow.use", RefusalCode.BARE_POW, "C::barePow", mutant);
++			case "a-23" -> refused("a/sortstring.use", RefusalCode.SORT_STRING_KEY, "C::sortString", mutant);
++			case "b-1" -> StepRun.checked(lowered("b/probe-query.use"), mutant) instanceof InvariantViolated v && v.name().equals("bounded");
++			case "b-2" -> queryRows(mutant);
++			case "n-1" -> divModTable(mutant).equals(useDivModTable());
++			default -> throw new IllegalStateException("no scenario for " + id);
++		};
++	}
++
++	public static LoweredModel lowered(String file) {
++		return ClaimModels.lowered(ClaimModels.handoverText(file), new NoConstants());
++	}
++
++	/** The spec with the first match of regex replaced: an edit that changes nothing fails, as ClaimModels.edit does. */
++	public static GeneratedSpec replaced(GeneratedSpec spec, String regex, String replacement) {
++		String tla = spec.main().tla();
++		String edited = Pattern.compile(regex).matcher(tla).replaceFirst(replacement);
++		if (edited.equals(tla)) {
++			throw new IllegalStateException("the edit " + regex + " changes nothing");
++		}
++		return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
++	}
++
++	/** The spec with the one occurrence of from replaced by to: an edit that changes nothing fails. */
++	public static GeneratedSpec literal(GeneratedSpec spec, String from, String to) {
++		return replaced(spec, Pattern.quote(from), java.util.regex.Matcher.quoteReplacement(to));
++	}
++
++	private static boolean core(String invariant, Optional<Mutation> mutant) {
++		String text = ClaimModels.handoverText("a/core.use");
++		boolean holds = StepRun.checked(ClaimModels.lowered(text, new NoConstants()), mutant) instanceof NoError ok && ok.distinct() == CORE_STATES;
++		String negated = text.replaceFirst("(?m)^(  inv " + invariant + ": )(.*)$", "$1not ($2)");
++		return holds && StepRun.checked(ClaimModels.lowered(negated, new NoConstants()), Optional.empty()) instanceof InvariantViolated v
++				&& v.name().equals(invariant);
++	}
++
++	/** The read stage refuses the model with the code at the element; the real shell prints the line and writes no spec. */
++	private static boolean refused(String file, RefusalCode code, String element, Optional<Mutation> mutant) {
++		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
++		Outcome<LoweredModel> read = Steps.read(Models.compile(ClaimModels.handoverText(file)), new NoConstants(), disabled);
++		boolean inProcess = read instanceof Refused<LoweredModel> r
++				&& r.refusals().toList().stream().anyMatch((Refusal x) -> x.code() == code && x.site().element().equals(element));
++		if (mutant.isPresent() || !inProcess) {
++			return inProcess;
++		}
++		Path cwd = Env.tempDir("claim-" + code);
++		var run = UseShell.run(cwd, Optional.of(Env.model(file)), false, "tla out");
++		try (var files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : java.util.stream.Stream.<Path>empty()) {
++			return !run.matching("tla: " + code + " " + element + ": ").isEmpty() && files.findAny().isEmpty();
++		} catch (IOException e) {
++			throw new UncheckedIOException(e);
++		}
++	}
++
++	private static boolean queryRows(Optional<Mutation> mutant) {
++		GeneratedSpec spec = StepRun.emit(lowered("b/probe-query.use"), mutant).orElseThrow(() -> new AssertionError("the plugin refused probe-query.use"));
++		String row = "Row == \\A o \\in C : PrintT(<<C_n[o], C_fact(o, 3), C_twice(o, 2), C_fact(o, C_n[o])>>)";
++		EnabledProbe.Rows rows = EnabledProbe.run(spec.main().name().value(), withOperator(spec.main().tla(), row), EnabledProbe.rowCfg(spec.cfg()));
++		return rows.distinct() == QUERY_STATES && rows.rows().equals(QUERY_ROWS);
++	}
++
++	/** TLC's rows <<a, b, <<a div b, a mod b>>>> of the generated query dm of divmod.use. */
++	public static List<String> divModTable(Optional<Mutation> mutant) {
++		GeneratedSpec spec = StepRun.emit(lowered("a/divmod.use"), mutant).orElseThrow(() -> new AssertionError("the plugin refused divmod.use"));
++		String row = "Row == \\A a \\in -20..20, b \\in -5..5 : PrintT(<<a, b, C_dm(C_1, a, b)>>)";
++		return EnabledProbe.run(spec.main().name().value(), withOperator(spec.main().tla(), row), EnabledProbe.rowCfg(spec.cfg())).rows();
++	}
++
++	/** USE's evaluator on Sequence{a div b, a.mod(b)} for the same pairs, an undefined value printed as Undef. */
++	public static List<String> useDivModTable() {
++		MModel model = Models.compile(ClaimModels.handoverText("a/divmod.use"));
++		MSystem system = new MSystem(model);
++		List<String> out = new ArrayList<>();
++		for (int a = -20; a <= 20; a++) {
++			for (int b = -5; b <= 5; b++) {
++				StringWriter err = new StringWriter();
++				Expression e = OCLCompiler.compileExpression(model, "Sequence{(" + a + ") div (" + b + "), (" + a + ").mod(" + b + ")}", "n-1",
++						new PrintWriter(err), new VarBindings());
++				if (e == null) {
++					throw new AssertionError("USE does not compile the n-1 expression: " + err);
++				}
++				String value = new Evaluator().eval(e, system.state()).toString();
++				String[] dm = value.substring(value.indexOf('{') + 1, value.length() - 1).split(",");
++				out.add("<<" + a + ", " + b + ", <<" + undef(dm[0]) + ", " + undef(dm[1]) + ">>>>");
++			}
++		}
++		return out.stream().sorted().toList();
++	}
++
++	private static String undef(String v) {
++		return v.equals("null") || v.equals("Undefined") ? "Undef" : v;
++	}
++
++	private static String withOperator(String tla, String operator) {
++		int end = tla.lastIndexOf("\n====");
++		if (end < 0) {
++			throw new AssertionError("no module end");
++		}
++		return tla.substring(0, end) + "\n" + operator + tla.substring(end);
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AnySeqLast.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AnySeqLast.java
+new file mode 100644
+index 00000000..26a7d97b
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/AnySeqLast.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-6: any on a Sequence picks the last match, so anySeq gives 7. */
++public final class AnySeqLast {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "Head(SelectSeq(<<1, 5, 7>>", "Head(SelectSeq(<<7, 5, 1>>"));
++
++	private AnySeqLast() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/CollectDropsBody.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/CollectDropsBody.java
+new file mode 100644
+index 00000000..0fca1365
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/CollectDropsBody.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-3: collect drops its body and returns the receiver, so collectSet fails. */
++public final class CollectDropsBody {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "{(it__x * 2) : it__x \\in {1, 2, 3}}", "{1, 2, 3}"));
++
++	private CollectDropsBody() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ConcatSwapped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ConcatSwapped.java
+new file mode 100644
+index 00000000..21b3f2bd
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ConcatSwapped.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-5: concat takes its arguments swapped, so strings fails. */
++public final class ConcatSwapped {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "(\"ab\" \\o \"c\")", "(\"c\" \\o \"ab\")"));
++
++	private ConcatSwapped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableBarePow.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableBarePow.java
+new file mode 100644
+index 00000000..50401a76
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableBarePow.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.harness.DisableRule;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-22: pow is not refused. */
++public final class DisableBarePow {
++	public static final Mutation MUTATION = new DisableRule(RefusalCode.BARE_POW);
++
++	private DisableBarePow() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRealType.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRealType.java
+new file mode 100644
+index 00000000..06b084a4
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableRealType.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.harness.DisableRule;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-21: a Real attribute is not refused with REAL_TYPE. */
++public final class DisableRealType {
++	public static final Mutation MUTATION = new DisableRule(RefusalCode.REAL_TYPE);
++
++	private DisableRealType() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableSortStringKey.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableSortStringKey.java
+new file mode 100644
+index 00000000..8aae3688
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableSortStringKey.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.harness.DisableRule;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-23: sortedBy with a String key is not refused. */
++public final class DisableSortStringKey {
++	public static final Mutation MUTATION = new DisableRule(RefusalCode.SORT_STRING_KEY);
++
++	private DisableSortStringKey() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DivFloors.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DivFloors.java
+new file mode 100644
+index 00000000..a9b1a88f
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DivFloors.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim n-1: UseDiv rounds toward negative infinity, as TLA+'s \\div does. */
++public final class DivFloors {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.replaced(spec, "UseDiv\\(a, b\\) == .*", "UseDiv(a, b) == IF b = 0 THEN Undef ELSE a \\\\div b"));
++
++	private DivFloors() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EmptyExistsTrue.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EmptyExistsTrue.java
+new file mode 100644
+index 00000000..33282dbd
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EmptyExistsTrue.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-2: exists over an empty set is TRUE, so emptyQuant fails. */
++public final class EmptyExistsTrue {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "(\\E it__x \\in {it__x \\in {1} : (((it__x > 1)) = TRUE)} : ((TRUE) = TRUE))", "TRUE"));
++
++	private EmptyExistsTrue() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FactBaseZero.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FactBaseZero.java
+new file mode 100644
+index 00000000..65ef3e78
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FactBaseZero.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim b-2: the base case of the recursive query fact gives 0. */
++public final class FactBaseZero {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.replaced(spec, "(C_fact\\(self, p__k\\) == .*?) THEN 1 ELSE", "$1 THEN 0 ELSE"));
++
++	private FactBaseZero() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/InvariantDropped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/InvariantDropped.java
+new file mode 100644
+index 00000000..2c21a3ea
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/InvariantDropped.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim b-1: the generated cfg checks no invariant, so TLC finds no error where USE's check fails bounded. */
++public final class InvariantDropped {
++	public static final Mutation MUTATION = new SpecChange(spec -> new GeneratedSpec(spec.main(), spec.atomic(), spec.cfg().replace("INVARIANT bounded\n", "")));
++
++	private InvariantDropped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/OverlapTakesLast.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/OverlapTakesLast.java
+new file mode 100644
+index 00000000..cc690734
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/OverlapTakesLast.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-1: a nested if whose guards overlap takes the last arm, so overlapFirst gives 3. */
++public final class OverlapTakesLast {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.replaced(spec, "\\(IF \\(\\(TRUE\\) = TRUE\\) THEN 1 ELSE \\(IF \\(\\(TRUE\\) = TRUE\\) THEN 2 ELSE 3\\)\\)", "3"));
++
++	private OverlapTakesLast() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RangeNeverEmpty.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RangeNeverEmpty.java
+new file mode 100644
+index 00000000..8fd4befb
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/RangeNeverEmpty.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-4: Set{3..1} is not empty, so range fails. */
++public final class RangeNeverEmpty {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "((3..1) = {})", "((1..3) = {})"));
++
++	private RangeNeverEmpty() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UndefIsZero.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UndefIsZero.java
+new file mode 100644
+index 00000000..3d78df26
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UndefIsZero.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-7: an undefined Integer equals 0, so undefinedIdiom fails. */
++public final class UndefIsZero {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "UAnd((Undef = Undef)", "UAnd((0 = Undef)"));
++
++	private UndefIsZero() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UpdateResetsSeq.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UpdateResetsSeq.java
+new file mode 100644
+index 00000000..2c05a057
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/UpdateResetsSeq.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.ExprClaims;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim a-8: the update of n also resets s, so seqAttribute fails at n = 1. */
++public final class UpdateResetsSeq {
++	public static final Mutation MUTATION = new SpecChange(spec -> ExprClaims.literal(spec, "(C_s' = C_s_1)", "(C_s' = [C_s EXCEPT ![self] = <<>>])"));
++
++	private UpdateResetsSeq() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java
+index 013606a5..adc743a8 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java
+@@ -117,7 +117,7 @@ class SelfModelUseTest {
+ 		assertFalse(refusals.isEmpty(), "a model that the plugin cannot lower must be refused with an error: " + run.transcript());
+ 		assertTrue(refusals.stream().allMatch(l -> NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))),
+ 				refusals.toString());
+-		for (String cls : List.of("Component", "Method", "Refusal", "Run")) {
++		for (String cls : List.of("Component", "Method", "Run")) {
+ 			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + "::")), "no refusal names class " + cls);
+ 		}
+ 		if (Files.exists(out)) {
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
+index c4207681..ab8b0930 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/read/StepsRefusalTest.java
+@@ -73,9 +73,9 @@ class StepsRefusalTest {
+ 				row("R27", withOp(stepOp("op_for", "for x in self.q do self.n := self.n + x end")), "FOR_LOOP", "C::op_for"),
+ 				row("R28", withOp(stepOp("op_nested", "if self.b then begin self.n := 1 end end")), "NESTED_BLOCK", "C::op_nested"),
+ 				row("R29", withOp(stepOp("op_destroy", "declare d : D; d := new D; destroy d")), "UNKNOWN_STATEMENT", "C::op_destroy"),
+-				row("R30", withOp("  query_one() : Integer = self.n + 1\n" + stepOp("op_result", "self.n := self.query_one()")),
++				row("R30", withOp(stepOp("op_result", "self.n := Set{1, 2}->iterate(x; a : Integer = 0 | a + x)")),
+ 						"UNKNOWN_EXPRESSION", "C::op_result"),
+-				row("R31", withOp(stepOp("op_size", "self.n := self.st->size()")), "UNKNOWN_OPERATION", "C::op_size"));
++				row("R31", withOp(stepOp("op_size", "self.n := self.n.abs()")), "UNKNOWN_OPERATION", "C::op_size"));
+ 	}
+ 
+ 	@ParameterizedTest(name = "{0}")
+@@ -139,17 +139,17 @@ class StepsRefusalTest {
+ 
+ 	@Test
+ 	void R30_theMessageNamesTheExpressionClass() {
+-		Refusal r = find(Steps.read(withOp("  query_one() : Integer = self.n + 1\n" + stepOp("op_result", "self.n := self.query_one()"))),
++		Refusal r = find(Steps.read(withOp(stepOp("op_result", "self.n := Set{1, 2}->iterate(x; a : Integer = 0 | a + x)"))),
+ 				code("UNKNOWN_EXPRESSION"), "C::op_result");
+ 		assertNotNull(r);
+-		assertTrue(r.message().contains("ExpObjOp"), r.message());
++		assertTrue(r.message().contains("ExpIterate"), r.message());
+ 	}
+ 
+ 	@Test
+ 	void R31_theMessageNamesTheOperation() {
+-		Refusal r = find(Steps.read(withOp(stepOp("op_size", "self.n := self.st->size()"))), code("UNKNOWN_OPERATION"), "C::op_size");
++		Refusal r = find(Steps.read(withOp(stepOp("op_size", "self.n := self.n.abs()"))), code("UNKNOWN_OPERATION"), "C::op_size");
+ 		assertNotNull(r);
+-		assertTrue(r.message().contains("size"), r.message());
++		assertTrue(r.message().contains("abs"), r.message());
+ 	}
+ 
+ 	/** The refinement of a lowered model as attribute to value, read by name so that the test compiles before the model holds one. */
+diff --git a/plugins/TlaPlugin/src/test/resources/closed-units.txt b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+index e217b4c9..7a0f81c1 100644
+--- a/plugins/TlaPlugin/src/test/resources/closed-units.txt
++++ b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+@@ -8,3 +8,4 @@ U7
+ U8
+ U9
+ U10
++U11
+diff --git a/plugins/TlaPlugin/src/test/resources/coverage.tsv b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+index e79d638a..a7cbf5d6 100644
+--- a/plugins/TlaPlugin/src/test/resources/coverage.tsv
++++ b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+@@ -1,12 +1,12 @@
+ id	status	answered_by	unit	predicate	mutation	note
+-a-1	PROVED	ExprLowering	U11	VerdictEquals	-	Nested if keeps the first arm whose guard holds
+-a-2	PROVED	ExprLowering	U11	VerdictEquals	-	
+-a-3	PROVED	ExprLowering	U11	VerdictEquals	-	BagMap, then asSet
+-a-4	PROVED	ExprLowering,Prelude	U11	VerdictEquals	-	IntDiv and IntMod through UseDiv and UseMod
+-a-5	PROVED	ExprLowering	U11	VerdictEquals	-	
+-a-6	PROVED	ExprLowering	U11	VerdictEquals	-	FirstMatch: any on a Sequence picks the first match
+-a-7	PROVED	ExprLowering,Prelude	U11	VerdictEquals	-	Undef
+-a-8	PROVED	StateLowering,BodyLowering	U11	VerdictEquals	-	Attributes as functions, RECURSIVE query operators
++a-1	PROVED	ExprLowering	U11	VerdictEquals	OverlapTakesLast	Nested if keeps the first arm whose guard holds
++a-2	PROVED	ExprLowering	U11	VerdictEquals	EmptyExistsTrue	
++a-3	PROVED	ExprLowering	U11	VerdictEquals	CollectDropsBody	BagMap, then asSet
++a-4	PROVED	ExprLowering,Prelude	U11	VerdictEquals	RangeNeverEmpty	IntDiv and IntMod through UseDiv and UseMod
++a-5	PROVED	ExprLowering	U11	VerdictEquals	ConcatSwapped	
++a-6	PROVED	ExprLowering	U11	VerdictEquals	AnySeqLast	FirstMatch: any on a Sequence picks the first match
++a-7	PROVED	ExprLowering,Prelude	U11	VerdictEquals	UndefIsZero	Undef
++a-8	PROVED	StateLowering,BodyLowering	U11	VerdictEquals	UpdateResetsSeq	Attributes as functions, RECURSIVE query operators
+ a-9	PROVED	ExprLowering	U12	VerdictEquals	-	
+ a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	-	
+ a-11	PROVED	ExprLowering	U12	VerdictEquals	-	
+@@ -19,11 +19,11 @@ a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE
+ a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	-	FunctionSet
+ a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Undefined element gives Undef
+ a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	-	Guard stops TLC past 65536 maps
+-a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, -)	-	REAL_TYPE
+-a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, -)	-	BARE_POW
+-a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, -)	-	SORT_STRING_KEY
+-b-1	PROVED	Emitter	U11	VerdictEquals	-	Module and EXTENDS
+-b-2	PROVED	ExprLowering,Emitter	U11	ValuesPerStateEqual(query operations)	-	Query operations as operators
++a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, C::r)	DisableRealType	REAL_TYPE
++a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, C::barePow)	DisableBarePow	BARE_POW
++a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, C::sortString)	DisableSortStringKey	SORT_STRING_KEY
++b-1	PROVED	Emitter	U11	VerdictEquals	InvariantDropped	Module and EXTENDS
++b-2	PROVED	ExprLowering,Emitter	U11	ValuesPerStateEqual(query operations)	FactBaseZero	Query operations as operators
+ b-3	PROVED	SessionReader,StateLowering,Emitter	U3	ReachableValuesEqual(n)	ConstantsChanged	CONSTANTS and their cfg values
+ b-4	PROVED	CheckPlanner	U3	VerdictEquals	ConstRefEmptied	INVARIANT
+ b-5	PROVED	StateLowering,Emitter,TlcRunner	U3	VerdictEquals	AssumesEmptied	ASSUME, AssumptionFalse
+@@ -73,5 +73,5 @@ b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	DisableRecursivePr
+ b-58	REFUSED	BodyLowering	U8	Refused(PROCEDURE_RESULT, -)	DisableProcedureResult	PROCEDURE_RESULT
+ b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	EnabledFirstStepOnly	Formula.EnabledOf
+ b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	DisableEnabledOutsideInvariant	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
+-n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	-	div and mod table
++n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	DivFloors	div and mod table
+ n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	EitherFirstBranchOnly	Either and With on full states

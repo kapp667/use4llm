@@ -1,0 +1,24 @@
+diff --git a/build/m2_core_install.json b/build/m2_core_install.json
+index b4e4b0d9..9661a659 100755
+--- a/build/m2_core_install.json
++++ b/build/m2_core_install.json
+@@ -71,12 +71,6 @@
+     "org.slf4j:slf4j-api": -376377807
+   },
+   "artifacts": {
+-    "com.google.errorprone:error_prone_annotations": {
+-      "shasums": {
+-        "jar": "a56e782b5b50811ac204073a355a21d915a2107fce13ec711331ad036f660fcc"
+-      },
+-      "version": "2.41.0"
+-    },
+     "com.google.guava:failureaccess": {
+       "shasums": {
+         "jar": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb"
+@@ -1079,4 +1073,4 @@
+     }
+   },
+   "version": "3"
+-}
++}
+\ No newline at end of file

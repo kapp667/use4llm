@@ -49,6 +49,13 @@ import org.tzi.use.util.soil.exceptions.CompilationFailedException;
 public class ASTOperation extends ASTAnnotatable {
     private Token fName;
     private List<ASTVariableDeclaration> fParamList;
+
+    /** For a process operation, its fairness: "none", "weak" or "strong"; null otherwise. */
+    private String fProcessFairness;
+
+    public void setProcess(String fairness) {
+        fProcessFairness = fairness;
+    }
     private ASTType fType;           // (optional)
     private ASTExpression fExpr;     // (optional)
     private ASTStatement fStatement; // optional
@@ -114,6 +121,20 @@ public class ASTOperation extends ASTAnnotatable {
 
         // sets the line position of the USE-Model in this attribute
         fOperation.setPositionInModel( fName.getLine() );
+
+        if (fProcessFairness != null) {
+            String what = "Process operation " + StringUtil.inQuotes(fName.getText());
+            if (!fParamList.isEmpty()) {
+                throw new SemanticException(fName, what + " cannot have parameters.");
+            }
+            if (resultType != null) {
+                throw new SemanticException(fName, what + " cannot have a result type.");
+            }
+            if (fStatement == null) {
+                throw new SemanticException(fName, what + " needs a SOIL body (begin ... end).");
+            }
+            fOperation.setProcess(fProcessFairness);
+        }
         
         // HACK: set a temporary expression here, otherwise generating
         // the body expression will fail if the body contains a
@@ -154,6 +175,21 @@ public class ASTOperation extends ASTAnnotatable {
         // BEGIN SOIL EXTENSION
         if (fStatement != null) {
         	fOperation.setStatement(genStatement(ctx));
+        	if (fOperation.isProcess()) {
+        		String error = org.tzi.use.uml.sys.soil.MProcessStep.checkBody(fOperation.getStatement());
+        		if (error != null) {
+        			throw new SemanticException(fName, "In process operation " + StringUtil.inQuotes(fName.getText()) + ": " + error + ".");
+        		}
+        		if (fOperation.cls() instanceof org.tzi.use.uml.mm.MClass) {
+        			for (MOperation other : ((org.tzi.use.uml.mm.MClass) fOperation.cls()).allOperations()) {
+        				if (other.isProcess() && !other.name().equals(fOperation.name())) {
+        					throw new SemanticException(fName, "Class " + StringUtil.inQuotes(fOperation.cls().name())
+        							+ " has more than one process operation: " + StringUtil.inQuotes(other.name()) + " and "
+        							+ StringUtil.inQuotes(fOperation.name()) + ".");
+        				}
+        			}
+        		}
+        	}
         }
         // END SOIL EXTENSION
         /////////////////////

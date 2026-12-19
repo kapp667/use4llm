@@ -1,0 +1,34 @@
+[default]
+
+Integer_min = -10
+Integer_max = 10
+# Integer = Set{ ... }
+
+String_max = 10
+# String = Set{ ... }
+
+Real_min = -2.0
+Real_max = 1.5
+Real_step = 0.5
+
+# ---------------------------------------------------------------------- Invoice
+Invoice_min = 0
+Invoice_max = 3
+
+# Invoice_total2 = Set{ ... }
+
+# LineItems (invoice:Invoice, lineItem:InvoiceLineItem)  - - - - - - - - - - - -
+LineItems_min = 0
+LineItems_max = -1
+
+# HighValued (invoiceH:Invoice, highLineItem:InvoiceLineItem)  - - - - - - - - -
+HighValued_min = 0
+HighValued_max = -1
+
+# -------------------------------------------------------------- InvoiceLineItem
+InvoiceLineItem_min = 0
+InvoiceLineItem_max = 3
+
+# InvoiceLineItem_amount = Set{ ... }
+# InvoiceLineItem_price = Set{ ... }
+

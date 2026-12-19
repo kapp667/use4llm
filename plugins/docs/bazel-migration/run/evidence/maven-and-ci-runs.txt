@@ -1,0 +1,34 @@
+# Maven-base runs of the checks, one run each, Maven 3.9 offline with JDK 21 (measured).
+# Rerun: FAULTS=<hidden faults folder> plugins/docs/bazel-migration/run/checks/run-all.sh --maven
+
+$ planted-fault.sh F1 -- ./mvnw -B -q -o -pl use-core compile
+FAIL: the build passed with the fault F1-jpms-export-removed.patch
+exit 1
+
+$ planted-fault.sh F1 'is not visible' -- ./mvnw -B -q -o -pl use-gui -am compile
+fault: exit 1, first match: [ERROR] <export>/use-gui/src/main/java/org/tzi/use/gui/views/diagrams/objectdiagram/NewObjectDiagramView.java:[45,27] package org.tzi.use.uml.ocl.value is not visible
+PASS: the gate rejects F1-jpms-export-removed.patch and passes without it
+exit 0 wall 42
+
+$ planted-fault.sh F2 '\[UnusedVariable\]' -- ./mvnw -B -q -o -pl plugins/TlaPlugin -am compile
+fault: exit 1, first match: [ERROR] <export>/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java:[19,21] [UnusedVariable] The local variable 'plantedUnused' is never read.
+PASS: the gate rejects F2-unused-variable.patch and passes without it
+exit 0 wall 54
+
+$ lombok-callers.sh F3 -- ./mvnw -B -q -o -pl plugins/TlaPlugin -am compile
+PASS: the Lombok caller compiles
+exit 0 wall 24
+
+$ reproducible.sh use-core/target/use-core-7.5.0.jar -- ./mvnw -B -q -o -pl use-core package -DskipTests
+PASS: 1 artifacts identical
+exit 0 wall 38
+
+$ ci-runs.sh kapp667/use4llm 354335b2fc1c6bd17b4fef391b35c3d425c94253 verdict   (head of TLA+)
+ok verdict
+PASS
+exit 0
+
+$ ci-runs.sh kapp667/use4llm 5ff2e21728ebfe09b48db4e08ffe86a5b1de15dc verdict   (a red PR commit)
+RED verdict: failure
+FAIL
+exit 1

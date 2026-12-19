@@ -1,0 +1,1 @@
+--expect SAT --forbid 'Trying to find a new solution'

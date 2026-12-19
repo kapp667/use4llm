@@ -1,0 +1,37 @@
+!new C('c')
+!c.okStep()
+?c.n
+*-> 2 : Integer
+!c.badStep()
+*Error: Assertion `(self.n < 0)' is false.
+*  n must be negative
+?c.n
+*-> 2 : Integer
+info opstack
+*no active operations.
+!c.n := 5; c.badStep(); c.n := 7
+*Error: Assertion `(self.n < 0)' is false.
+*  n must be negative
+?c.n
+*-> 2 : Integer
+!c.undefStep()
+*Error: Assertion `(d.n > 0)' is undefined.
+?c.n
+*-> 2 : Integer
+!c.inIf(false)
+?c.n
+*-> 12 : Integer
+!c.inIf(true)
+*Error: Assertion `(self.n = 99)' is false.
+*  in if
+?c.n
+*-> 12 : Integer
+!c.n := 0
+!c.inWhile()
+*Error: Assertion `(self.n <> 2)' is false.
+*  in while
+?c.n
+*-> 0 : Integer
+?'command file continues'
+*-> 'command file continues' : String
+exit

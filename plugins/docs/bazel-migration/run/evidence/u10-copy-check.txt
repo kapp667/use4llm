@@ -1,0 +1,8 @@
+# check-run.py on the run directory with the U10 rows, on ee3d59fd plus the U10 close rows.
+$ python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py plugins/docs/bazel-migration/run
+19 PASS lines, 0 FAIL, 0 NOTE
+PASS step 9: gate skipped by a deviation row, then replan kept
+PASS unit U7: closed, none for gate, reviewer, ship
+PASS copy-check python evidence/u1-copy/prototype/python vs ../../../../tools/buildgen: jscpd exit 0
+exit 0
+# One copy-check row exists, the Python one. The Starlark comparison is the deviation row of 2026-12-12T00:40:01Z and runs by hand; U10 did not rerun it.

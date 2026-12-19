@@ -1,0 +1,34 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create c : C
+commands.cmd> !c.skip()
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !c.n := 7
+commands.cmd> !c.count()
+commands.cmd> ?c.n
+-> 3 : Integer
+commands.cmd> !c.nested()
+commands.cmd> ?c.n
+-> 5 : Integer
+commands.cmd> !c.intoBranch()
+commands.cmd> ?c.n
+-> 14 : Integer
+commands.cmd> !c.intoWhile()
+commands.cmd> ?c.n
+-> 112 : Integer
+commands.cmd> !c.skipVar()
+commands.cmd> ?c.n
+-> null : OclVoid
+commands.cmd> !c.goto := c.goto(41)
+commands.cmd> ?c.goto
+-> 42 : Integer
+commands.cmd> !goto := 3
+commands.cmd> ?goto
+-> 3 : Integer
+commands.cmd> !goto L
+<input>:1:0: goto `L' is allowed only in an operation body
+commands.cmd> !begin label L: c.n := c.n + 1; goto L end
+<input>:1:31: goto `L' is allowed only in an operation body
+commands.cmd> ?c.n
+-> null : OclVoid
+commands.cmd> exit

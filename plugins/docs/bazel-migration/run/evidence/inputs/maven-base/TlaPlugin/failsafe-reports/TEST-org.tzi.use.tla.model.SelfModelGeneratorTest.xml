@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.model.SelfModelGeneratorTest" time="40.772" tests="16" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="theGeneratedPluginXmlIsTheCommittedOneAndNamesTheCommandOfTheEntriesTable" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="4.348"/>
+  <testcase name="P16_aSecondShellCommandExitsThreeNamingR10AndFailsUsesCheck" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="7.286"/>
+  <testcase name="theEffectsAndEntriesTablesEqualTheRowsOfTheSpec" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.009"/>
+  <testcase name="aSignatureChangedInTheModelChangesTheRowOfThatMethodOnly" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="4.274"/>
+  <testcase name="theForbiddenEdgeFromCoreToReadExitsThreeNamingR2AndShowsTheEdgeInTheTable" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="3.314"/>
+  <testcase name="theThreeTablesEqualTheTextsMeasuredInTheSpec" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.002"/>
+  <testcase name="theGeneratedRefusalCodeIsSortedAndStartsWithTheGeneratedJavadocLine" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.017"/>
+  <testcase name="aSyntaxErrorInTheModelWritesNothingAndExitsOneWithOneGenerateLine" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="1.344"/>
+  <testcase name="theCommittedModelGeneratesExactlyTheSevenFilesAndExitsZero" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.011"/>
+  <testcase name="aRunLeftInDoneWithoutAnExitCodeWritesTheFilesAndExitsThreeNamingTheInvariant" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="4.852"/>
+  <testcase name="anExtraRefusalInTheModelAddsOneConstantToTheEnumAndChangesNothingElse" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="4.612"/>
+  <testcase name="aHelpTextWithAnAmpersandIsEscapedInThePluginXml" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="2.946"/>
+  <testcase name="theGeneratedEnumFormatsEveryMessageLikeTheEnumOfTheMainClasses" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="2.861"/>
+  <testcase name="theCommittedGeneratedFilesEqualWhatTheModelGeneratesNow" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.023"/>
+  <testcase name="anAllowedEditChangesOnlyTheTableThatReadsTheEditedColumn" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="4.602"/>
+  <testcase name="everyGeneratedFileIsLfEndedWithAFinalNewlineAndHasNoCarriageReturn" classname="org.tzi.use.tla.model.SelfModelGeneratorTest" time="0.012"/>
+</testsuite>

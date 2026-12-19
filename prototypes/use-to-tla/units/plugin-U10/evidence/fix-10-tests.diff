@@ -1,0 +1,380 @@
+diff --git a/.claude/skills/verify-tla-plugin-model/SKILL.md b/.claude/skills/verify-tla-plugin-model/SKILL.md
+index 62534301..c5e89432 100644
+--- a/.claude/skills/verify-tla-plugin-model/SKILL.md
++++ b/.claude/skills/verify-tla-plugin-model/SKILL.md
+@@ -46,7 +46,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
+ 
+ | Case | Model | What it proves |
+ | --- | --- | --- |
+-| `init` | real | `check` after `init` gives 18 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 66 refusals, 11 methods and 2 entries |
++| `init` | real | `check` after `init` gives 18 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 67 refusals, 11 methods and 2 entries |
+ | `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=2`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
+ | `sat` | `no-r14`, `no-r10-usage` | `cmds/sat.properties` is SATISFIABLE and USE's `check` on that state prints 0 failures. The bounds are 2 to 3 components named from `shell`, `core` and `read`, 2 to 3 ports, and 2 to 3 `Uses` links |
+ | `unsat` | same | `cmds/unsat.properties` is UNSATISFIABLE. The bounds are the components `core`, `read` and `store` with at least one `Uses` link, so R2 holds over every state of that scope |
+diff --git a/.claude/skills/verify-tla-plugin-model/cases.tsv b/.claude/skills/verify-tla-plugin-model/cases.tsv
+index 5606774c..04193207 100644
+--- a/.claude/skills/verify-tla-plugin-model/cases.tsv
++++ b/.claude/skills/verify-tla-plugin-model/cases.tsv
+@@ -1,5 +1,5 @@
+ case	model	cmds	require	forbid
+-init	real	init.cmd	checked 18 invariants in [0-9.]+s, 0 failures\.;;-> 6 : Integer;;-> 66 : Integer;;-> 11 : Integer;;-> 2 : Integer	FAILED
++init	real	init.cmd	checked 18 invariants in [0-9.]+s, 0 failures\.;;-> 6 : Integer;;-> 67 : Integer;;-> 11 : Integer;;-> 2 : Integer	FAILED
+ steps	real	steps.cmd	checked 18 invariants in [0-9.]+s, 0 failures\.;;-> Bag\{'2','false','refused'\} : Bag\(String\);;-> Bag\{'0','done','true'\} : Bag\(String\)	FAILED
+ sat	no-r14+no-r10-usage	mv-sat.cmd	INFO: SATISFIABLE;;Component +: +3;;Uses +: +2;;checked 18 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
+ unsat	no-r14+no-r10-usage	mv-unsat.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE
+diff --git a/build/baseline/entries/TlaPlugin.jar.txt b/build/baseline/entries/TlaPlugin.jar.txt
+index 63ca19de..92ac8e30 100644
+--- a/build/baseline/entries/TlaPlugin.jar.txt
++++ b/build/baseline/entries/TlaPlugin.jar.txt
+@@ -26,6 +26,7 @@ org/tzi/use/tla/api/InvariantScope.class
+ org/tzi/use/tla/api/InvariantSettings.class
+ org/tzi/use/tla/api/InvariantViolated.class
+ org/tzi/use/tla/api/Ir$Action.class
++org/tzi/use/tla/api/Ir$And.class
+ org/tzi/use/tla/api/Ir$AnyOf.class
+ org/tzi/use/tla/api/Ir$Arith.class
+ org/tzi/use/tla/api/Ir$ArithOp.class
+@@ -52,12 +53,16 @@ org/tzi/use/tla/api/Ir$Constant.class
+ org/tzi/use/tla/api/Ir$Create.class
+ org/tzi/use/tla/api/Ir$CreateStep.class
+ org/tzi/use/tla/api/Ir$Either.class
++org/tzi/use/tla/api/Ir$EnabledOf.class
+ org/tzi/use/tla/api/Ir$End.class
++org/tzi/use/tla/api/Ir$ExistsObj.class
+ org/tzi/use/tla/api/Ir$Expr.class
++org/tzi/use/tla/api/Ir$ForAllObj.class
+ org/tzi/use/tla/api/Ir$Formula.class
+ org/tzi/use/tla/api/Ir$Goto.class
+ org/tzi/use/tla/api/Ir$Holds.class
+ org/tzi/use/tla/api/Ir$If.class
++org/tzi/use/tla/api/Ir$Implies.class
+ org/tzi/use/tla/api/Ir$InitCall.class
+ org/tzi/use/tla/api/Ir$IntLit.class
+ org/tzi/use/tla/api/Ir$IntT.class
+@@ -69,7 +74,9 @@ org/tzi/use/tla/api/Ir$LocalRef.class
+ org/tzi/use/tla/api/Ir$Mapped.class
+ org/tzi/use/tla/api/Ir$Model.class
+ org/tzi/use/tla/api/Ir$Multiplicity.class
++org/tzi/use/tla/api/Ir$Not.class
+ org/tzi/use/tla/api/Ir$ObjT.class
++org/tzi/use/tla/api/Ir$Or.class
+ org/tzi/use/tla/api/Ir$Pool.class
+ org/tzi/use/tla/api/Ir$ProcCall.class
+ org/tzi/use/tla/api/Ir$Procedure.class
+@@ -158,6 +165,7 @@ org/tzi/use/tla/read/BodyLowering.class
+ org/tzi/use/tla/read/ConstantValues.class
+ org/tzi/use/tla/read/Domains$1.class
+ org/tzi/use/tla/read/Domains.class
++org/tzi/use/tla/read/ExprLowering$1.class
+ org/tzi/use/tla/read/ExprLowering.class
+ org/tzi/use/tla/read/Lowering.class
+ org/tzi/use/tla/read/ModelReader.class
+diff --git a/plugins/TlaPlugin/model/tla-plugin.use b/plugins/TlaPlugin/model/tla-plugin.use
+index 8436e95d..a99c6d58 100644
+--- a/plugins/TlaPlugin/model/tla-plugin.use
++++ b/plugins/TlaPlugin/model/tla-plugin.use
+@@ -70,7 +70,8 @@ operations
+     r := new Refusal; r.name := 'AWAIT_NOT_FIRST'; r.template := '{} is not supported.';
+     r := new Refusal; r.name := 'BARE_POW'; r.template := '{} is not supported.';
+     r := new Refusal; r.name := 'CHOICE_OUTSIDE_PROCESS'; r.template := '{} is not supported.';
+-    r := new Refusal; r.name := 'ENABLED_OUTSIDE_INVARIANT'; r.template := '{} is not supported.';
++    r := new Refusal; r.name := 'ENABLED_OF_REFUSED_STEP'; r.template := 'the invariant reads oclIsEnabled() of {}, whose process is refused';
++    r := new Refusal; r.name := 'ENABLED_OUTSIDE_INVARIANT'; r.template := '{} is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()';
+     r := new Refusal; r.name := 'FUNCTIONS_LIMIT'; r.template := '{} is not supported.';
+     r := new Refusal; r.name := 'LATE_PROCESS_CREATION'; r.template := '{} is not supported.';
+     r := new Refusal; r.name := 'OUTPUT_STATEMENT'; r.template := '{} is not supported.';
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+index 4a77ebba..acf2e45f 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+@@ -2,7 +2,7 @@ package org.tzi.use.tla.harness;
+ 
+ import java.util.function.Function;
+ 
+-/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures) and of U9 (refinement). */
++/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures), of U9 (refinement) and of U10 (ENABLED). */
+ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefusalClaims u1 = new RefusalClaims();
+ 	private final StepClaims u3 = new StepClaims();
+@@ -12,6 +12,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final ChoiceClaims u7 = new ChoiceClaims();
+ 	private final ProcedureClaims u8 = new ProcedureClaims();
+ 	private final RefinesClaims u9 = new RefinesClaims();
++	private final EnabledClaims u10 = new EnabledClaims();
+ 
+ 	@Override
+ 	public LiveClaim apply(CoverageRow row) {
+@@ -23,6 +24,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 			case 7 -> u7.apply(row);
+ 			case 8 -> u8.apply(row);
+ 			case 9 -> u9.apply(row);
++			case 10 -> u10.apply(row);
+ 			default -> u1.apply(row);
+ 		};
+ 	}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+index e8587358..15a8f4cb 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+@@ -65,7 +65,7 @@ class ClaimHarnessTest {
+ 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+ 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+ 		ClaimHarness.write(summary, Env.work());
+-		assertEquals("claims live=46 pending=30 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
++		assertEquals("claims live=48 pending=28 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+ 		assertTrue(summary.ok());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+index 0885ae40..f229c452 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+@@ -66,8 +66,8 @@ class CoverageTest {
+ 	void H2_fortySixRowsAreLiveAndThirtyArePending() {
+ 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
+ 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
+-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11"), live);
+-		assertEquals(30, rows.size() - live.size());
++		assertEquals(Set.of("a-17", "b-60", "b-62", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11"), live);
++		assertEquals(28, rows.size() - live.size());
+ 		for (CoverageRow row : rows) {
+ 			if (live.contains(row.id().value())) {
+ 				assertTrue(row.mutation().isPresent(), row.id().value());
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/EnabledClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/EnabledClaims.java
+new file mode 100644
+index 00000000..f40b6fd4
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/EnabledClaims.java
+@@ -0,0 +1,86 @@
++package org.tzi.use.tla.harness;
++
++import java.io.IOException;
++import java.io.UncheckedIOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++import java.util.Optional;
++import java.util.Set;
++import java.util.TreeSet;
++import java.util.function.Function;
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.support.Env;
++
++/**
++ * The 2 live claims of U10: ENABLED. b-60 runs u7-lock.use and prints, in each reachable state, the program counters,
++ * n, free and the values of the invariants EnP1 and EnP2, which read p.oclIsEnabled() of each worker. The rows must
++ * equal those of the hand-written PlusCal judge Lock.tla, which prints ENABLED W("p1") and ENABLED W("p2"). b-62
++ * refuses the step that holds oclIsEnabled() and the 3 invariants that read ENABLED of its process. A TLC run that
++ * fails or does not find the judge's state count fails with its output and kills no mutant.
++ */
++public final class EnabledClaims implements Function<CoverageRow, LiveClaim> {
++	public static final int LOCK_STATES = 9;
++
++	/** Prints one row per state: the two program counters, n, free, then EnP1 and EnP2 as the plugin wrote them. */
++	private static final String ROW = """
++			PcOf(i) == W_run_pc[CHOOSE w \\in W : W_id[w] = i]
++			TheLock == CHOOSE l \\in Lock : TRUE
++			Row == PrintT(<<PcOf("p1"), PcOf("p2"), Lock_n[TheLock], Lock_free[TheLock], EnP1, EnP2>>)
++			""";
++
++	@Override
++	public LiveClaim apply(CoverageRow row) {
++		String id = row.id().value();
++		return mutant -> switch (id) {
++			case "b-60" -> enabledRows(mutant);
++			case "b-62" -> refused(mutant);
++			default -> throw new IllegalStateException("no scenario for " + id);
++		};
++	}
++
++	private static boolean enabledRows(Optional<Mutation> mutant) {
++		GeneratedSpec spec = StepRun.emit(ProcessClaims.lowered("u7-lock.use"), mutant)
++				.orElseThrow(() -> new AssertionError("the plugin refused u7-lock.use"));
++		return rows(mutant.isPresent() ? StepRun.bounded(spec) : spec).equals(judgeRows());
++	}
++
++	/** The rows the generated spec prints, its invariants replaced by Row and deadlocks not reported, as the judge's cfg does. */
++	public static Set<String> rows(GeneratedSpec spec) {
++		String tla = spec.main().tla();
++		int end = tla.lastIndexOf("\n====");
++		String probe = tla.substring(0, end + 1) + ROW + tla.substring(end + 1);
++		StringBuilder cfg = new StringBuilder();
++		spec.cfg().lines().filter(l -> !l.startsWith("INVARIANT ")).map(l -> l.equals("CHECK_DEADLOCK TRUE") ? "CHECK_DEADLOCK FALSE" : l)
++				.forEach(l -> cfg.append(l).append('\n'));
++		cfg.append("INVARIANT Row\n");
++		return run(spec.main().name().value(), probe, cfg.toString());
++	}
++
++	/** The rows of the hand-written judge, which prints ENABLED W("p1") and ENABLED W("p2") in each state. */
++	public static Set<String> judgeRows() {
++		return run("Lock", Env.resource("judges/Lock.tla"), Env.resource("judges/Lock.cfg"));
++	}
++
++	private static Set<String> run(String name, String tla, String cfg) {
++		try {
++			Path dir = Env.tempDir("enabled-" + name);
++			Files.writeString(dir.resolve(name + ".tla"), tla);
++			Files.writeString(dir.resolve(name + ".cfg"), cfg);
++			List<String> output = ChoiceJudges.tlc(dir, name);
++			if (output.stream().noneMatch(l -> l.contains(LOCK_STATES + " distinct states found"))) {
++				throw new AssertionError("TLC did not find " + LOCK_STATES + " states:\n" + String.join("\n", output));
++			}
++			return new TreeSet<>(output.stream().filter(l -> l.startsWith("<<")).toList());
++		} catch (IOException e) {
++			throw new UncheckedIOException(e);
++		}
++	}
++
++	private static boolean refused(Optional<Mutation> mutant) {
++		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule rule ? Set.of(rule.code()) : Set.of();
++		return ProcessClaims.refusals("refuse-enabled-body.use", disabled).stream()
++				.anyMatch(r -> r.code() == RefusalCode.ENABLED_OUTSIDE_INVARIANT && r.site().element().equals("W::run"));
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableEnabledOutsideInvariant.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableEnabledOutsideInvariant.java
+new file mode 100644
+index 00000000..35c3a2f7
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/DisableEnabledOutsideInvariant.java
+@@ -0,0 +1,13 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.RefusalCode;
++import org.tzi.use.tla.harness.DisableRule;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim b-62: the plugin does not refuse oclIsEnabled() in a process step. */
++public final class DisableEnabledOutsideInvariant {
++	public static final Mutation MUTATION = new DisableRule(RefusalCode.ENABLED_OUTSIDE_INVARIANT);
++
++	private DisableEnabledOutsideInvariant() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EnabledFirstStepOnly.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EnabledFirstStepOnly.java
+new file mode 100644
+index 00000000..a9b8b8dc
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/EnabledFirstStepOnly.java
+@@ -0,0 +1,20 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.Module;
++import org.tzi.use.tla.harness.Mutation;
++import org.tzi.use.tla.harness.SpecChange;
++
++/** Claim b-60: ENABLED reads the first step of the process only, W_run_Acq instead of the disjunction W_run. */
++public final class EnabledFirstStepOnly {
++	public static final Mutation MUTATION = new SpecChange(spec -> {
++		String tla = spec.main().tla();
++		if (!tla.contains("ENABLED W_run(")) {
++			throw new AssertionError("EnabledFirstStepOnly: no ENABLED W_run( in the spec");
++		}
++		return new GeneratedSpec(new Module(spec.main().name(), tla.replace("ENABLED W_run(", "ENABLED W_run_Acq(")), spec.atomic(), spec.cfg());
++	});
++
++	private EnabledFirstStepOnly() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/resources/closed-units.txt b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+index da68e35b..e217b4c9 100644
+--- a/plugins/TlaPlugin/src/test/resources/closed-units.txt
++++ b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+@@ -7,3 +7,4 @@ U6
+ U7
+ U8
+ U9
++U10
+diff --git a/plugins/TlaPlugin/src/test/resources/coverage.tsv b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+index dc2a7f87..e79d638a 100644
+--- a/plugins/TlaPlugin/src/test/resources/coverage.tsv
++++ b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+@@ -71,7 +71,7 @@ b-54	REFUSED	ModelAnalysis	U6	Refused(PROCESS_WITHOUT_INIT, -)	DisableProcessWit
+ b-55	PROVED	BodyLowering,ModelAnalysis	U8	ReachableValuesEqual(full state with call frames)	ProcedureStepsMerged	Procedures and their stacks
+ b-57	REFUSED	ModelAnalysis	U8	Refused(RECURSIVE_PROCEDURE, -)	DisableRecursiveProcedure	RECURSIVE_PROCEDURE
+ b-58	REFUSED	BodyLowering	U8	Refused(PROCEDURE_RESULT, -)	DisableProcedureResult	PROCEDURE_RESULT
+-b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	-	Formula.EnabledOf
+-b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	-	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
++b-60	PROVED	ExprLowering,Emitter	U10	ValuesPerStateEqual(enabled)	EnabledFirstStepOnly	Formula.EnabledOf
++b-62	REFUSED	Lowering	U10	Refused(ENABLED_OUTSIDE_INVARIANT, -)	DisableEnabledOutsideInvariant	ENABLED_OUTSIDE_INVARIANT on the step, ENABLED_OF_REFUSED_STEP on each of the 3 invariants
+ n-1	PROVED	ExprLowering,Prelude	U11	ReachableValuesEqual(div-mod table)	-	div and mod table
+ n-2	PROVED	BodyLowering,Emitter	U7	ReachableValuesEqual(full state with pc)	EitherFirstBranchOnly	Either and With on full states
+diff --git a/plugins/TlaPlugin/src/test/resources/judges/Lock.cfg b/plugins/TlaPlugin/src/test/resources/judges/Lock.cfg
+new file mode 100644
+index 00000000..38171c9c
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/resources/judges/Lock.cfg
+@@ -0,0 +1,3 @@
++SPECIFICATION Spec
++INVARIANT Show
++CHECK_DEADLOCK FALSE
+diff --git a/plugins/TlaPlugin/src/test/resources/judges/Lock.tla b/plugins/TlaPlugin/src/test/resources/judges/Lock.tla
+new file mode 100644
+index 00000000..c616d3bd
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/resources/judges/Lock.tla
+@@ -0,0 +1,63 @@
++---- MODULE Lock ----
++EXTENDS Integers, TLC
++(* --algorithm Lock
++variables free = TRUE, n = 0;
++process W \in {"p1", "p2"}
++begin
++  Acq: await free; free := FALSE;
++  Crit: either await n = 0; with v \in {5, 7, 9} do await v > 8; n := v end with
++        or await n = 1; n := 0
++        end either;
++  Rel: free := TRUE;
++end process;
++end algorithm; *)
++\* BEGIN TRANSLATION
++VARIABLES pc, free, n
++
++vars == << pc, free, n >>
++
++ProcSet == ({"p1", "p2"})
++
++Init == (* Global variables *)
++        /\ free = TRUE
++        /\ n = 0
++        /\ pc = [self \in ProcSet |-> "Acq"]
++
++Acq(self) == /\ pc[self] = "Acq"
++             /\ free
++             /\ free' = FALSE
++             /\ pc' = [pc EXCEPT ![self] = "Crit"]
++             /\ n' = n
++
++Crit(self) == /\ pc[self] = "Crit"
++              /\ \/ /\ n = 0
++                    /\ \E v \in {5, 7, 9}:
++                         /\ v > 8
++                         /\ n' = v
++                 \/ /\ n = 1
++                    /\ n' = 0
++              /\ pc' = [pc EXCEPT ![self] = "Rel"]
++              /\ free' = free
++
++Rel(self) == /\ pc[self] = "Rel"
++             /\ free' = TRUE
++             /\ pc' = [pc EXCEPT ![self] = "Done"]
++             /\ n' = n
++
++W(self) == Acq(self) \/ Crit(self) \/ Rel(self)
++
++(* Allow infinite stuttering to prevent deadlock on termination. *)
++Terminating == /\ \A self \in ProcSet: pc[self] = "Done"
++               /\ UNCHANGED vars
++
++Next == (\E self \in {"p1", "p2"}: W(self))
++           \/ Terminating
++
++Spec == Init /\ [][Next]_vars
++
++Termination == <>(\A self \in ProcSet: pc[self] = "Done")
++
++\* END TRANSLATION
++\* One line per distinct state: the state and ENABLED of each process action.
++Show == PrintT(<<pc["p1"], pc["p2"], n, free, ENABLED W("p1"), ENABLED W("p2")>>)
++====

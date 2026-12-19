@@ -1,0 +1,7 @@
+diff --git a/pom.xml b/pom.xml
+new file mode 100644
+index 00000000..a1e54a01
+--- /dev/null
++++ b/pom.xml
+@@ -0,0 +1 @@
++<project/>

@@ -1,0 +1,12 @@
+model E
+class C
+attributes
+  n : Integer
+operations
+  a()
+  begin
+    if self.n = 0 then
+      await self.n > 0
+    end
+  end
+end

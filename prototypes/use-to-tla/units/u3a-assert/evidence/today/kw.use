@@ -1,0 +1,19 @@
+model Kw
+class K
+attributes
+  assert : Integer init: 0
+operations
+  assert(x : Integer) : Integer = x + 1
+  setAssert(x : Integer)
+  begin
+    self.assert := x
+  end
+  run()
+  begin
+    declare assert : Integer;
+    assert := 4;
+    self.assert := assert;
+    self.assert := self.assert(self.assert);
+    self.setAssert(self.assert + 1)
+  end
+end

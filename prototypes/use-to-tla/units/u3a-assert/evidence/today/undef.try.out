@@ -1,0 +1,16 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+undef.cmd> !new C('c')
+undef.cmd> !c.stepUndef()
+Error: The value of expression `d' is undefined.
+undef.cmd> ?c.n
+-> 0 : Integer
+undef.cmd> info opstack
+no active operations.
+undef.cmd> !c.n := 5; c.stepUndef(); c.n := 7
+Error: The value of expression `d' is undefined.
+undef.cmd> ?c.n
+-> 0 : Integer
+undef.cmd> ?'command file continues'
+-> 'command file continues' : String
+undef.cmd> 
+use> exit=0

@@ -1,0 +1,9 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run> !create a : Lamp
+run> !a.enable()
+run> ?a.enabled
+-> true : Boolean
+run> ?Lamp.allInstances()->select(enabled)
+-> Set{a} : Set(Lamp)
+run> 
+use> 

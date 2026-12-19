@@ -1,0 +1,6 @@
+model FunSet
+
+class Sys
+attributes
+  pc : Map(Integer, String)
+end

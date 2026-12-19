@@ -1,0 +1,21 @@
+# claim 18: info model prints the await on its own line under its label
+info model
+*model t206
+*class Buffer
+*attributes
+*  n : Integer
+*end
+*class Consumer
+*attributes
+*  buf : Buffer
+*operations
+*  take()
+*    begin
+*      label Wait:
+*      await (self.buf.n > 0);
+*      self.buf.n := (self.buf.n - 1);
+*    end
+*end
+*constraints
+*0 objects total in current state.
+exit

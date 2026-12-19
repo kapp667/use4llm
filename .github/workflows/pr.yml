@@ -1,0 +1,299 @@
+name: PR
+
+# Builds and tests the whole tree with Bazel on each pull request, in one pinned container. The
+# verdict job is the one required status. Every check of the pull request level runs in job ci:
+# the git checks, the build, the tests tagged gate-pr, and the shell gates around Bazel.
+on:
+  pull_request:
+    branches: [develop, 'TLA\+']
+    # ready_for_review: a draft pull request from TLA+ skips job ci until it is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit to check out. Empty: the commit of the calling run.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# With shell: bash a step runs with -o pipefail, so a failing command fails its tee step.
+defaults:
+  run:
+    shell: bash
+
+# A new push to a pull request cancels its older run. A called run has a group of its own, so no
+# run of another push or schedule is cancelled or dropped.
+concurrency:
+  group: pr-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # The container is ubuntu:24.04 with no Java and no Python, so the build cannot use a host
+  # toolchain. Its digest is the manifest list digest that Docker Hub returns for the tag 24.04
+  # (https://registry-1.docker.io/v2/library/ubuntu/manifests/24.04, header Docker-Content-Digest,
+  # read on 2026-12-11). Bazelisk is pinned to v1.26.0, whose linux-amd64 asset has the SHA-256
+  # below (https://github.com/bazelbuild/bazelisk/releases/tag/v1.26.0, asset bazelisk-linux-amd64,
+  # downloaded and hashed on 2026-12-11).
+  # The draft pull request from TLA+ to develop gets a push on every merge into TLA+, and full.yml already tests that
+  # commit, so job ci skips it until the pull request is marked ready for review. Every other run tests.
+  ci:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && github.head_ref == 'TLA+') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The sandbox needs the privileges of a container that may create namespaces.
+      options: --privileged
+    steps:
+      # The image has no git or curl, which checkout and the Bazelisk download need.
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
+
+      # The git checks read the history, so the checkout fetches all of it.
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # actions/checkout v4.2.2 writes its safe.directory entry under a temporary HOME (the log of the
+      # checkout step says so), so a later step does not inherit it. The container runs as root, but the
+      # checkout belongs to the runner user, so git refuses the checkout as dubious ownership. The
+      # checkout README (set-safe-directory, v4.2.2) gives the command: git config --global --add
+      # safe.directory <path>. This step runs it with the container HOME, which the later steps read.
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The key names the container digest and every input of the module graph. The restore keys are tried
+      # in order (actions/cache v4.2.3 README: "an ordered list of prefix-matched keys"; GitHub, "Cache key
+      # matching": the most recently created cache of a prefix wins). The first drops the run id, so an exact
+      # module match wins. The second drops the module hash and keeps the runner OS and the container digest,
+      # so a change of the module graph restores the latest cache of the same container and rebuilds only the
+      # actions and downloads whose inputs changed. This is safe because Bazel 8.4.2 never serves an entry for
+      # changed inputs: the disk cache is addressed by the action digest and the content digest of each file
+      # (DiskCacheClient.java, toPath), the download cache by the checksum of the file (DownloadManager.java,
+      # downloadCache.get), and the repo contents cache by the hash of the repo's predeclared inputs
+      # (RepoContentsCache.java). The container digest stays in both keys because Bazel does not track tools
+      # outside the workspace (https://bazel.build/versions/8.4.2/remote/caching, known issues).
+      # The paths are the two folders of .bazelrc, written out in full. A "~" here would expand to $HOME
+      # (/github/home in the container), and Bazel's "~/" expands to the passwd home, so they would differ.
+      - name: Restore the Bazel disk and repository caches
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-
+
+      # The pinned Bazelisk reads .bazelversion, so it runs Bazel 8.4.2.
+      - name: Install the pinned Bazelisk as bazel
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
+
+      # The build must not depend on a host Java or Python. The job fails when either is installed.
+      - name: Check that the container has no host Java or Python
+        run: |
+          if command -v java || command -v python3; then
+            echo "a host java or python3 is installed; the build must use its hermetic toolchains" >&2
+            exit 1
+          fi
+
+      # Lists what the runner holds outside Bazel's output tree now. The diff step below reports what the
+      # job added, so a script or an action that writes into /tmp, ~/.java or the checkout fails the job.
+      - name: Snapshot the files outside Bazel's output tree
+        run: ci/writes-outside.sh snap "$RUNNER_TEMP/writes-before.txt"
+
+      - name: Check the generated build files and the build model
+        run: bazel run //tools/buildgen -- check
+
+      # Session links in commit messages, judge.args quoting, and line-ending changes.
+      - name: Check commit and file hygiene
+        run: bazel run --config=ci //ci:hygiene -- origin/develop..HEAD
+
+      # A pull request to TLA+, or a called run on anything but develop.
+      - name: Check the role split of each commit
+        if: github.base_ref == 'TLA+' || (github.event_name != 'pull_request' && github.ref != 'refs/heads/develop')
+        run: bazel run --config=ci //ci:role_split -- origin/develop HEAD
+
+      # A pull request to TLA+ checks its commits. A push to TLA+ checks the commits it adds.
+      - name: Check that TLA+ has develop and that units start from TLA+
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bazel run --config=ci //ci:tla_base -- "$RANGE"
+
+      # Each verification skill still describes the code it covers, without running it.
+      - name: Check that the verification skills are in sync
+        run: bazel run --config=ci //ci:skill_sync
+
+      # A cherry-picked upstream commit that changes a pom.xml must carry the change into build/model.toml.
+      - name: Check that each upstream POM change reached the model
+        if: github.base_ref == 'TLA+' || (github.event_name == 'push' && github.ref == 'refs/heads/TLA+' && !startsWith(github.event.before, '0000000'))
+        env:
+          RANGE: ${{ github.event_name == 'push' && format('{0}..HEAD', github.event.before) || 'origin/TLA+..HEAD' }}
+        run: bazel run --config=ci //ci:upstream_pom_sync -- "$RANGE"
+
+      - name: Build every target
+        run: bazel build --config=ci //... 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # The Error Prone check reads the Javac actions of the build as the aquery gives them, with the
+      # param file contents. It checks the plugin argument, the locked processor path, and the full
+      # JavaBuilder, which enforces strict Java deps. The JavaBuilder runs its embedded Error Prone 2.50.0
+      # (issue #200). The locked 2.41.0 jars on the processor path only let javac find the plugin.
+      - name: Check the Error Prone flags of the Javac actions
+        run: |
+          bazel aquery --config=ci --include_param_files --output=jsonproto 'mnemonic(Javac, //...)' > "$RUNNER_TEMP/javac.json"
+          bazel run --config=ci //build:ep_aquery -- "$RUNNER_TEMP/javac.json"
+
+      # A test cannot list //..., so the query runs outside and the binary reads its dump. Each test has
+      # exactly one gate tag, and each gate level other than pr has a row and a logged decision.
+      - name: Check the gate level of every test
+        run: |
+          bazel query --config=ci 'tests(//...)' --output=streamed_jsonproto > "$RUNNER_TEMP/tests.json"
+          bazel run --config=ci //ci:gate_levels -- "$RUNNER_TEMP/tests.json"
+
+      # Each class of one-line change in ci/rerun-scope.tsv reruns only the tests that its row allows (issue #261).
+      - name: Check what each class of change may rerun
+        run: ci/rerun-scope.sh --config=ci
+
+      # The probe reads the checkout by absolute path, so the variable names the checkout. The tests that
+      # read the checkout run on the host, in the next step, and are tagged host.
+      - name: Run the tests tagged gate-pr
+        env:
+          PROBE_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --test_tag_filters=gate-pr,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-gate-pr.json" //... 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # A test that reads the checkout runs on the host, not in the sandbox, and carries the host tag. A new
+      # one needs no edit here. Its config is in .bazelrc, and the runner check below never sees its log.
+      - name: Run the tests that read the checkout on the host
+        env:
+          U1_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --config=host --test_tag_filters=host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-host.json" //...
+
+      # A second build of the whole tree runs no action. It follows the tests, so it also covers their outputs.
+      - name: Check that a second build runs no action
+        run: ci/noop-build.sh --config=ci
+
+      # Bazel 8.4.2 collects the disk cache only after the server has idled for --experimental_disk_cache_gc_idle_delay
+      # (5m by default), and the next command interrupts the collection, so the steps above never let it run
+      # (https://bazel.build/versions/8.4.2/remote/caching#garbage-collection, and IdleTaskManager.java at tag 8.4.2).
+      # This step runs one collection with no idle delay, capped at the 3 GiB limit of ci/check-cache-size.sh minus the
+      # repository cache, and waits until the caches fit. Then it kills the server, so that no collection runs while the
+      # cache is saved, and waits until the process has no more resources. It does not use "bazel shutdown": the server
+      # exits, but the container has no init to reap it, the zombie keeps its /proc entry, and the client waits for it
+      # for 60 seconds and fails with exit 36 (blaze_util.cc AwaitServerProcessTermination and blaze_util_posix.cc
+      # VerifyServerProcess at tag 8.4.2). The size step below stays the gate.
+      - name: Shrink the Bazel disk cache to the cache limit
+        run: |
+          cap_kb=$(ci/check-cache-size.sh --disk-cap-kb)
+          server_pid=$(bazel info --config=ci server_pid)
+          bazel build --config=ci --experimental_disk_cache_gc_max_size="${cap_kb}K" --experimental_disk_cache_gc_idle_delay=0 //ci:check_cache_size
+          for _ in $(seq 60); do
+            ci/check-cache-size.sh > /dev/null 2>&1 && break
+            sleep 5
+          done
+          kill -KILL "$server_pid"
+          for _ in $(seq 30); do
+            grep -qs '^[0-9]* (.*) Z ' "/proc/$server_pid/stat" || [ ! -e "/proc/$server_pid" ] && exit 0
+            sleep 1
+          done
+          echo "the Bazel server $server_pid is still running after SIGKILL" >&2
+          exit 1
+
+      - name: Snapshot the files outside Bazel's output tree again
+        run: ci/writes-outside.sh snap "$RUNNER_TEMP/writes-after.txt"
+
+      - name: Fail on a file that the job left outside Bazel's output tree
+        run: ci/writes-outside.sh diff "$RUNNER_TEMP/writes-before.txt" "$RUNNER_TEMP/writes-after.txt"
+
+      # Each process summary line of the build and test logs names the runner of every action. A
+      # runner other than the Linux sandbox, or a cache hit, fails the job.
+      - name: Check that every action ran in the Linux sandbox or came from a cache
+        run: ci/check-runners.sh "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/test.log"
+
+      # GitHub limits a repository's caches to 10 GB. The disk cache is shrunk by the step above so that the
+      # disk and repository caches together fit in 3 GiB, and this check fails the job if they are still larger.
+      - name: Check the size of the Bazel caches
+        run: ci/check-cache-size.sh
+
+      # One record per test attempt: the label, the attempt, its status and duration, and the runner in the build
+      # metadata. A timeout can then be told from a slow runner by the other tests of the same run.
+      - name: Upload the record of every test attempt
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: test-attempts
+          path: ${{ runner.temp }}/attempts-*.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload the test logs
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: testlogs
+          path: bazel-testlogs/
+          if-no-files-found: ignore
+
+      - name: Save the Bazel disk and repository caches
+        uses: actions/cache/save@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+
+  # The one required status. A failed job fails it. It runs after a failed job, and is skipped when a
+  # newer run of the same group cancels this run, so a superseded commit ends cancelled, not failed.
+  verdict:
+    needs: [ci]
+    # always(): verdict runs even when ci was cancelled, so a superseded commit still gets a verdict.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      # A newer commit cancels this run through the concurrency group, and the newer run decides.
+      # Any other cancel fails. The git refs API needs only contents: read.
+      - name: Fail unless ci succeeded, or a newer commit cancelled it
+        env:
+          RESULT: ${{ needs.ci.result }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          echo "ci result: $RESULT"
+          case "$RESULT" in
+            success) exit 0 ;;
+            skipped)
+              if [ "$EVENT" = pull_request ] && [ "$DRAFT" = true ] && [ "$HEAD_REF" = 'TLA+' ]; then
+                echo "ci skipped the draft pull request from TLA+; full.yml tests each push to TLA+"
+                exit 0
+              fi
+              exit 1 ;;
+            cancelled) ;;
+            *) exit 1 ;;
+          esac
+          case "$EVENT" in
+            pull_request) ref="pull/$PR/head" ;;
+            push) ref="heads/$BRANCH" ;;
+            *) echo "ci was cancelled, and a $EVENT run has no newer commit"; exit 1 ;;
+          esac
+          head="$(gh api "repos/$REPO/git/ref/$ref" --jq .object.sha)"
+          if [ "$head" = "$RUN_SHA" ]; then
+            echo "ci was cancelled, and $RUN_SHA is still the head of $ref"
+            exit 1
+          fi
+          echo "ci was cancelled by the newer commit $head on $ref"

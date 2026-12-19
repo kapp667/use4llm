@@ -1,0 +1,182 @@
+name: Full
+
+# Runs every check at the full level, on each push to the trunk, every night and on a dispatch: the tests tagged
+# gate-pr and gate-full, the visible planted faults, and the reproducibility of the release zip. The setup steps
+# are those of job ci in pr.yml. The nightly run, and a dispatch with nightly set, judge every test again: the
+# command empties the disk cache after the config, because --noremote_accept_cached does not stop a disk cache hit,
+# and a cache hit would keep a TLC chunk from running.
+# A failed run opens an issue, or comments on the issue that a former failure opened.
+on:
+  push:
+    branches: [develop, 'TLA\+']
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      nightly:
+        description: 'Run every test again, without the test results or the disk cache, as the nightly run does.'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The branch, tag or commit to check. A called run leaves the failure report to its caller.'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The sandbox needs the privileges of a container that may create namespaces.
+      options: --privileged
+    steps:
+      # The image has no git or curl, which checkout and the Bazelisk download need.
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
+
+      # The git checks read the history, so the checkout fetches all of it.
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # actions/checkout v4.2.2 writes its safe.directory entry under a temporary HOME (the log of the
+      # checkout step says so), so a later step does not inherit it. The container runs as root, but the
+      # checkout belongs to the runner user, so git refuses the checkout as dubious ownership. The
+      # checkout README (set-safe-directory, v4.2.2) gives the command: git config --global --add
+      # safe.directory <path>. This step runs it with the container HOME, which the later steps read.
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The key names the container digest and every input of the module graph. The restore keys are tried
+      # in order (actions/cache v4.2.3 README: "an ordered list of prefix-matched keys"; GitHub, "Cache key
+      # matching": the most recently created cache of a prefix wins). The first drops the run id, so an exact
+      # module match wins. The second drops the module hash and keeps the runner OS and the container digest,
+      # so a change of the module graph restores the latest cache of the same container and rebuilds only the
+      # actions and downloads whose inputs changed. This is safe because Bazel 8.4.2 never serves an entry for
+      # changed inputs: the disk cache is addressed by the action digest and the content digest of each file
+      # (DiskCacheClient.java, toPath), the download cache by the checksum of the file (DownloadManager.java,
+      # downloadCache.get), and the repo contents cache by the hash of the repo's predeclared inputs
+      # (RepoContentsCache.java). The container digest stays in both keys because Bazel does not track tools
+      # outside the workspace (https://bazel.build/versions/8.4.2/remote/caching, known issues).
+      # The paths are the two folders of .bazelrc, written out in full. A "~" here would expand to $HOME
+      # (/github/home in the container), and Bazel's "~/" expands to the passwd home, so they would differ.
+      - name: Restore the Bazel disk and repository caches
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-
+
+      # The pinned Bazelisk reads .bazelversion, so it runs Bazel 8.4.2.
+      - name: Install the pinned Bazelisk as bazel
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
+
+      # The build must not depend on a host Java or Python. The job fails when either is installed.
+      - name: Check that the container has no host Java or Python
+        run: |
+          if command -v java || command -v python3; then
+            echo "a host java or python3 is installed; the build must use its hermetic toolchains" >&2
+            exit 1
+          fi
+
+      # Lists what the runner holds outside Bazel's output tree now. The diff step below reports what the
+      # job added, so a script or an action that writes into /tmp, ~/.java or the checkout fails the job.
+      # The push run keeps the disk cache and the test results, so it judges what the push changed.
+      - name: Run the tests tagged gate-pr and gate-full
+        if: github.event_name != 'schedule' && inputs.nightly != true
+        env:
+          PROBE_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --test_tag_filters=gate-pr,gate-full,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
+
+      # The cron run and a dispatch with nightly set run every test again. A flag before --config=ci would be
+      # overridden by the config, so both flags follow it.
+      - name: Run the tests tagged gate-pr and gate-full again, without a cache
+        if: github.event_name == 'schedule' || inputs.nightly == true
+        env:
+          PROBE_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --nocache_test_results --disk_cache= --test_tag_filters=gate-pr,gate-full,-host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-tests.json" //...
+
+      - name: Run the tests that read the checkout on the host
+        env:
+          U1_SOURCE_ROOT: ${{ github.workspace }}
+        run: bazel test --config=ci --config=host --test_tag_filters=host --build_metadata=RUN=${{ github.run_id }}.${{ github.run_attempt }} --build_metadata=RUNNER="${{ runner.name }}" --build_event_json_file="$RUNNER_TEMP/attempts-host.json" //...
+
+      # The save follows the tests, so the next pull request finds this commit's results about 45 minutes before the
+      # planted faults end. The faults' exports also write their faulty actions into the disk cache, which the save then
+      # leaves out. The nightly run reads no disk cache and writes none, so it saves nothing: its copy of an older cache
+      # would become the newest one and hide the cache of a later push.
+      - name: Save the Bazel disk and repository caches
+        if: github.event_name != 'schedule' && inputs.nightly != true
+        uses: actions/cache/save@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+
+      - name: Upload the record of every test attempt
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: test-attempts
+          path: ${{ runner.temp }}/attempts-*.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+      # Each visible planted fault, on an export of HEAD, must fail its command with its text. A push runs the rows
+      # whose result the push can move (build/faults/planted-fault.sh, --changes). The nightly run and a dispatch run
+      # every row, so a row that the push skips is checked within a day.
+      - name: Check that every planted fault that the push can move is caught
+        if: github.event_name == 'push'
+        run: bazel run --config=ci //build/faults:all -- --changes "${{ github.event.before }}..${{ github.sha }}"
+
+      - name: Check that every planted fault is caught
+        if: github.event_name != 'push'
+        run: bazel run --config=ci //build/faults:all
+
+      # Two cold builds of HEAD give the same release zip and the same module jars.
+      - name: Check that the release zip is reproducible
+        run: ci/reproducible.sh --config=ci
+
+
+  report:
+    needs: [full]
+    if: failure() && !inputs.ref
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: 'Full checks fail on ${{ github.ref_name }}'
+          BODY: >-
+            The ${{ github.event_name }} run
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            failed at ${{ github.sha }}. Close this issue once a run of full.yml passes.
+        run: |
+          number="$(gh api --paginate "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number' | head -n 1)"
+          if [ -n "$number" ]; then
+            gh api "repos/$GH_REPO/issues/$number/comments" -f body="$BODY" --jq .html_url
+          else
+            gh api "repos/$GH_REPO/issues" -f title="$TITLE" -f body="$BODY" --jq .html_url
+          fi

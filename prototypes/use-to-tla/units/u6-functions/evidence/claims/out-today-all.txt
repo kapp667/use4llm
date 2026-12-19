@@ -1,0 +1,50 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=35459 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->size()
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f->get(1) <> f->get(2))
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->keys() = Set{1, 2})
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f : Map(Integer, String) | f = Map{1 |-> 'a', 2 |-> 'b'})
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f = Map{1 |-> 'a'})
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->get(1) = 'a')
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1}->excluding(1)->functions(Set{'a'})
+<input>:1:22: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{'a'}->excluding('a'))
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1}->excluding(1)->functions(Set{'a'}->excluding('a'))
+<input>:1:22: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1, 2}->functions(Set{1..256})->size()
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(Integer))'.
+claims.cmd> ? Set{1, 2}->functions(Set{1..257})->size()
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(Integer))'.
+claims.cmd> ? Set{1, null}->functions(Set{'a'})
+<input>:1:14: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1}->functions(Set{'a', null})
+<input>:1:8: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1}->functions(3)
+<input>:1:8: Undefined operation named `functions' in expression `Set(Integer)->functions(Integer)'.
+claims.cmd> ? Bag{1}->functions(Set{'a'})
+<input>:1:8: Undefined operation named `functions' in expression `Bag(Integer)->functions(Set(String))'.
+claims.cmd> ? Set{1}->functions(Sequence{'a'})
+<input>:1:8: Undefined operation named `functions' in expression `Set(Integer)->functions(Sequence(String))'.
+claims.cmd> ? Set{1, 2}->powerset()->size()
+-> 4 : Integer
+claims.cmd> ? Map{1 |-> 'a'}->get(1)
+-> 'a' : String
+claims.cmd> !create s : Sys
+claims.cmd> !s.pc := Map{1 |-> 'a', 2 |-> 'b'}
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> !s.pc := Map{1 |-> 'a'}
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->includes(s.pc)
+<input>:1:11: Undefined operation named `functions' in expression `Set(Integer)->functions(Set(String))'.
+claims.cmd> 
+use> 

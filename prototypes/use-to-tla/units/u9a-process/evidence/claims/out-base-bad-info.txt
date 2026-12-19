@@ -1,0 +1,10 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+bad.use:line 5:10 extraneous input 'withParam' expecting (
+bad.use:line 13:10 extraneous input 'withResult' expecting (
+bad.use:line 21:10 extraneous input 'noLabel' expecting (
+bad.use:line 30:10 extraneous input 'loop' expecting (
+bad.use:line 40:10 extraneous input 'branch' expecting (
+bad.use:line 50:10 extraneous input 'forLabel' expecting (
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+bad.use:line 59:10 extraneous input 'one' expecting (
+bad.use:line 63:10 extraneous input 'two' expecting (

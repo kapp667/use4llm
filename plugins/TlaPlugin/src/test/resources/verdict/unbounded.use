@@ -1,0 +1,14 @@
+@tla(domain_Integer="0..5")
+model Unbounded
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.n := self.n + 1
+  end
+end

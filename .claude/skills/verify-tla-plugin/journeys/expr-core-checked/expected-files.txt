@@ -1,0 +1,3 @@
+0ba5cfdde58c1be6559c298f365a5aab451caee9800f45243d3e487d0dc66ad6  out/Core.cfg
+fcbdd35583b3bc7fe9ea55fa2ceb14e8dd3bf99cfeb006770888a1ff072a83b9  out/Core.tla
+b2df2690427266f3b2f166c168aa90f2f1560d1841c733f9956bad19761207cb  out/tla-verdict.json

@@ -1,0 +1,41 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run> !create l : Lock
+run> !l.free := true
+run> !l.n := 0
+run> !create p1, p2 : W
+run> !p1.l := l
+run> !p2.l := l
+run> -- Not a process: a type error, before any evaluation.
+run> ?l.oclIsEnabled()
+<input>:1:2: Undefined operation `Lock.oclIsEnabled()'.
+run> -- Undefined in, undefined out, as for oclIsNew.
+run> ?let u : W = oclUndefined(W) in u.oclIsEnabled()
+-> null : OclVoid
+run> -- A query operation evaluates it in the current state.
+run> ?l.ask(p1)
+-> Could not evaluate. oclIsEnabled() is evaluated only when no operation call or process step is open.
+run> -- A shell statement evaluates it with no call open.
+run> !l.seen := p2.oclIsEnabled()
+run> ?l.seen
+-> true : Boolean
+run> -- Inside an operation call: refused.
+run> !l.probe(p1)
+Error: Evaluation of expression `w.oclIsEnabled' failed due to following reason:
+  oclIsEnabled() is evaluated only when no operation call or process step is open.
+run> ?l.seen
+-> true : Boolean
+run> -- Inside a process step, in an await: refused, and the step is undone.
+run> !create s : Spy
+run> !s.w := p1
+run> step s
+Error: Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
+  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+run> step
+Process p1 at label Acq.
+Process p2 at label Acq.
+Process s at label S.
+run> ?Tuple{p1 = p1.oclIsEnabled(), s = s.oclIsEnabled()}
+-> Could not evaluate. oclIsEnabled(): Evaluation of expression `self.w.oclIsEnabled' failed due to following reason:
+  oclIsEnabled() is evaluated only when no operation call or process step is open. The step of s is undone.
+run> 
+use> 

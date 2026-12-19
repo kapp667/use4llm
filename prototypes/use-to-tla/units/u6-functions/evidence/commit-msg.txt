@@ -1,0 +1,9 @@
+feat(ocl): add Set->functions(Set) for the set of all total maps
+
+USE had no operation that builds or quantifies over the set of total maps
+between two sets. Add functions() to Set. It returns every map from the
+receiver to the argument, as Set(Map(K, V)). An undefined element in either
+set gives undefined. A result above 65536 elements raises a
+MultiplicityViolationException, as powerset() does.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

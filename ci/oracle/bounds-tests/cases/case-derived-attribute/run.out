@@ -1,0 +1,55 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=36433 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+wide.cmd> mv -validate wide.properties
+20:12:36 INFO: No configuration name given. Using first configuration of the file.
+
+20:12:36 INFO: Start model transformation for `derivedElements'
+
+20:12:36 INFO: Invariant transformation successful
+
+20:12:36 INFO: Model transformation successful
+
+20:12:36 INFO: Translation time (USE to Kodkod): 24 ms
+
+20:12:36 INFO: Model configuration successful
+
+20:12:36 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+20:12:36 INFO: Universe: 73 atoms, 21 of them Integer values
+
+20:12:36 INFO: SATISFIABLE
+
+20:12:36 INFO: Translation time (Kodkod to SAT): 51 ms; Solving time: 10 ms; SAT variables: 1127 (153 primary); Clauses: 1932
+
+20:12:36 INFO: Create object diagram
+
+wide.cmd> info state
+State: state#1
+class           : #objects + #objects in subclasses
+---------------------------------------------------
+Invoice         :        2                        2
+InvoiceLineItem :        3                        3
+---------------------------------------------------
+total           :        5                         
+
+association : #links
+--------------------
+HighValued  :      3
+LineItems   :      3
+--------------------
+total       :      6
+wide.cmd> check
+checking structure...
+checked structure in 1ms.
+checking invariants...
+checked 0 invariants in 0.004s, 0 failures.
+wide.cmd> ?InvoiceLineItem.allInstances()->collect(o | o.amount)->asBag()
+-> Bag{2,8,9} : Bag(Integer)
+wide.cmd> ?Invoice.allInstances()->collect(o | o.total)->asBag()
+-> Bag{4.0,30.0} : Bag(Real)
+wide.cmd> ?Invoice.allInstances()->collect(o | o.total2)->asBag()
+-> Bag{1.5,2.0} : Bag(Real)
+wide.cmd> ?InvoiceLineItem.allInstances()->collect(o | o.price)->asBag()
+-> Bag{1.5,2.0,2.0} : Bag(Real)
+wide.cmd> exit

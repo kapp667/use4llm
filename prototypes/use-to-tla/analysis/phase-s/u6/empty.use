@@ -1,0 +1,15 @@
+@tla(init="Sys::setup", invariants="every-state", domain_Integer="1..2", domain_String="'a' 'b'")
+model Me00
+@tla(objects="1")
+class Sys
+attributes
+  x : Integer
+operations
+  setup()
+  begin
+    self.x := 1
+  end
+end
+constraints
+context Sys
+  inv c: Set{1}->excluding(1)->functions(Set{'a'}->excluding('a'))->size() = 1

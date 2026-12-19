@@ -1,0 +1,55 @@
+model ProcBad
+
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+operations
+  late()
+  begin
+    self.n := 1;
+    label L: self.n := 2
+  end
+  withResult() : Integer
+  begin
+    label R: result := self.n
+  end
+  rec(k : Integer)
+  begin
+    label Rec: if k > 0 then self.rec(k - 1) end
+  end
+  add()
+  begin
+    label A: self.n := self.n + 1
+  end
+  outer()
+  begin
+    label O: self.add()
+  end
+  plain()
+  begin
+    self.n := self.n + 10
+  end
+  waits()
+  begin
+    await self.free
+  end
+end
+
+class P
+attributes
+  l : Lock
+  which : Integer
+operations
+  process run()
+  begin
+    label Start: if self.which = 1 then self.l.late()
+      else if self.which = 2 then self.l.withResult()
+      else if self.which = 3 then self.l.rec(1)
+      else if self.which = 4 then self.l.add(); self.l.n := 5
+      else if self.which = 5 then self.l.plain()
+      else if self.which = 7 then self.l.outer()
+      else self.l.waits() end end end end end end;
+    label Fin: self.l.n := self.l.n
+  end
+end

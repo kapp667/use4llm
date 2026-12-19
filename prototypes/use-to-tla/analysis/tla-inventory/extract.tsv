@@ -1,0 +1,536 @@
+source	name	construct	scope
+builtin	STRING	strings	modeling
+builtin	FALSE	Boolean connectives	modeling
+builtin	TRUE	Boolean connectives	modeling
+builtin	BOOLEAN	Boolean connectives	modeling
+builtin	=	equality	modeling
+builtin	/=	equality	modeling
+builtin	.		lexical
+builtin	'	primed variable	modeling
+builtin	\lnot	Boolean connectives	modeling
+builtin	\neg	Boolean connectives	modeling
+builtin	\land	Boolean connectives	modeling
+builtin	\lor	Boolean connectives	modeling
+builtin	\equiv	Boolean connectives	modeling
+builtin	=>	Boolean connectives	modeling
+builtin	SUBSET	SUBSET (powerset)	modeling
+builtin	UNION	UNION (flatten)	modeling
+builtin	DOMAIN	DOMAIN	modeling
+builtin	\subseteq	union, intersection, difference, subset	modeling
+builtin	\in	set membership	modeling
+builtin	\notin	set membership	modeling
+builtin	\	union, intersection, difference, subset	modeling
+builtin	\intersect	union, intersection, difference, subset	modeling
+builtin	\union	union, intersection, difference, subset	modeling
+builtin	\times	Cartesian product	modeling
+builtin	~>	leads-to ~>	modeling
+builtin	[]	always []	modeling
+builtin	<>	eventually <>	modeling
+builtin	ENABLED	ENABLED	modeling
+builtin	UNCHANGED	UNCHANGED	modeling
+builtin	\cdot	action composition \cdot	modeling
+builtin	-+->	-+-> composition	modeling
+builtin	$AngleAct	<<A>>_v	modeling
+builtin	$BoundedChoose	CHOOSE x \in S	modeling
+builtin	$BoundedExists	bounded quantifiers	modeling
+builtin	$BoundedForall	bounded quantifiers	modeling
+builtin	$CartesianProd	Cartesian product	modeling
+builtin	$Case	CASE and OTHER	modeling
+builtin	$ConjList	Boolean connectives	modeling
+builtin	$DisjList	Boolean connectives	modeling
+builtin	$Except	EXCEPT and @	modeling
+builtin	$FcnApply	function application	modeling
+builtin	$FcnConstructor	function construction	modeling
+builtin	$IfThenElse	IF THEN ELSE	modeling
+builtin	$NonRecursiveFcnSpec	recursive function definition	modeling
+builtin	$Pair	tuples	modeling
+builtin	$RcdConstructor	records	modeling
+builtin	$RcdSelect	records	modeling
+builtin	$RecursiveFcnSpec	recursive function definition	modeling
+builtin	$Seq	tuples	modeling
+builtin	$SetEnumerate	set enumeration	modeling
+builtin	$SetOfAll	set map {e : x \in S}	modeling
+builtin	$SetOfFcns	function set [S -> T]	modeling
+builtin	$SetOfRcds	record set [a : S]	modeling
+builtin	$SF	WF and SF	modeling
+builtin	$SquareAct	[A]_v	modeling
+builtin	$SubsetOf	set filter {x \in S : P}	modeling
+builtin	$TemporalExists	\EE and \AA hiding	modeling
+builtin	$TemporalForall	\EE and \AA hiding	modeling
+builtin	$TemporalWhile	-+-> composition	modeling
+builtin	$Tuple	tuples	modeling
+builtin	$UnboundedChoose	unbounded CHOOSE	modeling
+builtin	$UnboundedExists	unbounded quantifiers	modeling
+builtin	$UnboundedForall	unbounded quantifiers	modeling
+builtin	$WF	WF and SF	modeling
+builtin	$Nop		proof
+builtin	$Qed		proof
+builtin	$Pfcase		proof
+builtin	$Have		proof
+builtin	$Take		proof
+builtin	$Pick		proof
+builtin	$Witness		proof
+builtin	$Suffices		proof
+token	<EOF>		lexical
+token	<BEGIN_MODULE>	module and EXTENDS	modeling
+token	"--->"		lexical
+token	<_BM1>		lexical
+token	<token of kind 4>		lexical
+token	<CASE0>		lexical
+token	<CASE1>		lexical
+token	<CASE1b>		lexical
+token	<CASE1c>		lexical
+token	<CASE2>		lexical
+token	<CASE2b>		lexical
+token	<CASE2c>		lexical
+token	<CASE3>		lexical
+token	<CASE6>		lexical
+token	<CASE6b>		lexical
+token	<CASE6c>		lexical
+token	<CASEN>		lexical
+token	<LETTER>		lexical
+token	<DIGIT>		lexical
+token	<NUMBER_SET>		lexical
+token	<NUMBER>		lexical
+token	<_BM2>		lexical
+token	<token of kind 22>		lexical
+token	" "		lexical
+token	"\t"		lexical
+token	"\n"		lexical
+token	"\r"		lexical
+token	<token of kind 27>		lexical
+token	"\\*"		lexical
+token	<token of kind 29>		lexical
+token	"*)"		lexical
+token	<token of kind 32>		lexical
+token	<token of kind 33>		lexical
+token	<token of kind 34>		lexical
+token	<_BM0>		lexical
+token	<SEPARATOR>		lexical
+token	<END_MODULE>	module and EXTENDS	modeling
+token	<ACTION>		proof
+token	"ASSUME"	ASSUME on constants	modeling
+token	"[]ASSUME"		proof
+token	<ASSUMPTION>	ASSUME on constants	modeling
+token	"CASE"	CASE and OTHER	modeling
+token	"CHOOSE"	CHOOSE x \in S	modeling
+token	<CONSTANT>	CONSTANT declaration	modeling
+token	"ELSE"	IF THEN ELSE	modeling
+token	"EXCEPT"	EXCEPT and @	modeling
+token	<EXISTS>	bounded quantifiers	modeling
+token	"EXTENDS"	module and EXTENDS	modeling
+token	<FORALL>	bounded quantifiers	modeling
+token	"IF"	IF THEN ELSE	modeling
+token	"INSTANCE"	INSTANCE ... WITH	modeling
+token	"LET"	LET ... IN	modeling
+token	"IN"	LET ... IN	modeling
+token	"LOCAL"	LOCAL	modeling
+token	"MODULE"	module and EXTENDS	modeling
+token	"NEW"		proof
+token	"OTHER"	CASE and OTHER	modeling
+token	<PROPOSITION>		proof
+token	"SF_"	WF and SF	modeling
+token	"\\EE"	\EE and \AA hiding	modeling
+token	"\\AA"	\EE and \AA hiding	modeling
+token	"THEN"	IF THEN ELSE	modeling
+token	"BY"		proof
+token	"ONLY"		proof
+token	"DEFINE"		proof
+token	<DF>	operator definition	modeling
+token	"THEOREM"		proof
+token	"USE"		proof
+token	"HIDE"		proof
+token	"HAVE"		proof
+token	"OBVIOUS"		proof
+token	"OMITTED"		proof
+token	"LAMBDA"	LAMBDA	modeling
+token	"TAKE"		proof
+token	"PROOF"		proof
+token	"PROVE"		proof
+token	"[]PROVE"		proof
+token	"QED"		proof
+token	"RECURSIVE"	RECURSIVE operator	modeling
+token	"STATE"		proof
+token	<TEMPORAL>		proof
+token	"PICK"		proof
+token	"WITNESS"		proof
+token	"SUFFICES"		proof
+token	<VARIABLE>	VARIABLE declaration	modeling
+token	"WF_"	WF and SF	modeling
+token	"WITH"	INSTANCE ... WITH	modeling
+token	","		lexical
+token	":"		lexical
+token	<COLONCOLON>		proof
+token	"."		lexical
+token	"_"	higher-order operator parameter	modeling
+token	<DEF>	operator definition	modeling
+token	"("		lexical
+token	")"		lexical
+token	"-|-"		lexical
+token	"["		lexical
+token	"]_"	[A]_v	modeling
+token	"]"		lexical
+token	"{"		lexical
+token	"}"		lexical
+token	<LAB>	tuples	modeling
+token	<ARAB>	<<A>>_v	modeling
+token	<RAB>	tuples	modeling
+token	"!"	INSTANCE ... WITH	modeling
+token	<ARROW>	function set [S -> T]	modeling
+token	<SUBSTITUTE>	INSTANCE ... WITH	modeling
+token	<MAPTO>	function construction	modeling
+token	<NUMBER_LITERAL>	natural arithmetic	modeling
+token	<STRING_LITERAL>	strings	modeling
+token	<BAND>	Boolean connectives	modeling
+token	<BOR>	Boolean connectives	modeling
+token	"\'"	primed variable	modeling
+token	<op_68>	user-definable operator symbols	modeling
+token	"^*"	user-definable operator symbols	modeling
+token	"^#"	user-definable operator symbols	modeling
+token	"-."	user-definable operator symbols	modeling
+token	<op_26>	user-definable operator symbols	modeling
+token	"\\neg"	Boolean connectives	modeling
+token	"~"	Boolean connectives	modeling
+token	<CASESEP>	CASE and OTHER	modeling
+token	<op_61>	user-definable operator symbols	modeling
+token	"ENABLED"	ENABLED	modeling
+token	"UNCHANGED"	UNCHANGED	modeling
+token	"SUBSET"	SUBSET (powerset)	modeling
+token	"UNION"	UNION (flatten)	modeling
+token	"DOMAIN"	DOMAIN	modeling
+token	"//"	user-definable operator symbols	modeling
+token	<AND>	Boolean connectives	modeling
+token	"/="	equality	modeling
+token	"/"	user-definable operator symbols	modeling
+token	<OR>	Boolean connectives	modeling
+token	"\\approx"	user-definable operator symbols	modeling
+token	"\\asymp"	user-definable operator symbols	modeling
+token	"\\bigcirc"	user-definable operator symbols	modeling
+token	"\\bullet"	user-definable operator symbols	modeling
+token	"\\cap"	union, intersection, difference, subset	modeling
+token	"\\cdot"	action composition \cdot	modeling
+token	"\\circ"	user-definable operator symbols	modeling
+token	"\\cong"	user-definable operator symbols	modeling
+token	"\\cup"	union, intersection, difference, subset	modeling
+token	"\\div"	user-definable operator symbols	modeling
+token	"\\doteq"	user-definable operator symbols	modeling
+token	"\\equiv"	Boolean connectives	modeling
+token	"\\geq"	user-definable operator symbols	modeling
+token	"\\gg"	user-definable operator symbols	modeling
+token	<IN>	set membership	modeling
+token	"\\intersect"	union, intersection, difference, subset	modeling
+token	"\\union"	union, intersection, difference, subset	modeling
+token	"\\land"	Boolean connectives	modeling
+token	"\\leq"	user-definable operator symbols	modeling
+token	"\\ll"	user-definable operator symbols	modeling
+token	"\\lor"	Boolean connectives	modeling
+token	"\\o"	user-definable operator symbols	modeling
+token	"\\odot"	user-definable operator symbols	modeling
+token	"\\ominus"	user-definable operator symbols	modeling
+token	"\\oplus"	user-definable operator symbols	modeling
+token	"\\oslash"	user-definable operator symbols	modeling
+token	"\\otimes"	user-definable operator symbols	modeling
+token	"\\prec"	user-definable operator symbols	modeling
+token	"\\preceq"	user-definable operator symbols	modeling
+token	"\\propto"	user-definable operator symbols	modeling
+token	"\\sim"	user-definable operator symbols	modeling
+token	"\\simeq"	user-definable operator symbols	modeling
+token	"\\sqcap"	user-definable operator symbols	modeling
+token	"\\sqcup"	user-definable operator symbols	modeling
+token	"\\sqsubset"	user-definable operator symbols	modeling
+token	"\\sqsupset"	user-definable operator symbols	modeling
+token	"\\sqsubseteq"	user-definable operator symbols	modeling
+token	"\\sqsupseteq"	user-definable operator symbols	modeling
+token	"\\star"	user-definable operator symbols	modeling
+token	"\\subset"	user-definable operator symbols	modeling
+token	"\\subseteq"	union, intersection, difference, subset	modeling
+token	"\\succ"	user-definable operator symbols	modeling
+token	"\\succeq"	user-definable operator symbols	modeling
+token	"\\supset"	user-definable operator symbols	modeling
+token	"\\supseteq"	user-definable operator symbols	modeling
+token	"\\uplus"	user-definable operator symbols	modeling
+token	"\\wr"	user-definable operator symbols	modeling
+token	"\\"	union, intersection, difference, subset	modeling
+token	"~>"	leads-to ~>	modeling
+token	"=>"	Boolean connectives	modeling
+token	"=<"	user-definable operator symbols	modeling
+token	"=|"	user-definable operator symbols	modeling
+token	"="	equality	modeling
+token	"##"	user-definable operator symbols	modeling
+token	"#"	equality	modeling
+token	"^^"	user-definable operator symbols	modeling
+token	"^"	user-definable operator symbols	modeling
+token	"--"	user-definable operator symbols	modeling
+token	"-|"	user-definable operator symbols	modeling
+token	"-+->"	-+-> composition	modeling
+token	"-"	user-definable operator symbols	modeling
+token	"**"	user-definable operator symbols	modeling
+token	"*"	user-definable operator symbols	modeling
+token	"++"	user-definable operator symbols	modeling
+token	"+"	user-definable operator symbols	modeling
+token	"<=>"	Boolean connectives	modeling
+token	"<:"	user-definable operator symbols	modeling
+token	"<="	user-definable operator symbols	modeling
+token	"<"	user-definable operator symbols	modeling
+token	">="	user-definable operator symbols	modeling
+token	">"	user-definable operator symbols	modeling
+token	"..."	user-definable operator symbols	modeling
+token	".."	user-definable operator symbols	modeling
+token	"||"	user-definable operator symbols	modeling
+token	"|"	user-definable operator symbols	modeling
+token	"|-"	user-definable operator symbols	modeling
+token	"|="	user-definable operator symbols	modeling
+token	"&&"	user-definable operator symbols	modeling
+token	"&"	user-definable operator symbols	modeling
+token	"$$"	user-definable operator symbols	modeling
+token	"$"	user-definable operator symbols	modeling
+token	"??"	user-definable operator symbols	modeling
+token	"%%"	user-definable operator symbols	modeling
+token	"%"	user-definable operator symbols	modeling
+token	"@@"	user-definable operator symbols	modeling
+token	"!!"	user-definable operator symbols	modeling
+token	":>"	user-definable operator symbols	modeling
+token	":="	user-definable operator symbols	modeling
+token	"::="	user-definable operator symbols	modeling
+token	"(+)"	user-definable operator symbols	modeling
+token	"(-)"	user-definable operator symbols	modeling
+token	"(.)"	user-definable operator symbols	modeling
+token	"(/)"	user-definable operator symbols	modeling
+token	"(\\X)"	user-definable operator symbols	modeling
+token	"\\notin"	set membership	modeling
+token	"\u2248"		lexical
+token	"\u2254"		lexical
+token	"\u224d"		lexical
+token	"\u25ef"		lexical
+token	"\u2a74"		lexical
+token	"\u25cf"		lexical
+token	"\u2229"		lexical
+token	"\u22c5"		lexical
+token	"\u2218"		lexical
+token	"\u2245"		lexical
+token	"\u222a"		lexical
+token	"\u00f7"		lexical
+token	"\u2250"		lexical
+token	"\u2025"		lexical
+token	"\u2026"		lexical
+token	"\u2261"		lexical
+token	"\u203c"		lexical
+token	"\u2265"		lexical
+token	"\u226b"		lexical
+token	"\u21d4"		lexical
+token	"\u21d2"		lexical
+token	"\u2ae4"		lexical
+token	"\u219d"		lexical
+token	"\u2264"		lexical
+token	"\u226a"		lexical
+token	"\u22a3"		lexical
+token	"\u2260"		lexical
+token	"\u2209"		lexical
+token	"\u2299"		lexical
+token	"\u2296"		lexical
+token	"\u2295"		lexical
+token	"\u2298"		lexical
+token	"\u2297"		lexical
+token	"\u21f8"		lexical
+token	"\u227a"		lexical
+token	"\u2aaf"		lexical
+token	"\u221d"		lexical
+token	"\u2047"		lexical
+token	"\u22a8"		lexical
+token	"\u22a2"		lexical
+token	"\u223c"		lexical
+token	"\u2243"		lexical
+token	"\u2293"		lexical
+token	"\u2294"		lexical
+token	"\u228f"		lexical
+token	"\u2291"		lexical
+token	"\u2290"		lexical
+token	"\u2292"		lexical
+token	"\u22c6"		lexical
+token	"\u2282"		lexical
+token	"\u2286"		lexical
+token	"\u227b"		lexical
+token	"\u2ab0"		lexical
+token	"\u2283"		lexical
+token	"\u2287"		lexical
+token	"\u00d7"		lexical
+token	"\u228e"		lexical
+token	"\u2016"		lexical
+token	"\u2240"		lexical
+token	"\\times"	Cartesian product	modeling
+token	"\\X"	Cartesian product	modeling
+token	<IDENTIFIER>		lexical
+token	<ProofStepLexeme>		proof
+token	<ProofImplicitStepLexeme>		proof
+token	<ProofStepDotLexeme>		proof
+token	<BareLevelLexeme>		proof
+token	<UnnumberedStepLexeme>		proof
+module	Bags.IsABag	Bags	modeling
+module	Bags.BagToSet	Bags	modeling
+module	Bags.SetToBag	Bags	modeling
+module	Bags.BagIn	Bags	modeling
+module	Bags.EmptyBag	Bags	modeling
+module	Bags.(+)	Bags	modeling
+module	Bags.(-)	Bags	modeling
+module	Bags.BagUnion	Bags	modeling
+module	Bags.\sqsubseteq	Bags	modeling
+module	Bags.SubBag	Bags	modeling
+module	Bags.BagOfAll	Bags	modeling
+module	Bags.BagCardinality	Bags	modeling
+module	Bags.CopiesIn	Bags	modeling
+module	FiniteSets.IsFiniteSet	IsFiniteSet	modeling
+module	FiniteSets.Cardinality	Cardinality	modeling
+module	Integers.Int	integers	modeling
+module	Integers.-.	integers	modeling
+module	Json.ToJson		tool
+module	Json.ToJsonArray		tool
+module	Json.ToJsonObject		tool
+module	Json.JsonSerialize		tool
+module	Json.JsonDeserialize		tool
+module	Json.ndJsonSerialize		tool
+module	Json.ndJsonDeserialize		tool
+module	Naturals.Nat	natural arithmetic	modeling
+module	Naturals.+	natural arithmetic	modeling
+module	Naturals.-	natural arithmetic	modeling
+module	Naturals.*	natural arithmetic	modeling
+module	Naturals.^	natural arithmetic	modeling
+module	Naturals.<	natural arithmetic	modeling
+module	Naturals.>	natural arithmetic	modeling
+module	Naturals.\leq	natural arithmetic	modeling
+module	Naturals.\geq	natural arithmetic	modeling
+module	Naturals.%	natural arithmetic	modeling
+module	Naturals.\div	natural arithmetic	modeling
+module	Naturals...	integer range a..b	modeling
+module	Randomization.RandomSubset		tool
+module	Randomization.RandomSetOfSubsets		tool
+module	Randomization.TestRandomSetOfSubsets		tool
+module	RealTime.RTBound	real-time bounds	modeling
+module	RealTime.RTnow	real-time bounds	modeling
+module	Reals.Real	reals	modeling
+module	Reals./	reals	modeling
+module	Reals.Infinity	reals	modeling
+module	Sequences.Seq	Seq(S)	modeling
+module	Sequences.Len	Len, Append, Head, Tail, \o	modeling
+module	Sequences.\o	Len, Append, Head, Tail, \o	modeling
+module	Sequences.Append	Len, Append, Head, Tail, \o	modeling
+module	Sequences.Head	Len, Append, Head, Tail, \o	modeling
+module	Sequences.Tail	Len, Append, Head, Tail, \o	modeling
+module	Sequences.SubSeq	SubSeq and SelectSeq	modeling
+module	Sequences.SelectSeq	SubSeq and SelectSeq	modeling
+module	TLC.Print	TLC Print and Assert	modeling
+module	TLC.PrintT	TLC Print and Assert	modeling
+module	TLC.Assert	TLC Print and Assert	modeling
+module	TLC.JavaTime		tool
+module	TLC.TLCGet		tool
+module	TLC.TLCSet		tool
+module	TLC.:>	function literals :> and @@	modeling
+module	TLC.@@	function literals :> and @@	modeling
+module	TLC.Permutations	Permutations and SYMMETRY	modeling
+module	TLC.SortSeq	SortSeq	modeling
+module	TLC.RandomElement		tool
+module	TLC.Any		tool
+module	TLC.ToString		tool
+module	TLC.TLCEval		tool
+module	TLCExt.AssertEq		tool
+module	TLCExt.AssertError		tool
+module	TLCExt.TLCGetOrDefault		tool
+module	TLCExt.TLCGetAndSet		tool
+module	TLCExt.Trace		tool
+module	TLCExt.CounterExample		tool
+module	TLCExt.ToTrace		tool
+module	TLCExt.TLCModelValue	model values	modeling
+module	TLCExt.TLCDefer		tool
+module	TLCExt.TLCNoOp		tool
+module	TLCExt.PickSuccessor		tool
+module	TLCExt.TLCCache		tool
+module	TLCExt.TLCFP		tool
+module	TLCExt.TLCEvalDefinition		tool
+module	Toolbox._TETrace		lexical
+module	Toolbox._TEPosition		lexical
+module	_CBORTrace._CBORTrace		lexical
+module	_DotTrace._DotTrace		lexical
+module	_JsonTrace._JsonTrace		lexical
+module	_Possible._Track		lexical
+module	_Possible._Counts		lexical
+module	_Possible._CheckName		lexical
+module	_Possible._PrintCounts		lexical
+module	_TLAPlusCounterExample._TLAPlusCounterExample		lexical
+module	_TLCActionTrace._TLCTrace		lexical
+module	_TLCTESpec._TLCTrace		lexical
+module	_TLCTrace._TLCTrace		lexical
+module	_TLCTracePlain._TLCTrace		lexical
+pcalkw	algorithm	PlusCal algorithm	modeling
+pcalkw	variables	PlusCal variables	modeling
+pcalkw	define	PlusCal define	modeling
+pcalkw	macro	PlusCal macro	modeling
+pcalkw	procedure	PlusCal procedure/call/return	modeling
+pcalkw	fair	PlusCal fair process	modeling
+pcalkw	process	PlusCal process	modeling
+pcalkw	+	PlusCal fair process	modeling
+pcalkw	wf	PlusCal fair process	modeling
+pcalkw	sf	PlusCal fair process	modeling
+pcalkw	while	PlusCal while	modeling
+pcalkw	if	PlusCal if	modeling
+pcalkw	either	PlusCal either/or	modeling
+pcalkw	with	PlusCal with	modeling
+pcalkw	when	PlusCal await/when	modeling
+pcalkw	await	PlusCal await/when	modeling
+pcalkw	print	PlusCal print	modeling
+pcalkw	assert	PlusCal assert	modeling
+pcalkw	skip	PlusCal skip	modeling
+pcalkw	call	PlusCal procedure/call/return	modeling
+pcalkw	return	PlusCal procedure/call/return	modeling
+pcalkw	goto	PlusCal goto	modeling
+pcalast	Assert	PlusCal assert	modeling
+pcalast	Assign	PlusCal assignment	modeling
+pcalast	Call	PlusCal procedure/call/return	modeling
+pcalast	CallGoto	PlusCal procedure/call/return	modeling
+pcalast	CallReturn	PlusCal procedure/call/return	modeling
+pcalast	Clause	PlusCal either/or	modeling
+pcalast	Either	PlusCal either/or	modeling
+pcalast	Goto	PlusCal goto	modeling
+pcalast	If	PlusCal if	modeling
+pcalast	LabelEither	PlusCal either/or	modeling
+pcalast	LabelIf	PlusCal if	modeling
+pcalast	LabeledStmt	PlusCal label	modeling
+pcalast	Lhs	PlusCal assignment	modeling
+pcalast	Macro	PlusCal macro	modeling
+pcalast	MacroCall	PlusCal macro	modeling
+pcalast	Multiprocess	PlusCal process	modeling
+pcalast	PVarDecl	PlusCal process	modeling
+pcalast	PrintS	PlusCal print	modeling
+pcalast	Procedure	PlusCal procedure/call/return	modeling
+pcalast	Process	PlusCal process	modeling
+pcalast	Return	PlusCal procedure/call/return	modeling
+pcalast	SingleAssign	PlusCal assignment	modeling
+pcalast	Skip	PlusCal skip	modeling
+pcalast	Uniprocess	PlusCal algorithm	modeling
+pcalast	VarDecl	PlusCal variables	modeling
+pcalast	When	PlusCal await/when	modeling
+pcalast	While	PlusCal while	modeling
+pcalast	With	PlusCal with	modeling
+cfg	ACTION_CONSTRAINT	ACTION_CONSTRAINT	modeling
+cfg	ACTION_CONSTRAINTS	ACTION_CONSTRAINT	modeling
+cfg	ALIAS		tool
+cfg	ALL_KEYWORDS		tool
+cfg	CHECK_DEADLOCK	CHECK_DEADLOCK	modeling
+cfg	CONSTANT	CONSTANT declaration	modeling
+cfg	CONSTANTS	CONSTANT declaration	modeling
+cfg	CONSTRAINT	CONSTRAINT	modeling
+cfg	CONSTRAINTS	CONSTRAINT	modeling
+cfg	FALSE		tool
+cfg	INIT	INIT and NEXT or SPECIFICATION	modeling
+cfg	INVARIANT	INVARIANT	modeling
+cfg	INVARIANTS	INVARIANT	modeling
+cfg	NEXT	INIT and NEXT or SPECIFICATION	modeling
+cfg	POSTCONDITION		tool
+cfg	POSTCONDITIONS		tool
+cfg	PROPERTIES	PROPERTY	modeling
+cfg	PROPERTY	PROPERTY	modeling
+cfg	SPECIFICATION	INIT and NEXT or SPECIFICATION	modeling
+cfg	SYMMETRY	Permutations and SYMMETRY	modeling
+cfg	TRUE		tool
+cfg	VIEW	VIEW	modeling
+cfg	_PERIODIC		tool
+cfg	_POSSIBLE		tool
+cfg	_RL_REWARD		tool

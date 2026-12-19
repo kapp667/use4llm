@@ -1,0 +1,12 @@
+diff --git a/.bazelrc b/.bazelrc
+index 7dc173fc..161bc2c3 100644
+--- a/.bazelrc
++++ b/.bazelrc
+@@ -31,7 +31,6 @@ common:linux --sandbox_add_mount_pair=/etc
+ # The JDK needs the host libraries under the sandbox (https://bazel.build/versions/8.4.2/reference/command-line-reference).
+ common:linux --sandbox_add_mount_pair=/proc
+ # Fails instead of falling back to a weaker sandbox (https://bazel.build/versions/8.4.2/docs/sandboxing).
+-common:linux --spawn_strategy=linux-sandbox
+ # A stale MODULE.bazel.lock fails and is never rewritten (https://bazel.build/versions/8.4.2/external/lockfile).
+ common:ci --lockfile_mode=error
+ # The disk cache that the CI step saves. An absolute path, because Bazel expands "~/" with the passwd home and the cache steps expand "~" with $HOME, and the CI container gives the two different values (https://bazel.build/versions/8.4.2/reference/command-line-reference).

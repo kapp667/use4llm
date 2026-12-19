@@ -1,0 +1,12 @@
+model H3
+class C
+attributes
+  n : Integer
+operations
+  pass()
+  begin
+    self.n := self.n + 1;
+    await self.n > 0;
+    self.n := self.n + 10
+  end
+end

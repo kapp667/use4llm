@@ -1,0 +1,12 @@
+FAIL slice: exit 4, expected 3
+FAIL slice: verdict file lacks partial_pass or the removed elements
+FAIL expect: exit 4, expected 0
+FAIL expect: verdict file is not a pass with no unexpected element
+FAIL self: verdict file lacks ONLY_INITIAL_STATES or a slice of 8 classes
+FAIL deadlock: verdict file lacks DEADLOCK_ON_SLICE
+FAIL partial: exit 4, expected 3
+FAIL partial: verdict file lacks generated_partial or the slice
+FAIL partial: no Slice.tla written
+FAIL empty: exit 2, expected 4
+FAIL empty: verdict file lacks EMPTY_SLICE
+exit=11

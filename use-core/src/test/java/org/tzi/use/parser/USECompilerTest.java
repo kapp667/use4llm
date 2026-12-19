@@ -73,15 +73,24 @@ public class USECompilerTest extends TestCase {
 
     static {
         try {
-            TEST_PATH = new File(ClassLoader.getSystemResource("org/tzi/use/parser").toURI());
-            EXAMPLES_PATH = new File(ClassLoader.getSystemResource("examples").toURI());
-            TEST_EXPR_FILE = new File(ClassLoader.getSystemResource("org/tzi/use/parser/test_expr.in").toURI());
+            TEST_PATH = resourceFolder("use.test.resources", "org/tzi/use/parser");
+            EXAMPLES_PATH = resourceFolder("use.examples", "examples");
+            TEST_EXPR_FILE = new File(TEST_PATH, "test_expr.in");
         } catch (NullPointerException | URISyntaxException e) {
             TEST_PATH = null;
             EXAMPLES_PATH = null;
             TEST_EXPR_FILE = null;
             fail("Folders including tests are missing!");
         }
+    }
+
+    /** The folder named by the system property, or else the class-path resource (Maven). */
+    private static File resourceFolder(String property, String classpathResource) throws URISyntaxException {
+        String path = System.getProperty(property);
+        if (path != null) {
+            return new File(path);
+        }
+        return new File(ClassLoader.getSystemResource(classpathResource).toURI());
     }
 
     // java.io has a StringWriter, but we need an OutputStream for

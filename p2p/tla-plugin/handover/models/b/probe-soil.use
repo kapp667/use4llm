@@ -1,0 +1,181 @@
+-- Probe: one operation per SOIL statement form and per state type.
+model SoilProbe
+
+enum Color { red, green }
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  b : Boolean init: true
+  str : String init: 'a'
+  col : Color init: #red
+  q : Sequence(Integer) init: Sequence{1,2}
+  st : Set(Integer) init: Set{1,2}
+  os : OrderedSet(Integer) init: OrderedSet{1,2}
+
+operations
+  callee()
+  begin
+    self.n := 5
+  end
+
+  query_one() : Integer = self.n + 1
+
+  @tla(step="call")
+  op_assign()
+  begin
+    self.n := 1
+  end
+
+  @tla(step="call")
+  op_if_else()
+  begin
+    if self.b then self.n := 1 else self.n := 2 end
+  end
+
+  @tla(calls="1")
+  op_while_labelled()
+  begin
+    label lw:
+    while self.n < 2 do
+      label w:
+      self.n := self.n + 1
+    end
+  end
+
+  @tla(step="call")
+  op_while_unlabelled()
+  begin
+    while self.n < 2 do
+      self.n := self.n + 1
+    end
+  end
+
+  @tla(step="call")
+  op_for_seq()
+  begin
+    for x in self.q do
+      self.n := self.n + x
+    end
+  end
+
+  @tla(step="call")
+  op_for_set()
+  begin
+    for x in self.st do
+      self.n := self.n + x
+    end
+  end
+
+  callee_rec()
+  begin
+    if self.n < 1 then self.callee_rec() end
+  end
+
+  @tla(step="call")
+  op_call_recursive()
+  begin
+    self.callee_rec()
+  end
+
+  @tla(step="call")
+  op_call_unlabelled()
+  begin
+    self.callee()
+  end
+
+  @tla(step="call")
+  op_call_with_result()
+  begin
+    self.n := self.query_one()
+  end
+
+  @tla(step="call")
+  op_print()
+  begin
+    WriteLine('x')
+  end
+
+  @tla(step="call")
+  op_empty_statement()
+  begin
+    self.n := self.n
+  end
+
+  @tla(step="call")
+  op_local_var()
+  begin
+    declare t : Integer;
+    t := self.n;
+    self.n := t
+  end
+
+  @tla(calls="1")
+  op_label_only()
+  begin
+    label l1:
+    self.n := 1
+  end
+
+  @tla(step="call")
+  op_new_object()
+  begin
+    declare d : D;
+    d := new D
+  end
+
+  @tla(step="call")
+  op_destroy_object()
+  begin
+    declare d : D;
+    d := new D;
+    destroy d
+  end
+
+  @tla(step="call")
+  op_insert_link()
+  begin
+    declare d : D;
+    d := new D;
+    insert (self, d) into CD
+  end
+
+  @tla(step="call")
+  op_delete_link()
+  begin
+    declare d : D;
+    d := new D;
+    insert (self, d) into CD;
+    delete (self, d) from CD
+  end
+
+  @tla(step="call")
+  op_seq_attr_assign()
+  begin
+    self.q := Sequence{3}
+  end
+
+  @tla(step="call")
+  op_enum_attr_assign()
+  begin
+    self.col := #green
+  end
+
+  @tla(step="call")
+  op_string_attr_assign()
+  begin
+    self.str := 'z'
+  end
+
+end
+
+
+@tla(objects="2")
+class D
+end
+
+association CD between
+  C[*] role cs
+  D[*] role ds
+end

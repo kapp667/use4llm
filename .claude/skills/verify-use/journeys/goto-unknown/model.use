@@ -1,0 +1,11 @@
+model G
+class C
+attributes
+  n : Integer
+operations
+  a()
+  begin
+    self.n := 1;
+    goto Nowhere
+  end
+end

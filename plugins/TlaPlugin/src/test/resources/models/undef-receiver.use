@@ -1,0 +1,37 @@
+-- Inventory 1.13: a procedure call on an undefined receiver fails the caller's step; the process stays at S.
+@tla(init="World::setup", invariants="every-state")
+model UndefRecv
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C, p : P;
+    c := new C;
+    c.n := 0;
+    p := new P
+  end
+end
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+operations
+  inner(k : Integer)
+  begin
+    label I1: self.n := self.n + k
+  end
+end
+
+@tla(objects="1")
+class P
+attributes
+  c : C
+operations
+  process run()
+  begin
+    label S: self.c.inner(1)
+  end
+end

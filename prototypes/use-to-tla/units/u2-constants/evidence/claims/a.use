@@ -1,0 +1,5 @@
+model A
+constants
+  N : Integer
+assume Positive: N > 0
+class C end

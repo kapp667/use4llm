@@ -1,0 +1,20 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> ?1 + 1
+-> 2 : Integer
+commands.cmd> !create a : Account
+commands.cmd> !a.balance := 4
+commands.cmd> ?a.balance
+-> 4 : Integer
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checked 0 invariants in <t>, 0 failures.
+commands.cmd> constants N = 1
+Error: The model declares no constants.
+commands.cmd> ?a.balance
+-> 4 : Integer
+commands.cmd> reset
+commands.cmd> ?Account.allInstances()->size()
+-> 0 : Integer
+commands.cmd> exit

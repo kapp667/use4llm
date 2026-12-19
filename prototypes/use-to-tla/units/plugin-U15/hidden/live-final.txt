@@ -1,0 +1,2 @@
+PASS live
+exit 0

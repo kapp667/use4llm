@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/pr.yml b/.github/workflows/pr.yml
+index 0b99330a..ef74f265 100644
+--- a/.github/workflows/pr.yml
++++ b/.github/workflows/pr.yml
+@@ -38,7 +38,6 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 120
+     container:
+-      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+       # The sandbox needs the privileges of a container that may create namespaces.
+       options: --privileged
+     steps:

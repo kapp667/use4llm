@@ -1,0 +1,29 @@
+-- Unit U5: a Map-valued attribute as a TLA+ function. The state machine of the judge MapAttr.tla:
+-- pc starts as Map{1 |-> 'a'}, and each step puts a key of 1..2 with a value of 'a', 'b', 'z'.
+-- The invariants read get, keys and = on the map, and get on a missing key, which is undefined.
+@tla(init="Sys::setup", invariants="every-state", domain_Integer="1..2", domain_String="'a' 'b' 'z'")
+model MapAttr
+
+@tla(objects="1")
+class Sys
+attributes
+  pc : Map(Integer, String)
+operations
+  setup()
+  begin
+    self.pc := Map{1 |-> 'a'}
+  end
+  @tla(step="call")
+  step(k : Integer, v : String)
+  begin
+    self.pc := self.pc->put(k, v)
+  end
+end
+
+constraints
+context Sys
+  inv keyOne: self.pc->keys()->includes(1)
+  inv keys: self.pc->keys()->forAll(k | k = 1 or k = 2)
+  inv values: self.pc->keys()->forAll(k | Set{'a', 'b', 'z'}->includes(self.pc->get(k)))
+  inv missing: self.pc->get(3).isUndefined()
+  inv literal: Map{2 |-> 'b', 1 |-> 'a', 2 |-> 'z'} = Map{1 |-> 'a'}->put(2, 'z')

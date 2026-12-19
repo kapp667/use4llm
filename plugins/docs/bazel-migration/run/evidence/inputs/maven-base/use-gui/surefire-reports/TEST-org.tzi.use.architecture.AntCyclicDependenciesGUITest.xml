@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="15.996" tests="6" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="count_cycles_in_main_package" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="4.047">
+    
+  </testcase>
+  <testcase name="count_cycles_in_util_package" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="2.993">
+    
+  </testcase>
+  <testcase name="count_cycles_in_xmlparser_package" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="2.522">
+    
+  </testcase>
+  <testcase name="count_cycles_in_gui" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="2.964">
+    
+  </testcase>
+  <testcase name="count_cycles_in_graphlayout_package" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="1.897">
+    
+  </testcase>
+  <testcase name="count_cycles_in_views_package" classname="org.tzi.use.architecture.AntCyclicDependenciesGUITest" time="1.564">
+    
+  </testcase>
+</testsuite>

@@ -1,0 +1,5 @@
+PASS use-core unit tests
+PASS ShellIT
+PASS //plugins/TlaPlugin:it //plugins/TlaPlugin:unit //plugins/TlaPlugin:gate_test
+ALL PASS
+exit 0

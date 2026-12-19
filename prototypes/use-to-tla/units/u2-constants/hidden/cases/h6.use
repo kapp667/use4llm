@@ -1,0 +1,4 @@
+model H6
+constants
+  R : Real
+class C end

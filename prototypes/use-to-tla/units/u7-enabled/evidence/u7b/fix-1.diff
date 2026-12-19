@@ -1,0 +1,74 @@
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+index cc61ab1..5a8a079 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+@@ -215,15 +215,6 @@ public final class MSystem {
+ 	/** The number of options of the choice point that the last tried step lacked a choice for, else 0. */
+ 	private int fNeeded;
+ 
+-	/** Whether the last failure of a step was a false await or an empty with range, which disable it. */
+-	private boolean fDisabled;
+-
+-	/** @return the failure of a step that a false await or an empty with range disables */
+-	public EvaluationFailedException disabled(String message) {
+-		fDisabled = true;
+-		return new EvaluationFailedException(message);
+-	}
+-
+ 	/** The choices left to the running process step, or null outside a step. */
+ 	private java.util.Deque<Integer> fChoices;
+ 
+@@ -375,7 +366,6 @@ public final class MSystem {
+ 		fVariableEnvironment = new VariableEnvironment(fCurrentState);
+ 		fTrial = true;
+ 		fNeeded = 0;
+-		fDisabled = false;
+ 		MStatement step = new org.tzi.use.uml.sys.soil.MProcessStep(self.name());
+ 		StatementEvaluationResult result = new StatementEvaluationResult(step);
+ 		fCurrentlyEvaluatedStatements.push(result);
+@@ -384,9 +374,7 @@ public final class MSystem {
+ 			HeldProcess held = fHeldProcesses.get(self);
+ 			return held != null && held.fAwait != null ? 0 : -1;
+ 		} catch (EvaluationFailedException e) {
+-			if (fNeeded == 0 && !fDisabled) {
+-				throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException("oclIsEnabled(): " + e.getMessage());
+-			}
++			// A step that fails is undone, as step p undoes it: no transition, as the spec's Fail.
+ 			return fNeeded;
+ 		} finally {
+ 			fCurrentlyEvaluatedStatements.pop();
+@@ -446,7 +434,7 @@ public final class MSystem {
+ 				}
+ 				if (!holds) {
+ 					popHeld(held);
+-					throw disabled(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
++					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
+ 				}
+ 			}
+ 			String top = held.fAwait != null ? held.fAwait.resumeKey() : held.fLabel;
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+index 47a6a3c..b2a773c 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+@@ -58,7 +58,7 @@ public class MAwaitStatement extends MStatement {
+ 			throws EvaluationFailedException {
+ 		if (!holds(context)) {
+ 			if (context.getSystem().inBranch()) {
+-				throw context.getSystem().disabled("Await " + StringUtil.inQuotes(fCondition)
++				throw new EvaluationFailedException("Await " + StringUtil.inQuotes(fCondition)
+ 						+ " is false: the chosen branch is disabled.");
+ 			}
+ 			throw new Blocked(this);
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+index 8d30471..d9f7ae0 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+@@ -52,7 +52,7 @@ public class MWithStatement extends MStatement {
+ 			options.add(element.toString());
+ 		}
+ 		if (elements.isEmpty()) {
+-			throw context.getSystem().disabled("The range of " + StringUtil.inQuotes(point)
++			throw new EvaluationFailedException("The range of " + StringUtil.inQuotes(point)
+ 					+ " is empty: the step is disabled.");
+ 		}
+ 		int k = context.getSystem().choose(point, options);

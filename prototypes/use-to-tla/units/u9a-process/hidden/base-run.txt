@@ -1,0 +1,12 @@
+PASS control
+  missing (in order): checked 1 invariant in .*, 0 failures
+FAIL transfer
+  missing (in order): ^Process c blocked at await
+FAIL pc
+  missing (in order): ^Process p1 at label Cas\.$
+FAIL cas
+FAIL casreplay (no cas.soil)
+  missing (in order): ^Error: Object `y. is not a process: class `Y. has no process operation\.
+FAIL refuse
+SOME FAIL
+outputs in /tmp/tmp.IduBdTgybZ

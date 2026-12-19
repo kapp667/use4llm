@@ -1,0 +1,40 @@
+-- Phase B variant: birth() on an existing person, as in civstat. The call record holds the
+-- receiver of the original operation in an object-valued attribute.
+model BirthTarget
+
+class Person
+attributes
+  name : String
+end
+
+class BirthCall
+attributes
+  pc : String
+  target : Person
+  aName : String
+  free : Boolean
+operations
+  birthCheck(p : Person, n : String)
+  begin
+    self.target := p;
+    self.aName := n;
+    self.free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    self.pc := 'write'
+  end
+  pre fresh: self.pc.isUndefined()
+  pre unborn: p.isDefined() and p.name.isUndefined()
+
+  birthWrite()
+  begin
+    if self.free then
+      self.target.name := self.aName
+    end;
+    self.pc := 'done'
+  end
+  pre atWrite: self.pc = 'write'
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

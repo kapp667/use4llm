@@ -1,0 +1,2 @@
+Error: tla: UNKNOWN_MODEL_ELEMENT Buf::consume: the ConcurrentCalls role of Buf::consume is not lowered yet
+FAIL live-check: plugin

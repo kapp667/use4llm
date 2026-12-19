@@ -1,0 +1,510 @@
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTEitherStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTEitherStatement.java
+new file mode 100644
+index 0000000..a5aec5b
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTEitherStatement.java
+@@ -0,0 +1,43 @@
++package org.tzi.use.parser.soil.ast;
++
++import java.io.PrintWriter;
++import java.util.ArrayList;
++import java.util.List;
++
++import org.antlr.runtime.Token;
++import org.tzi.use.uml.sys.soil.MEitherStatement;
++import org.tzi.use.uml.sys.soil.MStatement;
++import org.tzi.use.util.soil.exceptions.CompilationFailedException;
++
++/** The statement {@code either S1 | S2 | ... end}: a process step runs the branch its choice names. */
++public class ASTEitherStatement extends ASTStatement {
++
++	private final List<ASTStatement> fBranches;
++
++	public ASTEitherStatement(Token start, List<ASTStatement> branches) {
++		super(start);
++		fBranches = branches;
++	}
++
++	@Override
++	protected MStatement generateStatement() throws CompilationFailedException {
++		List<MStatement> branches = new ArrayList<>();
++		for (ASTStatement branch : fBranches) {
++			fSymtable.storeState();
++			branches.add(generateStatement(branch));
++			fSymtable.restoreState(this);
++			fAssignedSet.add(branch.fAssignedSet);
++		}
++		return new MEitherStatement(branches);
++	}
++
++	@Override
++	protected void printTree(StringBuilder prelude, PrintWriter target) {
++		target.println(prelude + "[EITHER]");
++	}
++
++	@Override
++	public String toString() {
++		return "either ... end";
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+index 1f70a7e..ae80e8f 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java
+@@ -331,6 +331,13 @@ public abstract class ASTStatement extends AST {
+ 	private static void collectResumableAwaits(MStatement s, java.util.Set<MStatement> out) {
+ 		if (s instanceof org.tzi.use.uml.sys.soil.MAwaitStatement) {
+ 			out.add(s);
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MEitherStatement e) {
++			// an await in a branch never blocks: a false one disables the step
++			for (MStatement b : e.getBranches()) {
++				collectResumableAwaits(b, out);
++			}
++		} else if (s instanceof org.tzi.use.uml.sys.soil.MWithStatement w) {
++			collectResumableAwaits(w.getBody(), out);
+ 		} else if (s instanceof org.tzi.use.uml.sys.soil.MLabelledStatement l) {
+ 			collectResumableAwaits(l.getStatement(), out);
+ 		} else if (s instanceof org.tzi.use.uml.sys.soil.MSequenceStatement q) {
+@@ -789,4 +796,4 @@ public abstract class ASTStatement extends AST {
+ 		
+ 		return result;
+ 	}
+-}
+\ No newline at end of file
++}
+\ No newline at end of file
+diff --git a/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTWithStatement.java b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTWithStatement.java
+new file mode 100644
+index 0000000..1a7616c
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTWithStatement.java
+@@ -0,0 +1,56 @@
++package org.tzi.use.parser.soil.ast;
++
++import java.io.PrintWriter;
++
++import org.antlr.runtime.Token;
++import org.tzi.use.parser.ocl.ASTExpression;
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.type.CollectionType;
++import org.tzi.use.uml.sys.soil.MStatement;
++import org.tzi.use.uml.sys.soil.MWithStatement;
++import org.tzi.use.util.StringUtil;
++import org.tzi.use.util.soil.exceptions.CompilationFailedException;
++
++/** The statement {@code with v in S do T end}: a process step runs T with v bound to the element its choice names. */
++public class ASTWithStatement extends ASTStatement {
++
++	private final String fVarName;
++	private final ASTExpression fSet;
++	private final ASTStatement fBody;
++
++	public ASTWithStatement(Token start, String varName, ASTExpression set, ASTStatement body) {
++		super(start);
++		fVarName = varName;
++		fSet = set;
++		fBody = body;
++	}
++
++	@Override
++	protected MStatement generateStatement() throws CompilationFailedException {
++		Expression set = generateExpression(fSet);
++		if (!set.type().isTypeOfSet()) {
++			throw new CompilationFailedException(this, "The range of with must be a Set, found "
++					+ StringUtil.inQuotes(set.type()) + ".");
++		}
++		fSymtable.storeState();
++		fSymtable.setType(fVarName, ((CollectionType) set.type()).elemType());
++		MStatement body = generateStatement(fBody);
++		fSymtable.restoreState(this);
++		if (fBody.assigns(fVarName)) {
++			throw new CompilationFailedException(this, "The body of with assigns its variable "
++					+ StringUtil.inQuotes(fVarName) + ".");
++		}
++		fAssignedSet.add(fBody.fAssignedSet);
++		return new MWithStatement(fVarName, set, body);
++	}
++
++	@Override
++	protected void printTree(StringBuilder prelude, PrintWriter target) {
++		target.println(prelude + "[WITH]");
++	}
++
++	@Override
++	public String toString() {
++		return "with " + fVarName + " in " + fSet.getStringRep() + " do ... end";
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+index f92035d..cb9419a 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+@@ -209,6 +209,48 @@ public final class MSystem {
+ 	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
+ 	private boolean fAtomicRun = false;
+ 
++	/** The choices left to the running process step, or null outside a step. */
++	private java.util.Deque<Integer> fChoices;
++
++	/** How many either branches and with bodies are running. */
++	private int fBranchDepth;
++
++	/**
++	 * Takes the next choice of the running process step for a choice point.
++	 * @return the index of the option chosen, from 0
++	 */
++	public int choose(String point, List<String> options) throws EvaluationFailedException {
++		if (fChoices == null) {
++			throw new EvaluationFailedException(inQuotes(point) + " runs only in a process step, which names its choice.");
++		}
++		if (fChoices.isEmpty()) {
++			StringBuilder b = new StringBuilder("The step needs a choice at " + inQuotes(point) + ":");
++			for (int i = 0; i < options.size(); i++) {
++				b.append(i == 0 ? " " : ", ").append(i + 1).append(" for ").append(options.get(i));
++			}
++			throw new EvaluationFailedException(b.append(".").toString());
++		}
++		int k = fChoices.poll();
++		if (k < 1 || k > options.size()) {
++			throw new EvaluationFailedException("Choice " + k + " at " + inQuotes(point) + " is not between 1 and "
++					+ options.size() + ".");
++		}
++		return k - 1;
++	}
++
++	public void enterBranch() {
++		fBranchDepth++;
++	}
++
++	public void exitBranch() {
++		fBranchDepth--;
++	}
++
++	/** @return whether an either branch or a with body is running, where a false await disables the step */
++	public boolean inBranch() {
++		return fBranchDepth > 0;
++	}
++
+ 	public boolean inProcessStep() {
+ 		if (fAtomicRun || fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
+ 			return false;
+@@ -273,7 +315,7 @@ public final class MSystem {
+ 	}
+ 
+ 	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
+-	public void runProcessStep(MObject self, MStatement step, SoilEvaluationContext context, StatementEvaluationResult result)
++	public void runProcessStep(MObject self, MStatement step, List<Integer> choices, SoilEvaluationContext context, StatementEvaluationResult result)
+ 			throws EvaluationFailedException {
+ 		org.tzi.use.uml.mm.MOperation op = processOperation(self.cls());
+ 		String name = "Process " + self.name();
+@@ -328,6 +370,8 @@ public final class MSystem {
+ 			from = held.fCalls.size() > 1 ? resumeKey(held.fCalls.get(1)) : top;
+ 		}
+ 		String end;
++		int unused;
++		fChoices = new java.util.ArrayDeque<>(choices);
+ 		try {
+ 			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), from, context, result);
+ 			end = null;
+@@ -341,6 +385,8 @@ public final class MSystem {
+ 			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
+ 		} finally {
+ 			fResuming.clear();
++			unused = fChoices.size();
++			fChoices = null;
+ 		}
+ 		if (end == null) {
+ 			try {
+@@ -352,15 +398,16 @@ public final class MSystem {
+ 			fDoneProcesses.add(self);
+ 			end = name + " is done.";
+ 		}
+-		String broken = pre == null ? null : brokenRefinement(pre, step);
+-		if (broken != null) {
++		String broken = unused > 0 || pre == null ? null : brokenRefinement(pre, step);
++		if (unused > 0 || broken != null) {
+ 			if (held != null) {
+ 				fHeldProcesses.put(self, held);
+ 			} else {
+ 				fHeldProcesses.remove(self);
+ 			}
+ 			fDoneProcesses.remove(self);
+-			throw new EvaluationFailedException("Step of " + self.name() + " does not refine atomic: " + broken
++			throw new EvaluationFailedException((unused > 0 ? "Step of " + self.name() + " used " + (choices.size() - unused)
++					+ " of its " + choices.size() + " choices." : "Step of " + self.name() + " does not refine atomic: " + broken)
+ 					+ " The step of " + self.name() + " is undone.");
+ 		}
+ 		fWrittenHistory.addAll(getEvaluatedStatements());
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+index 212c699..b2a773c 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MAwaitStatement.java
+@@ -57,6 +57,10 @@ public class MAwaitStatement extends MStatement {
+ 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
+ 			throws EvaluationFailedException {
+ 		if (!holds(context)) {
++			if (context.getSystem().inBranch()) {
++				throw new EvaluationFailedException("Await " + StringUtil.inQuotes(fCondition)
++						+ " is false: the chosen branch is disabled.");
++			}
+ 			throw new Blocked(this);
+ 		}
+ 		return null;
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MEitherStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MEitherStatement.java
+new file mode 100644
+index 0000000..3d139dd
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MEitherStatement.java
+@@ -0,0 +1,68 @@
++package org.tzi.use.uml.sys.soil;
++
++import java.util.ArrayList;
++import java.util.List;
++
++import org.tzi.use.uml.ocl.value.Value;
++import org.tzi.use.uml.sys.StatementEvaluationResult;
++import org.tzi.use.util.soil.exceptions.EvaluationFailedException;
++
++/**
++ * The statement {@code either S1 | S2 | ... end}, PlusCal's either. It runs
++ * only in a process step, which names the branch to run with a choice.
++ */
++public class MEitherStatement extends MStatement {
++
++	private final List<MStatement> fBranches;
++
++	public MEitherStatement(List<MStatement> branches) {
++		fBranches = branches;
++	}
++
++	public List<MStatement> getBranches() {
++		return fBranches;
++	}
++
++	@Override
++	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		List<String> options = new ArrayList<>();
++		for (MStatement branch : fBranches) {
++			options.add(branch.shellCommand());
++		}
++		int k = context.getSystem().choose("either", options);
++		runBranch(fBranches.get(k), context, result);
++		return null;
++	}
++
++	/** Runs a branch of either or the body of with; a step cannot end inside it. */
++	static void runBranch(MStatement branch, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		context.getSystem().enterBranch();
++		try {
++			branch.execute(context, result);
++		} catch (MProcessStep.Yield | MGotoStatement.Jump e) {
++			throw new EvaluationFailedException("A step cannot end inside either or with.");
++		} finally {
++			context.getSystem().exitBranch();
++		}
++	}
++
++	@Override
++	protected String shellCommand() {
++		List<String> parts = new ArrayList<>();
++		for (MStatement branch : fBranches) {
++			parts.add(branch.shellCommand());
++		}
++		return "either " + String.join(" | ", parts) + " end";
++	}
++
++	@Override
++	public String toString() {
++		return shellCommand();
++	}
++
++	@Override
++	public void processWithVisitor(MStatementVisitor v) {
++	}
++}
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
+index e22140e..5ead7c3 100644
+--- a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
+@@ -38,8 +38,23 @@ public final class MProcessStep extends MStatement {
+ 
+ 	private final String fObjectName;
+ 
+-	public MProcessStep(String objectName) {
+-		fObjectName = objectName;
++	/** The choices of the step, in the order its either and with statements run; null if one is not a number */
++	private final java.util.List<Integer> fChoices = new java.util.ArrayList<>();
++
++	private final String fCommand;
++
++	/** @param arg the process name, then one choice per either or with the step runs */
++	public MProcessStep(String arg) {
++		fCommand = "step " + arg.trim().replaceAll("\\s+", " ");
++		String[] parts = arg.trim().split("\\s+");
++		fObjectName = parts[0];
++		for (int i = 1; i < parts.length; i++) {
++			try {
++				fChoices.add(Integer.parseInt(parts[i]));
++			} catch (NumberFormatException e) {
++				fChoices.add(null);
++			}
++		}
+ 	}
+ 
+ 	@Override
+@@ -49,13 +64,16 @@ public final class MProcessStep extends MStatement {
+ 		if (self == null) {
+ 			throw new EvaluationFailedException("No object " + StringUtil.inQuotes(fObjectName) + ".");
+ 		}
+-		context.getSystem().runProcessStep(self, this, context, result);
++		if (fChoices.contains(null)) {
++			throw new EvaluationFailedException("A choice of step must be a number.");
++		}
++		context.getSystem().runProcessStep(self, this, fChoices, context, result);
+ 		return null;
+ 	}
+ 
+ 	@Override
+ 	protected String shellCommand() {
+-		return "step " + fObjectName;
++		return fCommand;
+ 	}
+ 
+ 	@Override
+diff --git a/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+new file mode 100644
+index 0000000..1e9f986
+--- /dev/null
++++ b/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWithStatement.java
+@@ -0,0 +1,71 @@
++package org.tzi.use.uml.sys.soil;
++
++import java.util.ArrayList;
++import java.util.List;
++
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.value.CollectionValue;
++import org.tzi.use.uml.ocl.value.Value;
++import org.tzi.use.uml.sys.StatementEvaluationResult;
++import org.tzi.use.util.StringUtil;
++import org.tzi.use.util.soil.exceptions.EvaluationFailedException;
++
++/**
++ * The statement {@code with v in S do T end}, PlusCal's with. It runs only in
++ * a process step, which names the element of S to bind to v with a choice.
++ * An empty S disables the step.
++ */
++public class MWithStatement extends MStatement {
++
++	private final String fVarName;
++	private final Expression fSet;
++	private final MStatement fBody;
++
++	public MWithStatement(String varName, Expression set, MStatement body) {
++		fVarName = varName;
++		fSet = set;
++		fBody = body;
++	}
++
++	public MStatement getBody() {
++		return fBody;
++	}
++
++	@Override
++	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		String point = "with " + fVarName + " in " + fSet;
++		Value set = EvalUtil.evaluateExpression(context, fSet);
++		if (set.isUndefined()) {
++			throw new EvaluationFailedException("The range of " + StringUtil.inQuotes(point) + " is undefined.");
++		}
++		List<Value> elements = new ArrayList<>();
++		List<String> options = new ArrayList<>();
++		for (Value element : (CollectionValue) set) {
++			elements.add(element);
++			options.add(element.toString());
++		}
++		if (elements.isEmpty()) {
++			throw new EvaluationFailedException("The range of " + StringUtil.inQuotes(point)
++					+ " is empty: the step is disabled.");
++		}
++		int k = context.getSystem().choose(point, options);
++		context.getVarEnv().assign(fVarName, elements.get(k));
++		MEitherStatement.runBranch(fBody, context, result);
++		return null;
++	}
++
++	@Override
++	protected String shellCommand() {
++		return "with " + fVarName + " in " + fSet + " do " + fBody.shellCommand() + " end";
++	}
++
++	@Override
++	public String toString() {
++		return shellCommand();
++	}
++
++	@Override
++	public void processWithVisitor(MStatementVisitor v) {
++	}
++}
+diff --git a/use-core/src/main/resources/grammars/base/SoilBase.gpart b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+index c22c365..216a3bf 100644
+--- a/use-core/src/main/resources/grammars/base/SoilBase.gpart
++++ b/use-core/src/main/resources/grammars/base/SoilBase.gpart
+@@ -72,6 +72,8 @@ singleStat returns [ASTStatement n]
+   | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
+   | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
+   | (keyAwait inSoilExpression)=> aws = awaitStat { $n = $aws.n; } // await cond
++  | (keyEither stat BAR)=> eis = eitherStat { $n = $eis.n; } // either S1 | S2 end
++  | (keyWith IDENT 'in')=> wis = withStat { $n = $wis.n; } // with v in S do T end
+   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
+   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
+   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
+@@ -372,6 +374,44 @@ awaitStat returns [ASTAwaitStatement n]
+   { $n = new ASTAwaitStatement($start, $cond.n); }
+ ;
+ 
++////////////////////////////////////////////////////////////////////////////////
++// either statement: either S1 | S2 | ... end
++// with statement: with v in S do T end
++// PlusCal's nondeterministic statements. A process step names the branch or
++// the element with a choice. `either` and `with` stay ordinary identifiers.
++////////////////////////////////////////////////////////////////////////////////
++keyEither:
++  {input.LT(1).getText().equals("either")}? IDENT ;
++
++eitherStat returns [ASTEitherStatement n]
++@init {
++  List<ASTStatement> branches = new ArrayList<ASTStatement>();
++}
++:
++  keyEither
++  s1 = statOrImplicitBlock { branches.add($s1.n); }
++  ( BAR s2 = statOrImplicitBlock { branches.add($s2.n); } )+
++  'end'
++
++  { $n = new ASTEitherStatement($start, branches); }
++;
++
++keyWith:
++  {input.LT(1).getText().equals("with")}? IDENT ;
++
++withStat returns [ASTWithStatement n]
++:
++  keyWith
++  var = IDENT
++  'in'
++  set = inSoilExpression
++  'do'
++  s = statOrImplicitBlock
++  'end'
++
++  { $n = new ASTWithStatement($start, $var.text, $set.n, $s.n); }
++;
++
+ ////////////////////////////////////////////////////////////////////////////////
+ // goto statement: goto L
+ // Control moves to the statement labelled L in the same operation body.

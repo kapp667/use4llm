@@ -1,0 +1,39 @@
+# Hand-written: the Java toolchain of the build (shape section 5). The default JavaBuilder is the
+# only builder that enforces strict Java deps (VanillaJavaBuilder ignores them), and its jvm_opts
+# open the javac packages that the strict-deps plugin needs. It embeds Error Prone, so
+# -XepDisableAllChecks turns that copy off: a library gets Error Prone only through the -Xplugin
+# argument of its own javacopts. -XDaddTypeAnnotationsToSymbol=true is what that plugin requires on
+# JDK 21. Header compilation is off because Lombok refuses Turbine.
+load("@rules_java//java:defs.bzl", "java_plugin")
+load("@rules_java//toolchains:default_java_toolchain.bzl", "DEFAULT_JAVACOPTS", "DEFAULT_TOOLCHAIN_CONFIGURATION", "default_java_toolchain")
+
+default_java_toolchain(
+    name = "toolchain",
+    configuration = DEFAULT_TOOLCHAIN_CONFIGURATION,
+    forcibly_disable_header_compilation = True,
+    java_runtime = "@rules_java//toolchains:remotejdk_21",
+    misc = DEFAULT_JAVACOPTS + ["-XepDisableAllChecks", "-XDaddTypeAnnotationsToSymbol=true"],
+    source_version = "21",
+    target_version = "21",
+)
+
+# Error Prone 2.41.0 and the dataflow jar its with-dependencies jar lacks, from the m2_tla lock. A
+# library that sets `errorprone = true` in build/model.toml names this target in `plugins`.
+java_plugin(
+    name = "errorprone",
+    deps = [
+        "@m2_tla//:com_google_errorprone_error_prone_core",
+        "@m2_tla//:io_github_eisop_dataflow_errorprone",
+        "@m2_tla//:com_uber_nullaway_nullaway",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# The Error Prone processor path with its transitive jars: the gate compiles the planted sources with it (spec A15).
+load("//build:rules/policy.bzl", "processor_path")
+
+processor_path(
+    name = "errorprone_processor_path",
+    plugin = ":errorprone",
+    visibility = ["//visibility:public"],
+)

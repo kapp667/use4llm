@@ -1,0 +1,421 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build:rules/junit.bzl", "test_tools")
+
+# Hand-written. The folders of ci that the model's test inputs name (spec B6), and the targets that own every script
+# of ci (U6, A4): the checks of the `light` job as tests, the git checks as binaries.
+filegroup(
+    name = "oracle",
+    srcs = glob(["oracle/**"]),
+    visibility = ["//visibility:public"],
+)
+
+# The helper that the journey scripts source. A test input of the verify-use checks names it by label (build/model.toml, use-skill-checks).
+exports_files(
+    ["journeys/use-home.sh"],
+    visibility = ["//visibility:public"],
+)
+
+# The folders of ci that the ModelValidator checks name as test inputs (build/model.toml, plugins/ModelValidator/checks).
+filegroup(
+    name = "journeys",
+    srcs = glob(["journeys/**"]),
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "translation-oracle",
+    srcs = glob(["translation-oracle/**"]),
+    visibility = ["//visibility:public"],
+)
+
+# U6 lot A (A21 to A24): the gate-level binary on fixture dumps.
+py_test(
+    name = "gate_levels_test",
+    size = "small",
+    srcs = ["gate_levels_test.py"],
+    data = [":gate_levels"],
+    env = {"GATE_LEVELS": "$(rootpath :gate_levels)"},
+    tags = ["gate-pr"],
+)
+
+# U6 lot B (B20, B22): every planted fault of the plan has a row of the fault table.
+py_test(
+    name = "faults_table_test",
+    size = "small",
+    srcs = ["faults_table_test.py"],
+    data = ["//build/faults:faults.tsv"],
+    env = {"FAULTS_TSV": "$(rootpath //build/faults:faults.tsv)"},
+    tags = ["gate-pr"],
+)
+
+# U6 lot A (A7 to A16): the checks of the `light` job that read files. The JDK and Python folders of the build come
+# first on the PATH of each script (build/junit/tool_path.sh): the CI container has neither.
+test_tools(name = "tools")
+
+SKILLS = ["//.claude:skills"]
+
+TOOLS_ENV = {"JUNIT_TOOLS": "$(rlocationpath :tools)"}
+
+sh_test(
+    name = "pstack_extends_test",
+    size = "small",
+    srcs = ["test-pstack-extends.sh"],
+    data = [":tools", "pstack-extends.py", "//build/junit:tool_path.sh"] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "upstream_intake_test",
+    size = "small",
+    srcs = ["test-upstream-intake.sh"],
+    data = [
+        ":tools",
+        "hygiene.sh",
+        "leak.pattern",
+        "upstream-intake.sh",
+        "upstream-intake-mark",
+        "//build/junit:tool_path.sh",
+    ] + glob(["upstream-pom-sync.py"], allow_empty = True) + glob(["test-upstream-intake/*"]),
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+# U7: the POM section of the watch report. jq is the locked download of build/model.toml.
+test_tools(
+    name = "jq_tools",
+    tools = ["@jq//file"],
+)
+
+sh_test(
+    name = "upstream_watch_test",
+    size = "small",
+    srcs = ["test-upstream-watch.sh"],
+    data = [":jq_tools", "upstream-watch.sh", "//build/junit:tool_path.sh"],
+    env = {"JUNIT_TOOLS": "$(rlocationpath :jq_tools)"},
+    tags = ["gate-pr"],
+)
+
+# U7: the pick of an upstream commit, run by //tools/buildgen:u7a_intake_test, and the POM blobs it replays.
+exports_files(
+    ["upstream-intake.sh"],
+    visibility = ["//tools/buildgen:__pkg__"],
+)
+
+filegroup(
+    name = "test_upstream_intake_fixtures",
+    srcs = glob(["test-upstream-intake/*"]),
+    visibility = ["//tools/buildgen:__pkg__"],
+)
+
+sh_test(
+    name = "role_split_test",
+    size = "small",
+    srcs = ["test-check-role-split.sh"],
+    data = [":tools", "check-role-split.sh", "//build/junit:tool_path.sh"],
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "check_inputs_test",
+    size = "small",
+    srcs = ["test-check-inputs.sh"],
+    data = [
+        ":tools",
+        "gate.sh",
+        "hygiene.sh",
+        "journeys",
+        "oracle",
+        "translation-oracle",
+        "//build/junit:tool_path.sh",
+        "//plugins/TlaPlugin:gate.sh",
+        "//use-assembly:check-plugins.sh",
+        "//use-assembly:use_home",
+    ] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "lint_test",
+    size = "small",
+    srcs = ["lint.sh"],
+    data = glob(["**/*.sh", "**/*.py"]) + ["ruff.toml"] + ["@shellcheck//:files", "@ruff//:files"],
+    env = {
+        "RUFF": "$(rlocationpath @ruff//:files)",
+        "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
+    },
+    tags = [
+        "gate-pr",
+        "lint-only",
+    ],
+)
+
+sh_test(
+    name = "actionlint_test",
+    size = "small",
+    srcs = ["actionlint.sh"],
+    data = ["@actionlint//:files", "@shellcheck//:files", "//.github/workflows:files"],
+    env = {
+        "ACTIONLINT": "$(rlocationpath @actionlint//:files)",
+        "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
+    },
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "links_test",
+    size = "small",
+    srcs = ["links.sh"],
+    data = ["@lychee//:files", "//:INSTALL", "//:README.md", "//docs:files", "//manual:main.md", "//plugins:README.md"],
+    env = {"LYCHEE": "$(rlocationpath @lychee//:files)"},
+    tags = ["gate-pr"],
+)
+
+sh_test(
+    name = "run_records_test",
+    size = "small",
+    srcs = ["run-records.sh"],
+    data = [":tools", "//build/junit:tool_path.sh", "//p2p:tla-plugin", "//prototypes/use-to-tla:units"] + SKILLS,
+    env = TOOLS_ENV,
+    tags = ["gate-pr"],
+)
+
+# U6 lot A (A14, A17 to A19): the git checks run from the checkout, with `bazel run`, which names it in
+# BUILD_WORKSPACE_DIRECTORY (https://bazel.build/versions/8.4.2/docs/user-manual#run). The scripts keep their paths:
+# the hooks call them by path. Each script refuses outside `bazel run` itself (it finds its own runfiles tree).
+sh_binary(
+    name = "hygiene",
+    srcs = ["hygiene.sh"],
+    data = ["leak.pattern"],
+)
+
+sh_binary(
+    name = "role_split",
+    srcs = ["check-role-split.sh"],
+)
+
+sh_binary(
+    name = "tla_base",
+    srcs = ["tla-base-check.sh"],
+)
+
+sh_binary(
+    name = "skill_sync",
+    srcs = ["skill-sync.sh"],
+    data = ["plugin-skill-sync.sh", "verification-sync.sh"],
+)
+
+# The other scripts of ci own a binary each, so that every script is the source of a target (A4). The hooks and the
+# lead call them by path. The upstream routines (U7) and the lead tools (U10) keep their scripts as they are.
+sh_binary(
+    name = "gate",
+    srcs = ["gate.sh"],
+)
+
+sh_binary(
+    name = "lead_gate",
+    srcs = ["lead-gate.sh"],
+)
+
+sh_binary(
+    name = "plugin_skill_sync",
+    srcs = ["plugin-skill-sync.sh"],
+)
+
+sh_binary(
+    name = "verification_sync",
+    srcs = ["verification-sync.sh"],
+)
+
+sh_binary(
+    name = "upstream_intake",
+    srcs = ["upstream-intake.sh"],
+)
+
+sh_binary(
+    name = "upstream_watch",
+    srcs = ["upstream-watch.sh"],
+)
+
+sh_binary(
+    name = "writes_outside",
+    srcs = ["writes-outside.sh"],
+)
+
+sh_binary(
+    name = "rerun_scope",
+    srcs = ["rerun-scope.sh"],
+    data = ["rerun-scope.tsv"],
+)
+
+sh_binary(
+    name = "noop_build",
+    srcs = ["noop-build.sh"],
+)
+
+sh_binary(
+    name = "check_runners",
+    srcs = ["check-runners.sh"],
+)
+
+sh_binary(
+    name = "check_cache_size",
+    srcs = ["check-cache-size.sh"],
+)
+
+sh_binary(
+    name = "reproducible",
+    srcs = ["reproducible.sh"],
+)
+
+py_binary(
+    name = "pstack_extends",
+    srcs = ["pstack-extends.py"],
+    main = "pstack-extends.py",
+)
+
+py_binary(
+    name = "replay_pstack_acts",
+    srcs = ["replay-pstack-acts.py"],
+    main = "replay-pstack-acts.py",
+)
+
+py_binary(
+    name = "rewrite_plugin_paths",
+    srcs = ["rewrite-plugin-paths.py"],
+    main = "rewrite-plugin-paths.py",
+)
+
+# U6 lot A (A21): the gate levels of every test, on a dump of `bazel query 'tests(//...)'`.
+py_binary(
+    name = "gate_levels",
+    srcs = ["gate_levels.py"],
+)
+
+exports_files(["leak.pattern", "outside-bazel.tsv"], visibility = ["//visibility:public"])
+
+# U6 lot B (B1 to B8): the shape of the workflows.
+py_test(
+    name = "workflow_shape_test",
+    size = "small",
+    srcs = ["workflow_shape_test.py"],
+    args = [
+        "$(rootpaths //.github/workflows:files)",
+        "--bazelrc",
+        "$(rootpath //:.bazelrc)",
+        "--outside",
+        "$(rootpath :outside-bazel.tsv)",
+    ],
+    data = [
+        ":outside-bazel.tsv",
+        "//:.bazelrc",
+        "//.github/workflows:files",
+    ],
+    tags = ["gate-pr"],
+)
+
+# The scripts of the subfolders: the journeys, the ModelValidator oracle and the translation oracle. Each is the
+# source of a binary of its own (A4); the filegroups above carry them as data to the checks that run them.
+
+sh_binary(
+    name = "journeys_1_6_copied_state_and_opexit_run",
+    srcs = ["journeys/1-6-copied-state-and-opexit/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_12_15_exit_codes_and_gen_flags_run",
+    srcs = ["journeys/12-15-exit-codes-and-gen-flags/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_18_2_test_suite_exit_run",
+    srcs = ["journeys/18-2-test-suite-exit/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_9_ship_fork_plugin_run",
+    srcs = ["journeys/9-ship-fork-plugin/run.sh"],
+)
+
+sh_binary(
+    name = "journeys_run_all",
+    srcs = ["journeys/run-all.sh"],
+)
+
+sh_binary(
+    name = "oracle_bounds_tests_run",
+    srcs = ["oracle/bounds-tests/run.sh"],
+)
+
+sh_binary(
+    name = "oracle_bounds",
+    srcs = ["oracle/bounds.sh"],
+)
+
+sh_binary(
+    name = "oracle_compare",
+    srcs = ["oracle/compare.sh"],
+)
+
+sh_binary(
+    name = "oracle_metrics",
+    srcs = ["oracle/metrics.sh"],
+)
+
+sh_binary(
+    name = "oracle_parse",
+    srcs = ["oracle/parse.sh"],
+)
+
+sh_binary(
+    name = "oracle_run",
+    srcs = ["oracle/run.sh"],
+)
+
+sh_binary(
+    name = "oracle_state",
+    srcs = ["oracle/state.sh"],
+)
+
+sh_binary(
+    name = "oracle_widen",
+    srcs = ["oracle/widen.sh"],
+)
+
+sh_binary(
+    name = "oracle_witness",
+    srcs = ["oracle/witness.sh"],
+)
+
+py_binary(
+    name = "translation_oracle_expressions",
+    srcs = ["translation-oracle/expressions.py"],
+    main = "translation-oracle/expressions.py",
+)
+
+sh_binary(
+    name = "translation_oracle_run",
+    srcs = ["translation-oracle/run.sh"],
+)
+
+py_binary(
+    name = "translation_oracle_summarize",
+    srcs = ["translation-oracle/summarize.py"],
+    main = "translation-oracle/summarize.py",
+)
+
+sh_binary(
+    name = "journeys_use_home",
+    srcs = ["journeys/use-home.sh"],
+    visibility = ["//visibility:public"],
+)
+
+py_binary(
+    name = "upstream_pom_sync",
+    srcs = ["upstream-pom-sync.py"],
+    main = "upstream-pom-sync.py",
+)

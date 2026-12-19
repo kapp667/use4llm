@@ -1,0 +1,14 @@
+model MI3Rev
+class B
+attributes
+  s : Integer
+end
+class A
+attributes
+  s : Integer
+end
+class C < B, A
+end
+constraints
+context A inv sA: self.s = 2
+context B inv sB: self.s = 1

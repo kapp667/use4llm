@@ -1,0 +1,9 @@
+[default]
+Integer_min = 5
+Integer_max = 8
+A_min = 0
+A_max = 0
+B_min = 1
+B_max = 1
+B = Set{o1}
+o1_s = 7

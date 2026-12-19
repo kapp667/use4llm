@@ -1,0 +1,35 @@
+@tla(init="World::setup", invariants="every-state")
+model Late
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C, p : P;
+    c := new C;
+    p := new P;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class C
+operations
+  mk()
+  begin
+    declare q : P;
+    label M1: q := new P
+  end
+end
+
+@tla(objects="2")
+class P
+attributes
+  c : C
+operations
+  process run()
+  begin
+    label S: self.c.mk()
+  end
+end

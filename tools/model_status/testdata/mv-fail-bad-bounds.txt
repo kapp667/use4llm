@@ -1,0 +1,33 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate pets-badbounds.properties
+08:17:35 INFO: No configuration name given. Using first configuration of the file.
+
+08:17:35 INFO: Start model transformation for `Pets'
+
+08:17:35 INFO: Invariant transformation successful
+
+08:17:35 INFO: Model transformation successful
+
+08:17:35 INFO: Translation time (USE to Kodkod): 45 ms
+
+08:17:35 ERROR: The configuration breaks these rules. mv -vc also reports rules that do not stop the search.
+    Rule CLASS_SETTINGS_MIN_LESS_THAN_OR_EQUAL_MAX is violated.
+        Person_min (3) should be less than or equal Person_max (1).
+            To get closer to validity perform one of the following fixes:
+                [fF] | Set Person_min to 1.
+                [fF] | Set Person_max to 3.
+
+
+08:17:35 ERROR: Error while reading .properties file. The model validator does not search with this configuration.
+
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Person::adult': OK.
+checking invariant (2) `Pet::hasNick': OK.
+checked 2 invariants in 0.010s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

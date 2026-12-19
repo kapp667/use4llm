@@ -1,0 +1,23 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+errors.cmd> read setup.cmd
+The command `read' is deprecated and will be removed in the next USE release. Please replace it with the command `open'.
+setup.cmd> !create c : Counter
+setup.cmd> !c.n := 0
+setup.cmd> !create p1, p2 : Inc
+setup.cmd> !p1.c := c
+setup.cmd> !p2.c := c
+setup.cmd> 
+errors.cmd> !p1.run()
+Error: Operation `Inc::run' is the body of a process; run its steps with `step p1'.
+errors.cmd> step c
+Error: Object `c' is not a process: class `Counter' has no process operation.
+errors.cmd> step zz
+Error: No object `zz'.
+errors.cmd> step p1
+Process p1 at label Write.
+errors.cmd> !c.n := 5
+errors.cmd> undo
+errors.cmd> ?c.n
+-> 0 : Integer
+errors.cmd> 
+use> 

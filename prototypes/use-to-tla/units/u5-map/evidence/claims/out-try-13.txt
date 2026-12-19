@@ -1,0 +1,2 @@
+claims.cmd> ? Map{1 |-> 'a'}->put(1, 2)
+<input>:1:16: Undefined operation `Map(Integer, String).put(Integer, Integer)'.

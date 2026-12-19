@@ -1,0 +1,41 @@
+-- Phase B probe: birth() split by hand into the segment form.
+-- One BirthCall object per call holds pc and the locals; one operation per segment, guarded on pc.
+model BirthSegments
+
+class Person
+attributes
+  name : String
+end
+
+class BirthCall
+attributes
+  pc : String
+  aName : String
+  free : Boolean
+operations
+  -- Call entry and segment "check": read the persons and record whether the name is free.
+  birthCheck(n : String)
+  begin
+    self.aName := n;
+    self.free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    self.pc := 'write'
+  end
+  pre fresh: self.pc.isUndefined()
+
+  -- Segment "write": create the person with the recorded name, if the check found it free.
+  birthWrite()
+  begin
+    declare p : Person;
+    if self.free then
+      p := new Person;
+      p.name := self.aName
+    end;
+    self.pc := 'done'
+  end
+  pre atWrite: self.pc = 'write'
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

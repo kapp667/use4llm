@@ -1,0 +1,15 @@
+FAIL four error lines on refuse-enabled-body.use: expected [Error: tla: ENABLED_OUTSIDE_INVARIANT W::run: oclIsEnabled() is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::SomeoneCanMove: the invariant reads oclIsEnabled() of W::run, whose process is refused
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP1: the invariant reads oclIsEnabled() of W::run, whose process is refused
+Error: tla: ENABLED_OF_REFUSED_STEP Lock::EnP2: the invariant reads oclIsEnabled() of W::run, whose process is refused], got [Error: tla: UNKNOWN_OPERATION W::run: operation oclIsEnabled(W) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Lock::SomeoneCanMove: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Lock::SomeoneCanMove: operation oclIsEnabled(W) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Lock::EnP1: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Lock::EnP1: operation oclIsEnabled(W) is not supported.
+Error: tla: UNKNOWN_EXPRESSION Lock::EnP2: expression ExpAllInstances is not supported.
+Error: tla: UNKNOWN_OPERATION Lock::EnP2: operation oclIsEnabled(W) is not supported.]
+PASS no file written for refuse-enabled-body.use
+PASS exit code of refuse-enabled-body.use
+FAIL u7-lock.use is not refused: expected [0], got [6]
+FAIL u7-lock.use invariants read ENABLED W_run: expected [3], got []
+exit 1

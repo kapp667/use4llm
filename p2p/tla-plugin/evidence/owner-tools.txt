@@ -1,0 +1,7 @@
+Owner messages, 2026-12-09 (French, quoted as written):
+
+"Utilises-tu un lint, dependency cruiser et autres outils? Qualité code et architecture pour renforcer ces règles."
+"Et tu créeras évidemment les skills de vérification et de vérification formelle qui correspondent à tout nouvel outil que tu ajoutes."
+"Évidemment, tu utilises use contre lui-même, n'est-ce pas? Pour TLA+. Pour le plugin TLA+."
+"et le ModelValidator aussi doit vérifier le USE du plugin TLA+"
+Owner, 2026-12-09: "La règle de \"chaque outil\" pourrait être obscure pour l'instant. Je pense qu'il faut utiliser use contre le plugin TLA+ en construction."

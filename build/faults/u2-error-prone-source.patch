@@ -1,0 +1,14 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java
+new file mode 100644
+index 00000000..50f36cad
+--- /dev/null
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/DropsResult.java
+@@ -0,0 +1,8 @@
++package org.tzi.use.tla.core;
++
++/** Route 8, claim P26: a core class that drops the result of a method of the plugin. The gate step planted-errorprone compiles it. */
++public final class DropsResult {
++	public void run() {
++		TlaGenerator.generate(null);
++	}
++}

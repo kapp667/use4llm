@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->exists(f : Map(Integer, String) | f = Map{1 |-> 'a', 2 |-> 'b'})
+-> true : Boolean

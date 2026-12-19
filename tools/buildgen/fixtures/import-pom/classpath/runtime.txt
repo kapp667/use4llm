@@ -1,0 +1,4 @@
+
+The following files have been resolved:
+   org.tzi.use:use-core:jar:7.5.0:provided
+   org.tzi.use:use-gui:jar:7.5.0:provided

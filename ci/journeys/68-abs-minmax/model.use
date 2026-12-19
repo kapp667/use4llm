@@ -1,0 +1,19 @@
+model M68
+abstract class Fruit
+attributes
+  w : Integer
+end
+class Apple < Fruit end
+class A
+attributes
+  v : Integer
+end
+class C end
+association ab between
+  A[*] role a
+  C[*] role c union
+end
+association sub between
+  A[*] role a2
+  C[*] role c2 subsets c
+end

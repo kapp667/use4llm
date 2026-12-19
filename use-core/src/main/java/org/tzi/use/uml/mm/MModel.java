@@ -56,6 +56,48 @@ public class MModel extends MModelElementImpl {
 
 	private final Map<String, EnumType> fEnumTypes;
 
+	/** Model constants (name to type), in declaration order. */
+	private final Map<String, org.tzi.use.uml.ocl.type.Type> fConstants = new LinkedHashMap<>();
+
+	/** Assumptions over the constants (name to Boolean expression), in declaration order. */
+	private final Map<String, org.tzi.use.uml.ocl.expr.Expression> fAssumptions = new LinkedHashMap<>();
+
+	public void addConstant(String name, org.tzi.use.uml.ocl.type.Type type) {
+		fConstants.put(name, type);
+	}
+
+	/** @return the type of constant <code>name</code>, or <code>null</code> if there is none. */
+	public org.tzi.use.uml.ocl.type.Type constantType(String name) {
+		return fConstants.get(name);
+	}
+
+	public Map<String, org.tzi.use.uml.ocl.type.Type> constants() {
+		return Collections.unmodifiableMap(fConstants);
+	}
+
+	private Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> fRefinement = null;
+
+	/**
+	 * @return the maps of `refines atomic' by attribute (an attribute without a map maps to itself),
+	 *         or null when the model declares no refinement
+	 */
+	public Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> refinement() {
+		return fRefinement;
+	}
+
+	public void setRefinement(Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> map) {
+		fRefinement = Collections.unmodifiableMap(map);
+	}
+
+	/** @return <code>false</code> if an assumption of this name exists. */
+	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
+		return fAssumptions.putIfAbsent(name, expr) == null;
+	}
+
+	public Map<String, org.tzi.use.uml.ocl.expr.Expression> assumptions() {
+		return Collections.unmodifiableMap(fAssumptions);
+	}
+
 	private final Map<String, MDataType> fDataTypes;
 
 	private final Map<String, MClass> fClasses;

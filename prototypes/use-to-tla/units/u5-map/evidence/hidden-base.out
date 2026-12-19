@@ -1,0 +1,63 @@
+PASS control-other-literals
+FAIL put-keeps-old-keys (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+p0> ? Map{1 |-> 'a'}->put(2, 'b')->put(3, 'c')->keys()
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+p0> ? Map{1 |-> 'a'}->put(2, 'b')->put(3, 'c')->get(1)
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+p0> ? Map{1 |-> 'a'}->put(2, 'b')->put(3, 'c')
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+p0> 
+use> )
+FAIL printing-sorted-by-key (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+o0> ? Map{3 |-> 'c', 1 |-> 'a', 2 |-> 'b'}
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''c''
+<input>:line 1:21 no viable alternative at input ''a''
+<input>:line 1:32 no viable alternative at input ''b''
+o0> ? Map{'b' |-> 2, 'a' |-> 1}
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:12 no viable alternative at input '2'
+<input>:line 1:23 no viable alternative at input '1'
+o0> 
+use> )
+FAIL get-missing-undefined (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+g0> ? Map{1 |-> 'a'}->get(2).oclIsUndefined()
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+g0> ? Map{1 |-> 'a'}->put(2, 'b')->get(3).oclIsUndefined()
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+g0> ? Map{1 |-> 'a'}->put(2, 'b')->get(2).oclIsUndefined()
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+g0> 
+use> )
+FAIL equality-by-pairs (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+e0> ? Map{1 |-> 'a'} = Map{1 |-> 'a', 2 |-> 'b'}
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+<input>:line 1:20 no viable alternative at input '{'
+<input>:line 1:27 no viable alternative at input ''a''
+<input>:line 1:38 no viable alternative at input ''b''
+e0> ? Map{1 |-> 'a'}->put(2, 'b') = Map{2 |-> 'b', 1 |-> 'a'}
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+<input>:line 1:33 no viable alternative at input '{'
+<input>:line 1:40 no viable alternative at input ''b''
+<input>:line 1:51 no viable alternative at input ''a''
+e0> ? Map{1 |-> 'a'}->put(2, 'b') <> Map{1 |-> 'a'}
+<input>:line 1:3 no viable alternative at input '{'
+<input>:line 1:10 no viable alternative at input ''a''
+<input>:line 1:34 no viable alternative at input '{'
+<input>:line 1:41 no viable alternative at input ''a''
+e0> 
+use> )
+FAIL attribute-grows (got: USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cnt.use:line 4:11 no viable alternative at input '('
+cnt.use:line 4:11 mismatched input '(' expecting :
+cnt.use:line 4:18 mismatched input ',' expecting :
+cnt.use:line 4:27 mismatched input ')' expecting :)
+SOME FAIL

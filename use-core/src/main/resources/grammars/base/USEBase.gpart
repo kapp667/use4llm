@@ -67,10 +67,43 @@ model returns [ASTModel n]
           )*  
         )
       | e=enumTypeDefinition { $n.addEnumTypeDef($e.n); }
+      | constantOrAssumption[$n]
+      | refinesDefinition[$n]
     )*
     EOF
     ;
     
+/* ------------------------------------
+  constantsDefinition ::= "constants" { id ":" type [ ";" ] }
+  assumption ::= "assume" id ":" expression
+*/
+constantsDefinition[ASTModel model]
+:
+    keyConstants
+    ( name=IDENT COLON t=type ( SEMI )? { $model.addConstant($name, $t.n); } )*
+    ;
+
+assumption[ASTModel model]
+:
+    keyAssume name=IDENT COLON e=expression { $model.addAssumption($name, $e.n); }
+    ;
+
+/* ------------------------------------
+  refinesDefinition ::= "refines" id { "map" id "::" id "=" expression }
+*/
+refinesDefinition[ASTModel model]
+:
+    keyRefines target=IDENT { $model.addRefines($target); }
+    ( keyMap cls=IDENT COLON_COLON attr=IDENT EQUAL e=expression { $model.addRefinementMap($cls, $attr, $e.n); } )*
+    ;
+
+constantOrAssumption[ASTModel model]
+:
+    (   constantsDefinition[$model]
+      | assumption[$model]
+    )
+    ;
+
 /* ------------------------------------
   enumTypeDefinition ::= 
     "enum" id "{" idList "}" [ ";" ]
@@ -262,9 +295,11 @@ attributeDefinition returns [ASTAttribute n]
     { prePostClause } [ ";" ]
 */
 operationDefinition[ASTClassifier c] returns [ASTOperation n]
-@init { boolean isConstructor = false; }
+@init { boolean isConstructor = false; String fairness = null; }
 :
 	as = annotationSet
+    ( (keyFair PLUS? keyProcess IDENT)=> keyFair { fairness = "weak"; } ( PLUS { fairness = "strong"; } )? )?
+    ( (keyProcess IDENT)=> keyProcess { if (fairness == null) fairness = "none"; } )?
     name = IDENT
     pl = paramList
     spl = superParamList[pl]
@@ -295,6 +330,7 @@ operationDefinition[ASTClassifier c] returns [ASTOperation n]
       }
       $n = new ASTOperation($name, $pl.paramList, type, isConstructor);
       $n.setAnnotations($as.annotations);
+      if (fairness != null) $n.setProcess(fairness);
     }
     (
         ( EQUAL e = expression   { $n.setExpression($e.n); } )
@@ -569,6 +605,18 @@ keyAggregation:
 keyDataType:
   {input.LT(1).getText().equals("dataType")}? IDENT ;
 
+keyConstants:
+  {input.LT(1).getText().equals("constants")}? IDENT ;
+
+keyRefines:
+  {input.LT(1).getText().equals("refines")}? IDENT ;
+
+keyMap:
+  {input.LT(1).getText().equals("map")}? IDENT ;
+
+keyAssume:
+  {input.LT(1).getText().equals("assume")}? IDENT ;
+
 keyClass:
   {input.LT(1).getText().equals("class")}? IDENT ;
 
@@ -586,3 +634,10 @@ keyInit:
     
 keyQualifier:
   {input.LT(1).getText().equals("qualifier")}? IDENT ;
+// process operation: [fair[+]] process op() begin ... end
+// `process' and `fair' stay ordinary identifiers: the rules apply only before an operation name.
+keyProcess:
+  {input.LT(1).getText().equals("process")}? IDENT ;
+
+keyFair:
+  {input.LT(1).getText().equals("fair")}? IDENT ;

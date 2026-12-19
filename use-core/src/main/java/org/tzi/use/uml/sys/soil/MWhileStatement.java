@@ -72,7 +72,10 @@ public class MWhileStatement extends MStatement {
 
             Value v = EvalUtil.evaluateExpression(context, fCondition);
 			if (v.isDefined() && ((BooleanValue)v).value())
+                {
                 fBody.execute(context, result);
+                yieldAtLabel(context);
+            }
 			else
 				break;
 		}
@@ -114,5 +117,29 @@ public class MWhileStatement extends MStatement {
 	@Override
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
+	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		if (!fBody.resume(label, context, result)) {
+			return false;
+		}
+		yieldAtLabel(context);
+		execute(context, result);
+		return true;
+	}
+
+	/** The label on this loop, or null; in a process step each turn ends there. */
+	private String fLabel;
+
+	void setLabel(String label) {
+		fLabel = label;
+	}
+
+	private void yieldAtLabel(SoilEvaluationContext context) {
+		if (fLabel != null && MProcessStep.active(context)) {
+			MProcessStep.yieldAt(fLabel);
+		}
 	}
 }

@@ -1,0 +1,13 @@
+model Cap
+
+constants
+  N : Integer
+  K : Set(Integer)
+
+assume Positive: N > 0
+assume InRange: K->forAll(x | x < N + 10)
+
+class Account
+attributes
+  balance : Integer
+end

@@ -1,0 +1,24 @@
+-- Phase D: birth() on an existing person, written once with a label. Split compiles it into
+-- the segment form of phase B (birth-target.use).
+model BirthLabelled
+
+class Person
+attributes
+  name : String
+operations
+  birth(n : String)
+  begin
+    declare free : Boolean;
+    free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    label write:
+    if free then
+      self.name := n
+    end
+  end
+  pre unborn: self.name.isUndefined()
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

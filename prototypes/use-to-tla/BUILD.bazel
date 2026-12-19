@@ -1,0 +1,54 @@
+# Hand-written. The prototype CI as two tests, split by what their steps read (ci/tla-ci.sh). The plan steps read
+# the decision logs, the unit folders and the README of the plugins, which every unit of the plugin changes. The
+# prototype steps read the frozen translator, its analysis and the USE jars. Each test gets only its own inputs.
+load("//build:rules/tlc.bzl", "tla_ci_test")
+
+# The steps of tla-ci.sh that read the plan files. tla_ci_plan_test runs them and tla_ci_test skips them, so a step
+# added to tla-ci.sh runs in tla_ci_test until it is listed here, and a name here that tla-ci.sh lacks fails.
+PLAN_STEPS = [
+    "decision_rates",
+    "decision_rates_p2p",
+    "tla_lint_selftest",
+    "tla_lint_cfg",
+    "readme_units",
+    "tla_reference",
+]
+
+tla_ci_test(
+    name = "tla_ci_plan_test",
+    size = "medium",
+    data = [
+        "tla-protocol-log.tsv",
+        ":units",
+        "//.claude:skills_tla-reference",
+        "//p2p:tla-plugin/decisions.tsv",
+        "//p2p:tla-plugin_handover",
+        "//plugins:README.md",
+        "//prototypes/use-to-tla/ci:files",
+    ],
+    only = PLAN_STEPS,
+    tags = ["gate-pr"],
+)
+
+tla_ci_test(
+    name = "tla_ci_test",
+    size = "enormous",
+    data = glob(["analysis/**", "ops-probe/**", "translator/**"]) + ["//prototypes/use-to-tla/ci:files"],
+    skip = PLAN_STEPS,
+    tags = ["gate-pr"],
+    use_home = "//use-assembly:use_home_core",
+)
+
+# Every file of this folder, which no test reads. A file whose name no label accepts fails the load of this
+# package, which is the intent (spec B15).
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel", "ci/**"]),
+)
+
+# The unit records and their evidence, which //ci:run_records_test checks (U6, A15).
+filegroup(
+    name = "units",
+    srcs = glob(["units/**"]),
+    visibility = ["//ci:__pkg__"],
+)

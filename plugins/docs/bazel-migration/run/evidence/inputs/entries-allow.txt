@@ -1,0 +1,2 @@
+# Entries Maven writes and Bazel does not, by design
+^META-INF/maven/

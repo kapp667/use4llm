@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})->size()
+-> 4 : Integer

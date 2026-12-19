@@ -1,0 +1,5 @@
+FAIL: the shell refused:
+Error: tla: UNKNOWN_MODEL_ELEMENT Counter: class Counter is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT N: constant N is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT K: constant K is not lowered yet
+exit 1

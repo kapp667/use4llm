@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.arch.ClosingRulesTest" time="6.021" tests="16" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="P5_aReadClassThatDeletesAFileBreaksR7a" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="1.364"/>
+  <testcase name="P4_reflectionInTheCoreBreaksR7aAndR7b" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.156"/>
+  <testcase name="P24_aShellClassOtherThanTheOwnerThatLogsBreaksR14" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.083"/>
+  <testcase name="P6_aTlcClassThatStartsAThreadBreaksNoRule" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.103"/>
+  <testcase name="P10_aPublicNestedClassThatNoSignatureNamesBreaksR8" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.13"/>
+  <testcase name="P22_aNestedTypeOfAPortIsNotAllowedByTheRowOfThePort" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.214"/>
+  <testcase name="P21_aPortThatTheRowListsGivesNoR2Violation" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.227"/>
+  <testcase name="P23_theMainClassesHoldR14" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.572"/>
+  <testcase name="P11_thePermittedSubclassesOfAPortsParameterTypeAreAllowed" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.01"/>
+  <testcase name="P1_theMainClassesHoldR7aAndR7b" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="1.073"/>
+  <testcase name="P15_aSecondShellCommandBreaksR10AndR8" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.194"/>
+  <testcase name="P9_theMainClassesHoldR8" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.948"/>
+  <testcase name="P3_aCoreClassThatReadsSystemOutBreaksR7b" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.136"/>
+  <testcase name="P8_aDestructiveFinalClassInApiBreaksR7a" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.14"/>
+  <testcase name="P2_aCoreClassThatWritesAFileBreaksR7a" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.136"/>
+  <testcase name="P14_theMainClassesHoldR10" classname="org.tzi.use.tla.arch.ClosingRulesTest" time="0.462"/>
+</testsuite>

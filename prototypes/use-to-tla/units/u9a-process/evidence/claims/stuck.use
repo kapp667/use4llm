@@ -1,0 +1,17 @@
+model Stuck
+
+class Lock
+attributes
+  free : Boolean
+end
+
+class Inc
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false
+  end
+end

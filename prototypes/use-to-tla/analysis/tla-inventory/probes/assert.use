@@ -1,0 +1,18 @@
+-- Probe: the SOIL statement assert. A true condition changes nothing; a false or undefined one
+-- stops TLC with an Assert error, as it stops USE (PlusCal assert, TLC Assert).
+@tla(domain_Integer="0..4", invariants="every-state")
+model AssertProbe
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.n := self.n + 1;
+    assert self.n >= 1, 'n counts the ticks'
+  end
+  pre below: self.n < 3
+end

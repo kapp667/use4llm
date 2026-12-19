@@ -1,0 +1,6 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+loop.use:line 12:7 missing ( at 'process'
+loop.use:line 12:15 missing : at 'run'
+loop.use:line 25:6 mismatched input '+' expecting (
+loop.use:line 25:16 extraneous input 'go' expecting (
+loop.use:line 33:10 extraneous input 'go' expecting (

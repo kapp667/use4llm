@@ -1,0 +1,16 @@
+Probe: sparse-checkout worktree of origin/TLA+ that excludes prototypes/use-to-tla/translator/
+
+	git worktree add --no-checkout <wt> origin/TLA+
+	git -C <wt> sparse-checkout set --no-cone '/*' '!/prototypes/use-to-tla/translator/'
+	git -C <wt> checkout
+
+Measured:
+	files on disk under prototypes/use-to-tla/translator: 0
+	git ls-files prototypes/use-to-tla/translator: 61 entries
+	same after sparse-index: 61 entries
+	git ls-files -t: all 61 carry the skip-worktree tag S
+
+Conclusion: in a worktree of the same repository, `git ls-files <prototype-dir>` cannot print
+nothing, because the index lists every tracked path. The barrier holds on disk: no prototype file
+can be opened. The equivalent check is: no file under the dir on disk, and
+`git ls-files -t <dir> | grep -v '^S '` prints nothing.

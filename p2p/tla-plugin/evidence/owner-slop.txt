@@ -1,0 +1,9 @@
+Owner messages on the cleanup of the lead stack (French, quoted as written):
+
+"inspecte la pile /use-mode et /prototype-to-production actuelle t autres fichiers parasite contre les patterns de coding-slop"
+"ça inclue des runs de vérifications llm là ou /pstack:principle-encode-lessons-in-structure ou /pstack:maintain-verification-skill et /pstack:maintain-formal-verification-skill fonctionnerait mieux , non limité à"
+
+Answers to the lead's questions:
+Deletion: "Oui, supprimer les 14"
+Guard: "Oui, rebrancher + grep"
+Force-push: "Garder l'historique"

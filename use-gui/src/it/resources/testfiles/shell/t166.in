@@ -1,0 +1,16 @@
+!t := new Tag
+!s := t.label()
+?s
+*-> 'x' : String
+?t.label
+*-> 'x' : String
+!label := 5
+?label
+*-> 5 : Integer
+!label := label + 1
+?label
+*-> 6 : Integer
+!t.label := 'y'
+?t.label
+*-> 'y' : String
+exit

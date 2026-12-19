@@ -1,0 +1,22 @@
+-- A call whose insert adds a link that exists already fails in USE and is undone. The step has no TLA+ successor (decision D-8).
+@tla(domain_Integer="0..20", invariants="every-state")
+model DupLink
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  dup()
+  begin
+    insert (self, self) into R;
+    self.n := self.n + 1
+  end
+  pre small: self.n < 5
+end
+association R between
+  C[*] role a
+  C[*] role b
+end
+constraints
+context C inv Below2: self.n < 2

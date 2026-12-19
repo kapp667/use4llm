@@ -1,0 +1,37 @@
+-- Inventory 1.13, for the broken variant of C5: the callee reads no field of its receiver, so TLC can run it with an undefined receiver.
+@tla(init="World::setup", invariants="every-state")
+model UndefRecvAwait
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C, p : P;
+    c := new C;
+    c.n := 0;
+    p := new P
+  end
+end
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+operations
+  inner(k : Integer)
+  begin
+    label I1: await k = 1
+  end
+end
+
+@tla(objects="1")
+class P
+attributes
+  c : C
+operations
+  process run()
+  begin
+    label S: self.c.inner(1)
+  end
+end

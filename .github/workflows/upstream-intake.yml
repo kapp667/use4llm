@@ -1,0 +1,214 @@
+name: Upstream intake
+
+# use4llm is a hard fork of useocl/use: upstream is never merged, and the upstream commits kept
+# are taken by `git cherry-pick -x`. ci/upstream-intake-mark holds the last upstream commit
+# reviewed.
+# - Every Monday, and on a dispatch with no commits, the list job opens an issue with
+#   ci/upstream-intake.sh's list of the upstream commits newer than the mark.
+# - A dispatch with commits cherry-picks them onto a claude/ branch cut from TLA+, moves the mark
+#   to `upto`, runs the light checks, pushes the branch, runs every check of full.yml on it and
+#   opens the pull request to TLA+. A failed check makes it a draft that names the failure. It needs no secret.
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: 'Upstream commits to cherry-pick, oldest first, separated by spaces. Empty: list the new commits in an issue.'
+        required: false
+      upto:
+        description: 'With commits: the tip of the listed range, from the "range <mark>..<tip>" line. The mark moves there.'
+        required: false
+
+permissions:
+  contents: read
+
+# With shell: bash a step runs with -o pipefail.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  list:
+    if: github.event_name == 'schedule' || inputs.commits == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: List the upstream commits newer than the mark and open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ci/upstream-intake.sh > "$RUNNER_TEMP/list.txt"
+          range="$(sed -n 's/^range //p' "$RUNNER_TEMP/list.txt")"
+          count="$(grep -c '^[0-9a-f]\{40\} ' "$RUNNER_TEMP/list.txt" || true)"
+          { echo "## Upstream commits in $range: $count"; echo; echo '~~~~~~'; cat "$RUNNER_TEMP/list.txt"; echo '~~~~~~'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -eq 0 ]; then
+            echo "No upstream commit is newer than the mark."
+            exit 0
+          fi
+          # The list goes inside a fence, so upstream PR numbers link nothing in this repository.
+          { echo "[This run]($RUN_URL) found $count upstream commits newer than ci/upstream-intake-mark, oldest first, each with the files it touches. Merge commits are left out."
+            echo
+            echo "To take some of them, dispatch the Upstream intake workflow with \`commits\` set to their hashes, oldest first, and \`upto\` set to the tip of the range line. To take none, dispatch it with \`commits\` set to \`none\`: only the mark moves."
+            echo
+            echo '~~~~~~'; cat "$RUNNER_TEMP/list.txt"; echo '~~~~~~'
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Upstream USE commits to review: $count" --body-file "$RUNNER_TEMP/body.md"
+
+  # The pick job runs Bazel (the generator and the light checks), so it runs in the container of pr.yml: ubuntu:24.04
+  # with no Java and no Python, its digest pinned, and the privileges that the Bazel sandbox needs.
+  pick:
+    if: github.event_name == 'workflow_dispatch' && inputs.commits != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      options: --privileged
+    permissions:
+      contents: write
+    outputs:
+      branch: ${{ steps.pick.outputs.branch }}
+      upto: ${{ steps.pick.outputs.upto }}
+      light: ${{ steps.light.outcome }}
+      refused: ${{ steps.light.outputs.refused }}
+    steps:
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
+
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: TLA+
+          fetch-depth: 0
+
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The restore keys are tried in order (actions/cache v4.2.3 README: "an ordered list of prefix-matched
+      # keys"). The first keeps the module hash, so an exact module match wins. The second keeps only the runner
+      # OS and the container digest, so a change of the module graph restores the latest cache of the same
+      # container. Bazel 8.4.2 serves an entry only for the same action digest, download checksum or predeclared
+      # repo inputs, so a stale entry is never used for changed inputs. The comment above the same step in
+      # pr.yml gives the sources.
+      - name: Restore the Bazel disk and repository caches
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-
+
+      - name: Install the pinned Bazelisk as bazel
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
+
+      - name: Cherry-pick the commits and move the mark
+        id: pick
+        env:
+          COMMITS: ${{ inputs.commits }}
+          UPTO: ${{ inputs.upto }}
+        run: |
+          ci/upstream-intake.sh > "$RUNNER_TEMP/list.txt"
+          mark="$(tr -d '[:space:]' < ci/upstream-intake-mark)"
+          upto="$(git rev-parse --verify "${UPTO:?set upto to the tip of the listed range}^{commit}")"
+          if ! git merge-base --is-ancestor "$mark" "$upto" || [ "$upto" = "$mark" ]; then
+            echo "::error::upto $upto is not newer than the mark $mark"; exit 1
+          fi
+          git rev-list "$mark..$upto" > "$RUNNER_TEMP/range.txt"
+          branch="claude/upstream-intake-$(date -u +%Y%m%d%H%M)"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          if [ "$COMMITS" != none ]; then
+            for c in $COMMITS; do
+              full="$(git rev-parse --verify "$c^{commit}")"
+              grep -qx "$full" "$RUNNER_TEMP/range.txt" || { echo "::error::$c is not in $mark..$upto"; exit 1; }
+              ci/upstream-intake.sh pick "$full"
+            done
+          fi
+          echo "$upto" > ci/upstream-intake-mark
+          git commit -q -m "chore(ci): move the upstream intake mark to ${upto:0:12}" ci/upstream-intake-mark
+          { echo "branch=$branch"; echo "upto=$upto"; } >> "$GITHUB_OUTPUT"
+
+      # A pom.xml change that the generator refuses leaves the model unchanged, so //ci:upstream_pom_sync fails here. The
+      # step still lets the job succeed: the branch is pushed, the pull request opens as a draft, and its body names
+      # each refused POM. The same checks run again on the pull request.
+      - name: Run the light checks
+        id: light
+        continue-on-error: true
+        run: |
+          status=0
+          bazel run --config=ci //ci:hygiene -- origin/TLA+..HEAD || status=1
+          bazel run --config=ci //ci:role_split -- origin/TLA+ HEAD || status=1
+          bazel run --config=ci //ci:tla_base -- origin/TLA+..HEAD || status=1
+          bazel run --config=ci //ci:upstream_pom_sync -- origin/TLA+..HEAD 2>&1 | tee "$RUNNER_TEMP/sync.log" || status=1
+          { echo 'refused<<EOF'; grep '^upstream_pom_sync: ' "$RUNNER_TEMP/sync.log" || true; echo EOF; } >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+      - name: Push the branch
+        env:
+          BRANCH: ${{ steps.pick.outputs.branch }}
+        run: git push origin "HEAD:refs/heads/$BRANCH"
+
+  # Every check, on the pushed branch, as on each push to TLA+.
+  checks:
+    needs: pick
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/full.yml
+    with:
+      ref: ${{ needs.pick.outputs.branch }}
+
+  # A red check does not stop the pull request: it opens as a draft that names what failed.
+  open-pr:
+    needs: [pick, checks]
+    if: ${{ !cancelled() && needs.pick.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Open the pull request to TLA+
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.pick.outputs.branch }}
+          UPTO_FULL: ${{ needs.pick.outputs.upto }}
+          LIGHT: ${{ needs.pick.outputs.light }}
+          CHECKS: ${{ needs.checks.result }}
+          REFUSED: ${{ needs.pick.outputs.refused }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          { echo "## Why"; echo
+            echo "use4llm is a hard fork of useocl/use. Upstream is never merged: the upstream commits kept from the intake list arrive here by \`git cherry-pick -x\`."
+            echo; echo "## What changed"; echo
+            echo "The cherry-picks of the listed commits, oldest first, and \`ci/upstream-intake-mark\` moved to ${UPTO_FULL}."
+            echo; echo "## Verification"; echo
+            if [ "$LIGHT" = success ] && [ "$CHECKS" = success ]; then
+              echo "The light checks and every check of full.yml passed on this branch in [the intake run]($RUN_URL)."
+            else
+              echo "A check failed in [the intake run]($RUN_URL): light checks $LIGHT, full checks $CHECKS. Fix the branch before you merge."
+              if [ -n "$REFUSED" ]; then echo; echo "Upstream POM changes that the model does not hold yet:"; echo; echo '~~~~~~'; echo "$REFUSED"; echo '~~~~~~'; fi
+            fi
+          } > "$RUNNER_TEMP/body.md"
+          draft=false
+          { [ "$LIGHT" = success ] && [ "$CHECKS" = success ]; } || draft=true
+          gh api "repos/$GH_REPO/pulls" -f base=TLA+ -f head="$BRANCH" -F draft="$draft" \
+            -f title="chore(upstream): take upstream USE commits up to ${UPTO_FULL:0:12}" \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .html_url

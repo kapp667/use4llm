@@ -1,0 +1,10 @@
+model Mobj
+enum Color { red, green }
+class B
+end
+class A
+attributes
+  v : Set(B)
+end
+constraints
+context A inv I: self.v->size() = 2

@@ -1,0 +1,1 @@
+--expect NONE --require 'breaks these rules' --require 'Rule ASSOCIATION_SETTINGS_MIN_LESS_THAN_OR_EQUAL_MAX_WHEN_MAX_NOT_STAR is violated' --require 'Config default is invalid' --forbid 'SATISFIABLE' --forbid 'Config default is valid' --allow 'ERROR: The configuration breaks these rules' --allow 'ERROR: Error while reading .properties file'

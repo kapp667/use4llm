@@ -1,0 +1,16 @@
+# Hand-written. The site pages, whose relative links //ci:links_test checks (U6, A12).
+filegroup(
+    name = "files",
+    srcs = glob(["**"]),
+    visibility = ["//ci:__pkg__"],
+)
+
+# The corpus runner that verify-tla-plugin-slice imports (//plugins/TlaPlugin/checks).
+filegroup(
+    name = "proof-chain_metrics",
+    srcs = glob(
+        ["proof-chain/metrics/**"],
+        exclude = ["proof-chain/metrics/__pycache__/**"],
+    ),
+    visibility = ["//plugins/TlaPlugin/checks:__pkg__"],
+)

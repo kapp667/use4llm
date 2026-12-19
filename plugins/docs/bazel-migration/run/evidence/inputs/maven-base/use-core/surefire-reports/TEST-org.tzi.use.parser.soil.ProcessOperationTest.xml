@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.ProcessOperationTest" time="0.099" tests="10" errors="0" skipped="0" failures="0">
+  <testcase name="testClassHasOnlyOneProcessOperation" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.014">
+    
+  </testcase>
+  <testcase name="testProcessBodyMustStartWithLabel" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.016">
+    
+  </testcase>
+  <testcase name="testProcessOperationsAreFlaggedWithTheirFairness" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.015"/>
+  <testcase name="testForLoopInProcessCannotHoldLabel" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.002">
+    
+  </testcase>
+  <testcase name="testWhileInProcessMustBeLabelled" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.02">
+    
+  </testcase>
+  <testcase name="testStatementAfterIfHoldingALabelMustBeLabelled" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.015">
+    
+  </testcase>
+  <testcase name="testProcessCannotHaveResultType" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.002">
+    
+  </testcase>
+  <testcase name="testOtherOperationsAreNotProcesses" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.013"/>
+  <testcase name="testProcessAndFairStayOrdinaryNames" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.0"/>
+  <testcase name="testProcessCannotHaveParameters" classname="org.tzi.use.parser.soil.ProcessOperationTest" time="0.001">
+    
+  </testcase>
+</testsuite>

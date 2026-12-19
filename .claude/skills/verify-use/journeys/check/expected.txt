@@ -1,0 +1,28 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checking invariant (1) `Account::nonNegative': OK.
+checked 1 invariant in <t>, 0 failures.
+commands.cmd> !a := new Account
+commands.cmd> !a.balance := 10
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checking invariant (1) `Account::nonNegative': OK.
+checked 1 invariant in <t>, 0 failures.
+commands.cmd> ?a.balance
+-> 10 : Integer
+commands.cmd> !a.balance := -1
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checking invariant (1) `Account::nonNegative': FAILED.
+  -> false : Boolean
+checked 1 invariant in <t>, 1 failure.
+commands.cmd> ?a.balance
+-> -1 : Integer
+commands.cmd> exit

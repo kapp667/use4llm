@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.arch.ArchitectureTest" time="8.601" tests="3" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="P29_allCarriesOneR2RulePerRowOfTheTable" classname="org.tzi.use.tla.arch.ArchitectureTest" time="0.212"/>
+  <testcase name="theMainClassesFollowEveryRule" classname="org.tzi.use.tla.arch.ArchitectureTest" time="6.47">
+    
+  </testcase>
+  <testcase name="everyRowOfTheTableNamesAnExistingPackageOfTheMainClasses" classname="org.tzi.use.tla.arch.ArchitectureTest" time="1.902"/>
+</testsuite>

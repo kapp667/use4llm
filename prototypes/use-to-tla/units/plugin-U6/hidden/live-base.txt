@@ -1,0 +1,2 @@
+Error: tla: UNKNOWN_MODEL_ELEMENT Inc::run: the ProcessBody role of Inc::run is not lowered yet
+FAIL live-check: the tla command printed an error

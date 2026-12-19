@@ -1,0 +1,15 @@
+-- U3a: an undefined condition fails an assert in USE, and the generated spec stops TLC on it.
+@tla(domain_Integer="0..4", invariants="every-state")
+model AssertUndef
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  m : Integer
+operations
+  @tla(step="call")
+  probe()
+  begin
+    assert self.m > 0
+  end
+end

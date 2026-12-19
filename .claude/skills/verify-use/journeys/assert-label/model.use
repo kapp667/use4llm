@@ -1,0 +1,17 @@
+model AssertLabel
+
+class C
+attributes
+  n : Integer
+operations
+  step()
+  begin
+    self.n := self.n + 1;
+    label L: assert self.n > 1000, 'label message'
+  end
+  okStep()
+  begin
+    self.n := self.n + 1;
+    label M: assert self.n > 0
+  end
+end

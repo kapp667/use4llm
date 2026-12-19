@@ -1,0 +1,17 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run> !create l : Lock
+run> !l.free := true
+run> !l.n := 0
+run> !create p1, p2 : W
+run> !p1.l := l
+run> !p2.l := l
+run> step p1
+Process p1 at label Crit.
+run> ?Tuple{p1 = p1.oclIsEnabled(), p2 = p2.oclIsEnabled()}
+-> Tuple{p1=true,p2=false} : Tuple(p1:Boolean,p2:Boolean)
+run> step p1 1 2
+Process p1 at label Rel.
+run> ?l.n
+-> 7 : Integer
+run> 
+use> 

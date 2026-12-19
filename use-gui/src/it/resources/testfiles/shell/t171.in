@@ -1,0 +1,21 @@
+!new C('c')
+!assert c.n = 0
+!assert c.n = 3, 'shell message'
+*Error: Assertion `(c.n = 3)' is false.
+*  shell message
+!assert c.n = 0; c.n := 4
+?c.n
+*-> 4 : Integer
+!assert c.n
+*<input>:1:0: Assertion condition must be of Boolean type, found Integer.
+!assert true, 'a' + 'b'
+*<input>:line 1:17 missing EOF at '+'
+!assert true, 3
+*<input>:line 1:13 mismatched input '3' expecting STRING
+!assert(c.n = 5)
+*Error: Assertion `(c.n = 5)' is false.
+?c.n
+*-> 4 : Integer
+?'command file continues'
+*-> 'command file continues' : String
+exit

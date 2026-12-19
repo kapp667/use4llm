@@ -1,0 +1,10 @@
+model PowersetLimit
+
+class Item
+attributes
+  powerset : Integer
+end
+
+constraints
+context Item inv Big:
+  Set{1..17}->powerset()->size() > 0

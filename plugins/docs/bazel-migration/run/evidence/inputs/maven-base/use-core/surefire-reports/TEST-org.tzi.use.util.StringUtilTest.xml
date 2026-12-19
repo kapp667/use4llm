@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.util.StringUtilTest" time="0.0" tests="4" errors="0" skipped="0" failures="0">
+  <testcase name="testPad" classname="org.tzi.use.util.StringUtilTest" time="0.0"/>
+  <testcase name="testEscapeChar" classname="org.tzi.use.util.StringUtilTest" time="0.0"/>
+  <testcase name="testNthIndexOf" classname="org.tzi.use.util.StringUtilTest" time="0.0"/>
+  <testcase name="testCenter" classname="org.tzi.use.util.StringUtilTest" time="0.0"/>
+</testsuite>

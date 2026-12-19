@@ -1,0 +1,4 @@
+core: exit 0
+USE check: 3 of 3 states with 0 failures
+Error: tla: INVARIANT_VIOLATED overlapFirst after 1 steps
+LIVE PASS

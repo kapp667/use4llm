@@ -1,0 +1,20 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+limit.cmd> ?Set{1..16}->powerset()->size()
+-> 65536 : Integer
+limit.cmd> ?Set{1..17}->powerset()->size()
+-> Could not evaluate. powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+limit.cmd> !create i1 : Item
+limit.cmd> !set i1.powerset := Set{1..17}->powerset()->size()
+Error: Evaluation of expression `Set {1..17}->powerset->size' failed due to following reason:
+  powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+limit.cmd> ?i1.powerset
+-> null : OclVoid
+limit.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Item::Big': N/A
+checked 1 invariant in 0.010s, 0 failures.
+limit.cmd> 
+use> 
+exit=0

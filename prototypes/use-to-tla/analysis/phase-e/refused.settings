@@ -1,0 +1,4 @@
+# Phase E, unit E1: dec has fair="weak" but no step calls it.
+objects Counter 1
+step new Counter
+step call Counter::inc

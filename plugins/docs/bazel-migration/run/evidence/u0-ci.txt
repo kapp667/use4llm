@@ -1,0 +1,4 @@
+# U0 gate: CI of PR #158 at 6c5dd2ca, workflow run 48849176616
+verdict success; maven success; light success; tla-prototype success
+artifact maven-base: 104703689 bytes, expires 2027-03-11T18:36:41Z
+maven reactor: 12 modules, BUILD SUCCESS

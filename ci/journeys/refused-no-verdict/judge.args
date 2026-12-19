@@ -1,0 +1,1 @@
+--expect NONE --verdicts 0 --require 'ERROR: No verdict\.' --allow 'ERROR: No verdict\.'

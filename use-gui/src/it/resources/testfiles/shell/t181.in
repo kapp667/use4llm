@@ -1,0 +1,12 @@
+# powerset() answers up to 16 elements and refuses more, never hangs or truncates
+?Set{1..16}->powerset()->size()
+*-> 65536 : Integer
+?Set{1..17}->powerset()->size()
+*-> Could not evaluate. powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+!create i1 : Item
+!set i1.powerset := Set{1..17}->powerset()->size()
+*Error: Evaluation of expression `Set {1..17}->powerset->size' failed due to following reason:
+*  powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+?i1.powerset
+*-> null : OclVoid
+quit

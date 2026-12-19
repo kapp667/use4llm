@@ -1,0 +1,10 @@
+test(shell): pin the Map(K, V) type, its literal and get, keys and put
+
+Three ShellIT pairs describe a finite map that a TLA+ function can judge.
+t251 uses a Map attribute updated by an operation and refuses a wrong key
+type. t252 covers the literal (sorted printing, repeated key, null value),
+put on a new and an existing key, get, keys and equality. t253 covers the
+Undefined operation messages, the refused empty and comprehension forms,
+and Set and Tuple literals that must keep working.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

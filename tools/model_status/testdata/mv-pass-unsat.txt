@@ -1,0 +1,37 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate pets-unsat.properties
+08:17:36 INFO: No configuration name given. Using first configuration of the file.
+
+08:17:36 INFO: Start model transformation for `Pets'
+
+08:17:36 INFO: Invariant transformation successful
+
+08:17:36 INFO: Model transformation successful
+
+08:17:36 INFO: Translation time (USE to Kodkod): 33 ms
+
+08:17:36 INFO: Model configuration successful
+
+08:17:36 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+08:17:36 INFO: Universe: 122 atoms, 51 of them Integer values
+
+08:17:36 INFO: TRIVIALLY_UNSATISFIABLE
+
+08:17:36 INFO: Translation time (Kodkod to SAT): 48 ms; Solving time: 0 ms; SAT variables: 0 (0 primary); Clauses: 0
+
+08:17:36 INFO: Unsatisfiable proof:
+< node: (all self: one Person | ((if ((((self = Undefined) && true) || (!(self = Undefined) && ((self . Person_age) = Undefined))) || false) then Undefined else (if (sum((self . Person_age)) >= 18) then Boolean_True else Boolean_False)) = Boolean_True)), literal: -2147483647, env: {}>
+
+
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Person::adult': OK.
+checking invariant (2) `Pet::hasNick': OK.
+checked 2 invariants in 0.010s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

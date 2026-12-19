@@ -1,0 +1,26 @@
+U2 gate evidence (head 65304961 of claude/bazel-u2-1797032010, PR #166 to TLA+, stacked on U1 PR #161)
+
+CI run 48912432457, attempt 1: ci success, verdict success.
+  check the generated build files: 11 processes, 10 internal, 1 linux-sandbox
+  build every target: 1186 processes, 11 action cache hit, 701 internal, 485 linux-sandbox
+  Error Prone aquery check: ep_aquery: 120 Javac labels checked
+  gate-pr tests of //build/... //tools/... //plugins/TlaPlugin:gate_test //use-assembly:release_entries_test:
+    12 of 12 pass, 24 linux-sandbox
+  host tests: u1_tree_test and u2_tree_test pass
+
+Tests written before the code (commits 9ff40b47, 42d09b27, d706b9c7), red at the U1 head af5fea12:
+  u2_import_test 6 of 7 fail, u2_generate_test all fail (unknown key javac.ep_path), u2_tree_test
+  14 of 19 fail, ep_aquery_test has no target, import_pom_test 1 fails. All pass at 65304961.
+
+Planted-fault journeys of .claude/skills/verify-build/scripts at the U2 head: 21 of 21 PASS
+  error-prone.md: dropped-result, unused-local, raw-type, jvm-opts-empty, unquoted-plugin,
+    plugin-argument-removed, default-builder, dump-without-param-files, moved-to-ep-off,
+    test-sources-clean
+  jpms.md: exports-removed, requires-unknown, exports-empty-package, module-info-class-at-root
+  jar-entries.md: module-info-left-out, extra-package-info, pending-u4
+  checkstyle.md: planted-violation, gate-test-rule-removed
+  provided-scope.md: lombok-on-runtime-classpath
+  version-skew.md: junit-jupiter-5-11-4
+  version-skew.md#exclusion-removed (claim C9) is not checked at the U2 head; U3 restores it.
+U1 journeys rerun at the U2 head: 13 of 13 PASS. Formal scope buildgen_audit_scope.py: SCOPE PASS 32/32.
+ci/verification-sync.sh: IN SYNC verify-build (sync commit 65304961).

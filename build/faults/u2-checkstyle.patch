@@ -1,0 +1,18 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Suppressed.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Suppressed.java
+new file mode 100644
+index 00000000..d4ca0b8a
+--- /dev/null
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Suppressed.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.api;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/** Route 7, claim P28: a class that silences a warning. The gate step planted-checkstyle runs Checkstyle on it. */
++public final class Suppressed {
++	@SuppressWarnings("unchecked")
++	public List<String> names() {
++		return new ArrayList<>();
++	}
++}

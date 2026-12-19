@@ -1,0 +1,40 @@
+-- Phase G, unit G1: two accounts and a lock. Two callers keep transferring; each takes the
+-- lock at entry, debits, credits and releases it in separate segments.
+@tla(invariants="every-state")
+model Locked
+
+@tla(objects="1", step="new")
+class Bank
+attributes
+  a : Integer init: 1
+  b : Integer init: 1
+  holders : Integer init: 0
+operations
+  @tla(calls="2 reuse", param_amount="-1 1", fair="weak")
+  transfer(amount : Integer)
+  begin
+    declare t : Integer;
+    self.holders := self.holders + 1;
+    t := self.a;
+    label debit:
+    self.a := t - amount;
+    label credit:
+    self.b := self.b + amount;
+    label release:
+    self.holders := self.holders - 1
+  end
+  pre free: self.holders = 0
+  pre funds: self.a >= amount and self.b >= 0 - amount
+
+  @tla(leadsTo="idle")
+  busy() : Boolean = self.holders > 0
+
+  idle() : Boolean = self.holders = 0
+end
+
+constraints
+context Bank
+  @tla(at="quiescent")
+  inv total: self.a + self.b = 2
+context Bank
+  inv atMostOne: self.holders <= 1

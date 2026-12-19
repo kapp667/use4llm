@@ -1,0 +1,21 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> !a := new Account
+run.cmd> !a.balance := 10
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Account::nonNegative': OK.
+checked 1 invariant in 0.022s, 0 failures.
+run.cmd> !a.balance := -1
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Account::nonNegative': FAILED.
+  -> false : Boolean
+checked 1 invariant in 0.012s, 1 failure.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

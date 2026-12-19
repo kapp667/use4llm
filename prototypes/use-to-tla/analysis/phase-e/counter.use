@@ -1,0 +1,25 @@
+-- Phase E, unit E1: a counter that counts to 2, with fairness and temporal properties.
+model Counter
+
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(fair="weak")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+
+  @tla(property="eventually")
+  isTwo() : Boolean = self.n = 2
+
+  @tla(leadsTo="isTwo")
+  isZero() : Boolean = self.n = 0
+
+  @tla(property="always")
+  inRange() : Boolean = self.n >= 0 and self.n <= 2
+
+  isThree() : Boolean = self.n = 3
+end

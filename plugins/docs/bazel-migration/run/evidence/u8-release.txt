@@ -1,0 +1,4 @@
+release tla2tools-2.0-2026-11-28 of kapp667/use4llm, draft=false, published 2026-12-13T15:20:42Z
+asset tla2tools.jar 4511361 bytes sha256:df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+build/model.toml sha256 of the tla2tools download: df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469 (the same digest)
+read with gh api repos/kapp667/use4llm/releases/tags/tla2tools-2.0-2026-11-28 on 2026-12-13

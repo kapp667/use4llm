@@ -1,0 +1,48 @@
+-- Refused: a labelled operation called from a process step that calls itself.
+@tla(init="World::setup", invariants="every-state")
+model ProcRace
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare l : Lock, p : Inc;
+    l := new Lock;
+    l.n := 0;
+    l.free := true;
+    p := new Inc;
+    p.l := l;
+    p := new Inc;
+    p.l := l
+  end
+end
+
+@tla(objects="1")
+class Lock
+attributes
+  free : Boolean
+  n : Integer
+operations
+  add(k : Integer)
+  begin
+    declare t : Integer;
+    label Read: t := self.n;
+    label Write: self.n := t + k
+  end
+  rec()
+  begin
+    label R: self.rec()
+  end
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Start: self.l.rec()
+  end
+end

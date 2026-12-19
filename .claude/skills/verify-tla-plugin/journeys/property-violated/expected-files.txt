@@ -1,0 +1,3 @@
+7470c27c5efdd05000608a0f95bf84aa2649fc25a887b1d6f7cc5956bc00d618  out/Counter.cfg
+504af262e33eaecbd1ce22e67f17491bf7a4ac5b1bcc60f9e61e260a665a253d  out/Counter.tla
+07e7b9071e1f77ceefc94bdac84cc220f7f39475f5c0aa56d462aba44191aa01  out/tla-verdict.json

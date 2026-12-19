@@ -1,0 +1,1 @@
+2026-12-08: the owner consented to the exit criterion: every judge that crosses the barrier gives the same verdict on the production plugin, in CI on TLA+, and every unproven construct gives its explicit refusal message.

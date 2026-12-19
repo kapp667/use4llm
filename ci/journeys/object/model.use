@@ -1,0 +1,7 @@
+model M103o
+
+class A
+attributes
+  n : Integer
+  x : OclAny
+end

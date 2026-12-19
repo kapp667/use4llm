@@ -1,0 +1,6 @@
+model Misc
+
+class C
+attributes
+  n : Integer
+end

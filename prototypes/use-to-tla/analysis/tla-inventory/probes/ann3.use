@@ -1,0 +1,26 @@
+-- Probe: a labelled operation split into segments, with the atomic refinement property.
+@tla(domain_String="'Ada' 'Bob'", invariants="every-state", refines="atomic")
+model BirthLabelled
+
+@tla(objects="2", step="new")
+class Person
+attributes
+  name : String
+operations
+  @tla(calls="2", fair="weak")
+  birth(n : String)
+  begin
+    declare free : Boolean;
+    label write:
+    free := Person.allInstances->forAll(q | q.name.isUndefined() or q.name <> n);
+    if free then
+      self.name := n
+    end
+  end
+  pre unborn: self.name.isUndefined()
+end
+
+constraints
+context Person
+  inv nameIsUnique: Person.allInstances->forAll(q |
+      self <> q and self.name.isDefined() implies self.name <> q.name)

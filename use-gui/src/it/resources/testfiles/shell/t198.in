@@ -1,0 +1,14 @@
+!create x : K
+!x.assume := 4
+!x.constants := 1
+?x.inc()
+*-> 5 : Integer
+!constants := 2
+?constants
+*-> 2 : Integer
+!assume := 3
+?assume
+*-> 3 : Integer
+?constants.allInstances()
+*-> Set{} : Set(OclVoid)
+exit

@@ -1,0 +1,4 @@
+!c := new C
+!c.skipResult()
+*Error: Result value of type `Integer' required on exit of operation `C::skipResult'.
+exit

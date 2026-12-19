@@ -1,0 +1,57 @@
+!create p : C
+!p.n := 0
+!p.d := 1
+!p.m := 0
+step p
+*Process p at label B.
+step p
+*Process p at label P1 in C::bump.
+step p
+*Process p at label P2 in C::bump.
+step p
+*[Error] 1 postcondition in operation call `C::bump(self:p)' does not hold:
+*  Small: (self.n < 5)
+*    self : C = p
+*    self.n : Integer = 6
+*    5 : Integer = 5
+*    (self.n < 5) : Boolean = false
+*  call stack at the time of evaluation:
+*    2. C::bump(self:p) [caller: self.bump()@t263.use:18:13]
+*    1. C::run(self:p) [caller: step p@<unknown>]
+c
+*Error: postcondition false in operation call `C::bump(self:p)'. The step of p is undone.
+step
+*Process p at label P2 in C::bump.
+?Tuple{n = p.n, m = p.m}
+*-> Tuple{n=1,m=0} : Tuple(n:Integer,m:Integer)
+reset
+!create p : C
+!p.n := -10
+!p.d := 1
+!p.m := 0
+step p
+*Process p at label B.
+step p
+*Process p at label P1 in C::bump.
+step p
+*Process p at label P2 in C::bump.
+step p
+*Process p at label C.
+step p
+*Process p at label D.
+step p
+*[Error] 1 postcondition in operation call `C::run(self:p)' does not hold:
+*  Few: (self.m < 50)
+*    self : C = p
+*    self.m : Integer = 111
+*    50 : Integer = 50
+*    (self.m < 50) : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::run(self:p) [caller: step p@<unknown>]
+c
+*Error: postcondition false in operation call `C::run(self:p)'.
+step
+*Process p at label D.
+?Tuple{n = p.n, m = p.m}
+*-> Tuple{n=-4,m=11} : Tuple(n:Integer,m:Integer)
+exit

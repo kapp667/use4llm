@@ -1,0 +1,1 @@
+--expect SAT --require '-> 2 : Integer' --require '-> b : A' --forbid 'null : OclVoid'

@@ -1,0 +1,13 @@
+-- A function set past 65536 maps. USE stops the evaluation with an error, so TLC must stop with an explicit error, never give a verdict.
+@tla(invariants="every-state")
+model FunBig
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv funBig: Set{1, 2}->functions(Set{1..257})->size() > 0

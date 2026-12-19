@@ -1,0 +1,50 @@
+-- Refused: a statement after a call in its step (2.11), a tail call that ends a procedure (2.9), a calls line on a procedure (2.10).
+@tla(init="World::setup", invariants="every-state")
+model CallForms
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C, p : P;
+    c := new C;
+    c.n := 0;
+    p := new P;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+operations
+  inner(k : Integer)
+  begin
+    label I1: self.n := self.n + k
+  end
+  tail()
+  begin
+    label T1: self.inner(1)
+  end
+  @tla(calls="1")
+  rec()
+  begin
+    label R1: self.n := 0
+  end
+end
+
+@tla(objects="1")
+class P
+attributes
+  c : C
+operations
+  process run()
+  begin
+    label S: self.c.inner(1);
+    self.c.n := 5;
+    label T: self.c.tail();
+    label U: self.c.rec()
+  end
+end

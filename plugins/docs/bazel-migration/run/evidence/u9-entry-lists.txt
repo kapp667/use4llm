@@ -1,0 +1,27 @@
+# entry-lists.py on the release zip of the Maven base 02a25fac (use-7.5.0-use-bin.zip) and //use-assembly:release_zip of 93880db8, then on every jar both zips hold at the same path (jars with the same bytes are not compared).
+$ entry-lists.py <maven zip> <bazel zip> entries-allow.txt
+maven: 519 entries; bazel: 519 entries; 0 differences
+PASS
+exit 0
+jars in both zips: 8
+same bytes: lib/plugins/AssociationExtend.jar
+$ entry-lists.py <maven lib/plugins/ModelValidatorPlugin.jar> <bazel lib/plugins/ModelValidatorPlugin.jar> entries-allow.txt
+maven: 2054 entries; bazel: 2054 entries; 0 differences
+PASS
+exit 0
+same bytes: lib/plugins/OCLComplexityPlugin5.1.0.jar
+same bytes: lib/plugins/ObjectToClassPlugin-2.0.jar
+$ entry-lists.py <maven lib/plugins/TlaPlugin.jar> <bazel lib/plugins/TlaPlugin.jar> entries-allow.txt
+maven: 164 entries; bazel: 164 entries; 0 differences
+PASS
+exit 0
+same bytes: lib/plugins/use-filmstrip.jar
+$ entry-lists.py <maven lib/use-core-7.5.0.jar> <bazel lib/use-core-7.5.0.jar> entries-allow.txt
+maven: 1453 entries; bazel: 1453 entries; 0 differences
+PASS
+exit 0
+$ entry-lists.py <maven lib/use-gui.jar> <bazel lib/use-gui.jar> entries-allow.txt
+maven: 28519 entries; bazel: 28519 entries; 0 differences
+PASS
+exit 0
+exit 0

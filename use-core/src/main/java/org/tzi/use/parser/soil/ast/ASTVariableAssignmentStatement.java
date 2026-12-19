@@ -109,7 +109,14 @@ public class ASTVariableAssignmentStatement extends ASTStatement {
 	
 	@Override
 	protected MStatement generateStatement() throws CompilationFailedException {
-			
+
+		// a model constant is read-only: assigning its name would create a shadowing variable
+		if (!fSymtable.contains(fVariableName) && fContext.model() != null
+				&& fContext.model().constantType(fVariableName) != null) {
+			throw new CompilationFailedException(this, "Model constant " + StringUtil.inQuotes(fVariableName)
+					+ " cannot be assigned.");
+		}
+
 		MRValue rValue = fRValue.generate(this);
 		Type valueType = rValue.getType();
 		

@@ -1,0 +1,250 @@
+State 1:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Start", p2 |-> "Start"]
+
+State 2:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 3:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 4:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Start", p2 |-> "Start"]
+
+State 5:
+/\ k = [p1 |-> 1, p2 |-> 0]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 6:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 7:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 8:
+/\ k = [p1 |-> 0, p2 |-> 1]
+/\ n = 1
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 9:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 10:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 11:
+/\ k = [p1 |-> 1, p2 |-> 0]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 12:
+/\ k = [p1 |-> 1, p2 |-> 0]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 13:
+/\ k = [p1 |-> 0, p2 |-> 1]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 14:
+/\ k = [p1 |-> 0, p2 |-> 0]
+/\ n = 0
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 15:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 16:
+/\ k = [p1 |-> 0, p2 |-> 1]
+/\ n = 1
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 17:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Done", p2 |-> "Start"]
+
+State 18:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 19:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Start"]
+
+State 20:
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 21:
+/\ k = [p1 |-> 1, p2 |-> 0]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 22:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 23:
+/\ k = [p1 |-> 0, p2 |-> 1]
+/\ n = 1
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 24:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Start", p2 |-> "Done"]
+
+State 25:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Start", p2 |-> "Turn"]
+
+State 26:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 27:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Done", p2 |-> "Start"]
+
+State 28:
+/\ k = [p1 |-> 2, p2 |-> 1]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 29:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 30:
+/\ k = [p1 |-> 1, p2 |-> 2]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 31:
+/\ k = [p1 |-> 1, p2 |-> 1]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 32:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 33:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 34:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Start", p2 |-> "Done"]
+
+State 35:
+/\ k = [p1 |-> 2, p2 |-> 1]
+/\ n = 3
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 36:
+/\ k = [p1 |-> 2, p2 |-> 0]
+/\ n = 2
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 37:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 38:
+/\ k = [p1 |-> 2, p2 |-> 1]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 39:
+/\ k = [p1 |-> 1, p2 |-> 2]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 40:
+/\ k = [p1 |-> 1, p2 |-> 2]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 41:
+/\ k = [p1 |-> 0, p2 |-> 2]
+/\ n = 2
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 42:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 43:
+/\ k = [p1 |-> 2, p2 |-> 1]
+/\ n = 3
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 44:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 45:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Turn", p2 |-> "Turn"]
+
+State 46:
+/\ k = [p1 |-> 1, p2 |-> 2]
+/\ n = 3
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 47:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
+State 48:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Done", p2 |-> "Turn"]
+
+State 49:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Turn", p2 |-> "Done"]
+
+State 50:
+/\ k = [p1 |-> 2, p2 |-> 2]
+/\ n = 4
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+

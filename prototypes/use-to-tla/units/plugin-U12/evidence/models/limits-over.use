@@ -1,0 +1,13 @@
+-- The limits of powerset() and functions() at the empty input and at the limit (class 4.6).
+@tla(invariants="every-state")
+model LimitsOver
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv psOver: Set{1..17}->powerset()->size() > 0

@@ -1,0 +1,28 @@
+-- The entry-label counter: the body of count() opens with a labelled while, which
+-- jumps back to its own label Top after each turn, and ends with a goto back to Top that raises
+-- the bound k once. USE runs count() to n = 4, k = 4, and so must the generated spec.
+@tla(domain_Integer="0..4", invariants="every-state")
+model EntryCounter
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+  k : Integer init: 2
+operations
+  @tla(calls="1")
+  count()
+  begin
+    label Top:
+    while self.n < self.k do
+      label Inc:
+      self.n := self.n + 1
+    end;
+    label Back:
+    if self.k < 4 then
+      self.k := self.k + 2;
+      goto Top
+    end
+  end
+  pre first: self.n = 0
+end

@@ -1,0 +1,13 @@
+-- A bare pow is a Real. Only floor or round of an Integer pow has a TLA+ form.
+@tla(invariants="every-state")
+model BarePow
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv barePow: 2.pow(3) > 7.0

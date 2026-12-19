@@ -1,0 +1,2 @@
+FAIL expected 'Error: tla: PROPERTY_VIOLATED Refines after 1 steps' and exit 2 under -q, got exit 1
+exit 1
