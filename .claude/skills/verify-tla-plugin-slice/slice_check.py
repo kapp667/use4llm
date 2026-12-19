@@ -31,12 +31,12 @@ SELF_MODEL = "plugins/TlaPlugin/model/tla-plugin.use"
 class Op:
 	"""A settings step of the family. reads_real is true when its precondition or its body reads the Real attribute."""
 
-	def __init__(self, name, body, pre, reads_real):
-		self.name, self.body, self.pre, self.reads_real = name, body, pre, reads_real
+	def __init__(self, name, body, pre, reads_real, params=""):
+		self.name, self.body, self.pre, self.reads_real, self.params = name, body, pre, reads_real, params
 
 	def text(self):
 		pre = f"\n  pre {self.pre[0]}: {self.pre[1]}" if self.pre else ""
-		return f'  @tla(step="call")\n  {self.name}()\n  begin\n    {self.body}\n  end{pre}\n'
+		return f'  @tla(step="call")\n  {self.name}({self.params})\n  begin\n    {self.body}\n  end{pre}\n'
 
 
 class Inv:
@@ -49,6 +49,7 @@ OPS = [
 	Op("zero", "self.n := 0", None, False),
 	Op("boost", "self.n := 5", ("rich", "self.r > 1.0"), True),
 	Op("drift", "self.r := self.r + 0.5", None, True),
+	Op("pick", "self.n := if up then 5 else 1 endif", None, False, "up : Boolean"),
 ]
 INV_SETS = [
 	[],
@@ -60,7 +61,7 @@ HEAD = '@tla(domain_Integer="0..8", invariants="every-state")\nmodel Slice\n\n@t
 
 
 def family_cases():
-	for mask in range(16):
+	for mask in range(1 << len(OPS)):
 		ops = [o for i, o in enumerate(OPS) if mask >> i & 1]
 		for k, invs in enumerate(INV_SETS):
 			yield "ops=" + ",".join(o.name for o in ops) + f" invs={k}", ops, invs
@@ -136,9 +137,30 @@ KINDS = {"class", "attribute", "operation", "invariant", "association"}
 STATUSES = {"translated", "omitted", "removed"}
 
 
+def split_top(text):
+	"""Splits `text` at the commas that are outside quotes and brackets."""
+	parts, depth, quoted, last = [], 0, False, 0
+	for i, ch in enumerate(text):
+		if ch == '"' and text[i - 1:i] != "\\":
+			quoted = not quoted
+		elif not quoted and ch in "([{<":
+			depth += 1
+		elif not quoted and ch in ")]}>":
+			depth -= 1
+		elif not quoted and ch == "," and depth == 0:
+			parts.append(text[last:i].strip())
+			last = i + 1
+	return [p for p in [*parts, text[last:].strip()] if p]
+
+
 def info_elements(transcript):
 	"""The classes, attributes, operations, invariants and associations that USE's `info model` lists."""
-	elements, cls, section = set(), None, None
+	return info_model(transcript)[0]
+
+
+def info_model(transcript):
+	"""(elements, arity): the elements that `info model` lists, and the number of parameters of each operation, by `Class::op`."""
+	elements, arity, cls, section = set(), {}, None, None
 	for line in transcript.splitlines():
 		if m := re.match(r"^(?:abstract\s+)?class\s+(\w+)", line):
 			cls, section = m.group(1), None
@@ -154,9 +176,10 @@ def info_elements(transcript):
 			section = None
 		elif cls and section == "attributes" and (m := re.match(r"^  (\w+)\s*:", line)):
 			elements.add(("attribute", f"{cls}::{m.group(1)}"))
-		elif cls and section == "operations" and (m := re.match(r"^  (\w+)\(", line)):
+		elif cls and section == "operations" and (m := re.match(r"^  (\w+)\((.*?)\)\s*(?::.*)?$", line)):
 			elements.add(("operation", f"{cls}::{m.group(1)}"))
-	return elements
+			arity[f"{cls}::{m.group(1)}"] = len(split_top(m.group(2)))
+	return elements, arity
 
 
 def judge_slice(label, transcript, verdict, want=None):
@@ -215,8 +238,9 @@ def reads_removed(label, transcript, by):
 
 # ---- n-8: TLC's labelled graph replayed in USE on the full model --------------------------------------------------
 
-NODE = re.compile(r'^(-?\d+) \[label="(.*?)"(.*)$', re.MULTILINE)
-EDGE = re.compile(r'^(-?\d+) -> (-?\d+) \[label="(\w+)"', re.MULTILINE)
+NODE = re.compile(r'^(-?\d+) \[label="((?:[^"\\]|\\.)*)"(.*)$', re.MULTILINE)
+EDGE = re.compile(r'^(-?\d+) -> (-?\d+) \[label="((?:[^"\\]|\\.)*)"', re.MULTILINE)
+LABEL = re.compile(r"^(\w+)(?:\((.*)\))?$", re.DOTALL)
 
 
 def parse_state(label):
@@ -245,10 +269,11 @@ def use_value(v):
 	return v
 
 
-def replay_script(dot):
-	"""The script that replays every edge of the graph, and the data to judge it. Returns (script, edges, unjudged)."""
-	nodes = {m.group(1): (m.group(2), m.group(3)) for m in NODE.finditer(dot)}
-	edges = EDGE.findall(dot)
+def replay_script(dot, arity):
+	"""The script that replays every edge of the graph, and the data to judge it. `arity` gives the parameters of each
+	operation, by `Class::op`. Returns (script, edges, nodes, state, classes, unjudged)."""
+	nodes = {m.group(1): (m.group(2).replace('\\"', '"'), m.group(3)) for m in NODE.finditer(dot)}
+	edges = [(a, b, label.replace('\\"', '"')) for a, b, label in EDGE.findall(dot)]
 	inits = [n for n, (_, rest) in nodes.items() if "filled" in rest]
 	state = {n: parse_state(label) for n, (label, _) in nodes.items()}
 	adjacent = collections.defaultdict(list)
@@ -263,18 +288,39 @@ def replay_script(dot):
 				queue.append(b)
 	classes = sorted({c for s in state.values() for c in s[0]}, key=len, reverse=True)
 	script, unjudged = [], []
+	# An `init` operation builds the initial objects, and the shell has no call that builds them with TLC's names.
+	# The replay then leaves the whole graph out, and the run counts its edges as not replayed.
+	if any(any(objs for objs in state[n][0].values()) for n in inits):
+		return [], edges, nodes, state, classes, [], len(edges)
 
 	def command(a, b, label):
-		cls = next((c for c in classes if label.startswith(c + "_")), None)
+		"""The USE call of one edge. A step with parameters is called on the object and with the values that its label
+		carries, in the operator's formal order: self first, then the parameters in declaration order."""
+		m = LABEL.match(label)
+		if m is None:
+			return None, f"action {label} is not an action name with arguments"
+		name, argtext = m.groups()
+		args = split_top(argtext) if argtext is not None else []
+		cls = next((c for c in classes if name.startswith(c + "_")), None)
 		if cls is None:
-			return None, f"action {label} names no class"
+			return None, f"action {name} names no class"
 		before, after = state[a][0].get(cls, set()), state[b][0].get(cls, set())
-		if label == cls + "_new":
+		if name == cls + "_new":
 			made = sorted(after - before)
-			return (f"!create {made[0]} : {cls}", None) if len(made) == 1 else (None, f"action {label} creates {len(made)} objects")
+			return (f"!create {made[0]} : {cls}", None) if len(made) == 1 else (None, f"action {name} creates {len(made)} objects")
+		op = name[len(cls) + 1:]
+		params = arity.get(f"{cls}::{op}", 0)
+		if params and not args:
+			return None, f"action {name} is a step with {params} parameters and its label carries no argument"
+		if len(args) != (params + 1 if params else 0):
+			return None, f"action {label} carries {len(args)} arguments for an operation with {params} parameters"
+		if params:
+			if args[0] not in before or before != after:
+				return None, f"action {label} names {args[0]}, which is not alive among {sorted(before)}"
+			return f"!{args[0]}.{op}({', '.join(use_value(x) for x in args[1:])})", None
 		if len(before) != 1 or before != after:
-			return None, f"action {label} with {len(before)} objects alive"
-		return f"!{next(iter(before))}.{label[len(cls) + 1:]}()", None
+			return None, f"action {name} with {len(before)} objects alive"
+		return f"!{next(iter(before))}.{op}()", None
 
 	for k, (a, b, label) in enumerate(edges):
 		steps = path.get(a)
@@ -298,15 +344,15 @@ def replay_script(dot):
 					cls = next(c for c in classes if var.startswith(c + "_"))
 					script.append(f"?{obj}.{var[len(cls) + 1:]}")
 			script.append(f"?'END {k}'")
-	return script, edges, nodes, state, classes, unjudged
+	return script, edges, nodes, state, classes, unjudged, 0
 
 
-def replay_findings(label, dot, home, folder, source):
-	"""Replays the graph in USE and returns (findings, edges, use seconds)."""
-	script, edges, _, state, classes, unjudged = replay_script(dot)
+def replay_findings(label, dot, home, folder, source, arity):
+	"""Replays the graph in USE and returns (findings, edges replayed, edges not replayed)."""
+	script, edges, _, state, classes, unjudged, skipped = replay_script(dot, arity)
 	findings = [f"{label}: replay: {u}" for u in unjudged]
 	if not any(s.startswith("?'BEGIN") for s in script):
-		return findings, len(edges)
+		return findings, len(edges) - skipped, skipped
 	out, _ = use(home, folder, source, "\n".join(script) + "\n")
 	for k, (a, b, action) in enumerate(edges):
 		m = re.search(rf"-> 'BEGIN {k}' : String\n(.*?)(?:-> 'END {k}' : String)", out, re.DOTALL)
@@ -315,7 +361,7 @@ def replay_findings(label, dot, home, folder, source):
 				findings.append(f"{label}: replay: edge {k} {action}: USE stopped before the edge ended")
 			continue
 		block = m.group(1)
-		bad = [ln for ln in block.splitlines() if re.search(r"(?i)error|precondition|does not hold|violat|exception|invalid|undefined variable", ln)]
+		bad = [ln for ln in block.splitlines() if re.search(r"(?i)error|precondition|does not hold|violat|exception|invalid|undefined variable|mismatched input|no viable alternative", ln)]
 		if bad:
 			findings.append(f"{label}: replay: edge {k} {action}: USE refuses the call: {bad[0].strip()[:160]}")
 			continue
@@ -332,7 +378,7 @@ def replay_findings(label, dot, home, folder, source):
 					findings.append(f"{label}: replay: edge {k} {action}: objects of {name}: USE {sorted(now)}, TLC {sorted(alive.get(name, set()))}")
 			elif val != use_value(values[(kind, name)]):
 				findings.append(f"{label}: replay: edge {k} {action}: {name}.{kind}: USE {val}, TLC {use_value(values[(kind, name)])}")
-	return findings, len(edges)
+	return findings, len(edges), 0
 
 
 # ---- The cases -------------------------------------------------------------------------------------------------
@@ -344,19 +390,19 @@ def run_model(home, folder, source, tlc_jar, label, want=None):
 	try:
 		verdict = json.loads((Path(folder) / "out" / "tla-verdict.json").read_text(encoding="utf-8"))
 	except (OSError, ValueError):
-		return [f"{label}: verdict: no readable tla-verdict.json"], 0, "none"
+		return [f"{label}: verdict: no readable tla-verdict.json"], 0, "none", 0
 	if "slice" not in verdict:
-		return ([f"{label}: status: refused with no status for any element, expected a slice"] if want else []), 0, "whole:" + ",".join(sorted({r["code"] for r in verdict.get("refusals", [])}))
+		return ([f"{label}: status: refused with no status for any element, expected a slice"] if want else []), 0, "whole:" + ",".join(sorted({r["code"] for r in verdict.get("refusals", [])})), 0
 	findings = judge_slice(label, transcript, verdict, want)
 	if verdict["outcome"] == "refused":
 		refused = ",".join(sorted({r["code"] for r in verdict.get("refusals", [])}))
-		return findings + ([f"{label}: status: refused ({refused}), expected a slice that runs"] if want else []), 0, "whole:" + refused
+		return findings + ([f"{label}: status: refused ({refused}), expected a slice that runs"] if want else []), 0, "whole:" + refused, 0
 	dot, note = tlc_graph(folder, tlc_jar)
 	if dot is None:
 		findings.append(f"{label}: replay: {note}")
-		return findings, 0, verdict["outcome"]
-	more, edges = replay_findings(label, dot, home, folder, source)
-	return findings + more, edges, verdict["outcome"]
+		return findings, 0, verdict["outcome"], 0
+	more, edges, skipped = replay_findings(label, dot, home, folder, source, info_model(transcript)[1])
+	return findings + more, edges, verdict["outcome"], skipped
 
 
 def family_case(args):
@@ -430,13 +476,15 @@ def main(argv):
 				family += list(pool.map(collision_case, [(home, work / "family", tlc_jar, *c) for c in COLLISIONS]))
 			(work / "corpus").mkdir()
 			rows = list(pool.map(corpus_case, [(home, work / "corpus", tlc_jar, m, corpus) for m in models]))
-		for f, e, _ in family + rows:
+		skipped = 0
+		for f, e, _, k in family + rows:
 			findings += f
 			edges += e
-		whole = sum(1 for _, _, o in rows if o.startswith("whole:"))
+			skipped += k
+		whole = sum(1 for _, _, o, _ in rows if o.startswith("whole:"))
 		if keep:
 			subprocess.run(["cp", "-r", str(work), str(keep)], check=False)
-		summary = f"{len(family)} family cases, {len(rows)} corpus models ({len(rows) - whole} reach TLC, {whole} refused before TLC), {edges} edges replayed in USE"
+		summary = f"{len(family)} family cases, {len(rows)} corpus models ({len(rows) - whole} reach TLC, {whole} refused before TLC), {edges} edges replayed in USE" + (f", {skipped} edges not replayed" if skipped else "")
 		if findings:
 			print(f"FAIL {len(findings)} findings in {summary}")
 			for f in findings[:FINDINGS_SHOWN]:
