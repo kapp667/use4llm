@@ -18,7 +18,9 @@ import org.tzi.use.tla.api.InvariantViolated;
 import org.tzi.use.tla.api.NoError;
 import org.tzi.use.tla.api.PropertyViolated;
 import org.tzi.use.tla.api.TlcVerdict;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Removals;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -123,15 +125,14 @@ class CallRecordClaimsTest {
 	}
 
 	@Test
-	void C6_anUnlabelledWhileThatHoldsAnAwaitIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses("refuse-while-await.use", "Error: tla: UNLABELLED_WHILE_AWAIT Buf::consume: a while that holds an await with no label "
-				+ "(a while that holds an await must carry a label) is not supported.");
+	void C6_anUnlabelledWhileThatHoldsAnAwaitRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/refuse-while-await.use"), RefusalCode.UNLABELLED_WHILE_AWAIT, "Buf::consume");
 		assertClaimKillsItsMutant("b-39", "DisableUnlabelledWhileAwait");
 	}
 
 	@Test
-	void C7_anAwaitInANestedBlockIsRefusedAndNoSpecIsWritten() throws IOException {
-		assertShellRefuses("u8-block.use", "Error: tla: AWAIT_IN_NESTED_BLOCK Buf::blockwait: an await inside a nested begin ... end block is not supported.");
+	void C7_anAwaitInANestedBlockRemovesItsOperationFromTheSlice() throws IOException {
+		Removals.assertSliced(Env.model("b/u8-block.use"), RefusalCode.AWAIT_IN_NESTED_BLOCK, "Buf::blockwait");
 		assertClaimKillsItsMutant("b-46", "DisableAwaitInNestedBlock");
 	}
 

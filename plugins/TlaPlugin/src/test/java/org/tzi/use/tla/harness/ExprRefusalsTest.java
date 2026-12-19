@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Removals;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -31,33 +33,21 @@ class ExprRefusalsTest {
 		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation(mutation))), id + " fails on " + mutation);
 	}
 
-	/** The Error lines of the shell, with only the verdict file in out/ and exit code 4 under -q. */
-	private static List<String> shellRefuses(String model) throws IOException {
-		Path cwd = Env.tempDir("u11-refuse");
-		var run = UseShell.run(cwd, Optional.of(Env.model(model)), false, "tla out");
-		assertEquals(4, UseShell.exitCode(Env.tempDir("u11-refuse-q"), Env.model(model), "tla out"), run.transcript());
-		assertEquals(List.of("tla-verdict.json"), UseShell.outFiles(cwd), run.transcript());
-		return run.matching("Error: tla:");
-	}
-
 	@Test
-	void a21_aRealAttributeIsRefusedByNameAndTypeAndNoFileIsWritten() throws IOException {
-		List<String> lines = shellRefuses("a/real.use");
-		assertEquals("Error: tla: REAL_TYPE C::r: type Real of C::r is not supported.", lines.get(0), String.join("\n", lines));
+	void a21_aRealAttributeIsRemovedFromTheSliceByNameAndType() throws IOException {
+		Removals.assertSliced(Env.model("a/real.use"), RefusalCode.REAL_TYPE, "C::r");
 		assertClaimKillsItsMutant("a-21", "DisableRealType");
 	}
 
 	@Test
-	void a22_aBarePowIsRefusedWithAMessageThatNamesPowAndReal() throws IOException {
-		assertEquals(List.of("Error: tla: BARE_POW C::barePow: operation pow(Integer, Integer), whose result is a Real, is not supported."),
-				shellRefuses("a/barepow.use"));
+	void a22_aBarePowRemovesTheOperationThatHoldsIt() throws IOException {
+		Removals.assertSliced(Env.model("a/barepow.use"), RefusalCode.BARE_POW, "C::barePow");
 		assertClaimKillsItsMutant("a-22", "DisableBarePow");
 	}
 
 	@Test
-	void a23_aSortedByWithAStringKeyIsRefusedWithAMessageThatNamesTheKey() throws IOException {
-		assertEquals(List.of("Error: tla: SORT_STRING_KEY C::sortString: sortedBy over Sequence(String) with a String key is not supported."),
-				shellRefuses("a/sortstring.use"));
+	void a23_aSortedByWithAStringKeyRemovesTheOperationThatHoldsIt() throws IOException {
+		Removals.assertSliced(Env.model("a/sortstring.use"), RefusalCode.SORT_STRING_KEY, "C::sortString");
 		assertClaimKillsItsMutant("a-23", "DisableSortStringKey");
 	}
 }

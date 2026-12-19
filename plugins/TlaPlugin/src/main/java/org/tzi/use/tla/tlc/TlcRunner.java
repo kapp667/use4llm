@@ -55,8 +55,9 @@ public final class TlcRunner {
 	private static final Pattern INVARIANT = Pattern.compile("^Invariant (\\S+) is violated by the initial state:$");
 	private static final Pattern ASSIGNMENT = Pattern.compile("^(\\w+) = (.*)$");
 	private static final Pattern INITIAL = Pattern.compile("Finished computing initial states: (\\d+) distinct state");
-	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"((?:[^\"\\\\]|\\\\.)*)\"(,style = filled)?[,\\]].*$");
+	private static final Pattern DOT_NODE = Pattern.compile("^(-?\\d+) \\[label=\"([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)\"(,style = filled)?[,\\]].*$");
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
+	private static final Pattern DOT_LABEL = Pattern.compile("^.*\\[label=\"([^\"]+)\".*$");
 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
 	/** TLC names the refinement property by its definition, Abs!Spec, which the cfg checks as PROPERTY Refines. */
 	private static final Pattern ACTION_PROPERTY = Pattern.compile("^Action property (.+) is violated\\.$");
@@ -317,7 +318,11 @@ public final class TlcRunner {
 		return Optional.empty();
 	}
 
-	/** Reads the GraphViz dump of TLC's state graph. The ids are renumbered 0, 1, 2 in order of appearance. */
+	/**
+	 * Reads the GraphViz dump of TLC's state graph, or null when an edge has no action label. The ids are renumbered 0, 1, 2
+	 * in order of appearance. TLC labels an edge with the operator it split the action at, followed by that operator's
+	 * arguments when it has any, such as Buf_consume_Turn(1). Each edge keeps the operator name only.
+	 */
 	static StateGraph readGraph(String dot) {
 		Map<String, StateId> ids = new LinkedHashMap<>();
 		Map<StateId, State> states = new LinkedHashMap<>();
@@ -337,7 +342,13 @@ public final class TlcRunner {
 			if (edge.matches()) {
 				StateId from = ids.computeIfAbsent(edge.group(1), k -> new StateId(ids.size()));
 				StateId to = ids.computeIfAbsent(edge.group(2), k -> new StateId(ids.size()));
-				edges.add(new Edge(from, to));
+				Matcher label = DOT_LABEL.matcher(line);
+				if (!label.matches()) {
+					return null;
+				}
+				String action = label.group(1);
+				int args = action.indexOf('(');
+				edges.add(new Edge(from, to, args < 0 ? action : action.substring(0, args)));
 			}
 		}
 		return new StateGraph(states, initial, edges);

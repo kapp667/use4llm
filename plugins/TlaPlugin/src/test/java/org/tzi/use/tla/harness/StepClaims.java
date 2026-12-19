@@ -49,8 +49,8 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 			case "b-4" -> b4(mutant);
 			case "b-5" -> b5(mutant);
 			case "b-12", "b-13", "b-14" -> successors(mutant);
-			case "b-15" -> refused(mutant, "OUTPUT_STATEMENT", "op_print");
-			case "b-16" -> refused(mutant, "UNLABELLED_WHILE", "op_while_unlabelled");
+			case "b-15" -> removed(mutant, RefusalCode.OUTPUT_STATEMENT, "op_print");
+			case "b-16" -> removed(mutant, RefusalCode.UNLABELLED_WHILE, "op_while_unlabelled");
 			case "b-29" -> b29(mutant);
 			case "b-33" -> b33(mutant);
 			case "b-34" -> b34(mutant);
@@ -183,21 +183,20 @@ public final class StepClaims implements Function<CoverageRow, LiveClaim> {
 		return m.group(1);
 	}
 
-	// ---- b-15 and b-16: the refusal, and no spec file ----
+	// ---- b-15 and b-16: the operation is removed from the slice, and the spec of the rest is written ----
 
-	private static boolean refused(Optional<Mutation> mutant, String code, String element) {
+	private static boolean removed(Optional<Mutation> mutant, RefusalCode code, String element) {
 		Set<RefusalCode> disabled = mutant.isPresent() && mutant.get() instanceof DisableRule r ? Set.of(r.code()) : Set.of();
 		Outcome<LoweredModel> out = ReadTestPort.read(Optional.of(Models.compile(Env.model("b/probe-soil.use"))), new NoConstants(), disabled);
-		boolean refusal = out instanceof Refused<LoweredModel> refused && refused.refusals().toList().stream()
-				.anyMatch(r -> r.code().name().equals(code) && (r.site().element().equals(element) || r.site().element().endsWith("::" + element)));
+		boolean removal = Removal.removed(out, code, element);
 		if (mutant.isPresent()) {
-			return refusal;
+			return removal;
 		}
 		Path cwd = Env.tempDir("claim-" + code);
 		var run = UseShell.run(cwd, Optional.of(Env.model("b/probe-soil.use")), false, "tla out");
-		boolean line = run.lines().stream().anyMatch(l -> l.contains("tla: " + code + " ") && l.contains(element));
+		boolean line = run.lines().stream().anyMatch(l -> l.contains("tla: slice removed=") && l.contains(element + "(" + code + ")"));
 		try (var files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : java.util.stream.Stream.<Path>empty()) {
-			return refusal && line && files.noneMatch(p -> p.toString().endsWith(".tla") || p.toString().endsWith(".cfg"));
+			return removal && line && files.filter(p -> p.toString().endsWith(".tla") || p.toString().endsWith(".cfg")).count() == 2;
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

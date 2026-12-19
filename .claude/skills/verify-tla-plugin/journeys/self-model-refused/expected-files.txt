@@ -1,1 +1,3 @@
-320d8f7e8c392b6e525feeba8bb505eb36e0a45956ab03d6ac579473071651ea  out/tla-verdict.json
+374c78aa955c105f64d1bb9a2fbd628294cbb8db97f7ed8f6459af4bec9402e3  out/TlaPlugin.cfg
+8fcd33d59f0f2a8ac18ceff3b69b503f45adc75ea3c79133e72ee129024ce82a  out/TlaPlugin.tla
+2a610b076ae21c295b3d72838f0f6ec8cb03b28da6b8808e4c040728857a4696  out/tla-verdict.json

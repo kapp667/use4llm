@@ -1,0 +1,11 @@
+@tla(domain_Integer="0..5")
+model EmptyAbstract
+
+@tla(objects="1", step="new")
+abstract class Counter
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context Counter inv Small: self.n <= 4

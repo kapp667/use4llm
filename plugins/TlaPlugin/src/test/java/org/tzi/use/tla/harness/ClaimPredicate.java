@@ -24,4 +24,8 @@ public sealed interface ClaimPredicate {
 
 	record Refused(RefusalCode code, String element) implements ClaimPredicate {
 	}
+
+	/** The read port returns Ok and the slice entry of the element is RemovedByCode whose first cause has the code. */
+	record Removed(RefusalCode code, String element) implements ClaimPredicate {
+	}
 }

@@ -66,7 +66,8 @@
       "coords": "org.tzi.use:use-plugin-tla",
       "ep_path": [
         "com.google.errorprone:error_prone_core:2.41.0",
-        "io.github.eisop:dataflow-errorprone:3.41.0-eisop1"
+        "io.github.eisop:dataflow-errorprone:3.41.0-eisop1",
+        "com.uber.nullaway:nullaway:0.13.8"
       ],
       "errorprone": true,
       "errorprone_version": "2.41.0",
@@ -81,7 +82,7 @@
         "-Werror",
         "-XDcompilePolicy=simple",
         "--should-stop=ifError=FLOW",
-        "-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR"
+        "-Xplugin:ErrorProne -XepOpt:CheckReturnValue:Packages=org.tzi.use.tla -Xep:CheckReturnValue:ERROR -Xep:UnusedVariable:ERROR -Xep:NullAway:ERROR -XepOpt:NullAway:AnnotatedPackages=org.tzi.use.tla.read.slice"
       ],
       "processors": [],
       "values": [
@@ -127,7 +128,8 @@
         "verify-tla-plugin-model",
         "verify-tla-plugin-pipeline",
         "verify-tla-plugin-process",
-        "verify-tla-plugin-refines"
+        "verify-tla-plugin-refines",
+        "verify-tla-plugin-slice"
       ]
     },
     "plugins/assembly-checks": {
@@ -337,6 +339,7 @@
         "com.gluonhq.attach:util:4.0.17",
         "com.google.errorprone:error_prone_annotations:2.41.0",
         "com.google.errorprone:error_prone_core:2.41.0",
+        "com.uber.nullaway:nullaway:0.13.8",
         "com.google.guava:failureaccess:1.0.3",
         "com.google.guava:guava:33.5.0-jre",
         "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",

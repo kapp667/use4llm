@@ -256,11 +256,13 @@ class CollectionClaimsTest {
 		Path none = ChoiceJudges.modelFile("models/step-nodomain.use");
 		Path cwd = Env.tempDir("u12-step-none");
 		var run = UseShell.run(cwd, Optional.of(none), false, "tla out");
-		List<String> errors = run.matching("Error: tla:");
+		List<String> slice = run.matching("tla: slice removed=");
+		assertEquals(1, slice.size(), run.transcript());
+		assertTrue(slice.get(0).contains("C::add(UNKNOWN_MODEL_ELEMENT)"), slice.get(0));
+		List<String> errors = run.matching("Error: tla: GENERATED_PARTIAL");
 		assertEquals(1, errors.size(), run.transcript());
-		assertTrue(errors.get(0).startsWith("Error: tla: UNKNOWN_MODEL_ELEMENT C::add") && errors.get(0).contains("a parameter of a settings step with no domain"), errors.get(0));
-		assertEquals(4, UseShell.exitCode(Env.tempDir("u12-step-noneq"), none, "tla out"), run.transcript());
-		assertFalse(Files.exists(cwd.resolve("out")) && !specFiles(cwd.resolve("out")).isEmpty(), "no spec is written");
+		assertTrue(errors.get(0).contains("C::add"), errors.get(0));
+		assertEquals(3, UseShell.exitCode(Env.tempDir("u12-step-noneq"), none, "tla out"), run.transcript());
 	}
 
 	/** A model that calls none of the new operators keeps its spec text: each prelude operator is written only when the module calls it. */

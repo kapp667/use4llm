@@ -1,0 +1,31 @@
+-- One process whose steps fire: its action is labelled W_run_next in TLC's graph.
+@tla(init="Lock::setup", invariants="every-state")
+model ProcFires
+
+@tla(objects="1")
+class Lock
+attributes
+  free : Boolean
+operations
+  setup()
+  begin
+    declare w : W;
+    self.free := true;
+    w := new W;
+    w.l := self
+  end
+end
+
+@tla(objects="1")
+class W
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false;
+    label Rel: self.l.free := true
+  end
+end
+

@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: slice removed=none omitted=none
 Error: tla: INVARIANT_VIOLATED EnP2 after 1 steps
 cmds.cmd> 
 use> 

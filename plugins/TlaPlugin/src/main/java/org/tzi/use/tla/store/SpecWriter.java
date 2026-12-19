@@ -151,12 +151,27 @@ public final class SpecWriter {
 		}
 	}
 
+	private static String entry(org.tzi.use.tla.api.SliceEntry e) {
+		String head = "{\"kind\":" + quote(e.element().kind().name().toLowerCase(java.util.Locale.ROOT)) + ",\"element\":" + quote(e.element().toString())
+				+ ",\"status\":";
+		return head + switch (e.status()) {
+			case org.tzi.use.tla.api.Translated x -> quote("translated");
+			case org.tzi.use.tla.api.Omitted o -> quote("omitted") + ",\"reason\":" + quote(o.reason().name().toLowerCase(java.util.Locale.ROOT));
+			case org.tzi.use.tla.api.RemovedByCode c -> quote("removed") + ",\"code\":" + quote(c.causes().head().code().name());
+			case org.tzi.use.tla.api.RemovedByDependency d -> quote("removed") + ",\"depends\":" + quote(d.reads().toString());
+		} + "}";
+	}
+
 	private static String json(RunVerdict v) {
 		StringBuilder out = new StringBuilder("{\"schema\":1,\"model\":");
 		out.append(v.model().map(SpecWriter::quote).orElse("null"));
 		out.append(",\"outcome\":").append(quote(v.outcome().json())).append(",\"exit_status\":").append(v.outcome().status());
 		v.counts().ifPresent(c -> out.append(",\"distinct_states\":").append(c.distinct()).append(",\"initial_states\":")
 				.append(c.initial()).append(",\"actions\":").append(quoteAll(v.actions())));
+		v.slice().ifPresent(s -> out.append(",\"slice\":[").append(String.join(",", s.entries().stream().map(SpecWriter::entry).toList())).append(']'));
+		v.neverEnabled().ifPresent(n -> out.append(",\"never_enabled\":").append(quoteAll(n.stream().map(Object::toString).toList())));
+		v.unexpected().ifPresent(n -> out.append(",\"unexpected\":").append(quoteAll(n.stream().map(Object::toString).toList())));
+		v.expectedTranslated().ifPresent(n -> out.append(",\"expected_translated\":").append(quoteAll(n)));
 		if (!v.violated().isEmpty()) {
 			out.append(",\"violated\":").append(quoteAll(v.violated()));
 		}

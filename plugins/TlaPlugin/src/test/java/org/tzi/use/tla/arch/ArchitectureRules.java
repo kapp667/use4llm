@@ -59,9 +59,14 @@ final class ArchitectureRules {
 		return noClasses().that(not(isTestPort())).should().dependOnClassesThat(isTestPort()).allowEmptyShould(true);
 	}
 
-	/** R5: only the USE adapter and the shell use USE. */
+	/**
+	 * R5: only the USE adapter and the shell use USE. The packages are exact: a table pattern "p.." names the package p
+	 * alone, so a subpackage such as the slicer's does not inherit the permission.
+	 */
 	static ArchRule useOnlyInAdapterAndShell() {
-		return noClasses().that().resideOutsideOfPackages(ArchParameters.load().useAllowed().toArray(String[]::new))
+		String[] exact = ArchParameters.load().useAllowed().stream().map(p -> p.endsWith("..") ? p.substring(0, p.length() - 2) : p)
+				.toArray(String[]::new);
+		return noClasses().that().resideOutsideOfPackages(exact)
 				.should().dependOnClassesThat(resideInAPackage("org.tzi.use..").and(not(resideInAPackage("org.tzi.use.tla.."))))
 				.allowEmptyShould(true);
 	}

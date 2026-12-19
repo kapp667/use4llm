@@ -76,13 +76,13 @@ class SelfModelUseTest {
 	}
 
 	@Test
-	void afterInitTheModelHoldsTheElevenOutcomesOfTheVerdictFileAndTheMethodsOfSpecWriter() {
+	void afterInitTheModelHoldsTheTwelveOutcomesOfTheVerdictFileAndTheMethodsOfSpecWriter() {
 		Run run = use(withBuild("check", "? VerdictOutcome.allInstances()->size()",
 				"? VerdictOutcome.allInstances()->sortedBy(o | o.name)->sortedBy(o | o.status)->iterate(o; acc : String = '' | acc.concat(o.name).concat('=').concat(o.status.toString()).concat(';'))",
 				"? Method.allInstances()->select(m | m.name = 'writeVerdict' or m.name = 'deleteVerdict')->collect(m | m.port.name.concat(' ').concat(m.name).concat(' ').concat(m.returns).concat(' ').concat(m.params))->sortedBy(s | s)->iterate(s; acc : String = '' | acc.concat(s).concat(';'))"));
 		assertCleanCheck(run);
-		assertEquals(List.of("-> 11 : Integer",
-				"-> 'generated=0;pass=0;internal_error=2;partial_pass=3;refused=4;timeout=5;assumption_false=10;deadlock=11;invariant_violated=12;property_violated=13;evaluation_error=14;' : String",
+		assertEquals(List.of("-> 12 : Integer",
+				"-> 'generated=0;pass=0;internal_error=2;generated_partial=3;partial_pass=3;refused=4;timeout=5;assumption_false=10;deadlock=11;invariant_violated=12;property_violated=13;evaluation_error=14;' : String",
 				"-> 'org.tzi.use.tla.store.SpecWriter deleteVerdict org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>> java.nio.file.Path;"
 						+ "org.tzi.use.tla.store.SpecWriter writeVerdict org.tzi.use.tla.api.Outcome<java.nio.file.Path> org.tzi.use.tla.api.RunVerdict,java.nio.file.Path;' : String"),
 				run.lines().stream().filter(l -> l.startsWith("-> ")).toList());
@@ -123,21 +123,19 @@ class SelfModelUseTest {
 	}
 
 	@Test
-	void thePluginRefusesItsOwnModelWithExplicitErrorLinesAndWritesNoFile() throws IOException {
+	void thePluginSlicesItsOwnModelAndNamesEachRemovedElementInTheSliceLine() throws IOException {
 		Path out = Env.tempDir("tla-out").resolve("tla-out");
 		Run run = use(withBuild("tla " + out));
-		List<String> refusals = run.matching("Error: ");
-		assertFalse(refusals.isEmpty(), "a model that the plugin cannot lower must be refused with an error: " + run.transcript());
-		assertTrue(refusals.stream().allMatch(l -> NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))),
-				refusals.toString());
-		for (String cls : List.of("Component", "Method", "Run")) {
-			assertTrue(refusals.stream().anyMatch(l -> l.contains(" " + cls + "::")), "no refusal names class " + cls);
-		}
-		if (Files.exists(out)) {
-			try (Stream<Path> files = Files.list(out)) {
-				assertEquals(List.of("tla-verdict.json"), files.map(p -> p.getFileName().toString()).toList(),
-						"the verdict file is the only file that a refused model may leave");
-			}
+		List<String> slice = run.matching("tla: slice removed=");
+		assertEquals(1, slice.size(), "one slice line: " + run.transcript());
+		assertFalse(slice.get(0).startsWith("tla: slice removed=none"), "the self-model keeps a construct that U3 cannot lower: " + slice.get(0));
+		assertEquals(1, run.matching("Error: tla: GENERATED_PARTIAL ").size(), run.transcript());
+		assertTrue(run.matching("Error: ").stream().allMatch(l -> l.startsWith("Error: tla: GENERATED_PARTIAL ")
+				|| NAMED.stream().anyMatch(code -> l.startsWith("Error: tla: " + code + " "))), run.matching("Error: ").toString());
+		assertTrue(Files.exists(out), "a slice writes its spec");
+		try (Stream<Path> files = Files.list(out)) {
+			List<String> names = files.map(p -> p.getFileName().toString()).toList();
+			assertTrue(names.stream().anyMatch(n -> n.endsWith(".tla")) && names.contains("tla-verdict.json"), names.toString());
 		}
 	}
 }

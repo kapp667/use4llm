@@ -36,7 +36,7 @@ final class CheckPlanner {
 		if (!refusals.isEmpty()) {
 			return refused(refusals);
 		}
-		Program program = new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD);
+		Program program = new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD, in.slice());
 		if (emitChecked(program) instanceof Refused<GeneratedSpec> clash) {
 			return new Refused<>(clash.refusals());
 		}

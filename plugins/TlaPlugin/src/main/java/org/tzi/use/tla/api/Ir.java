@@ -70,7 +70,12 @@ public final class Ir {
 	}
 
 	/** An attribute of a class. */
-	public record AttrRef(ClassRef cls, String name) {
+	public record AttrRef(ClassRef cls, String name) implements ElementRef {
+		@Override
+		public ElementKind kind() {
+			return ElementKind.ATTRIBUTE;
+		}
+
 		@Override
 		public String toString() {
 			return cls.name() + "::" + name;

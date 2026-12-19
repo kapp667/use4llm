@@ -72,9 +72,9 @@ A resilient plugin omits elements. So the useful question is what each omission 
 
 | Category | Examples | Effect on behaviors | TLC verdicts that stay valid | Traces usable in end-to-end tests |
 |---|---|---|---|---|
-| 1. Property not checked | Postcondition, inactive, negated or existential invariant | Same behaviors, fewer checks | All, for the properties that are checked | Yes |
+| 1. Property not checked | Inactive, negated or existential invariant | Same behaviors, fewer checks | All, for the properties that are checked | Yes |
 | 2. Dead declaration | An enumeration, signal or data type that no translated element uses | Same behaviors | All | Yes |
-| 3. Closed slice | An operation or a class, with everything that refers to it | Fewer behaviors. The slice is an under-approximation | Counterexamples stay real. "Holds within bounds" holds for the slice only | Yes. Coverage is incomplete, and the report says so |
+| 3. Closed slice | An operation or a class, with everything that refers to it. An operation with a postcondition | Fewer behaviors. The slice is an under-approximation | Counterexamples stay real. "Holds within bounds" holds for the slice only | Yes. Coverage is incomplete, and the report says so |
 | 4. Guard or type | A precondition clause ignored, an enumeration widened to a string, a `for` body skipped | More or different behaviors | None. Counterexamples can be false | No. Paths can be impossible in the real model |
 
 Categories 1, 2 and 3 are safe. Category 4 never is. A flag that "builds from what it can handle" without this distinction would give false greens and false reds. This project exists to remove that kind of verdict.
@@ -96,7 +96,7 @@ The plugin never refuses a model whole again.
 
 A slice changes what a green verdict means. "Holds within bounds, on slice T" is not "holds within bounds". The target keeps the guarantee only if every rule below holds. The first four rules come from the first version of this diagnostic. The last four are new at U12.
 
-1. The plugin omits only categories 1, 2 and 3.
+1. The plugin omits only categories 1, 2 and 3. A postcondition is category 3, not 1. USE fails and undoes a call whose postcondition is false: on the fork, a second `inc()` under `post: self.x < 2` prints "postcondition false in operation call" and leaves `x` at 1 (measured). A spec without the postcondition has more behaviors, so the plugin removes the operation as category 3.
 2. The plugin treats a category 4 element inside a kept element as a removal of the kept element. If that element is `Init`, the slice is empty, and the run is refused with `VACUOUS_RUN`.
 3. The dependency analysis is transitive. A kept invariant that reads an attribute of a removed class is removed too.
 4. Every verdict carries its scope. Under `-q`, a partial pass exits with a status distinct from a full pass.

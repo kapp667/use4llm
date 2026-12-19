@@ -8,6 +8,7 @@ public enum VerdictOutcome {
 	GENERATED("generated", 0),
 	PASS("pass", 0),
 	INTERNAL_ERROR("internal_error", 2),
+	GENERATED_PARTIAL("generated_partial", 3),
 	PARTIAL_PASS("partial_pass", 3),
 	REFUSED("refused", 4),
 	TIMEOUT("timeout", 5),

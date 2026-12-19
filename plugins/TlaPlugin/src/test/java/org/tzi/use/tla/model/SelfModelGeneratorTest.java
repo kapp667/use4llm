@@ -194,7 +194,7 @@ class SelfModelGeneratorTest {
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		for (String path : GENERATED_FILES) {
 			if (path.endsWith("components.tsv")) {
-				assertTrue(run.file(path).contains("read\torg.tzi.use.tla.read\t\tcom.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..,org.tzi.use.util.Log\n"));
+				assertTrue(run.file(path).contains("read\torg.tzi.use.tla.read\torg.tzi.use.tla.read.slice.Slicer\tcom.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..,org.tzi.use.util.Log\n"));
 			} else {
 				assertEquals(base.file(path), run.file(path), path + " must not change");
 			}
@@ -233,14 +233,14 @@ class SelfModelGeneratorTest {
 	}
 
 	@Test
-	void theGeneratedVerdictOutcomeHoldsTheElevenOutcomesOfTheSpecInStatusOrder() {
+	void theGeneratedVerdictOutcomeHoldsTheTwelveOutcomesOfTheSpecInStatusOrder() {
 		String text = Generated.ofCommittedModel().file(GENERATED_FILES.get(1));
 		List<String> rows = new ArrayList<>();
 		Matcher m = Pattern.compile("(?m)^\t([A-Z][A-Z0-9_]*)\\(\"([a-z_]+)\", (\\d+)\\)[,;]$").matcher(text);
 		while (m.find()) {
 			rows.add(m.group(1) + " " + m.group(2) + " " + m.group(3));
 		}
-		assertEquals(List.of("GENERATED generated 0", "PASS pass 0", "INTERNAL_ERROR internal_error 2", "PARTIAL_PASS partial_pass 3", "REFUSED refused 4",
+		assertEquals(List.of("GENERATED generated 0", "PASS pass 0", "INTERNAL_ERROR internal_error 2", "GENERATED_PARTIAL generated_partial 3", "PARTIAL_PASS partial_pass 3", "REFUSED refused 4",
 				"TIMEOUT timeout 5", "ASSUMPTION_FALSE assumption_false 10", "DEADLOCK deadlock 11",
 				"INVARIANT_VIOLATED invariant_violated 12", "PROPERTY_VIOLATED property_violated 13",
 				"EVALUATION_ERROR evaluation_error 14"), rows);
@@ -252,6 +252,15 @@ class SelfModelGeneratorTest {
 		Path model = Generated.editedModel(t -> t.replaceFirst("\\be : Entry", "e : Entry, vx : VerdictOutcome").replace("    run := new Run;",
 				"    vx := new VerdictOutcome; vx.name := 'zz_extra'; vx.status := 4;\n    run := new Run;"));
 		Generated.Run run = Generated.generate(model, Env.tempDir("same-status"));
+		assertEquals(3, run.exit(), () -> "stderr: " + run.stderr());
+		assertTrue(run.stderr().contains("generate: model check failed: VerdictOutcome::OneStatusPerOutcome"), run.stderr().toString());
+	}
+
+	@Test
+	void aThirdOutcomeWithStatusThreeIsRefusedByTheInvariantOfTheModel() {
+		Path model = Generated.editedModel(t -> t.replaceFirst("\\be : Entry", "e : Entry, vx : VerdictOutcome").replace("    run := new Run;",
+				"    vx := new VerdictOutcome; vx.name := 'zz_extra'; vx.status := 3;\n    run := new Run;"));
+		Generated.Run run = Generated.generate(model, Env.tempDir("third-partial"));
 		assertEquals(3, run.exit(), () -> "stderr: " + run.stderr());
 		assertTrue(run.stderr().contains("generate: model check failed: VerdictOutcome::OneStatusPerOutcome"), run.stderr().toString());
 	}

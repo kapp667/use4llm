@@ -17,7 +17,10 @@ ROOT = os.environ.get("U1_SOURCE_ROOT", "")
 GIT_ENV = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "safe.directory", "GIT_CONFIG_VALUE_0": "*"}
 EP = "com.google.errorprone:error_prone_core"
 DATAFLOW = "io.github.eisop:dataflow-errorprone"
-FLAGS = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR"]
+NULLAWAY = "com.uber.nullaway:nullaway"
+# U16 added NullAway, on the slice package only, to the TlaPlugin library.
+FLAGS = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR",
+         "-Xep:NullAway:ERROR", "-XepOpt:NullAway:AnnotatedPackages=org.tzi.use.tla.read.slice"]
 PLUGIN_ARG = "-Xplugin:ErrorProne " + " ".join(FLAGS)
 TLA = "plugins/TlaPlugin"
 
@@ -69,7 +72,7 @@ class LotA(unittest.TestCase):
             if m["path"] == TLA:
                 self.assertTrue(jv["errorprone"])
                 self.assertEqual(jv["ep_flags"], FLAGS)
-                self.assertEqual(jv["ep_path"], [EP, DATAFLOW])
+                self.assertEqual(jv["ep_path"], [EP, DATAFLOW, NULLAWAY])
                 self.assertTrue(jv["lint_werror"])
                 self.assertEqual(jv["processors"], [])
             else:
@@ -96,7 +99,7 @@ class LotA(unittest.TestCase):
         self.assertTrue(got["errorprone"])
         self.assertEqual(got["errorprone_version"], "2.41.0")
         self.assertEqual(got["javacopts"], ["-Xlint:all", "-Werror", "-XDcompilePolicy=simple", "--should-stop=ifError=FLOW", PLUGIN_ARG])
-        self.assertEqual([x.rsplit(":", 1)[0] for x in got["ep_path"]], [EP, DATAFLOW])
+        self.assertEqual([x.rsplit(":", 1)[0] for x in got["ep_path"]], [EP, DATAFLOW, NULLAWAY])
         self.assertEqual(got["ep_path"][0].rsplit(":", 1)[1], "2.41.0")
 
     def test_a14_the_ci_job_runs_ep_aquery_on_a_dump_with_param_files_after_the_build(self):

@@ -47,6 +47,10 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	private Optional<Integer> steps = Optional.empty();
 	private Optional<String> message = Optional.empty();
 	private final List<Refusal> refusals = new ArrayList<>();
+	private Optional<org.tzi.use.tla.api.Slice> slice = Optional.empty();
+	private Optional<List<org.tzi.use.tla.api.ElementRef>> neverEnabled = Optional.empty();
+	private Optional<List<org.tzi.use.tla.api.ElementRef>> unexpected = Optional.empty();
+	private Optional<List<String>> expectedTranslated = Optional.empty();
 
 	@Override
 	public void performCommand(IPluginShellCmd cmd) {
@@ -81,7 +85,8 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		if (refusals.stream().anyMatch(r -> r.code() == RefusalCode.OUTPUT_UNWRITABLE)) {
 			return;
 		}
-		RunVerdict verdict = new RunVerdict(name, outcome, counts, actions, violated, steps, message, refusals);
+		RunVerdict verdict = new RunVerdict(name, outcome, counts, actions, violated, steps, message, refusals, slice, neverEnabled, unexpected,
+				expectedTranslated);
 		if (SpecWriter.writeVerdict(verdict, args.outDir()) instanceof Refused<Path> refused) {
 			Reporter.refusals(refused.refusals().toList());
 		}
@@ -95,15 +100,22 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		steps = Optional.empty();
 		message = Optional.empty();
 		refusals.clear();
+		slice = Optional.empty();
+		neverEnabled = Optional.empty();
+		unexpected = Optional.empty();
+		expectedTranslated = Optional.empty();
 	}
 
 	private void run(Session session, Optional<String> name, Args args) {
 		Outcome<LoweredModel> read = ModelReader.read(session);
 		if (read instanceof Refused<LoweredModel> refused) {
+			slice = refused.slice();
 			refuse(refused.refusals().toList(), name, args.outDir());
 			return;
 		}
 		LoweredModel lowered = ((Ok<LoweredModel>) read).value();
+		slice = Optional.of(lowered.slice());
+		Reporter.slice(lowered.slice());
 		Outcome<GeneratedSpec> generated = TlaGenerator.generate(lowered);
 		if (generated instanceof Refused<GeneratedSpec> refused) {
 			refuse(refused.refusals().toList(), name, args.outDir());
@@ -116,9 +128,14 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			return;
 		}
 		SpecFiles files = ((Ok<SpecFiles>) written).value();
-		outcome = VerdictOutcome.GENERATED;
 		if (args.check()) {
+			outcome = VerdictOutcome.GENERATED;
 			checkWith(files, args, name, lowered, spec);
+		} else if (lowered.slice().whole()) {
+			outcome = VerdictOutcome.GENERATED;
+		} else {
+			outcome = VerdictOutcome.GENERATED_PARTIAL;
+			Reporter.generatedPartial(lowered.slice());
 		}
 	}
 
@@ -128,18 +145,37 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.none())), name, args.outDir());
 			return;
 		}
-		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(false, args.timeout()));
+		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(true, args.timeout()));
+		List<org.tzi.use.tla.api.ElementRef> removedSteps = lowered.slice().removedSteps();
+		String removedText = String.join(", ", removedSteps.stream().map(Object::toString).toList());
 		if (verdict instanceof Refused<TlcVerdict> refused) {
 			refuse(refused.refusals().toList(), name, args.outDir());
 		} else if (verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof NoError done) {
-			Reporter.scope(done, spec.actions(), lowered, spec);
-			outcome = VerdictOutcome.PASS;
-			counts = Optional.of(done);
+			org.tzi.use.tla.api.StateGraph graph = done.graph().orElseThrow(() -> new PluginError("TlcRunner returned no state graph"));
+			org.tzi.use.tla.api.RunScope scope = org.tzi.use.tla.api.RunScope.of(lowered.slice(), spec, graph, args.expected());
+			Reporter.scope(done, spec.actions(), scope.neverEnabled(), spec);
+			counts = Optional.of(new NoError(done.distinct(), done.initial(), Optional.empty()));
 			actions = spec.actions();
+			neverEnabled = Optional.of(scope.neverEnabled());
+			if (args.expected().isPresent()) {
+				unexpected = Optional.of(scope.unexpected());
+				expectedTranslated = Optional.of(scope.expectedButTranslated());
+				Reporter.expectedButTranslated(scope.expectedButTranslated());
+			}
 			if (done.distinct() == done.initial()) {
 				refuse(List.of(Refusal.of(RefusalCode.ONLY_INITIAL_STATES, Site.of(spec.main().name().value()), done.distinct(),
 						actions.isEmpty() ? "Next declares no action" : "no action of Next leads to a new state")), name, args.outDir());
+				return;
 			}
+			outcome = scope.outcome();
+			if (outcome == VerdictOutcome.PARTIAL_PASS) {
+				Reporter.partialPass(scope, lowered.slice(), args.expected().isPresent());
+			}
+		} else if (verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof org.tzi.use.tla.api.Deadlock && !removedSteps.isEmpty()) {
+			refuse(List.of(Refusal.of(RefusalCode.DEADLOCK_ON_SLICE, Site.of(spec.main().name().value()), removedText)), name, args.outDir());
+		} else if (verdict instanceof Ok<TlcVerdict> ok && ok.value() instanceof PropertyViolated p && !removedSteps.isEmpty()) {
+			refuse(List.of(Refusal.of(RefusalCode.PROPERTY_ON_SLICE, Site.of(spec.main().name().value()), String.join(", ", p.names()), removedText)),
+					name, args.outDir());
 		} else if (verdict instanceof Ok<TlcVerdict> ok) {
 			found(ok.value());
 			Reporter.verdict(ok.value(), outcome);
@@ -199,9 +235,10 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	}
 
 	/** The parsed command line: the output folder, whether to check, and the jar path of -tlc. */
-	private record Args(Path outDir, boolean check, Optional<Path> tlcJar, int timeout) {
+	private record Args(Path outDir, boolean check, Optional<Path> tlcJar, int timeout, Optional<org.tzi.use.tla.api.ExpectedSlice> expected) {
 		static Args parse(String[] words) {
 			boolean check = false;
+			Optional<org.tzi.use.tla.api.ExpectedSlice> expected = Optional.empty();
 			Optional<Path> jar = Optional.empty();
 			Path out = null;
 			int timeout = TIMEOUT_SECONDS;
@@ -217,6 +254,12 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 						if (timeout < 1) {
 							throw new IllegalArgumentException(w);
 						}
+					}
+					case "-expect" -> {
+						if (i + 1 >= words.length) {
+							throw new IllegalArgumentException(w);
+						}
+						expected = Optional.of(expectFile(Path.of(words[++i])));
 					}
 					case "-tlc" -> {
 						if (i + 1 >= words.length) {
@@ -235,7 +278,20 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			if (out == null) {
 				throw new IllegalArgumentException("no output directory");
 			}
-			return new Args(out, check, jar, timeout);
+			if (expected.isPresent() && !check) {
+				throw new IllegalArgumentException("-expect without -check");
+			}
+			return new Args(out, check, jar, timeout, expected);
+		}
+
+		/** The non-blank lines of the -expect file, stripped, each naming one element as the verdict file names it. */
+		private static org.tzi.use.tla.api.ExpectedSlice expectFile(Path file) {
+			try {
+				return new org.tzi.use.tla.api.ExpectedSlice(java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8).stream()
+						.map(String::strip).filter(l -> !l.isEmpty()).toList());
+			} catch (java.io.IOException | java.io.UncheckedIOException e) {
+				throw new IllegalArgumentException("-expect " + file, e);
+			}
 		}
 
 		/**
@@ -245,7 +301,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		static List<Path> folders(String[] words) {
 			List<Path> found = new ArrayList<>();
 			for (int i = 0; i < words.length; i++) {
-				if ("-tlc".equals(words[i])) {
+				if ("-tlc".equals(words[i]) || "-expect".equals(words[i])) {
 					i++;
 				} else if (!words[i].startsWith("-")) {
 					found.add(Path.of(words[i]));

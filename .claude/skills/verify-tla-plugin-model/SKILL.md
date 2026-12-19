@@ -46,7 +46,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 | Case | Model | What it proves |
 | --- | --- | --- |
-| `init` | real | `check` after `init` gives 19 invariants and 0 failures, with no `N/A`. The diagram has 6 components, 68 refusals, 13 methods and 2 entries |
+| `init` | real | `check` after `init` gives 20 invariants and 0 failures, with no `N/A`. The diagram has 7 components, 72 refusals, 14 methods and 2 entries |
 | `steps` | real | The `Run` steps reach `refused` with `files=false` and `exitCode=4`, then `done` with `files=true` and `exitCode=0`, with 0 failures |
 | `sat` | `no-r14`, `no-r10-usage` | `cmds/sat.properties` is SATISFIABLE and USE's `check` on that state prints 0 failures. The bounds are 2 to 3 components named from `shell`, `core` and `read`, 2 to 3 ports, and 2 to 3 `Uses` links |
 | `unsat` | same | `cmds/unsat.properties` is UNSATISFIABLE. The bounds are the components `core`, `read` and `store` with at least one `Uses` link, so R2 holds over every state of that scope |
@@ -58,7 +58,11 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 | `broken-r2-dropped` | `r2-dropped` and the two above | Without R2, `unsat.properties` becomes SATISFIABLE, so the `unsat` row depends on R2 |
 | `broken-contradiction` | `contradiction` and the two above | An invariant that never holds makes `sat.properties` unsatisfiable, so the `sat` row can fail |
 | `broken-step` | `step-wrong-exit` | A `writeOk` that sets exit code 2 breaks `DoneHasSpec` |
-| `broken-outcome-status` | `outcome-duplicate-status` | A `timeout` outcome with status 4, the status of `refused`, breaks `OneStatusPerOutcome`. Only status 0 may repeat, for `pass` and `generated` |
+| `broken-outcome-status` | `outcome-duplicate-status` | A `timeout` outcome with status 4, the status of `refused`, breaks `OneStatusPerOutcome`. Only status 0 and status 3 may repeat, each for two outcomes: `pass` and `generated`, `partial_pass` and `generated_partial` |
+| `broken-partial-status` | `partial-status` | `generated_partial` with status 6 breaks `PartialOutcomesExit3` alone |
+| `broken-third-partial` | `third-partial` | A third outcome with status 3 breaks `OneStatusPerOutcome` alone |
+| `broken-r2-read-other-port` | `read-other-port` | `read` using the port `TlaGenerator` as well as `Slicer` breaks `R2_OnlyShellUsesPorts` alone |
+| `broken-r7-slice-fs` | `slice-fs` | `slice.effects := Set{'fs'}` fails `R7_EffectHomes` and `R7_PureCoreAndApi`, and no other invariant |
 | `broken-r7-core-fs` | `core-fs` | `core.effects := Set{'fs'}` fails `R7_EffectHomes` and `R7_PureCoreAndApi`, and no other invariant |
 | `broken-r7-effect-open` | `effect-open` | An effect outside the closed list (`network` in `store`) fails `R7_EffectsClosed` alone |
 | `broken-r7-console-in-read` | `console-in-read` | `console` in `read` fails `R7_EffectHomes` and `R14_ConsoleOwner` (`read` has no owner class) |
@@ -79,7 +83,7 @@ The run takes about 10 seconds. It prints one `PASS <case>` or `FAIL <case>` lin
 
 ## Scope and limits
 
-- Verified: the 19 invariants over the diagram that `build()` makes, the `Run` step table on one run, and the three bounds scopes. Inside `sat.properties` and `unsat.properties`, every diagram of 2 to 3 components and 2 to 3 ports. Inside `effects.properties`, every diagram of 2 to 4 components named from `shell`, `core`, `read` and `store` with the effects `console` and `fs`. Inside `entries.properties`, every diagram of one component and 2 to 3 entries.
+- Verified: the 20 invariants over the diagram that `build()` makes, the `Run` step table on one run, and the three bounds scopes. Inside `sat.properties` and `unsat.properties`, every diagram of 2 to 3 components and 2 to 3 ports. Inside `effects.properties`, every diagram of 2 to 4 components named from `shell`, `core`, `read` and `store` with the effects `console` and `fs`. Inside `entries.properties`, every diagram of one component and 2 to 3 entries.
 - Not verified by the ModelValidator: `R14_ConsoleOwner` and `R10_CommandIsThePortAndItsUsage`, which use `size`, `substring` and `concat`. Only USE's `check` judges them, on the diagram that `build()` makes and on the broken variants of `init.cmd`.
 - Not verified: the generated files (`DriftTest` of the plugin's Maven build), the compiled ports against `port-signatures.tsv` (`ModelConformanceTest`), TLC on the model's spec (from unit U11), R3 beyond depth 2, and whether a `mayUse` entry is a USE package (no string operation tests a prefix).
 - Gap in the model, found with `entries.properties`. `R10_OneMainOneCommand` counts the `IPlugin` entries whose `shellCmd` is empty, and the `Delegate` entries whose `shellCmd` is not. A third entry with the `IPlugin` interface and a non-empty `shellCmd` counts in neither group, so the validator finds a state with two non-empty `shellCmd` values that `check` accepts. The skill has no row for it, because a row would pass on the gap and fail when the model closes it.
@@ -98,16 +102,16 @@ The plugin's Maven build, `bazel test //plugins/TlaPlugin/...`, refuses the rout
 
 `plugins/TlaPlugin/model/generate.cmd` is not covered. `DriftTest` reads it.
 
-Sync commit: `91ebaa76`. #270 (`091cc235`) added the outcome `generated`, status 0, to `VerdictOutcome`, which now has 11 objects. A run of `tla` without `-check` ends with it, and the optional TLC check overwrites it. `OneStatusPerOutcome` lets status 0 repeat, for `pass` and `generated`, and still rejects any other repeated status. The invariant count stays 19. The change is intended and the counts come from the model, not from the result. The mutant `outcome-duplicate-status` still fails `OneStatusPerOutcome`, because the status 4 of `timeout` repeats the status of `refused`. All 23 cases pass on the jar of `091cc235`. `91ebaa76` after it changes only comments in Java files that this skill does not cover, so it needs no rerun. Before it, the sync commit was `57755125`, where U15 added the class `VerdictOutcome` with the invariant `OneStatusPerOutcome`, the two `SpecWriter` methods `writeVerdict` and `deleteVerdict`, and the usage text with `-timeout`. `Run::refuse` sets `exitCode` to 4, and `RefusedLeavesNoSpec` requires 4. The diagram has 13 methods and 19 invariants. The case `steps` expects `exitCode` 4, and the mutant `step-wrong-exit` still fails `DoneHasSpec`. The mutant `entry-outside-shell` follows the new usage text. To see whether the covered code changed since the sync commit, run this command.
+Sync commit: `9eaddceb`. U16 added the component `slice` with its port `Slicer`, which only `read` may use, the refusal codes `EMPTY_SLICE`, `SETTING_READS_REMOVED`, `DEADLOCK_ON_SLICE` and `PROPERTY_ON_SLICE`, and the outcome `generated_partial`, status 3. `R2_OnlyShellUsesPorts` allows that one port for `read`, `R7_PureCoreAndApi` covers `slice`, `OneStatusPerOutcome` lets status 3 repeat for two outcomes, and the new invariant `PartialOutcomesExit3` ties the two partial outcomes to status 3. The diagram has 7 components, 8 ports, 14 methods, 72 refusals and 12 outcomes, and the model has 20 invariants. The pools of `Component`, `Port`, `Method`, `Refusal` and `VerdictOutcome` match those counts. The change is intended, and the counts come from the model, not from the result. The mutant `r2-dropped` follows the new text of `R2_OnlyShellUsesPorts`. The rows `effects-sat`, `broken-r7-homes-dropped` and `broken-r10-one-command-dropped` count 21 invariants, because their mutants add one. All 27 cases pass on `9eaddceb`. To see whether the covered code changed since the sync commit, run this command.
 
 ```sh
-	git diff 91ebaa76 -- plugins/TlaPlugin/model/tla-plugin.use
+	git diff 9eaddceb -- plugins/TlaPlugin/model/tla-plugin.use
 ```
 
 When it shows a change, read the change and run `check.py`. Edit `cases.tsv` or `mutants.tsv` only for an intended change. Move the sync commit after `check.py` passes on the new commit and you confirmed that the table still describes the model.
 
 ## Shown to fail
 
-All 23 rows pass on the committed model. Each `broken-*` row fails the invariant group it names, and `broken-r7-homes-dropped`, `broken-r10-one-command-dropped`, `broken-r2-dropped` and `broken-contradiction` turn an UNSATISFIABLE or SATISFIABLE verdict, so the rows that depend on them can fail.
+All 27 rows pass on the committed model. Each `broken-*` row fails the invariant group it names, and `broken-r7-homes-dropped`, `broken-r10-one-command-dropped`, `broken-r2-dropped` and `broken-contradiction` turn an UNSATISFIABLE or SATISFIABLE verdict, so the rows that depend on them can fail.
 
 For the real code, a scratch copy of the model got `insert (core, modelReader) into Uses;` in `build()`. Run with `--model`, that copy made `init` and `steps` fail with `R2_OnlyShellUsesPorts` FAILED and 1 failure. It made `broken-edge` fail, because USE refuses the same link twice, and every `broken-r7-*`, `broken-r14-*` and `broken-r10-*` row that counts failures, because each saw one more. The 11 other rows passed, because the ModelValidator builds its own states and does not run `build()`.

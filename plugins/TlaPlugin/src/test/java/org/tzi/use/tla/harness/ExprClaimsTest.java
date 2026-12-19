@@ -184,7 +184,8 @@ class ExprClaimsTest {
 		assertEquals(List.of(), run.matching("Error: tla:"), run.transcript());
 		assertEquals(0, UseShell.exitCode(cwd, model, CHECK));
 		assertEquals(List.of("QuantProbe.cfg", "QuantProbe.tla", "tla-verdict.json"), UseShell.outFiles(cwd));
-		assertEquals(1, run.matching("tla: scope actions=C_new left_alone=none invariants=AllPos properties=none distinct_states=2 initial_states=1").size(), run.transcript());
+		assertEquals(1, run.matching("tla: slice removed=none omitted=none").size(), run.transcript());
+		assertEquals(1, run.matching("tla: scope actions=C_new invariants=AllPos properties=none never_enabled=none distinct_states=2 initial_states=1").size(), run.transcript());
 	}
 
 	private static void assertPrelude(Path file, String module, List<String> present, List<String> absent) throws IOException {

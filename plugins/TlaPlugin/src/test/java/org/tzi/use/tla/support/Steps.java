@@ -3,6 +3,9 @@ package org.tzi.use.tla.support;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.List;
+import org.tzi.use.tla.api.Ok;
+import org.tzi.use.tla.api.RemovedByCode;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
@@ -53,13 +56,13 @@ public final class Steps {
 		return read(Models.compile(Env.model(handoverRelative)), new NoConstants(), Set.of());
 	}
 
-	/** The refusal with this code, or null. */
+	/** The refusal with this code, or null: a refusal of the whole model, or a cause of an element that the slice removed. */
 	public static Refusal find(Outcome<LoweredModel> outcome, RefusalCode code, String element) {
-		if (!(outcome instanceof Refused<LoweredModel> refused)) {
-			return null;
-		}
-		return refused.refusals().toList().stream()
-				.filter(r -> r.code() == code && r.site().element().equals(element)).findFirst().orElse(null);
+		List<Refusal> all = outcome instanceof Ok<LoweredModel> ok
+				? ok.value().slice().entries().stream().filter(e -> e.status() instanceof RemovedByCode)
+						.flatMap(e -> ((RemovedByCode) e.status()).causes().toList().stream()).toList()
+				: outcome instanceof Refused<LoweredModel> refused ? refused.refusals().toList() : List.<Refusal>of();
+		return all.stream().filter(r -> r.code() == code && r.site().element().equals(element)).findFirst().orElse(null);
 	}
 
 	/** A one-class model whose body is the given operation text. */

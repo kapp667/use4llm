@@ -100,9 +100,12 @@ PROC_PAIRS = [("proc-race", PCALL, PCALL, (ADD,), 19), ("proc-call", PCALL_END, 
               ("proc-nested-race", PNEST, RACE, (OUTER, INNER), None), ("proc-loop", PLOOP, PLOOP, (BUMP,), None),
               ("proc-branch", PBRANCH, PBRANCH, (BUMP,), None),
               ("proc-either", PEITHER, PEITHER, (BUMP,), None), ("proc-with", PWITH, PWITH, (BUMP,), None)]
-# The pairs where agreement is a refusal: the code and the words the plugin's message must carry.
-REFUSED = {"proc-either": ("UNKNOWN_STATEMENT", "a procedure call inside an either branch"),
-           "proc-with": ("UNKNOWN_STATEMENT", "a procedure call inside a with body")}
+# The pairs where agreement is a cut: the code and the removed operations that the slice line of the plugin must name.
+# USE fails the call of a procedure inside an either branch or a with body, so the plugin removes each process
+# operation that holds one, and no step of that operation is left in the spec.
+REMOVED_RUNS = "A0::run(UNKNOWN_STATEMENT),B0::run(UNKNOWN_STATEMENT)"
+REFUSED = {"proc-either": ("UNKNOWN_STATEMENT", REMOVED_RUNS),
+           "proc-with": ("UNKNOWN_STATEMENT", REMOVED_RUNS)}
 STARTS = ((0, False), (0, True), (1, True))  # (n, free) at the start
 
 
@@ -231,6 +234,9 @@ def tla_graph(shell_home, tlc_jar, work, case, tag):
     os.makedirs(folder)
     out = os.path.join(folder, "out")
     transcript = run_use(shell_home, model_text([case], True), f"tla {out}\n", folder, "gen")
+    if case.name.split("/")[0] in REFUSED:
+        line = next((x for x in transcript.splitlines() if x.startswith("tla: slice ")), "")
+        return None, None, None, (line or "the plugin printed no slice line: " + transcript[-200:], 0)
     if not os.path.exists(os.path.join(out, "M.tla")):
         return None, None, None, ("the plugin wrote no spec: " + " | ".join(x for x in transcript.splitlines() if "rror" in x)[:300], 0)
     cfg_path = os.path.join(out, "M.cfg")
@@ -402,14 +408,14 @@ def stuck_states(enabled):
 
 
 def refusal_findings(case, err, seen, moves, enabled, fails):
-    """The findings for a pair of REFUSED: the plugin must refuse with the code and the words, and USE must fail every
-    step that reaches the call and make no move. No finding means the two agree."""
+    """The findings for a pair of REFUSED: the slice line must remove the operations that hold the call with the code, and
+    USE must fail every step that reaches the call and make no move. No finding means the two agree."""
     code, words = REFUSED[case.name.split("/")[0]]
     if err is None:
-        return [f"{case.name}: the plugin wrote a spec, it must refuse with {code}: USE fails the call"]
+        return [f"{case.name}: the plugin kept the operations with the call, it must remove them with {code}: USE fails the call"]
     found = []
     if not (code in err and words in err):
-        found.append(f"{case.name}: the plugin refused without {code} and {words!r}: {err[:200]}")
+        found.append(f"{case.name}: the slice line lacks {code} and {words!r}: {err[:200]}")
     for p in ("p1", "p2"):
         if p not in fails["call"]:
             found.append(f"{case.name}: no step of {p} reached the call and failed with the refusal USE gives")
@@ -598,7 +604,7 @@ def main():
                     findings += f
                     if not f:
                         code = REFUSED[cases[i].name.split("/")[0]][0]
-                        print(f"{cases[i].name}: the plugin refuses with {code} and USE fails every call")
+                        print(f"{cases[i].name}: the plugin removes the operations with {code} and USE fails every call")
                 elif err:
                     findings.append(f"{cases[i].name}: {err}")
                 else:

@@ -1,5 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 cmds.cmd> tla out
+Error: tla: EMPTY_SLICE World::setup: the slice cannot run: INIT_OPERATION_REMOVED, the init operation World::setup is removed
 Error: tla: CHOICE_OUTSIDE_PROCESS World::setup: an either outside a process step is not supported.
 cmds.cmd> 
 use> 
