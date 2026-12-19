@@ -1,0 +1,12 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> check
+checking structure...
+checked structure in 7ms.
+checking invariants...
+checking invariant (1) `Person::adult': OK.
+checking invariant (2) `Pet::hasNick': OK.
+checked 2 invariants in 0.012s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

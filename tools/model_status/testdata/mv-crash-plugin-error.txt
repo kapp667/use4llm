@@ -1,0 +1,62 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate num.properties
+08:19:21 INFO: No configuration name given. Using first configuration of the file.
+
+08:19:21 INFO: Start model transformation for `Num'
+
+08:19:21 INFO: Invariant transformation successful
+
+08:19:21 INFO: Model transformation successful
+
+08:19:22 INFO: Translation time (USE to Kodkod): 41 ms
+
+08:19:22 ERROR: C_x: Not the correct syntax. Use the syntax Set{a,b,c}.
+
+
+INTERNAL ERROR in Plugin `ModelValidatorPlugin':
+An unexpected exception occurred. This happened most probably due to an
+error in the plugin. The program will try to continue, but may not be
+able to recover from the error. If the problem persists, please contact
+the plugin creators with a description of your last input and include
+the following output:
+USE version: 7.5.0
+Plugin version: 5.1.0-r1
+Plugin publisher: Hendrik Reitmann
+Executed command: mv -validate num.properties
+Stack trace: java.lang.StringIndexOutOfBoundsException: Range [4, 1) out of bounds for length 1
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)
+	at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)
+	at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckFromToIndex(Preconditions.java:112)
+	at java.base/jdk.internal.util.Preconditions.checkFromToIndex(Preconditions.java:349)
+	at java.base/java.lang.String.checkBoundsBeginEnd(String.java:4855)
+	at java.base/java.lang.String.substring(String.java:2823)
+	at java.base/java.lang.String.substring(String.java:2796)
+	at org.tzi.kodkod.model.config.impl.PropertyConfigurationVisitor.readSingleElements(PropertyConfigurationVisitor.java:412)
+	at org.tzi.kodkod.model.config.impl.PropertyConfigurationVisitor.readAttributeValues(PropertyConfigurationVisitor.java:577)
+	at org.tzi.kodkod.model.config.impl.PropertyConfigurationVisitor.visitAttribute(PropertyConfigurationVisitor.java:115)
+	at org.tzi.kodkod.model.impl.Attribute.accept(Attribute.java:120)
+	at org.tzi.kodkod.model.visitor.SimpleVisitor.iterate(SimpleVisitor.java:31)
+	at org.tzi.kodkod.model.config.impl.PropertyConfigurationVisitor.visitModel(PropertyConfigurationVisitor.java:74)
+	at org.tzi.kodkod.model.impl.Model.accept(Model.java:135)
+	at org.tzi.use.kodkod.plugin.ConfigurablePlugin.configureModel(ConfigurablePlugin.java:53)
+	at org.tzi.use.kodkod.plugin.KodkodValidateCmd.extractConfigureAndValidate(KodkodValidateCmd.java:114)
+	at org.tzi.use.kodkod.plugin.KodkodValidateCmd.extractConfigureAndValidate(KodkodValidateCmd.java:93)
+	at org.tzi.use.kodkod.plugin.KodkodValidateCmd.handleArguments(KodkodValidateCmd.java:80)
+	at org.tzi.use.kodkod.plugin.KodkodValidateCmd.performCommand(KodkodValidateCmd.java:41)
+	at org.tzi.use.runtime.shell.impl.PluginShellCmd.executeCmd(PluginShellCmd.java:81)
+	at org.tzi.use.main.shell.Shell.processLine(Shell.java:501)
+	at org.tzi.use.main.shell.Shell.processLineSafely(Shell.java:301)
+	at org.tzi.use.main.shell.Shell.run(Shell.java:214)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checked 0 invariants in 0.018s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

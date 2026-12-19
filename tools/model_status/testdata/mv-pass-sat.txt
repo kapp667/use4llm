@@ -1,0 +1,35 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate pets-sat.properties
+08:17:34 INFO: No configuration name given. Using first configuration of the file.
+
+08:17:34 INFO: Start model transformation for `Pets'
+
+08:17:34 INFO: Invariant transformation successful
+
+08:17:34 INFO: Model transformation successful
+
+08:17:34 INFO: Translation time (USE to Kodkod): 35 ms
+
+08:17:34 INFO: Model configuration successful
+
+08:17:34 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+08:17:34 INFO: Universe: 122 atoms, 51 of them Integer values
+
+08:17:34 INFO: Translation time (Kodkod to SAT): 43 ms; Solving time: 1 ms; SAT variables: 60 (13 primary); Clauses: 79
+
+08:17:34 INFO: Create object diagram
+
+08:17:34 INFO: SATISFIABLE
+
+run.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Person::adult': OK.
+checking invariant (2) `Pet::hasNick': OK.
+checked 2 invariants in 0.006s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 
