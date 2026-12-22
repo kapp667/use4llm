@@ -50,6 +50,7 @@ Three more unit folders change the translator, not the USE language:
 - [`units/plugin-U15/`](../prototypes/use-to-tla/units/plugin-U15/) gives every outcome of `tla` its own `-q` exit status, writes `tla-verdict.json` with the model, the outcome and the status in the output folder, and adds `tla -check -timeout N`. USE gains `Log.error(String,int)` and the `-q` exit rule, and an explicit `exit` no longer turns a pass into exit 1 (#232).
 - [`units/plugin-U16/`](../prototypes/use-to-tla/units/plugin-U16/) gives a model with constructs the plugin cannot translate a verdict on the slice it translates, with one status per element in `tla-verdict.json`, a partial pass (exit 3) when the run checked less than the model, and explicit refusals for an empty slice and for a deadlock or property verdict on a slice that lost a step.
 - [`units/plugin-U18a/`](../prototypes/use-to-tla/units/plugin-U18a/) gives a Boolean parameter of a settings step the domain `{FALSE, TRUE, Undef}`, emits a step with a parameter as a step operator whose edges carry their arguments in declaration order, and replays each edge in USE with those arguments.
+- [`units/plugin-I275/`](../prototypes/use-to-tla/units/plugin-I275/) ends every run of `tla` with an outcome, its exit status and `tla-verdict.json`, whatever a component throws (#275).
 
 The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](../prototypes/use-to-tla/README.md).
 

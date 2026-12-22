@@ -8,6 +8,17 @@ Check the claim placement with `python3 p2p/tla-plugin/plan-check.py`. It exits 
 
 Units U1 to U12 are closed. This section plans the next work. It replaces U13a, which is abandoned, and it supersedes the order of the unit table for every unit after U12. The rest of this file is the record of U1 to U13 and stays true for them.
 
+### Measure on target models, 2026-12-22
+
+The owner replaced the measure of U18 and U17. This section supersedes every line below that takes the corpus of 44 models as the measure of those two units.
+
+- **Measure.** 4 to 6 target models: complete, realistic systems written in the extended USE language, each with a hand-written TLA+ reference whose state count, action counts and verdicts TLC measured. They are written from a requirements text, never from the list of what the plugin supports.
+- **Reason.** Of the 43 shipped examples, 5 have an operation with a body, and all start with no object. One row of 44, the self-model, explores more than its initial states. So a construct that frees many elements of that corpus adds almost no behavior that TLC checks. Among the 220 distinct extended models of the repository, 198 have an executable body, but 10 have 60 lines or more, so they are single cases, not systems.
+- **The corpus of 44 stays a signal.** `corpus.tsv` is rerun as before, with 0 replay disagreements. It no longer orders the constructs of U18 and no longer decides whether U17 starts.
+- **Order.** Issue #299 (the generated spec grows exponentially with the nesting of an expression), then the target models and the first construct of U18 that they need, then U17 on the target models, then a PR that documents and tests the plugin in a project's CI, then steps 8 and 9 of `prototype-to-production`.
+- **U18 takes the construct that keeps the most actions and properties of the target models out of TLC.** It stops when each target model gets the verdicts of its reference, or an explicit refusal of a construct with no encoding of USE's meaning.
+- **U17 reopens** when one target model has an operation with a postcondition whose step labels an edge of TLC's graph once the postcondition no longer removes it.
+
 ### The need
 
 A project must be able to run the plugin in its CI on a complete USE model. Each answer is right for the scope that it states, or it is an explicit refusal. U5 to U12 each passed a full procedure, and none of them made the plugin accept one more model. So every PR below names in advance the result that it moves on real models, and a PR that moves no result is not planned. The known holes in the guarantee close before any PR widens what the plugin translates.
@@ -387,7 +398,7 @@ No corpus model reaches TLC before U16, so the corpus moves only refusals. The p
 - [x] Decisions, each with a `replan` row of 2026-12-22 in `decisions.tsv`:
   - The start condition of U17 fails, and the target of its measure equals the baseline, 0 of 93. The build phase does not run, and U17 claims nothing.
   - U17 reopens with a new prototype phase when the check of finding 2 leaves at least one of the 8 steps labelling an edge of TLC's graph. Four constructs block it, all in U18's scope: objects in the initial state of a model with no `init` setting, object parameters of a settings step, enumeration types and literals, and the expressions that `divorce` and `death` read. U18 orders them by measured frequency, as for every construct, and U17 lands after the first U18 PR that meets the reopening check.
-  - #275 leaves U17. Its fix needs no postcondition, and its gap gives exit 0 with no verdict file on any run that throws outside `PluginError`. The next plugin PR to build takes it in passing, with a test commit and a code commit.
+  - #275 leaves U17 and has its own PR. `performCommand` catches every throwable, and the run ends with `internal_error`, exit 2 and a verdict file. Three real inputs reached the gap: a very long invariant, a nested expression over an attribute and a missing temporary folder.
   - #18 and #34 stay with U17's next prototype phase, which settles question 1.
 - [ ] Build phase: not run, because the start condition fails. U17's next prototype phase writes this item.
 
