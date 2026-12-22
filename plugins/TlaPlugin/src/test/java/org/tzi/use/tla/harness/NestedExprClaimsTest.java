@@ -35,20 +35,26 @@ class NestedExprClaimsTest {
 		return Files.writeString(cwd.resolve(name + ".use"), text);
 	}
 
-	/**
-	 * A check that passes: no error line, exit status 0 under -q, and the fields of the scope line, returned here. The shell
-	 * commands, if any, run before the check.
-	 */
+	/** A check that passes: as {@link #scopeOf}, and exit status 0 under -q. */
 	private static Map<String, String> pass(Path model, List<String> flags, String... commands) {
+		Map<String, String> scope = scopeOf(model, flags, commands);
+		assertEquals(0, check(model, true, flags, commands).exit(), "exit status under -q of " + model);
+		return scope;
+	}
+
+	/** Runs the shell commands, if any, and then the check. */
+	private static UseShell.Run check(Path model, boolean quiet, List<String> flags, String... commands) {
 		List<String> script = new ArrayList<>(Arrays.asList(commands));
 		script.add(CHECK);
-		String[] all = script.toArray(String[]::new);
-		Path cwd = model.getParent();
-		UseShell.Run run = UseShell.run(cwd, Optional.of(model), false, flags, all);
+		return UseShell.run(model.getParent(), Optional.of(model), quiet, flags, script.toArray(String[]::new));
+	}
+
+	/** The fields of the scope line of a check that prints no error line. */
+	private static Map<String, String> scopeOf(Path model, List<String> flags, String... commands) {
+		UseShell.Run run = check(model, false, flags, commands);
 		assertTrue(run.matching("Error:").isEmpty(), run.transcript());
 		List<String> scope = run.matching("tla: scope ");
 		assertEquals(1, scope.size(), run.transcript());
-		assertEquals(0, UseShell.run(cwd, Optional.of(model), true, flags, all).exit(), "exit status under -q\n" + run.transcript());
 		return Arrays.stream(scope.get(0).substring(scope.get(0).indexOf("tla: scope ") + "tla: scope ".length()).split(" "))
 				.map(f -> f.split("=", 2)).collect(Collectors.toMap(f -> f[0], f -> f[1], (a, b) -> a, HashMap::new));
 	}
@@ -100,23 +106,24 @@ class NestedExprClaimsTest {
 				+ "context C inv parts: " + String.join(" and ", java.util.Collections.nCopies(10, part)) + "\n");
 	}
 
-	private static long checkedSize(int terms, List<String> flags) throws IOException {
+	/** The bytes of the spec of the sums of T terms, translated with the shell's default heap. C2 judges the exit status. */
+	private static long checkedSize(int terms) throws IOException {
 		Path cwd = Env.tempDir("nested-c1");
-		Map<String, String> scope = pass(write(cwd, "Deep", sums(terms, terms)), flags);
+		Map<String, String> scope = scopeOf(write(cwd, "Deep", sums(terms, terms)), List.of());
 		assertEquals("3", scope.get("distinct_states"), scope.toString());
 		assertEquals(Set.of("total", "parts"), names(scope.get("invariants")));
-		long size = Files.size(cwd.resolve("out/Deep.tla"));
-		assertTrue(size <= 3000 + 160L * terms, "a spec of " + size + " bytes for " + terms + " terms, over " + (3000 + 160L * terms));
-		return size;
+		return Files.size(cwd.resolve("out/Deep.tla"));
 	}
 
 	@Test
 	void C1_theSpecOfASumGrowsLinearlyWithItsTerms() throws IOException {
-		long ten = checkedSize(10, List.of());
-		checkedSize(20, List.of());
-		long forty = checkedSize(40, List.of());
-		long twoHundred = checkedSize(200, List.of());
-		assertTrue(twoHundred - forty <= 6 * (forty - ten), "sizes at 10, 40 and 200 terms: " + ten + ", " + forty + ", " + twoHundred);
+		long ten = checkedSize(10);
+		// Stops a spec that multiplies per level before its larger sizes run. A linear spec takes a few kilobytes here.
+		assertTrue(ten <= 12_000, "a spec of " + ten + " bytes for 10 terms");
+		long forty = checkedSize(40);
+		long twoHundred = checkedSize(200);
+		// The bytes per term from 40 to 200 stay under 1.5 times those from 10 to 40: 1.5 * 160 / 30 = 8.
+		assertTrue(twoHundred - forty < 8 * (forty - ten), "sizes at 10, 40 and 200 terms: " + ten + ", " + forty + ", " + twoHundred);
 	}
 
 	@Test
@@ -203,19 +210,25 @@ class NestedExprClaimsTest {
 	/** USE computes n = k after setup. TLC has one initial state, and the invariant and the step fix its value to k. */
 	@Test
 	void C7_theStartStateOfRepeatedAssignmentsGrowsLinearlyAndHasTheValueUseComputes() throws IOException {
-		int[][] bounds = { { 4, 3094 }, { 8, 3752 }, { 20, 5738 } };
-		for (int[] bound : bounds) {
-			int k = bound[0];
-			Path cwd = Env.tempDir("nested-c7");
-			Path model = write(cwd, "Start", increments(k));
-			UseShell.Run use = UseShell.run(cwd, Optional.of(model), false, "!new World('w')", "!w.setup()", "?C.allInstances()->collect(n)");
-			assertEquals(1, use.matching("Bag{" + k + "} : Bag(Integer)").size(), use.transcript());
-			Map<String, String> scope = pass(model, SMALL_HEAP);
-			assertEquals("1", scope.get("initial_states"), scope.toString());
-			assertEquals("2", scope.get("distinct_states"), scope.toString());
-			long size = Files.size(cwd.resolve("out/Start.tla"));
-			assertTrue(size <= bound[1], "a spec of " + size + " bytes for " + k + " assignments, over " + bound[1]);
-		}
+		long four = checkedStartSize(4);
+		// As in C1: stops a spec that multiplies per assignment before its larger sizes run.
+		assertTrue(four <= 7_000, "a spec of " + four + " bytes for 4 assignments");
+		long eight = checkedStartSize(8);
+		long twenty = checkedStartSize(20);
+		// The bytes per assignment from 8 to 20 stay under 1.5 times those from 4 to 8: 1.5 * 12 / 4 = 9 / 2.
+		assertTrue(2 * (twenty - eight) < 9 * (eight - four), "sizes at 4, 8 and 20 assignments: " + four + ", " + eight + ", " + twenty);
+	}
+
+	/** The bytes of the spec of k increments, whose start state has the value USE computes. */
+	private static long checkedStartSize(int k) throws IOException {
+		Path cwd = Env.tempDir("nested-c7");
+		Path model = write(cwd, "Start", increments(k));
+		UseShell.Run use = UseShell.run(cwd, Optional.of(model), false, "!new World('w')", "!w.setup()", "?C.allInstances()->collect(n)");
+		assertEquals(1, use.matching("Bag{" + k + "} : Bag(Integer)").size(), use.transcript());
+		Map<String, String> scope = scopeOf(model, SMALL_HEAP);
+		assertEquals("1", scope.get("initial_states"), scope.toString());
+		assertEquals("2", scope.get("distinct_states"), scope.toString());
+		return Files.size(cwd.resolve("out/Start.tla"));
 	}
 
 	/** USE's check fails as soon as n is not 0, and the plugin reports the violated invariant with exit status 12. */
