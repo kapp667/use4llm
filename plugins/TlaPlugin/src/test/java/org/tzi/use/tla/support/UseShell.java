@@ -67,12 +67,19 @@ public final class UseShell {
 	 * the run is never quiet, and USE exits 0 after an error.
 	 */
 	public static Run run(Path cwd, Optional<Path> spec, boolean quiet, String... commands) {
+		return run(cwd, spec, quiet, List.of(), commands);
+	}
+
+	/** Like the run above, with JVM flags for the USE process. They follow those of {@link Env#java}, so they win. */
+	public static Run run(Path cwd, Optional<Path> spec, boolean quiet, List<String> jvmFlags, String... commands) {
 		if (spec.isEmpty() && quiet) {
 			throw new IllegalArgumentException("USE needs a specification file with -q");
 		}
 		try {
 			Path h = home();
-			List<String> cmd = Env.java("-jar", Env.useHome().resolve("lib/use-gui.jar").toString(), "-H=" + h, "-nogui", "-nr");
+			List<String> cmd = Env.java();
+			cmd.addAll(jvmFlags);
+			cmd.addAll(List.of("-jar", Env.useHome().resolve("lib/use-gui.jar").toString(), "-H=" + h, "-nogui", "-nr"));
 			if (quiet) {
 				cmd.add("-q");
 			}

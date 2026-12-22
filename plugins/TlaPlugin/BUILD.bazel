@@ -102,6 +102,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/shell/TimeoutShellTest.java",
         "src/test/java/org/tzi/use/tla/shell/TlaCommandIoFailureTest.java",
         "src/test/java/org/tzi/use/tla/shell/TlaCommandTest.java",
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandThrowableTest.java",
         "src/test/java/org/tzi/use/tla/shell/VerdictFileTest.java",
         "src/test/java/org/tzi/use/tla/store/SpecWriterIoFailureTest.java",
         "src/test/java/org/tzi/use/tla/store/SpecWriterTest.java",
@@ -655,6 +656,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/shell/TlaCommandTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_TlaCommandThrowableTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/shell/TlaCommandThrowableTest.java",
     ],
     deps = [
         ":test_lib",
@@ -2847,6 +2859,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_TlaCommandThrowableTest",
+    test_lib = ":test_TlaCommandThrowableTest",
+    test_class = "org.tzi.use.tla.shell.TlaCommandThrowableTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_VerdictFileTest",
     test_lib = ":test_VerdictFileTest",
     test_class = "org.tzi.use.tla.shell.VerdictFileTest",
@@ -3183,6 +3236,7 @@ test_suite(
         ":it_TimeoutShellTest",
         ":it_TlaCommandIoFailureTest",
         ":it_TlaCommandTest",
+        ":it_TlaCommandThrowableTest",
         ":it_VerdictFileTest",
         ":it_SpecWriterIoFailureTest",
         ":it_SpecWriterTest",
