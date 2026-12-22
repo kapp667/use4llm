@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a broken variant of the plugin jar, to show that a check can fail.
-# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel|argkeep|nostepkeys]
+# Usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel|argkeep|nostepkeys|onlypluginerror]
 #   else: an emitter whose if lowering always takes the else branch. The module parses and TLC runs.
 #   unchanged (default): an emitter that drops UNCHANGED.
 #   overwrite: a writer that overwrites a hand-written spec instead of refusing.
@@ -26,10 +26,12 @@
 #     Buf_consume_Turn(1) of a call record matches no key of the action sources (claim C16e-1).
 #   nostepkeys: an emitter that puts no step operator of a call record or process in the action sources, as before U16
 #     round 5, so the label of a call record's edge matches no key (claim C16e-1).
+#   onlypluginerror: a command that catches only PluginError, as before #275, so any other throwable leaves the run
+#     with no outcome, no verdict file and status 0.
 # The checkout stays unchanged: the patched class is compiled in a scratch folder and replaces the class in a copy of the jar.
 set -euo pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel|argkeep|nostepkeys]" >&2
+	echo "usage: make-broken-jar.sh <USE home> <plugin jar> <out jar> [unchanged|else|overwrite|assertmsg|dropaction|noinitial|verdictpass|notimeout|nogenerated|nousagedelete|partialzero|noemptyslice|prefixlabel|argkeep|nostepkeys|onlypluginerror]" >&2
 	exit 2
 fi
 use_home=$(cd "$1" && pwd)
@@ -93,6 +95,10 @@ nostepkeys)
 noemptyslice)
 	rel=read/slice/Slicer.java
 	edit='s/if (pools.isEmpty()) {/if (false) {/'
+	;;
+onlypluginerror)
+	rel=shell/TlaCommand.java
+	edit='s/} catch (Throwable e) {/} catch (PluginError e) {/'
 	;;
 overwrite)
 	rel=store/SpecWriter.java

@@ -4,7 +4,7 @@ This document fixes the shape of the plugin that generates a TLA+ spec from a tr
 
 ## The rule every module follows
 
-A module returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. A slice is not a partial result. It is an `Ok` whose `LoweredModel.slice` gives every element of the model one status (see `Slicer`). One module, `Reporter` in the shell component, writes to the console. A refusal is a value, not an exception. An exception inside the plugin is a plugin bug and reaches the user as an internal error. USE's shell sets the exit status of a `-q` run by one rule: 2 when an error with no status was logged, else the largest status reported with `Log.error(message, status)`, else 1 when the final check failed, else 0 (read: `Log.quietExitStatus` and `Shell.cmdExit`). An explicit `exit`, `q` or `quit` runs the final check first. `Reporter` writes each refusal and each verdict through `Log.error(message, status)` with the status of its outcome, so each outcome of "Outcomes and the verdict file" gives its own `-q` exit status, and a CI job tells them apart with no console text. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines or the verdict file. When USE itself logs an error with no status, such as its final check blocked by constants with no values, the run exits 2 while `tla-verdict.json` keeps the plugin's own outcome: the file names what the plugin decided, and the status names what the whole run gave (#271).
+A module returns a result or a refusal. It never prints, never logs a warning, and never returns a partial result. A slice is not a partial result. It is an `Ok` whose `LoweredModel.slice` gives every element of the model one status (see `Slicer`). One module, `Reporter` in the shell component, writes to the console. A refusal is a value, not an exception. A throwable inside the plugin, an `Error` included, is a plugin bug and reaches the user as an internal error. USE's shell sets the exit status of a `-q` run by one rule: 2 when an error with no status was logged, else the largest status reported with `Log.error(message, status)`, else 1 when the final check failed, else 0 (read: `Log.quietExitStatus` and `Shell.cmdExit`). An explicit `exit`, `q` or `quit` runs the final check first. `Reporter` writes each refusal and each verdict through `Log.error(message, status)` with the status of its outcome, so each outcome of "Outcomes and the verdict file" gives its own `-q` exit status, and a CI job tells them apart with no console text. Without `-q`, USE exits 0 after an error (inventory 3.17), so a script reads the error lines or the verdict file. When USE itself logs an error with no status, such as its final check blocked by constants with no values, the run exits 2 while `tla-verdict.json` keeps the plugin's own outcome: the file names what the plugin decided, and the status names what the whole run gave (#271).
 
 ## Pipeline
 
@@ -18,7 +18,7 @@ slice  Draft --Slicer--> LoweredModel                     ModelReader.read retur
 core   Ir.Model + Settings --ModelAnalysis--> CheckedModel
 core   CheckedModel + Settings --CheckPlanner--> Program
 core   Program --Emitter--> GeneratedSpec                 TlaGenerator.generate returns it
-store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or a PluginError: SpecWriter.clear)
+store  GeneratedSpec --SpecWriter.write--> SpecFiles     (on a refusal or a throwable: SpecWriter.clear)
 store  RunVerdict --SpecWriter.writeVerdict--> out/tla-verdict.json   (every run that names an output folder)
 tlc    SpecFiles --TlcRunner.check--> TlcVerdict         (only with -check)
 shell  any Outcome --Reporter--> console and USE's error flag
@@ -663,7 +663,7 @@ tla -check -expect <file> <outDir>   as -check, and accept the slice that <file>
 
 ```
 ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)
-on a refusal or a PluginError: SpecWriter.clear(ModelReader.modelName(session), outDir)
+on a refusal or a throwable: SpecWriter.clear(ModelReader.modelName(session), outDir)
 every outcome -> Reporter
 every run that names an output folder -> SpecWriter.writeVerdict (after SpecWriter.deleteVerdict at the start of the run)
 ```
@@ -678,7 +678,7 @@ The self-model holds the table, and the build generates `org.tzi.use.tla.api.Ver
 | `generated` | 0 | `tla` without `-check` wrote the spec of a whole slice and did not call TLC |
 | `generated_partial` | 3 | `tla` without `-check` wrote the spec of a slice that is not whole and did not call TLC |
 | none | 1 | USE's final `check` failed and nothing else was reported |
-| `internal_error` | 2 | `PluginError` (`INTERNAL_ERROR`), or an error with no status |
+| `internal_error` | 2 | Any throwable out of a port, a `PluginError` or not (`INTERNAL_ERROR`), or an error with no status |
 | `partial_pass` | 3 | TLC found no error, the distinct states exceed the initial states, and the slice is not whole or an action labels no edge of TLC's graph, unless `-expect` names every removed, omitted and never-enabled element |
 | `refused` | 4 | Any refusal but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES`, `EMPTY_SLICE`, `SETTING_READS_REMOVED`, `DEADLOCK_ON_SLICE` and `PROPERTY_ON_SLICE` included |
 | `timeout` | 5 | `TLC_TIMEOUT` |
@@ -701,6 +701,7 @@ The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one 
 - `RunVerdict` carries these fields as `Optional<Slice> slice` and the three lists of `RunScope`.
 - A violation adds `violated`, the list of names that TLC prints (`PropertyViolated` carries a list), and `steps`.
 - An evaluation error adds `message`.
+- An internal error adds `message`, the throwable's class and message as `Throwable.toString()` gives them.
 - A refusal or a timeout adds `refusals`, a list of objects with `code`, `site` and `message`.
 
 The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error deletes `tla-verdict.json` in every word of the line that may name a folder, and writes none. An unwritable folder cannot hold the file, so the exit status alone gives the outcome in that case.
