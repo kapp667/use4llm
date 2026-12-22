@@ -110,7 +110,7 @@ class TlaCommandThrowableTest {
 	void C1_aStackOverflowInTheReadStageIsAnInternalError() throws IOException {
 		Path cwd = Env.tempDir("c1");
 		Path model = deepModel(cwd, "0" + " + 0".repeat(1500) + " >= 0");
-		List<String> flags = List.of("-Xss512k");
+		List<String> flags = List.of("-Xss1m");
 		Map<String, Object> verdict = quietInternalError(cwd, model, flags, "tla out");
 		assertTrue(String.valueOf(verdict.get("message")).startsWith("java.lang.StackOverflowError"), verdict.toString());
 		Run run = console(cwd, model, flags, "tla out");
