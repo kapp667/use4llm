@@ -2,6 +2,8 @@ package org.tzi.use.tla.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.tzi.use.tla.support.Steps.code;
 import static org.tzi.use.tla.support.Steps.stepOp;
@@ -17,11 +19,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.tzi.use.tla.api.GeneratedSpec;
+import org.tzi.use.tla.api.Ir;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Outcome;
+import org.tzi.use.tla.api.PluginError;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.Refused;
+import org.tzi.use.tla.harness.IrRewrite;
 import org.tzi.use.tla.read.NoConstants;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Gen;
@@ -143,6 +148,15 @@ class StepsCoreTest {
 		assertTrue(cfgLines(changed).contains("N = 2"), changed.cfg());
 		assertEquals(cfgLines(CoreTestPort.emit(program)).stream().filter(l -> l.startsWith("INVARIANT") || l.startsWith("CHECK_DEADLOCK")).toList(),
 				cfgLines(changed).stream().filter(l -> l.startsWith("INVARIANT") || l.startsWith("CHECK_DEADLOCK")).toList());
+	}
+
+	@Test
+	void V13_aVariableWithNoDeclarationInScopeIsAnInternalErrorThatNamesIt() {
+		LoweredModel lowered = Out.ok(Steps.read("model M\n" + CLASS_C + "end\nconstraints\ncontext C inv ok: self.n >= 0\n"));
+		Ir.Model unbound = (Ir.Model) IrRewrite.rewrite(lowered.model(), node -> node instanceof Ir.Holds ? new Ir.Holds(new Ir.VarRead("zz")) : node);
+		assertNotEquals(lowered.model(), unbound, "the invariant now reads zz");
+		PluginError error = assertThrows(PluginError.class, () -> emitted(new LoweredModel(unbound, lowered.settings(), lowered.slice())));
+		assertTrue(error.getMessage().contains("zz"), error.getMessage());
 	}
 
 	// ---- E: the emitted text ----
