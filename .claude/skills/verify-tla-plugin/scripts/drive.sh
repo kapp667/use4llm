@@ -8,6 +8,8 @@
 #   in-repo        optional: repository paths, one per line, copied into the run folder under their base names.
 #                  A journey that needs a file of the repository reads it from there, so no copy can drift
 #   mode           "stdin" (no model file, commands on stdin) or "spec <model file in in/>"
+#   jvm-flags      optional: JVM flags for the USE process, one per line, for a journey that needs a small stack or
+#                  heap
 #   expected.txt   the normalized transcript of the run without -q
 #   expected-exit  the exit status: of the -q run in spec mode, of the only run in stdin mode
 #   expected-files.txt  "<sha256> <path>" of every file under the run folder's out/ after the run, sorted
@@ -30,6 +32,8 @@ trap 'rm -rf "$scratch"' EXIT
 "$here/use-home.sh" "$use_home" "$2" "$scratch/home"
 gui="$use_home/lib/use-gui.jar"
 read -r mode spec < "$journey/mode" || true
+jvm=(-Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch")
+if [ -f "$journey/jvm-flags" ]; then mapfile -t -O 2 jvm < "$journey/jvm-flags"; fi
 
 # Copies in/ into a fresh run folder and writes the commands with the jar path filled in.
 prepare() {
@@ -55,13 +59,13 @@ normalize() {
 prepare
 set +e
 if [ "$mode" = stdin ]; then
-	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr < cmds.cmd > "$ev/transcript.raw" 2>&1)
+	(cd "$scratch/run" && java "${jvm[@]}" -jar "$gui" -H="$scratch/home" -nogui -nr < cmds.cmd > "$ev/transcript.raw" 2>&1)
 	status=$?
 else
-	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr "$spec" cmds.cmd < /dev/null > "$ev/transcript.raw" 2>&1)
+	(cd "$scratch/run" && java "${jvm[@]}" -jar "$gui" -H="$scratch/home" -nogui -nr "$spec" cmds.cmd < /dev/null > "$ev/transcript.raw" 2>&1)
 	files > "$ev/files-transcript-run.txt"
 	prepare
-	(cd "$scratch/run" && java -Djava.util.prefs.userRoot="$scratch" -Djava.io.tmpdir="$scratch" -jar "$gui" -H="$scratch/home" -nogui -nr -q "$spec" cmds.cmd < /dev/null > "$ev/quiet.raw" 2>&1)
+	(cd "$scratch/run" && java "${jvm[@]}" -jar "$gui" -H="$scratch/home" -nogui -nr -q "$spec" cmds.cmd < /dev/null > "$ev/quiet.raw" 2>&1)
 	status=$?
 fi
 set -e
