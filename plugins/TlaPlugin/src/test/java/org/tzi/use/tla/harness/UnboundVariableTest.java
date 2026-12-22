@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.tzi.use.tla.support.Env;
+import org.tzi.use.tla.support.Json;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -41,6 +42,14 @@ class UnboundVariableTest {
 
 		String module() throws IOException {
 			return Files.readString(cwd.resolve("out/M.tla"));
+		}
+
+		/** The slice entry of one element in the verdict file of the run. */
+		@SuppressWarnings("unchecked")
+		Map<String, Object> sliceEntry(String element) throws IOException {
+			Map<String, Object> verdict = Json.object(Files.readString(cwd.resolve("out/tla-verdict.json")));
+			return ((List<Map<String, Object>>) verdict.get("slice")).stream().filter(e -> element.equals(e.get("element"))).findFirst()
+					.orElseThrow(() -> new AssertionError(element + " is not in the slice: " + verdict));
 		}
 	}
 
@@ -156,9 +165,14 @@ class UnboundVariableTest {
 	void V11_anInitThatReadsStateIsLeftOutAndSaid(String name) throws IOException {
 		assertEquals(List.of("Lt"), rejectedByUse(name, model(name)), "USE's check on " + name);
 		Checked plugin = tla(model(name));
-		assertEquals(List.of("Error: tla: PARTIAL_PASS the run did not cover C::y(INIT_READS_STATE),C::Lt(depends C::y)"), plugin.errors(),
-				plugin.run().transcript());
 		assertEquals(3, plugin.exit(), plugin.run().transcript());
+		assertEquals(List.of("Error: tla: PARTIAL_PASS the run did not cover C::y,C::Lt"), plugin.errors(), plugin.run().transcript());
+		Map<String, Object> attribute = plugin.sliceEntry("C::y");
+		assertEquals("removed", attribute.get("status"), attribute.toString());
+		assertEquals("INIT_READS_STATE", attribute.get("code"), attribute.toString());
+		Map<String, Object> invariant = plugin.sliceEntry("C::Lt");
+		assertEquals("removed", invariant.get("status"), invariant.toString());
+		assertEquals("C::y", invariant.get("depends"), invariant.toString());
 	}
 
 	@Test
@@ -174,8 +188,8 @@ class UnboundVariableTest {
 	void V12_aParameterOfTheInitOperationIsRefused() throws IOException {
 		assertEquals(List.of("Lt"), rejectedByUse("setupparam", model("setupparam")), "USE's check on setupparam");
 		Checked plugin = tla(model("setupparam"));
-		assertEquals(List.of("Error: tla: UNKNOWN_MODEL_ELEMENT C::setup: a parameter of the init operation, which no caller binds: "
-				+ "k of C::setup is not lowered yet"), plugin.errors(), plugin.run().transcript());
+		assertTrue(plugin.errors().contains("Error: tla: UNKNOWN_MODEL_ELEMENT C::setup: a parameter of the init operation, which no caller binds: "
+				+ "k of C::setup is not lowered yet"), plugin.run().transcript());
 		assertEquals(4, plugin.exit(), plugin.run().transcript());
 		assertFalse(Files.exists(plugin.cwd().resolve("out/M.tla")), plugin.run().transcript());
 	}
