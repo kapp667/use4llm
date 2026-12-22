@@ -1,0 +1,55 @@
+-- Nested expressions with an undefined operand at each depth. USE's check decides each invariant.
+@tla(init="World::setup", invariants="every-state")
+model Deep
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : C;
+    c := new C;
+    c.n := 0;
+    c.s := Set{1, 2}
+  end
+end
+@tla(objects="1")
+class C
+attributes
+  n : Integer
+  u : Integer
+  s : Set(Integer)
+  us : Set(Integer)
+operations
+  @tla(step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < 2
+end
+constraints
+context C inv undefAt1: (self.n + self.u + 1 + 1 + 1 + 1 + 1).isUndefined()
+context C inv divAt1: (self.n + (self.n div 0) + 1 + 1 + 1 + 1 + 1).isUndefined()
+context C inv undefAt2: (self.n + 1 + self.u + 1 + 1 + 1 + 1).isUndefined()
+context C inv divAt2: (self.n + 1 + (self.n div 0) + 1 + 1 + 1 + 1).isUndefined()
+context C inv undefAt3: (self.n + 1 + 1 + self.u + 1 + 1 + 1).isUndefined()
+context C inv divAt3: (self.n + 1 + 1 + (self.n div 0) + 1 + 1 + 1).isUndefined()
+context C inv undefAt4: (self.n + 1 + 1 + 1 + self.u + 1 + 1).isUndefined()
+context C inv divAt4: (self.n + 1 + 1 + 1 + (self.n div 0) + 1 + 1).isUndefined()
+context C inv undefAt5: (self.n + 1 + 1 + 1 + 1 + self.u + 1).isUndefined()
+context C inv divAt5: (self.n + 1 + 1 + 1 + 1 + (self.n div 0) + 1).isUndefined()
+context C inv undefAt6: (self.n + 1 + 1 + 1 + 1 + 1 + self.u).isUndefined()
+context C inv divAt6: (self.n + 1 + 1 + 1 + 1 + 1 + (self.n div 0)).isUndefined()
+context C inv defined: self.n + 1 + 1 + 1 + 1 + 1 + 1 = self.n + 6
+context C inv long: self.n + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 = self.n
+context C inv absorbed: self.u + 1 + 1 > 0 or self.n + 1 + 1 > 0
+context C inv restored: (if (self.u + 1 + 1).isUndefined() then self.n + 1 else 9 endif) + 1 = self.n + 2
+context C inv undefCond: (if self.u + 1 > 0 then 1 else 2 endif).isUndefined()
+context C inv noFirst: (Sequence{1, 2}->select(x | x > self.n + 5)->first() + 1 + 1).isUndefined()
+context C inv first: Sequence{self.n + 1, 7}->select(x | x > 0)->first() + 1 = self.n + 2
+context C inv last: Sequence{7, self.n + 1}->last() + 1 = self.n + 2
+context C inv nestedFirst: Sequence{Sequence{self.n + 1, 7}->first() + 1, 7}->first() + 1 = self.n + 3
+context C inv sorted: Sequence{3, 1, 2}->sortedBy(x | self.n + x + 0 + 0)->union(Sequence{self.n})->sortedBy(y | -y)->first() = 3
+context C inv sub: Sequence{3, 1, 2}->subSequence(1 + self.n - self.n + 0, 2)->size() = 2
+context C inv minusNested: ((self.s - Set{1}) - Set{9})->union(Set{1 + self.n - self.n}) = Set{1, 2}
+context C inv undefSet: (((self.us - Set{1}) - Set{9})->size()).isUndefined()
