@@ -77,8 +77,11 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		}
 		try {
 			run(session, name, args);
-		} catch (PluginError e) {
+		} catch (Throwable e) {
+			// Any throwable out of a port is a plugin bug. After the stack unwinds to here, even a StackOverflowError or an
+			// OutOfMemoryError leaves room to report it, so the run still ends with an outcome and a verdict file.
 			Reporter.internal(stageOf(e), e);
+			message = Optional.of(e.toString());
 			clear(name, args.outDir());
 			outcome = VerdictOutcome.INTERNAL_ERROR;
 		}
@@ -230,8 +233,19 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		return Refusal.of(RefusalCode.TLA_USAGE, Site.none());
 	}
 
-	private static String stageOf(PluginError error) {
-		return error.getMessage() != null && error.getMessage().contains("U3") ? "core" : "plugin";
+	/** The component whose frame is nearest the throw: read, core, store or tlc, else plugin. */
+	private static String stageOf(Throwable error) {
+		if (error instanceof PluginError) {
+			return error.getMessage() != null && error.getMessage().contains("U3") ? "core" : "plugin";
+		}
+		for (StackTraceElement frame : error.getStackTrace()) {
+			for (String stage : List.of("read", "core", "store", "tlc")) {
+				if (frame.getClassName().startsWith("org.tzi.use.tla." + stage + ".")) {
+					return stage;
+				}
+			}
+		}
+		return "plugin";
 	}
 
 	/** The parsed command line: the output folder, whether to check, and the jar path of -tlc. */

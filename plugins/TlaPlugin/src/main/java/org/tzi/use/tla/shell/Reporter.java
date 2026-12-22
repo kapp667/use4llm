@@ -26,8 +26,8 @@ final class Reporter {
 		}
 	}
 
-	static void internal(String stage, PluginError error) {
-		Log.error("tla: INTERNAL_ERROR " + stage + ": " + error.getMessage());
+	static void internal(String stage, Throwable error) {
+		Log.error("tla: INTERNAL_ERROR " + stage + ": " + (error instanceof PluginError ? error.getMessage() : error.toString()));
 	}
 
 	static void verdict(TlcVerdict verdict, VerdictOutcome outcome) {
