@@ -169,6 +169,7 @@ final class Emitter {
 			sources.put(n, p.op());
 			St st = base();
 			st.locals.put("self", new Loc("r", false));
+			declare(p.body(), st);
 			for (String f : frames(p.body())) {
 				st.locals.put(f, new Loc(b + "_" + f + "[r]", true));
 			}
@@ -184,6 +185,7 @@ final class Emitter {
 				sources.put(n, p.op());
 				St st = base();
 				st.locals.put("self", new Loc(qb + "_self[r]", false));
+				declare(q.body(), st);
 				for (String f : frames(q)) {
 					if (!f.equals("self")) {
 						st.locals.put(f, new Loc(qb + "_" + f + "[r]", true));
@@ -213,6 +215,8 @@ final class Emitter {
 		for (Ir.Stmt s : stmts) {
 			if (s instanceof Ir.AssignLocal a) {
 				out.add(a.v().name());
+			} else if (s instanceof Ir.Create cr) {
+				out.add(cr.target().name());
 			} else if (s instanceof Ir.If i) {
 				locals(i.then(), out);
 				locals(i.otherwise(), out);
@@ -264,6 +268,7 @@ final class Emitter {
 			sources.put(n, r.op());
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
+			declare(r.body(), st);
 			for (String f : frames(r)) {
 				st.locals.put(f, new Loc(base(r) + "_" + f + "[r]", !r.params().containsKey(f)));
 			}
@@ -342,6 +347,7 @@ final class Emitter {
 			if (a instanceof Ir.Processes pr) {
 				St st = base();
 				st.locals.put("self", new Loc("self", false));
+				declare(pr.body(), st);
 				List<Ir.Stmt> all = new ArrayList<>();
 				pr.body().steps().forEach(step -> all.addAll(step.stmts()));
 				String await = pr.body().steps().get(0).await().map(x -> truth(x, st) + " /\\ ").orElse("");
@@ -514,8 +520,13 @@ final class Emitter {
 		p.plan().properties().forEach(pc -> s.append(propertyName(pc)).append(" == ").append(propertyText(pc)).append('\n'));
 		for (Ir.Invariant inv : m.invariants()) {
 			St st = base();
-			st.locals.put("self", new Loc("self", false));
-			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(formula(inv.body(), st)).append('\n');
+			List<String> bound = new ArrayList<>();
+			for (Ir.LocalRef v : inv.vars()) {
+				String name = v.name().equals("self") ? "self" : "c__" + v.name();
+				bound.add(name);
+				st.locals.put(v.name(), new Loc(name, false));
+			}
+			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A ").append(String.join(", ", bound)).append(" \\in ").append(inv.context().name()).append(" : ").append(formula(inv.body(), st)).append('\n');
 		}
 		for (Ir.AssocVar a : m.state().assocs()) {
 			multCheck(s, a, a.first(), a.second(), true);
@@ -636,6 +647,20 @@ final class Emitter {
 		return new St();
 	}
 
+	/** Each variable that the body declares, undefined until a statement assigns it. */
+	private static void declare(Ir.Body body, St st) {
+		body.locals().forEach(v -> st.locals.put(v.name(), new Loc("Undef", true)));
+	}
+
+	/** The value of a variable. One that nothing declares is a fault of the plugin, never the value Undef. */
+	private static Loc local(Ir.VarRead v, St st) {
+		Loc l = st.locals.get(v.name());
+		if (l == null) {
+			throw new PluginError("the variable " + v.name() + " has no declaration in scope");
+		}
+		return l;
+	}
+
 	private String cur(St st, String var) {
 		return st.cur.getOrDefault(var, var);
 	}
@@ -681,6 +706,7 @@ final class Emitter {
 			return finish(st, new Ctx(true, "Init"));
 		}
 		Ir.InitCall call = m.init().get();
+		declare(call.body(), st);
 		List<Ir.Stmt> stmts = new ArrayList<>();
 		stmts.add(new Ir.Create(new Ir.LocalRef("self"), call.op().cls()));
 		stmts.addAll(call.body().steps().get(0).stmts());
@@ -710,6 +736,7 @@ final class Emitter {
 		for (Ir.Expr pre : c.pres()) {
 			parts.add(truth(pre, st));
 		}
+		declare(c.body(), st);
 		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
 		return "\\E self \\in " + c.op().cls().name() + " : (" + String.join(" /\\ ", parts) + ")";
 	}
@@ -738,6 +765,7 @@ final class Emitter {
 		for (Ir.Expr pre : c.pres()) {
 			parts.add(truth(pre, st));
 		}
+		declare(c.body(), st);
 		parts.add(run(c.body().steps().get(0).stmts(), st, new Ctx(false, c.op().toString())));
 		String args = String.join(", ", formals);
 		s.append(n).append("(").append(args).append(") == ").append(String.join(" /\\ ", parts)).append('\n');
@@ -1001,7 +1029,9 @@ final class Emitter {
 			st.cur.put(v, name);
 			st.written.add(v);
 		}
-		return "(" + guard + " /\\ (" + lets + run(rest, st, c) + "))";
+		String fv = c.frame() + "_" + cr.target().name();
+		String tail = c.rec() == null ? run(rest, st, c) : bind(st, fv, "[" + cur(st, fv) + " EXCEPT ![r] = " + obj + "]", c, rest);
+		return "(" + guard + " /\\ (" + lets + tail + "))";
 	}
 
 	// ---- expressions ----
@@ -1045,8 +1075,7 @@ final class Emitter {
 			return true;
 		}
 		if (e instanceof Ir.VarRead v) {
-			Loc l = st.locals.get(v.name());
-			return l == null || l.undef();
+			return local(v, st).undef();
 		}
 		if (e instanceof Ir.Arith a) {
 			return undef(a.a(), st) || undef(a.b(), st);
@@ -1258,8 +1287,7 @@ final class Emitter {
 			return "<<" + list(s.elements(), st) + ">>";
 		}
 		if (e instanceof Ir.VarRead v) {
-			Loc l = st.locals.get(v.name());
-			return l == null ? "Undef" : l.text();
+			return local(v, st).text();
 		}
 		if (e instanceof Ir.AttrRead a) {
 			return cur(st, Names.attr(a.attr())) + "[" + ex(a.receiver(), st) + "]";

@@ -283,7 +283,7 @@ public final class Slicer {
 			}
 			steps.add(new Ir.Step(st.label(), st.await(), keep));
 		}
-		return new Ok<>(new Ir.InitCall(init.op(), new Ir.Body(steps)));
+		return new Ok<>(new Ir.InitCall(init.op(), new Ir.Body(steps, init.body().locals())));
 	}
 
 	/** The operations with a SOIL body that no root of the kept model reaches. */
