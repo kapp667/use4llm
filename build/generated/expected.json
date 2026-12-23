@@ -126,6 +126,7 @@
         "verify-tla-plugin-labels",
         "verify-tla-plugin-liveness",
         "verify-tla-plugin-model",
+        "verify-tla-plugin-names",
         "verify-tla-plugin-pipeline",
         "verify-tla-plugin-process",
         "verify-tla-plugin-refines",
