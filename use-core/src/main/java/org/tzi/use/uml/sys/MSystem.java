@@ -36,6 +36,7 @@ import org.tzi.use.uml.mm.statemachines.MTransition;
 import org.tzi.use.uml.ocl.expr.EvalContext;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
+import org.tzi.use.uml.ocl.expr.RefusedQueryException;
 import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.value.BooleanValue;
@@ -211,6 +212,8 @@ public final class MSystem {
 
 	/** True while {@link #isEnabled} tries a step on a copy of the state. */
 	private boolean fTrial = false;
+	/** Why the last query was refused in the trial step of {@link #isEnabled}, or null. */
+	private String fTrialRefusal;
 
 	/** The number of options of the choice point that the last tried step lacked a choice for, else 0. */
 	private int fNeeded;
@@ -325,6 +328,8 @@ public final class MSystem {
 	 * Whether process self can take a step now, as TLA+'s {@code ENABLED} of its process action:
 	 * some list of choices runs the step on a copy of the current state without a failure and
 	 * without blocking at an await. The state is left as it was.
+	 *
+	 * @throws RefusedQueryException if a tried step fails after a query was refused: its result is unknown
 	 */
 	public boolean isEnabled(MObject self) {
 		if (processOperation(self.cls()) == null) {
@@ -374,11 +379,15 @@ public final class MSystem {
 			HeldProcess held = fHeldProcesses.get(self);
 			return held != null && held.fAwait != null ? 0 : -1;
 		} catch (EvaluationFailedException e) {
+			if (fTrialRefusal != null) {
+				throw new RefusedQueryException(fTrialRefusal);
+			}
 			// A step that fails is undone, as step p undoes it: no transition, as the spec's Fail.
 			return fNeeded;
 		} finally {
 			fCurrentlyEvaluatedStatements.pop();
 			fTrial = false;
+			fTrialRefusal = null;
 			fNeeded = 0;
 			fCallStack.clear();
 			fBranchDepth = savedDepth;
@@ -1010,8 +1019,9 @@ public final class MSystem {
 	 * Evaluates all pre conditions of a called operation.
 	 * 
 	 * @param operationCall The operation call to check the pre conditions for.
+	 * @throws MSystemException If a precondition cannot be evaluated.
 	 */
-	private void evaluatePreConditions(EvalContext ctx, MOperationCall operationCall) {
+	private void evaluatePreConditions(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		List<MPrePostCondition> preConditions = operationCall.getOperation().preConditions();
 
@@ -1034,7 +1044,12 @@ public final class MSystem {
 				b = ctx.varBindings();
 			}
 
-			Value evalResult = oclEvaluator.eval(preCondition.expression(), fCurrentState, b);
+			Value evalResult;
+			try {
+				evalResult = oclEvaluator.eval(preCondition.expression(), ctx.postState(), b);
+			} catch (MultiplicityViolationException e) {
+				throw refusal("Precondition", preCondition, operationCall, "cannot be evaluated: " + e.getMessage());
+			}
 
 			boolean conditionPassed = (evalResult.isDefined()
 					&& evalResult.type().isTypeOfBoolean() && ((BooleanValue) evalResult)
@@ -1050,8 +1065,9 @@ public final class MSystem {
 	 * 
 	 * @param operationCall The operation call to validate the post conditions
 	 *            for. Also used to store the post condition results.
+	 * @throws MSystemException If a postcondition of a query cannot be evaluated.
 	 */
-	private void evaluatePostConditions(EvalContext ctx, MOperationCall operationCall) {
+	private void evaluatePostConditions(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		List<MPrePostCondition> postConditions = operationCall.getOperation().postConditions();
 
@@ -1076,18 +1092,29 @@ public final class MSystem {
 			Evaluator oclEvaluator = new Evaluator();
 
 			try {
-				Value evalResult = oclEvaluator.eval(postCondition.expression(), operationCall.getPreState(), fCurrentState, operationCall.getVarBindings());
+				Value evalResult = oclEvaluator.eval(postCondition.expression(), operationCall.getPreState(), ctx.postState(), operationCall.getVarBindings());
 
 				conditionPassed = (evalResult.isDefined()
 						&& evalResult.type().isTypeOfBoolean() && ((BooleanValue) evalResult)
 						.isTrue());
 			} catch (MultiplicityViolationException e) {
+				if (!operationCall.requiresVariableFrameInEnvironment()) {
+					throw refusal("Postcondition", postCondition, operationCall, "cannot be evaluated: " + e.getMessage());
+				}
 				conditionPassed = false;
 			}
 			results.put(postCondition, conditionPassed);
 		}
 
 		operationCall.setPostConditionsCheckResult(results);
+	}
+
+	private MSystemException refusal(String kind, MPrePostCondition condition, MOperationCall operationCall, String reason) {
+		String message = kind + " " + inQuotes(condition.name()) + " of operation call " + inQuotes(operationCall) + " " + reason;
+		if (fTrial) {
+			fTrialRefusal = message;
+		}
+		return new MSystemException(message);
 	}
 
 	/**
@@ -1106,13 +1133,13 @@ public final class MSystem {
 	 * <li>Parameter validity</li>
 	 * <li>Validity of pre conditions</li>
 	 * </ul>
-	 * The operation call is pushed onto the call stack. It stays there while a
-	 * false precondition is reported, and is taken off if the call is not entered.
+	 * The operation call is pushed onto the call stack. It is taken off if the
+	 * call is not entered.
 	 * 
 	 * @param ctx
 	 * @param operationCall
 	 * @param isOpenter
-	 * @throws MSystemException
+	 * @throws MSystemException If a precondition is not true or cannot be evaluated.
 	 */
 	public void enterQueryOperation(EvalContext ctx, MOperationCall operationCall, boolean isOpenter) throws MSystemException {
 
@@ -1121,7 +1148,12 @@ public final class MSystem {
 		fCallStack.push(operationCall);
 
 		try {
-			assertPreConditions(ctx, operationCall);
+			evaluatePreConditions(ctx, operationCall);
+			List<MPrePostCondition> failed = operationCall.getFailedPreConditions();
+			if (!failed.isEmpty()) {
+				throw refusal("Precondition", failed.get(0), operationCall, "does not hold: " + failed.get(0).expression() + ".");
+			}
+			operationCall.setPreState(ctx.postState());
 			operationCall.setEnteredSuccessfully(true);
 		} finally {
 			if (!operationCall.enteredSuccessfully()) {
@@ -1204,7 +1236,7 @@ public final class MSystem {
 	 * 
 	 * @param ctx The <code>EvalContext</code> the operations is evaluated in.
 	 * @param operationCall The call to exit, entered by {@link #enterQueryOperation}.
-	 * @throws MSystemException If a postcondition is reported as an error.
+	 * @throws MSystemException If a postcondition cannot be evaluated.
 	 */
 	public void exitQueryOperation(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 

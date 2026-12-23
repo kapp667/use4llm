@@ -32,6 +32,7 @@ u4-timestamp.patch	differs	ci/reproducible.sh --config=ci	U4 a build timestamp i
 u5-chunks-tsv.patch	missing 1	bazel test --config=ci --test_output=all //prototypes/use-to-tla/ci:chunk_coverage_test	U5 one body dropped from build/chunks.tsv
 u5-reruns.patch	TlcChunk lists the plugin jar	bazel aquery --config=ci --output=text 'mnemonic(TlcChunk, //prototypes/use-to-tla/ci:chunk_0)' > "$TMPDIR/tlc.txt"; if grep -q 'TlaPlugin' "$TMPDIR/tlc.txt"; then echo 'TlcChunk lists the plugin jar'; exit 1; fi	U5 a TLC action that lists the plugin jar reruns after a plugin-only change
 u5-tla-ci-sh.patch	FAIL decision_rates	bazel test --config=ci --test_output=all //prototypes/use-to-tla:tla_ci_plan_test	U5 a python3 call left in tla-ci.sh
+u5-tla-ci-new-step.patch	FAIL planted	bazel test --config=ci --test_output=all //prototypes/use-to-tla:tla_ci_test	U5 a failing step added to tla-ci.sh that no target lists
 u6-gate-full.patch	chunk_0	bazel query --config=ci 'tests(//...)' --output=streamed_jsonproto > "$TMPDIR/tests.json" && bazel run --config=ci //ci:gate_levels -- "$TMPDIR/tests.json"	U6 a test re-tagged gate-full with no decision row
 u6-norun-validations.patch	--norun_validations skips the validation actions	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 --norun_validations in a workflow
 u6-tag-filter.patch	selects no allowed tag filter	bazel test --config=ci --test_output=all //ci:workflow_shape_test	U6 the tag filter removed from full.yml

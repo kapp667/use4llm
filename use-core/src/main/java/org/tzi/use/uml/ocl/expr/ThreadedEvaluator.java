@@ -83,7 +83,7 @@ class ThreadedEvaluator {
                     Log.debug("Waiting on result " + i + " of " + fNumJobs);
             	
                 Job job = fJobs[i];
-                Value v = job.getResult();
+                Object v = job.getResult();
                 
                 if (Log.isDebug())
                     Log.debug("Got result " + i + " of " + fNumJobs);
@@ -99,34 +99,26 @@ class ThreadedEvaluator {
      */
     static class Job {
         Expression fExpr;   // expression to evaluate
-        Value fValue;       // result
-        boolean fIgnore = false; // if a MultiplicityViolationException is thrown,
-                                 // ignore, that the value is null
+        Object fResult;     // its value, or the exception that ended its evaluation
         
         Job(Expression expr) {
             fExpr = expr;
         }
         
-        synchronized void setIgnore(boolean b) {
-            fIgnore = b;
+        synchronized void setResult(Object result) {
+            fResult = result;
             this.notifyAll();
         }
         
-        synchronized void setResult(Value v) {
-            fValue = v;
-            this.notifyAll();
-        }
-        
-        synchronized Value getResult() {
-            while (fValue == null && !fIgnore ) {
+        synchronized Object getResult() {
+            while (fResult == null) {
                 try {
                     this.wait();
                 } catch (InterruptedException e) {
                     // ignored
                 }
             }
-            fIgnore = false;
-            return fValue;
+            return fResult;
         }
 
         public String toString() {
@@ -160,15 +152,14 @@ class ThreadedEvaluator {
             	
                 Evaluator evaluator = new Evaluator();
 
-                Value v = null;
+                Object v;
                 try {
                     v = evaluator.eval(job.fExpr, fController.fSystemState);
                 } catch (Exception ex) {
                 	if (Log.isDebug())
                         Log.debug("Caught: " + ex.getMessage());
                     
-                    v = null;
-                    job.setIgnore(true);
+                    v = ex;
                 }
 
                 if (Log.isDebug())

@@ -28,6 +28,7 @@ import org.tzi.use.api.UseSystemApi;
 import org.tzi.use.uml.mm.MAssociation;
 import org.tzi.use.uml.mm.MAssociationClass;
 import org.tzi.use.uml.mm.MModel;
+import org.tzi.use.uml.mm.MNavigableElement;
 import org.tzi.use.uml.mm.TestModelUtil;
 
 
@@ -121,6 +122,23 @@ public class LinkTest extends TestCase {
         } catch ( UseApiException e ) {
             throw ( new Error( e ) );
         }
+    }
+
+    /**
+     * The end of a link object is an object only in a state that has the link object.
+     */
+    public void testNavigableObjectOfALinkObject() throws UseApiException {
+        MSystem system = createModelWithObject();
+        MAssociation job = system.model().getAssociation("Job");
+        MLink link = system.state().linksOfAssociation(job).links().iterator().next();
+        MNavigableElement company = job.associationEnds().stream()
+                .filter(end -> end.cls().name().equals("Company")).findFirst().orElseThrow();
+
+        assertEquals("c1", system.state().getNavigableObject(link, company).name());
+
+        UseSystemApi.create(system, false).deleteObject("j1");
+
+        assertNull(system.state().getNavigableObject(link, company));
     }
 
     public void testLinkCreationAndUndo() {

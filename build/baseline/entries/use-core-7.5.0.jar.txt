@@ -1214,6 +1214,7 @@ org/tzi/use/uml/ocl/expr/ExpressionVisitor.class
 org/tzi/use/uml/ocl/expr/ExpressionWithValue.class
 org/tzi/use/uml/ocl/expr/GenerateHTMLExpressionVisitor.class
 org/tzi/use/uml/ocl/expr/MultiplicityViolationException.class
+org/tzi/use/uml/ocl/expr/RefusedQueryException.class
 org/tzi/use/uml/ocl/expr/SimpleEvalContext.class
 org/tzi/use/uml/ocl/expr/ThreadedEvaluator$Controller.class
 org/tzi/use/uml/ocl/expr/ThreadedEvaluator$Job.class

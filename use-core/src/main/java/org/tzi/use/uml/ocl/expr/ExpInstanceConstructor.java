@@ -96,7 +96,7 @@ public final class ExpInstanceConstructor extends ExpInstanceOp {
             system.enterQueryOperation(ctx, operationCall, false);
             operationCall.setExecutionFailed(false);
         } catch (MSystemException e) {
-            throw new RuntimeException(e);
+            throw new RefusedQueryException(e.getMessage());
         } finally {
             try {
                 if (operationCall.enteredSuccessfully()) {

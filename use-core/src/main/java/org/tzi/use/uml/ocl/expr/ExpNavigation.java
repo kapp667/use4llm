@@ -89,12 +89,11 @@ public final class ExpNavigation extends Expression {
         Value res = UndefinedValue.instance;
         final Value val = fObjExp.eval(ctx);
 
-        // if we don't have an object we can't navigate 
-        if (! val.isUndefined() ) {
-            // get the object
-            final ObjectValue objVal = (ObjectValue) val;
-            final MObject obj = objVal.value();
-            final MSystemState state = isPre() ? ctx.preState() : ctx.postState();
+        final MSystemState state = isPre() ? ctx.preState() : ctx.postState();
+
+        // if we don't have an object in the state read we can't navigate
+        if (! val.isUndefined() && ((ObjectValue) val).value().exists(state) ) {
+            final MObject obj = ((ObjectValue) val).value();
             final Type resultType = type();
             
               

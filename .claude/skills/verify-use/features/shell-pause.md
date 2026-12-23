@@ -30,3 +30,4 @@ The formal check is `verify-shell-pause`.
 
 - A line that a file gives is echoed with the file name as its prompt. A line that standard input gives is not echoed, so put every command of a journey in a file.
 - #302 needs a call that is the first line read after an opened file ends. A journey with a command between the `open` and the call passes on the old jar too.
+- A command of the pause that ends in an internal error does not end the pause (#353). Its report holds a stack trace, so no journey drives it. `verify-shell-pause` does.

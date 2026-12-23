@@ -3160,6 +3160,17 @@ postcondition and states that the object has been newly created during
 the execution of an operation.  
 **Notation:** `self.oclIsNew()`
 
+A property of an object that does not exist in the state read is
+undefined. This holds for an attribute, a derived attribute, a query,
+and an association end of any multiplicity. An object that the call
+created does not exist in the state before the call. So if `a` is such
+an object and `pb` is an association end with multiplicity `*`,
+`a.pb@pre->isEmpty()` is undefined, not true, and a postcondition with
+that value fails. To ask whether the call created `a`, write
+`a.oclIsNew()`. For an end `ob` with multiplicity `0..1`,
+`a.ob@pre->isEmpty()` is true, because `->` reads an undefined object as
+the empty set.
+
 #### oclAsType
 
 `oclAsType(T):T` is a "cast" or "retyping" expression,

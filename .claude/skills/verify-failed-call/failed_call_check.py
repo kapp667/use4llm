@@ -7,16 +7,16 @@ queries, so the S levels come first. The first level is entered in one of four w
     step     the first level is a process, and `step o1` runs it
     resume   the first level is a SOIL operation that blocks at `await`, and `resume 1` finishes it
 At most one level fails, in one of these places:
-    prefalse   a false precondition. A SOIL operation pauses the shell. A query ends with an internal error.
+    prefalse   a false precondition. A SOIL operation pauses the shell. A query is refused.
     prethrow   a precondition that cannot be evaluated
     early      a body that fails before its `await` (resume only)
     body       a body that fails after its callee returned
     postfalse  a false postcondition (SOIL operation and process only)
-    postthrow  a postcondition that cannot be evaluated. A query answers all the same, a SOIL operation fails.
+    postthrow  a postcondition that cannot be evaluated. A query is refused, a SOIL operation fails.
     noresult   a body that ends without its result (SOIL operation only)
 Every case runs with and without an enclosing `openter` (a `step` is refused inside one, so it has one refusal
 case per nest). After the case, probe commands read the open calls, the attributes, `oclIsEnabled()`, `step`,
-`resume`, a new blocking call and `undo`.
+`resume`, a new blocking call and `undo`. Before a `step`, `oclIsEnabled()` of the process is read as well.
 
 A query that cannot be evaluated is `self.boom(0)`, whose precondition `z > 0` is false. Level k of a nest is on
 object `ok` with `n = k`. It returns ten times the value of its callee plus its own `n`, read after the callee
@@ -183,18 +183,52 @@ def call_text(number, shape, level):
 
 
 def fails(chain):
-	"""Whether the case fails. A query answers although its postcondition cannot be evaluated."""
+	"""Whether the case fails. A query whose postcondition cannot be evaluated is refused."""
+	return chain[2] > 0
+
+
+def refused(number, chain):
+	"""Why USE refuses a query in a failing case, or None when no query is refused."""
 	_, shape, level, place = chain
-	return level > 0 and not (place == "postthrow" and shape[level - 1] == "Q")
+	kind = shape[level - 1]
+	if place == "noresult" or (kind != "Q" and place in ("prefalse", "postfalse")):
+		return None
+	boom = "Precondition `pz' of operation call `K%d::boom(self:o%d, z:0)' does not hold: (z > 0)." % (number, level)
+	condition = {"prefalse": "Precondition `p' of operation call %s does not hold: (kq%d > 5)." % (call_text(number, shape, level), level),
+		"prethrow": "Precondition `p' of operation call %s cannot be evaluated: %s" % (call_text(number, shape, level), boom),
+		"postthrow": "Postcondition `q' of operation call %s cannot be evaluated: %s" % (call_text(number, shape, level), boom)}
+	return condition.get(place, boom) if kind == "Q" or place == "prethrow" else boom
 
 
-def crash(shape, level, place):
-	"""The internal error that a failing case ends with, or None when USE refuses it with a message."""
-	if place == "prefalse" and shape[level - 1] == "Q":
-		return "Stack trace: java.lang.RuntimeException: unbound variable `kq%d'." % level
-	if place in ("prethrow", "early", "body", "postthrow"):
-		return "Stack trace: java.lang.RuntimeException: unbound variable `z'."
-	return None
+def refusal(number, chain):
+	"""The line that reports a refused query, without the indented one, or None when the command fails in another way."""
+	entry, shape, level, place = chain
+	reason = refused(number, chain)
+	kind = shape[level - 1]
+	# A SOIL operation whose postcondition cannot be evaluated pauses like one whose postcondition is false.
+	if reason is None or (kind != "Q" and place == "postthrow"):
+		return None
+	if kind == "Q":
+		if entry == "eval":
+			return "-> Could not evaluate. " + reason
+		first = shape.index("Q") + 1
+		expression = "o1.f1(1)" if first == 1 else "self.d.f%d(1)" % first
+	elif place == "prethrow":
+		return "Error: " + reason
+	else:
+		expression = "self.boom(0)"
+	return "Error: Evaluation of expression `%s' failed due to following reason:" % expression
+
+
+def ask_enabled(script, number, chain):
+	"""`?o1.oclIsEnabled()` before a step that fails: it refuses with the reason when the tried step refuses a query."""
+	_, shape, level, place = chain
+	# The tried step pauses the shell at a false condition of a SOIL operation or a process, and at a postcondition of
+	# one that cannot be evaluated.
+	if shape[level - 1] != "Q" and place in ("prefalse", "postfalse", "postthrow"):
+		return
+	reason = refused(number, chain)
+	script.add("?o1.oclIsEnabled()", "-> Could not evaluate. " + reason if reason else "-> false : Boolean")
 
 
 def failing_command(script, command, number, chain, tail="", after=(), opened=()):
@@ -203,9 +237,10 @@ def failing_command(script, command, number, chain, tail="", after=(), opened=()
 	`tail` ends the message of the refusal and `after` are the lines that follow it.
 	"""
 	_, shape, level, place = chain
-	message = crash(shape, level, place)
+	message = refusal(number, chain)
 	if message:
-		script.add(command, message)
+		# The reason of a failed statement is an indented line, and so is the tail after it.
+		script.add(command, message + (tail if message.startswith("Error: Pre") else ""), *after)
 		return
 	if place == "noresult":
 		script.add(command, "Error: Result value of type `Integer' required on exit of operation `%s'.%s"
@@ -215,7 +250,7 @@ def failing_command(script, command, number, chain, tail="", after=(), opened=()
 	stack = ["%d. %s" % (i + len(opened), operation(number, i, shape[i - 1])) for i in range(level, 0, -1)]
 	script.add("info opstack", *stack, *opened)
 	script.add("c", "Error: %scondition false in operation call %s.%s"
-		% (place[:-len("false")], call_text(number, shape, level), tail), *after)
+		% ("pre" if place == "prefalse" else "post", call_text(number, shape, level), tail), *after)
 
 
 def run_case(script, number, chain, inside):
@@ -273,15 +308,19 @@ def run_case(script, number, chain, inside):
 			script.add("step o1", "Error: Cannot step o1 while an operation call is open.")
 		elif level == 1 and place in ("postfalse", "postthrow"):
 			# The postcondition of a process is checked when its last step ends it.
+			script.add("?o1.oclIsEnabled()", "-> true : Boolean")
 			script.add("step o1", "Process o1 at label B.")
 			succeed()
 			position = "B"
+			ask_enabled(script, number, chain)
 			failing_command(script, "step o1", number, chain)
 		elif fails(chain):
+			ask_enabled(script, number, chain)
 			# A process whose own precondition is false never started, so there is no step to report as undone.
-			tail = "" if level == 1 and place == "prefalse" else " The step of o1 is undone."
+			tail = "" if level == 1 and place in ("prefalse", "prethrow") else " The step of o1 is undone."
 			failing_command(script, "step o1", number, chain, tail=tail)
 		else:
+			script.add("?o1.oclIsEnabled()", "-> true : Boolean")
 			script.add("step o1", "Process o1 at label B.")
 			script.add("step o1", "Process o1 is done.")
 			succeed()

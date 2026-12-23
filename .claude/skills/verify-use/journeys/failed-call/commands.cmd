@@ -2,7 +2,11 @@
 !a.n := 1
 !create b : C
 !b.n := 2
+?b.safe(0)
+info opstack
 ?a.mix(b)
+info opstack
+?a.keep(b)
 info opstack
 ?a.oclIsEnabled()
 !a.noResult()

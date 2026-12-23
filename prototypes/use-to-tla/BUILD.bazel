@@ -1,10 +1,9 @@
-# Hand-written. The prototype CI as two tests, split by what their steps read (ci/tla-ci.sh). The plan steps read
-# the decision logs, the unit folders and the README of the plugins, which every unit of the plugin changes. The
-# prototype steps read the frozen translator, its analysis and the USE jars. Each test gets only its own inputs.
+# Hand-written. The prototype CI as tests that run side by side, each with some steps of ci/tla-ci.sh and only the
+# inputs that those steps read. The plan steps read the decision logs, the unit folders and the README of the plugins,
+# which every unit of the plugin changes. The prototype steps read the frozen translator, its analysis and the USE jars.
 load("//build:rules/tlc.bzl", "tla_ci_test")
 
-# The steps of tla-ci.sh that read the plan files. tla_ci_plan_test runs them and tla_ci_test skips them, so a step
-# added to tla-ci.sh runs in tla_ci_test until it is listed here, and a name here that tla-ci.sh lacks fails.
+# The steps of tla-ci.sh that read the plan files.
 PLAN_STEPS = [
     "decision_rates",
     "decision_rates_p2p",
@@ -13,6 +12,64 @@ PLAN_STEPS = [
     "readme_units",
     "tla_reference",
 ]
+
+# The prototype steps of each test and what they read under analysis/. The groups are balanced on the measured times of
+# the steps, at about 100 s on four cores. The steps of one test run in order, so probe_check finds the output of
+# probe. e3 is one script of about 350 s, so it has a test of its own.
+STEP_GROUPS = {
+    "probe_u3b": {
+        "steps": ["probe", "probe_check", "u3b"],
+        "reads": ["tla-inventory/**", "phase-s/run-u3b.sh", "phase-s/u3b/**"],
+    },
+    "u2_i193": {
+        "steps": ["u2", "i193"],
+        "reads": ["tla-inventory/**", "phase-s/run-u2.sh", "phase-s/u2/**", "phase-s/run-193.sh", "phase-s/i193/**"],
+    },
+    "s6": {
+        "steps": ["s6"],
+        "reads": ["tla-inventory/**", "phase-s/run-s6.sh", "phase-s/s6/**"],
+    },
+    "await_g1": {
+        "steps": ["await", "g1"],
+        "reads": ["tla-inventory/**", "phase-s/run-await.sh", "phase-s/await/**", "phase-g/**"],
+    },
+    "u3a_u6": {
+        "steps": ["u3a", "u6"],
+        "reads": ["tla-inventory/**", "phase-s/run-u3a.sh", "phase-s/u3a/**", "phase-s/run-u6.sh", "phase-s/u6/**"],
+    },
+    "s1_s5": {
+        "steps": ["s1", "s2", "s3", "s4", "s5"],
+        "reads": ["phase-s/run-s%d.sh" % n for n in range(1, 6)] + ["phase-s/s%d/**" % n for n in range(1, 6)],
+    },
+    "u9a": {
+        "steps": ["u9a"],
+        "reads": ["phase-s/run-u9a.sh", "phase-s/u9a/**"],
+    },
+    "u9b_u5": {
+        "steps": ["u9b", "u5"],
+        "reads": ["phase-s/run-u9b.sh", "phase-s/u9b/**", "phase-s/run-u5.sh", "phase-s/u5/**"],
+    },
+    "u7_u8_u9c": {
+        "steps": ["u7", "u8", "u9c"],
+        # u9c also reads a file of u9a and one of u9b.
+        "reads": ["phase-s/run-u7.sh", "phase-s/u7/**", "phase-s/run-u8.sh", "phase-s/u8/**", "phase-s/run-u9c.sh", "phase-s/u9*/**"],
+    },
+    "u1_u4": {
+        "steps": ["u1", "u4a", "u4b"],
+        # u4b also reads a probe.
+        "reads": ["phase-s/run-u1.sh", "phase-s/u1/**", "phase-s/run-u4*.sh", "phase-s/u4*/**", "tla-inventory/probes/expr.use"],
+    },
+    "e3": {
+        "steps": ["e3"],
+        "reads": ["phase-b/**", "phase-d/**", "phase-e/**", "phase-f/**"],
+    },
+}
+
+# tla_ci_test skips each step that another test lists and runs the rest. So a step added to tla-ci.sh runs there until
+# it is listed here, and a name here that tla-ci.sh lacks fails. A step listed twice fails the load of this package.
+LISTED_STEPS = PLAN_STEPS + [step for group in STEP_GROUPS.values() for step in group["steps"]]
+
+[fail("the step %s is in two tests" % step) for i, step in enumerate(LISTED_STEPS) if step in LISTED_STEPS[:i]]
 
 tla_ci_test(
     name = "tla_ci_plan_test",
@@ -30,13 +87,37 @@ tla_ci_test(
     tags = ["gate-pr"],
 )
 
+[
+    tla_ci_test(
+        name = "tla_ci_%s_test" % name,
+        size = "large" if name == "e3" else "medium",
+        data = ["//prototypes/use-to-tla/ci:tla-ci.sh"] + glob(
+            ["translator/build.sh", "translator/plugin/**", "translator/scripts/**"] +
+            ["analysis/" + path for path in group["reads"]] +
+            (["ops-probe/settings/**"] if name == "e3" else []),
+        ),
+        only = group["steps"],
+        tags = ["gate-pr"],
+        translator = "@translator_151cc6c//:files" if name == "e3" else None,
+        translator_e1 = "@translator_472836e//:files" if name == "e3" else None,
+        use_home = "//use-assembly:use_home_core",
+        use_release = "@use_bin_7_5_0//:files",
+    )
+    for name, group in STEP_GROUPS.items()
+]
+
+# The step coverage, which reads the evidence of the whole analysis, and each step that no test lists. It has every
+# input of the prototype steps, so a new step can run here. A step too long for a small test needs a row in STEP_GROUPS.
 tla_ci_test(
     name = "tla_ci_test",
-    size = "enormous",
+    size = "small",
     data = glob(["analysis/**", "ops-probe/**", "translator/**"]) + ["//prototypes/use-to-tla/ci:files"],
-    skip = PLAN_STEPS,
+    skip = LISTED_STEPS,
     tags = ["gate-pr"],
+    translator = "@translator_151cc6c//:files",
+    translator_e1 = "@translator_472836e//:files",
     use_home = "//use-assembly:use_home_core",
+    use_release = "@use_bin_7_5_0//:files",
 )
 
 # Every file of this folder, which no test reads. A file whose name no label accepts fails the load of this

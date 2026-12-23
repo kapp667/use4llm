@@ -24,11 +24,9 @@ import java.io.PrintWriter;
 import java.util.Deque;
 import java.util.List;
 
-import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.mm.MPrePostCondition;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.Expression;
-import org.tzi.use.uml.ocl.value.VarBindings;
 import org.tzi.use.uml.sys.MOperationCall;
 import org.tzi.use.uml.sys.MSystem;
 import org.tzi.use.util.Log;
@@ -79,48 +77,8 @@ public class ExpressionPPCHandler implements PPCHandler {
 	public void handlePreConditions(
 			MSystem system,
 			MOperationCall operationCall) throws PreConditionCheckFailedException {
-		
-		List<MPrePostCondition> failedPreConditions = 
-			operationCall.getFailedPreConditions();
-		
-		int numFailedPreConditions = failedPreConditions.size();
-		
-		if (numFailedPreConditions > 0) {
-			fOutput.println(
-					"\n[Warning] " +
-					numFailedPreConditions +
-					" precondition" +
-					(numFailedPreConditions > 1 ? "s " : " ") +
-					"in operation call " +
-					inQuotes(operationCall) +
-					" do" +
-					(numFailedPreConditions > 1 ? " " : "es ") +
-					"not hold:");
-		}
-		
-		for (MPrePostCondition preCondition : failedPreConditions) {
-			fOutput.println(
-					"  " + 
-					preCondition.name() + 
-					": " + 
-					preCondition.expression());
-			
-			printDetailedPPC(
-					system, 
-					operationCall, 
-					preCondition.expression());
-			
-			fOutput.println();
-		}
-		
-		if (numFailedPreConditions > 0) {
-			fOutput.println("  call stack at the time of evaluation:");
-			Deque<MOperationCall> callStack = system.getCallStack();
-			int index = callStack.size();
-			for (MOperationCall opCall : callStack) {
-				fOutput.print("    " + index-- + ". ");
-				fOutput.println(opCall + " " + opCall.getCallerString());
-			}
+		if (!operationCall.getFailedPreConditions().isEmpty()) {
+			throw new PreConditionCheckFailedException(operationCall);
 		}
 	}
 
@@ -156,7 +114,6 @@ public class ExpressionPPCHandler implements PPCHandler {
 					postCondition.expression());
 			
 			printDetailedPPC(
-					system, 
 					operationCall, 
 					postCondition.expression());
 			
@@ -175,28 +132,17 @@ public class ExpressionPPCHandler implements PPCHandler {
 	}
 	
 	private void printDetailedPPC(
-			MSystem system, 
 			MOperationCall operationCall, 
 			Expression ppc) {
 		
 		Evaluator oclEvaluator = new Evaluator();
 
-		MOperation operation = operationCall.getOperation();
-		VarBindings bindings;
-		if (operation.isConstructor()) {
-			bindings =  new VarBindings();
-			for (int i = 0; i < operationCall.getArguments().length; i++) {
-				bindings.push(operation.paramNames().get(i), operationCall.getArguments()[i]);
-			}
-		} else {
-			bindings = system.getVariableEnvironment().constructVarBindings();
-		}
-		
+		// a query does not change the state
 		oclEvaluator.eval(
 				ppc,
 				operationCall.getPreState(),
-				system.state(), 
-				bindings,
+				operationCall.getPreState(),
+				operationCall.getVarBindings(),
 				fOutput,
 				"    ");
 	}

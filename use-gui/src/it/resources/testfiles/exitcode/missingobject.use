@@ -1,0 +1,14 @@
+model MissingObject
+class A
+operations
+  run()
+end
+class B
+end
+association P between
+  A[*] role pa
+  B[*] role pb
+end
+constraints
+context A::run()
+  post NoB: A.allInstances()->excluding(self)->forAll(a | a.pb@pre->isEmpty())

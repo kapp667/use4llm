@@ -2,5 +2,10 @@
 ?a.foo()
 *[Warning] 1 postcondition in operation call `A::foo(self:a)' does not hold:
 *   postAlwaysInvalid: (result = 'Something else')
+*    result : String = 'A static string'
+*    'Something else' : String = 'Something else'
+*    (result = 'Something else') : Boolean = false
+*  call stack at the time of evaluation:
+*    1. A::foo(self:a) [caller: a.foo()@<input>:1:2]
 * -> 'A static string' : String
 exit

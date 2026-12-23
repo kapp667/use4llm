@@ -1,0 +1,16 @@
+# The map of a refinement that calls a refused query is refused, and the step is undone (#329).
+!create r : R
+step r
+*Error: Could not evaluate. Precondition `positive' of operation call `R::q(self:r, k:0)' does not hold: (k > 0).
+?r.v
+*-> 0 : Integer
+info opstack
+*no active operations.
+?r.oclIsEnabled()
+*-> true : Boolean
+!r.k := 1
+step r
+*Process r is done.
+?r.v
+*-> 1 : Integer
+exit
