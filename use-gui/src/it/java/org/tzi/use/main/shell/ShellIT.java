@@ -548,7 +548,10 @@ public class ShellIT {
                 exitCodeTest("without -q a failing check still exits 0", 0, List.of(), "m.use", "fail.cmd"),
                 // a query with a false precondition that the shell cannot report ends in an error
                 exitCodeTest("refused query exits 2", 2, q, "refusedquery.use", "refusedquery.cmd"),
-                exitCodeTest("refused query in an operation exits 2", 2, q, "refusedquery.use", "refusedqueryinop.cmd")
+                exitCodeTest("refused query in an operation exits 2", 2, q, "refusedquery.use", "refusedqueryinop.cmd"),
+                // a property of an object that does not exist in the state read is undefined
+                exitCodeTest("postcondition over the end of a missing link object exits 0", 0, q, "missingend.use", "missingend.cmd"),
+                exitCodeTest("postcondition over a navigation from a missing object exits 2", 2, q, "missingobject.use", "missingobject.cmd")
         );
     }
 }

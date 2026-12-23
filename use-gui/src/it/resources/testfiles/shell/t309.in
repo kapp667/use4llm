@@ -1,0 +1,77 @@
+# #344: the reference to a destroyed object comes from an attribute.
+?D(7).v
+*-> 7 : Integer
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new L('l1') between (a1,b1)
+?l1.i
+*-> 3 : Integer
+?l1.lb
+*-> b1 : B
+!new A('a2')
+!insert (a1,a2) into N
+!a1.hl := Set{l1}
+!a1.ha := Set{a2}
+!a1.waits()
+*Call 1 !a1.waits() blocked at await self.hl->forAll(k : L | k.lb.isUndefined).
+?a1.oclIsEnabled()
+*-> false : Boolean
+step a1
+*Process a1 blocked at await self.hl->forAll(k : L | k.lb.isUndefined).
+!destroy l1
+!destroy a2
+?a1.hl
+*-> Set{l1} : Set(L)
+?a1.hl->collect(k | k.lb)
+*-> Bag{null} : Bag(OclVoid)
+??a1.hl->collect(k | k.lb)
+*Detailed results of subexpressions:
+*  a1 : A = a1
+*  a1.hl : Set(L) = Set{l1}
+*  k : L = l1
+*  k.lb : OclVoid = null
+*  a1.hl->collect(k : L | k.lb) : Bag(B) = Bag{null}
+*-> Bag{null} : Bag(OclVoid)
+?a1.hl->select(k | k.lb = b1)
+*-> Set{} : Set(OclVoid)
+?a1.hl->exists(k | k.lb.y = 3)
+*-> false : Boolean
+?a1.hl.w
+*-> Bag{null} : Bag(OclVoid)
+?a1.ends
+*-> Bag{null} : Bag(OclVoid)
+?a1.first()
+*-> null : OclVoid
+?a1.ha->collect(a | a.nxt)
+*-> Bag{null} : Bag(OclVoid)
+?a1.ha->collect(a | a.nxt->size())
+*-> Bag{null} : Bag(OclVoid)
+?a1.need(D(7).v)
+*-> 7 : Integer
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `A::Dangling': OK.
+*checked 1 invariant, 0 failures.
+?a1.oclIsEnabled()
+*-> true : Boolean
+resume 1
+*resumed
+*Call 1 !a1.waits() finished.
+step a1
+*Process a1 at label X.
+step a1
+*Process a1 is done.
+!new L('l3') between (a1,b1)
+# The body destroys the link object, and the postcondition reads its end: the call is accepted.
+!a1.swap()
+# oclIsInState of an object that the call destroyed.
+reset
+!new A('a1')
+!new A('a2')
+!openter a1 run()
+!destroy a2
+!opexit
+*postcondition `InState' is true
+exit

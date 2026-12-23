@@ -1,0 +1,63 @@
+# #344: the call inserts the links. m0 is a link object of the parent class.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new B('b2')
+!b2.y := 5
+!new M0('m0') between (a1,b2)
+!new R('r')
+!openter r inserted()
+!new LT('t1') between (a1,b1,b2)
+!new M1('m1') between (a1,b1)
+!insert (a1{'k'},b1) into Q
+!insert (a1,b1) into P
+!insert (a1,b1) into S
+!opexit
+*postcondition `P_new' is true
+*postcondition `P_there' is true
+*postcondition `Q_new' is true
+*postcondition `Q_there' is true
+*postcondition `Der_new' is true
+*postcondition `Der_there' is true
+*postcondition `U_new' is true
+*postcondition `U_there' is true
+*postcondition `S_new' is true
+*postcondition `S_there' is true
+*postcondition `LT_new' is true
+*postcondition `LT_there' is true
+*postcondition `M1_new' is true
+reset
+# The call deletes the links.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new B('b2')
+!b2.y := 5
+!new M0('m0') between (a1,b2)
+!new R('r')
+!new LT('t1') between (a1,b1,b2)
+!new M1('m1') between (a1,b1)
+!insert (a1{'k'},b1) into Q
+!insert (a1,b1) into P
+!insert (a1,b1) into S
+!openter r deleted()
+!destroy t1
+!destroy m1
+!delete (a1{'k'},b1) from Q
+!delete (a1,b1) from P
+!delete (a1,b1) from S
+!opexit
+*postcondition `P_gone' is true
+*postcondition `P_was' is true
+*postcondition `Q_gone' is true
+*postcondition `Q_was' is true
+*postcondition `Der_gone' is true
+*postcondition `Der_was' is true
+*postcondition `U_gone' is true
+*postcondition `U_was' is true
+*postcondition `S_gone' is true
+*postcondition `S_was' is true
+*postcondition `LT_gone' is true
+*postcondition `LT_was' is true
+*postcondition `M1_gone' is true
+exit

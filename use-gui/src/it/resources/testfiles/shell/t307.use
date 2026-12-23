@@ -1,0 +1,94 @@
+model T307
+-- #344: a property of an object that does not exist in the state read is undefined.
+class T
+end
+class A
+attributes
+  x : Integer
+  d : Integer derive = self.x + 1
+  c : Integer derive = 5
+  n : Integer derive = B.allInstances()->size()
+operations
+  q() : Integer = self.x
+  five() : Integer = 5
+
+  created()
+    -- a derived attribute, also one that does not read self
+    post NewDerivedSelf: A.allInstances()->excluding(self)->collect(a | a.d@pre) = Bag{null}
+    post NewDerivedConstant: A.allInstances()->excluding(self)->collect(a | a.c@pre) = Bag{null}
+    post NewDerivedAll: A.allInstances()->excluding(self)->collect(a | a.n@pre) = Bag{null}
+    post NewDerivedLinkObject: self.l->collect(k | k.ld@pre) = Bag{null}
+    -- a navigation
+    post NewMany: A.allInstances()->excluding(self)->collect(a | a.pb@pre) = Bag{null}
+    post NewOne: A.allInstances()->excluding(self)->collect(a | a.ob@pre) = Bag{null}
+    post NewToLinkObject: A.allInstances()->excluding(self)->collect(a | a.l@pre) = Bag{null}
+    post NewFromLinkObject: self.l->collect(k | k.mt@pre) = Bag{null}
+    post NewManyIsEmpty: A.allInstances()->excluding(self)->collect(a | a.pb@pre->isEmpty()) = Bag{null}
+    post NewOneSize: A.allInstances()->excluding(self)->collect(a | a.ob@pre->size()) = Bag{0}
+    -- attributes and queries
+    post NewAttribute: A.allInstances()->excluding(self)->collect(a | a.x@pre) = Bag{null}
+    post NewQuery: A.allInstances()->excluding(self)->collect(a | a.q@pre()) = Bag{null}
+    post NewConstantQuery: A.allInstances()->excluding(self)->collect(a | a.five@pre()) = Bag{null}
+    post NewLinkAttribute: self.l->collect(k | k.z@pre) = Bag{null}
+    post NewLinkQuery: self.l->collect(k | k.lq@pre()) = Bag{null}
+
+  destroyed()
+    post GoneDerivedSelf: A.allInstances@pre()->excluding(self)->collect(a | a.d) = Bag{null}
+    post GoneDerivedConstant: A.allInstances@pre()->excluding(self)->collect(a | a.c) = Bag{null}
+    post GoneDerivedAll: A.allInstances@pre()->excluding(self)->collect(a | a.n) = Bag{null}
+    post GoneDerivedLinkObject: self.l@pre->collect(k | k.ld) = Bag{null}
+    post GoneMany: A.allInstances@pre()->excluding(self)->collect(a | a.pb) = Bag{null}
+    post GoneOne: A.allInstances@pre()->excluding(self)->collect(a | a.ob) = Bag{null}
+    post GoneToLinkObject: A.allInstances@pre()->excluding(self)->collect(a | a.l) = Bag{null}
+    post GoneFromLinkObject: self.l@pre->collect(k | k.mt) = Bag{null}
+    post GoneManyIsEmpty: A.allInstances@pre()->excluding(self)->collect(a | a.pb->isEmpty()) = Bag{null}
+    post GoneOneSize: A.allInstances@pre()->excluding(self)->collect(a | a.ob->size()) = Bag{0}
+    post GoneAttribute: A.allInstances@pre()->excluding(self)->collect(a | a.x) = Bag{null}
+    post GoneQuery: A.allInstances@pre()->excluding(self)->collect(a | a.q()) = Bag{null}
+    post GoneConstantQuery: A.allInstances@pre()->excluding(self)->collect(a | a.five()) = Bag{null}
+    post GoneLinkAttribute: self.l@pre->collect(k | k.z) = Bag{null}
+    post GoneLinkQuery: self.l@pre->collect(k | k.lq()) = Bag{null}
+
+  -- the link object l1 is destroyed and created again with the other end b2
+  otherEnd()
+    post OldAfter: self.l@pre->collect(k | k.lb) = Bag{null}
+    post NewBefore: self.l->collect(k | k.lb@pre) = Bag{null}
+    post OldBefore: self.l@pre->collect(k | k.lb@pre.y) = Bag{3}
+    post NewAfter: self.l->collect(k | k.lb.y) = Bag{8}
+
+  -- the link object l1 is destroyed and created again with the same ends
+  sameEnd()
+    post SameOldAfter: self.l@pre->collect(k | k.lb.y) = Bag{3}
+    post SameNewBefore: self.l->collect(k | k.lb@pre.y) = Bag{3}
+    post SameOldBefore: self.l@pre->collect(k | k.lb@pre.y) = Bag{3}
+    post SameNewAfter: self.l->collect(k | k.lb.y) = Bag{3}
+
+  -- false on purpose: the new object has no empty set of links before the call
+  verdict()
+    post NoB: A.allInstances()->excluding(self)->forAll(a | a.pb@pre->isEmpty())
+end
+class B
+attributes
+  y : Integer
+end
+associationclass L between
+  A[*] role la
+  B[*] role lb
+attributes
+  z : Integer
+  ld : Integer derive = 7
+operations
+  lq() : Integer = 7
+end
+association P between
+  A[*] role pa
+  B[*] role pb
+end
+association One between
+  A[*] role oa
+  B[0..1] role ob
+end
+association M between
+  L[*] role ml
+  T[*] role mt
+end
