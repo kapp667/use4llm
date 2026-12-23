@@ -33,7 +33,7 @@ class GeneratedNamesTest {
 
 	@Test
 	void N1_aLabelNamedDoneIsNotTheEndOfTheProcess() {
-		Judged run = PModel.of("label A: self.z := 1; label Done: await self.z = 5; self.y := 1").stepped(3);
+		Judged run = PModel.of("label A: self.z := 1; label Done: await self.z = 5; self.y := 1").stepped(2);
 		assertDeadlockWhereUseBlocks(run, "Process q blocked at await (self.z = 5).", 1);
 	}
 
@@ -110,7 +110,7 @@ class GeneratedNamesTest {
 		CModel.of("let v : Integer = 1 in (let v : Integer = v + 1 in v = 2)").bumped().assertPassAsInUse();
 		CModel.of("Set{1, 2}->exists(e | Set{3}->forAll(e | e = 3) and e = 2)").bumped().assertPassAsInUse();
 		Judged.of(PModel.of("label A: with v in Set{1, 2} do with v in Set{v} do self.y := v end end").text(),
-				"!new P('q')", "check", "step q 1", "check").assertPassAsInUse();
+				"!new P('q')", "check", "step q 1 1", "check").assertPassAsInUse();
 	}
 
 	@Test
