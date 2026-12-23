@@ -6,6 +6,7 @@ model PrintedAtPre
 class A
 attributes
   x : Integer init : 3
+  c : Integer derived : 5
 operations
   twice() : Integer = 
     (self.x * 2)
@@ -13,9 +14,15 @@ operations
     begin
       self.x := (self.x + 10)
     end
+  grow()
 end
 
 class B
+end
+
+associationclass L between
+  A[*] role la
+  B[*] role lb
 end
 
 association Q between
@@ -38,6 +45,18 @@ context A::run()
 
 context A::run()
   post NoRole: self.r[a1]@pre->isEmpty()
+
+context A::grow()
+  post Control: (self.c@pre = 5)
+
+context A::grow()
+  post NewLinkEnd: L.allInstances()->forAll( k:L | (k.lb@pre = null) )
+
+context A::grow()
+  post NewDerived: A.allInstances()->excluding(self)->forAll( a:A | (a.c@pre = null) )
+
+context A::grow()
+  post NewToMany: A.allInstances()->excluding(self)->forAll( a:A | a.lb@pre->isEmpty() )
 
 0 objects total in current state.
 commands.cmd> !new A('a1')
@@ -94,4 +113,20 @@ commands.cmd> c
 Error: postcondition false in operation call `A::run(self:a1)'.
 commands.cmd> ? a1.x
 -> 3 : Integer
+commands.cmd> !openter a1 grow()
+commands.cmd> !new A('a2')
+commands.cmd> !new L('l1') between (a2,b1)
+commands.cmd> !opexit
+postcondition `Control' is true
+postcondition `NewLinkEnd' is true
+postcondition `NewDerived' is true
+postcondition `NewToMany' is false
+  A.allInstances : Set(A) = Set{a1,a2}
+  self : A = a1
+  A.allInstances->excluding(self) : Set(A) = Set{a2}
+  a : A = a2
+  a.lb@pre : OclVoid = null
+  a.lb@pre->isEmpty : OclVoid = null
+  A.allInstances->excluding(self)->forAll(a : A | a.lb@pre->isEmpty) : Boolean = false
+Error: postcondition false in operation call `A::grow(self:a1)'.
 commands.cmd> exit
