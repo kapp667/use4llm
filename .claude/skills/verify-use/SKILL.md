@@ -33,6 +33,7 @@ A journey is a folder in `.claude/skills/verify-use/journeys/` with these files:
 
 - `model.use` is the model that USE loads.
 - `commands.cmd` holds USE shell commands, one per line, ending with `exit`.
+- Any other `.cmd` file is a file that `commands.cmd` opens.
 - `expected.txt` is the whole normalized transcript, reviewed by hand.
 - `exit-status` is optional and holds USE's expected exit status. The default is `0`.
 
