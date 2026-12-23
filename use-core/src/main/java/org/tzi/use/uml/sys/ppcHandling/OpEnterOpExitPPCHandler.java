@@ -34,6 +34,7 @@ import org.tzi.use.uml.mm.statemachines.MRegion;
 import org.tzi.use.uml.mm.statemachines.MState;
 import org.tzi.use.uml.mm.statemachines.MTransition;
 import org.tzi.use.uml.ocl.expr.Evaluator;
+import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
 import org.tzi.use.uml.sys.MInstanceState;
 import org.tzi.use.uml.sys.MOperationCall;
 import org.tzi.use.uml.sys.MSystem;
@@ -124,12 +125,16 @@ public class OpEnterOpExitPPCHandler implements PPCHandler {
 			
 			if (!entry.getValue()) {
 				Evaluator oclEvaluator = new Evaluator();
-				oclEvaluator.eval(
-						postCondition.expression(),
-						operationCall.getPreState(),
-						system.state(), 
-						system.getVariableEnvironment().constructVarBindings(), 
-						fOutput);
+				try {
+					oclEvaluator.eval(
+							postCondition.expression(),
+							operationCall.getPreState(),
+							system.state(), 
+							system.getVariableEnvironment().constructVarBindings(), 
+							fOutput);
+				} catch (MultiplicityViolationException e) {
+					fOutput.println("  Could not evaluate. " + e.getMessage());
+				}
 			}
 		}
 		

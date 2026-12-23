@@ -1,7 +1,8 @@
 """Check where each input line of a USE script goes around a refused call: to the pause or to the shell.
 
 The model has one class `C` with `x : Integer init: 0` and three operations that would add 1 to `x`: `op()` has a
-false precondition, `po()` has a false postcondition and `ok()` is accepted. A case is a file that holds one call, at
+false precondition, `po()` has a false postcondition and `ok()` is accepted. The query `rec` recurses without end, so
+it ends in an internal error. A case is a file that holds one call, at
 most 2 lines after it, and possibly a line or an `open` before it. The file is opened by the driver script, directly
 or through 1 or 2 more files. A Python model of the stack of inputs says which input each line is read from, whether
 the shell or the pause reads it and what USE prints. The check compares that with the real shell, line by line.
@@ -15,6 +16,7 @@ import argparse
 import concurrent.futures
 import itertools
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -43,6 +45,7 @@ operations
       self.x := self.x + 1
     end
     post no: false
+  rec(n : Integer) : Integer = self.rec(n + 1)
   ok()
     begin
       self.x := self.x + 1
@@ -53,7 +56,7 @@ end
 # The call of each kind: its command, and the name of the condition that refuses it.
 CALLS = {"pre": ("!c1.op()", "precondition", "op"), "post": ("!c1.po()", "postcondition", "po"),
 	"ok": ("!c1.ok()", None, "ok")}
-FOLLOWERS = {"query": "? self.x", "change": "!c1.x := 9", "c": "c"}
+FOLLOWERS = {"query": "? self.x", "crash": "? self.rec(0)", "change": "!c1.x := 9", "c": "c"}
 MAX_FOLLOWERS = 2
 # The line or the file before the call in the same file.
 PRECEDING = {"none": [], "line": ["? 1+1"], "open": ["open q.cmd"], "open2": ["open q2.cmd"], "openq": ["open -q q.cmd"]}
@@ -61,6 +64,25 @@ SHARED = {"q.cmd": ["? 1+1"], "q2.cmd": ["open q.cmd"], **{"block_%s.cmd" % k: [
 
 HELP = ["", "Currently only commands starting with `?', `:', `help' or `info' are allowed.",
 	"`c' continues the evaluation (i.e. unwinds the stack).", ""]
+
+
+# A query that recurses without end is an internal error. The check drops the other lines of its report.
+CRASH = ["INTERNAL ERROR"]
+REPORT = re.compile(r"due to an error in the program|not be able to recover|grp-usedevel@|with a description of your|Program version: "
+	r"|Stack trace: |\tat |\t\.\.\. ")
+
+
+def without_report(lines):
+	"""The transcript with one line for each internal error."""
+	kept = []
+	for line in lines:
+		if line.startswith("INTERNAL ERROR: "):
+			if kept[-1] == "":
+				kept.pop()
+			kept.append("INTERNAL ERROR")
+		elif not REPORT.match(line):
+			kept.append(line)
+	return kept
 
 
 def cases():
@@ -143,7 +165,7 @@ class Model:
 			self.out.append("-> 2 : Integer")
 		elif line == "? c1.x":
 			self.out.append("-> %d : Integer" % self.x)
-		elif line == "? self.x":
+		elif line in ("? self.x", "? self.rec(0)"):
 			self.out.append("<input>:1:0: Undefined variable `self'.")
 		elif line == "!c1.x := 9":
 			self.x = 9
@@ -165,7 +187,7 @@ class Model:
 			"| Evaluation is paused. You may inspect, but not modify the state. |",
 			"+------------------------------------------------------------------+"] + HELP
 		while (line := self.last.read(self.out)) is not None and line != "c":
-			self.out += ["-> %d : Integer" % inside] if line == "? self.x" else HELP
+			self.out += {"? self.x": ["-> %d : Integer" % inside], "? self.rec(0)": CRASH}.get(line, HELP)
 		self.out.append("Error: %s false in operation call `C::%s(self:c1)'." % (condition, name))
 
 
@@ -197,7 +219,7 @@ def run_batch(jar, use_home, folder, batch):
 		timeout=600, check=False)
 	with open(os.path.join(folder, "transcript.txt"), "w", newline="\n") as f:
 		f.write(p.stdout)
-	lines = p.stdout.splitlines()
+	lines = without_report(p.stdout.splitlines())
 	start = next((i for i, line in enumerate(lines) if line.startswith("main.cmd> ")), len(lines))
 	return segments(Model(files).run()), segments(lines[start:]), p.stdout
 

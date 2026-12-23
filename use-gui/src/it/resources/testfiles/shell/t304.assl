@@ -1,0 +1,6 @@
+procedure mk(lo : Integer, hi : Integer)
+  var v : V;
+begin
+  v := Create(V);
+  [v].k := Try([Sequence{lo..hi}]);
+end;

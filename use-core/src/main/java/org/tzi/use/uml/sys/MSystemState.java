@@ -1209,7 +1209,16 @@ public final class MSystemState {
 		return res;
 	}
 	
+	/**
+	 * Returns the object at the end <code>dst</code> of <code>link</code>.
+	 * 
+	 * @return null if the link does not exist in this state
+	 */
 	public MObject getNavigableObject(MLink link, MNavigableElement dst) {
+		boolean exists = link instanceof MLinkObject linkObject ? linkObject.exists(this)
+				: linksOfAssociation(link.association()).contains(link);
+		if (!exists) return null;
+
 		int indexDst = link.association().associationEnds().indexOf(dst);
 		return link.getLinkEnd(indexDst).object();
 	}
@@ -1476,6 +1485,8 @@ public final class MSystemState {
         try {
         	res = initExp.eval(ctx);
         } catch (MultiplicityViolationException e) {
+        	Log.error("Init expression " + StringUtil.inQuotes(initExp) + " of object " + StringUtil.inQuotes(self.name())
+        			+ " cannot be evaluated: " + e.getMessage());
         	return UndefinedValue.instance;
         }
         
@@ -1496,7 +1507,7 @@ public final class MSystemState {
         try {
         	res = dst.getDeriveExpression().eval(ctx);
         } catch (MultiplicityViolationException e) {
-        	return Collections.emptyList();
+        	throw new MSystemException(e.getMessage(), e);
         }
     	
     	if (res.isUndefined()) {
@@ -1655,16 +1666,18 @@ public final class MSystemState {
 			out.print(msg); // + inv.bodyExpression());
 			out.flush();
 			try {
-				Value v = (Value) resultValues.get();
+				Object result = resultValues.get();
 
-				// if value 'v' is null, the invariant can not be evaluated,
-				// therefore it is N/A (not available).
-				if (v == null) {
+				// if the evaluation ended with an exception, the invariant
+				// is N/A (not available), and the exception says why.
+				if (result instanceof Exception e) {
 					out.println("N/A");
+					out.println("  -> Could not evaluate. " + Objects.requireNonNullElse(e.getMessage(), e.toString()));
 					// if there is a value, the invariant can always be
 					// evaluated and the
 					// result can be printed.
 				} else {
+					Value v = (Value) result;
 					boolean ok = v.isDefined() && ((BooleanValue) v).isTrue();
 					if (ok)
 						out.println("OK."); // (" + timeStr +").");

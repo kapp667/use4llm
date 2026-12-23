@@ -650,7 +650,7 @@ public abstract class UseSystemApi {
 			val = evaluator.eval(expr, system.state(), system.varBindings(),
 					NullPrintWriter.getInstance());
 		} catch (MultiplicityViolationException e) {
-			throw new UseApiException("Evaluation failed due to a multiplicity violation!", e);
+			throw new UseApiException("Evaluation failed: " + e.getMessage(), e);
 		}
 		
 		return val;
