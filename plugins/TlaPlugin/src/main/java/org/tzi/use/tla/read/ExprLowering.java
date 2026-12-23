@@ -62,6 +62,7 @@ final class ExprLowering {
 
 	/** The lowered expression, or empty after a refusal. */
 	Optional<Ir.Expr> lower(Expression e) {
+		refusals.kinds().built(e.type());
 		return switch (e) {
 			case ExpConstInteger i -> Optional.of(new Ir.IntLit(i.value()));
 			case ExpConstBoolean b -> Optional.of(new Ir.BoolLit(b.value()));
@@ -349,7 +350,7 @@ final class ExprLowering {
 			fits = args.length == 2 && isInt(args[0]) && isInt(args[1]);
 		} else if (cmp != null) {
 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
-			if (equality && args.length == 2 && !Kinds.comparable(args[0].type(), args[1].type())) {
+			if (equality && args.length == 2 && !(cmp == Ir.CompareOp.EQ ? refusals.kinds().comparable(args[0], args[1]) : Kinds.alike(args[0].type(), args[1].type()))) {
 				return Kinds.apart(args[0].type(), args[1].type()) ? bothUndefined(cmp, args) : unknownOperation(s);
 			}
 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));

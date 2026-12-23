@@ -13,6 +13,9 @@ final class Lowering {
 	}
 
 	static Outcome<LoweredModel> lower(Source source, Settings settings, Set<RefusalCode> disabled) {
-		return Slicer.slice(StateLowering.lower(source, settings, new Refusals(disabled)), disabled);
+		// The first run finds the types that the model builds, which decide the equalities of the second.
+		Kinds kinds = new Kinds();
+		var unused = StateLowering.lower(source, settings, new Refusals(disabled, kinds));
+		return Slicer.slice(StateLowering.lower(source, settings, new Refusals(disabled, kinds)), disabled);
 	}
 }
