@@ -33,7 +33,7 @@ public final class ExpConstant extends Expression {
 
     @Override
     public StringBuilder toString(StringBuilder sb) {
-        return sb.append(fName);
+        return sb.append(fName).append(atPre());
     }
 
     @Override

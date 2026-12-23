@@ -652,6 +652,7 @@ public class EvalNode {
 				exp.getObjectExpression().processWithVisitor(this);
 				writer.write('.');
 				writer.write(highlight(exp.getDestination().nameAsRolename(), exp));
+				visitSourceRoleAndQualifiers(exp);
 				atPre(exp);
 			}
 			else {
