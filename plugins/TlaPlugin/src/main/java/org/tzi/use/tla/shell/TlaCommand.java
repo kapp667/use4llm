@@ -33,9 +33,9 @@ import org.tzi.use.tla.store.SpecWriter;
 import org.tzi.use.tla.tlc.TlcRunner;
 
 /**
- * The shell command {@code tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>}. It calls the ports in order and
- * stops at the first refusal. On a refusal or an internal error it removes the spec files of the loaded model. Each run
- * that names an output folder ends with tla-verdict.json in it, which names the run's outcome.
+ * The shell command {@code tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>}. It calls the ports
+ * in order and stops at the first refusal. On a refusal or an internal error it removes the spec files of the loaded
+ * model. Each run that names an output folder ends with tla-verdict.json in it, which names the run's outcome.
  */
 public final class TlaCommand implements IPluginShellCmdDelegate {
 	private static final int TIMEOUT_SECONDS = 600;
@@ -51,6 +51,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	private Optional<List<org.tzi.use.tla.api.ElementRef>> neverEnabled = Optional.empty();
 	private Optional<List<org.tzi.use.tla.api.ElementRef>> unexpected = Optional.empty();
 	private Optional<List<String>> expectedTranslated = Optional.empty();
+	private List<String> otherAnnotations = List.of();
 
 	@Override
 	public void performCommand(IPluginShellCmd cmd) {
@@ -60,7 +61,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		try {
 			args = Args.parse(cmd.getCmdArgumentList());
 		} catch (IllegalArgumentException e) {
-			List<Refusal> found = new ArrayList<>(List.of(usage()));
+			List<Refusal> found = new ArrayList<>(List.of(Refusal.of(RefusalCode.TLA_USAGE, Site.of(e.getMessage()))));
 			for (Path folder : Args.folders(cmd.getCmdArgumentList())) {
 				if (SpecWriter.deleteVerdict(folder) instanceof Refused<List<Path>> refused) {
 					found.addAll(refused.refusals().toList());
@@ -89,7 +90,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 			return;
 		}
 		RunVerdict verdict = new RunVerdict(name, outcome, counts, actions, violated, steps, message, refusals, slice, neverEnabled, unexpected,
-				expectedTranslated);
+				expectedTranslated, otherAnnotations);
 		if (SpecWriter.writeVerdict(verdict, args.outDir()) instanceof Refused<Path> refused) {
 			Reporter.refusals(refused.refusals().toList());
 		}
@@ -107,6 +108,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		neverEnabled = Optional.empty();
 		unexpected = Optional.empty();
 		expectedTranslated = Optional.empty();
+		otherAnnotations = List.of();
 	}
 
 	private void run(Session session, Optional<String> name, Args args) {
@@ -119,6 +121,8 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		LoweredModel lowered = ((Ok<LoweredModel>) read).value();
 		slice = Optional.of(lowered.slice());
 		Reporter.slice(lowered.slice());
+		otherAnnotations = lowered.settings().otherAnnotations();
+		Reporter.otherAnnotations(otherAnnotations);
 		Outcome<GeneratedSpec> generated = TlaGenerator.generate(lowered);
 		if (generated instanceof Refused<GeneratedSpec> refused) {
 			refuse(refused.refusals().toList(), name, args.outDir());
@@ -145,7 +149,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 	private void checkWith(SpecFiles files, Args args, Optional<String> name, LoweredModel lowered, GeneratedSpec spec) {
 		Path jar = args.tlcJar().orElse(null);
 		if (jar == null) {
-			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.none())), name, args.outDir());
+			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.of("no -tlc <jar> given"))), name, args.outDir());
 			return;
 		}
 		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(true, args.timeout()));
@@ -229,10 +233,6 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 		}
 	}
 
-	private static Refusal usage() {
-		return Refusal.of(RefusalCode.TLA_USAGE, Site.none());
-	}
-
 	/** The component whose frame is nearest the throw: read, core, store or tlc, else plugin. */
 	private static String stageOf(Throwable error) {
 		if (error instanceof PluginError) {
@@ -260,42 +260,51 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 				String w = words[i];
 				switch (w) {
 					case "-check" -> check = true;
-					case "-timeout" -> {
-						if (i + 1 >= words.length) {
-							throw new IllegalArgumentException(w);
-						}
-						timeout = Integer.parseInt(words[++i]);
-						if (timeout < 1) {
-							throw new IllegalArgumentException(w);
-						}
-					}
-					case "-expect" -> {
-						if (i + 1 >= words.length) {
-							throw new IllegalArgumentException(w);
-						}
-						expected = Optional.of(expectFile(Path.of(words[++i])));
-					}
-					case "-tlc" -> {
-						if (i + 1 >= words.length) {
-							throw new IllegalArgumentException(w);
-						}
-						jar = Optional.of(Path.of(words[++i]));
-					}
+					case "-timeout" -> timeout = seconds(value(words, i++));
+					case "-expect" -> expected = Optional.of(expectFile(Path.of(value(words, i++))));
+					// TLC runs in a folder of its own, so a relative path is resolved here, against the shell's folder.
+					case "-tlc" -> jar = Optional.of(Path.of(value(words, i++)).toAbsolutePath());
 					default -> {
-						if (w.startsWith("-") || out != null) {
-							throw new IllegalArgumentException(w);
+						if (w.startsWith("-")) {
+							throw new IllegalArgumentException("unknown option " + w);
+						}
+						if (out != null) {
+							throw new IllegalArgumentException("second output folder " + w);
 						}
 						out = Path.of(w);
 					}
 				}
 			}
 			if (out == null) {
-				throw new IllegalArgumentException("no output directory");
+				throw new IllegalArgumentException("no output folder");
 			}
 			if (expected.isPresent() && !check) {
 				throw new IllegalArgumentException("-expect without -check");
 			}
 			return new Args(out, check, jar, timeout, expected);
+		}
+
+		/** The word after the option at i. An option there means that the value was left out. */
+		private static String value(String[] words, int i) {
+			if (i + 1 >= words.length) {
+				throw new IllegalArgumentException(words[i] + " without a value");
+			}
+			if (words[i + 1].startsWith("-")) {
+				throw new IllegalArgumentException(words[i] + " followed by " + words[i + 1] + ", not by a value");
+			}
+			return words[i + 1];
+		}
+
+		private static int seconds(String word) {
+			try {
+				int seconds = Integer.parseInt(word);
+				if (seconds >= 1) {
+					return seconds;
+				}
+			} catch (NumberFormatException e) {
+				// refused below, as a number under 1 is
+			}
+			throw new IllegalArgumentException("-timeout " + word + " is not an integer of at least 1");
 		}
 
 		/** The non-blank lines of the -expect file, stripped, each naming one element as the verdict file names it. */
@@ -304,7 +313,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
 				return new org.tzi.use.tla.api.ExpectedSlice(java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8).stream()
 						.map(String::strip).filter(l -> !l.isEmpty()).toList());
 			} catch (java.io.IOException | java.io.UncheckedIOException e) {
-				throw new IllegalArgumentException("-expect " + file, e);
+				throw new IllegalArgumentException("-expect " + file + " cannot be read", e);
 			}
 		}
 

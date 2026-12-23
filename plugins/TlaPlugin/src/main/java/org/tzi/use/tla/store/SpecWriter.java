@@ -157,7 +157,8 @@ public final class SpecWriter {
 		return head + switch (e.status()) {
 			case org.tzi.use.tla.api.Translated x -> quote("translated");
 			case org.tzi.use.tla.api.Omitted o -> quote("omitted") + ",\"reason\":" + quote(o.reason().name().toLowerCase(java.util.Locale.ROOT));
-			case org.tzi.use.tla.api.RemovedByCode c -> quote("removed") + ",\"code\":" + quote(c.causes().head().code().name());
+			case org.tzi.use.tla.api.RemovedByCode c -> quote("removed") + ",\"code\":" + quote(c.causes().head().code().name())
+					+ ",\"message\":" + quote(c.causes().head().message());
 			case org.tzi.use.tla.api.RemovedByDependency d -> quote("removed") + ",\"depends\":" + quote(d.reads().toString());
 		} + "}";
 	}
@@ -172,6 +173,9 @@ public final class SpecWriter {
 		v.neverEnabled().ifPresent(n -> out.append(",\"never_enabled\":").append(quoteAll(n.stream().map(Object::toString).toList())));
 		v.unexpected().ifPresent(n -> out.append(",\"unexpected\":").append(quoteAll(n.stream().map(Object::toString).toList())));
 		v.expectedTranslated().ifPresent(n -> out.append(",\"expected_translated\":").append(quoteAll(n)));
+		if (!v.otherAnnotations().isEmpty()) {
+			out.append(",\"other_annotations\":").append(quoteAll(v.otherAnnotations()));
+		}
 		if (!v.violated().isEmpty()) {
 			out.append(",\"violated\":").append(quoteAll(v.violated()));
 		}
