@@ -19,7 +19,9 @@ EXCEPTION = re.compile(r"(?:[A-Za-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error|Thr
 SHELL_ERROR = re.compile(r"^Error: (.*)$")
 TOOL_ERROR = re.compile(r"^\d\d:\d\d:\d\d ERROR: (.*)$")
 VERDICT = re.compile(r"^\d\d:\d\d:\d\d INFO: ((?:TRIVIALLY_)?(?:UN)?SATISFIABLE)\s*$")
-CHECK_SUMMARY = re.compile(r"^checked (\d+) (invariants?) in [\d.]+m?s, (\d+) (failures?)\.$")
+CHECK_SUMMARY = re.compile(
+    r"^checked (\d+) (invariants?) in [\d.]+m?s, (\d+) (failures?)(?:, (\d+) (structure violations?))?\.$"
+)
 TLA_SLICE = re.compile(r"^tla: (slice .*)$")
 PATH_PREFIX = re.compile(r"(?<![\w.:])/(?:[^\s/'\"`]+/)+")
 TIMING = re.compile(r"\s+in \d+(?:\.\d+)?m?s\b")
@@ -71,12 +73,21 @@ def first_error(lines):
 
 
 def last_check_summary(lines):
-    """(text, failures) of the last `check` summary, or None. The text drops the timing."""
+    """(text, failures) of the last `check` summary, or None. The text drops the timing.
+
+    A structure violation is a failure of the check, so the count includes it. The text keeps it.
+    """
     found = None
     for line in lines:
         match = CHECK_SUMMARY.match(line)
         if match:
-            found = (f"{match.group(1)} {match.group(2)}, {match.group(3)} {match.group(4)}", int(match.group(3)))
+            count, noun, failures, failure_noun, violations, violation_noun = match.groups()
+            text = f"{count} {noun}, {failures} {failure_noun}"
+            total = int(failures)
+            if violations is not None:
+                text += f", {violations} {violation_noun}"
+                total += int(violations)
+            found = (text, total)
     return found
 
 
