@@ -56,6 +56,24 @@ public class MModel extends MModelElementImpl {
 
 	private final Map<String, EnumType> fEnumTypes;
 
+	/** The enumerations and data types of this model and of every file that it reaches through imports. */
+	private final Set<MClassifier> fReachableTypes = new LinkedHashSet<>();
+
+	/**
+	 * Adds an enumeration or a data type. Two reachable types of one name print alike, and a value of one can meet
+	 * a value of the other: this model can name each reachable enumeration (modelName#typeName), and an imported
+	 * object can hold a value of a type that no import names. So each type name comes from one file.
+	 */
+	private void addReachableType(MClassifier type) throws MInvalidModelException {
+		for (MClassifier other : fReachableTypes) {
+			if (other.name().equals(type.name()) && other.isTypeOfEnum() == type.isTypeOfEnum() && !other.equals(type)) {
+				throw new MInvalidModelException("Two models declare the type " + StringUtil.inQuotes(type.name()) + ": "
+						+ other.model().name() + " and " + type.model().name() + ".");
+			}
+		}
+		fReachableTypes.add(type);
+	}
+
 	/** Model constants (name to type), in declaration order. */
 	private final Map<String, org.tzi.use.uml.ocl.type.Type> fConstants = new LinkedHashMap<>();
 
@@ -200,6 +218,7 @@ public class MModel extends MModelElementImpl {
 		fDataTypes.put(dtp.name(), dtp);
 		fGenGraph.add(dtp);
 		dtp.setModel(this);
+		addReachableType(dtp);
 	}
 
 	/**
@@ -464,6 +483,9 @@ public class MModel extends MModelElementImpl {
 			// Check direct imports
 			for (MImportedModel imp : importedModels.values()) {
 				association = imp.getAssociation(name);
+				if (association != null) {
+					break;
+				}
 			}
 		}
 		return association;
@@ -588,6 +610,7 @@ public class MModel extends MModelElementImpl {
 					+ e.name() + "'.");
 		fEnumTypes.put(e.name(), e);
 		e.setModel(this);
+		addReachableType(e);
 	}
 
 	/**
@@ -917,7 +940,8 @@ public class MModel extends MModelElementImpl {
 	 * @param model
 	 *            The model to add.
 	 * @throws MInvalidModelException
-	 *             If a model with the same name is already imported.
+	 *             If a model with the same name is already imported, or another
+	 *             file that this model reaches declares the same type.
 	 */
 	public void addImportedModel(MImportedModel model) throws MInvalidModelException {
 		if (this.importedModels.containsKey(model.name())) {
@@ -926,6 +950,10 @@ public class MModel extends MModelElementImpl {
 		}
 
 		this.importedModels.put(model.name(), model);
+
+		for (MClassifier type : model.getModel().fReachableTypes) {
+			addReachableType(type);
+		}
 	}
 
 	/**

@@ -214,10 +214,7 @@ public class MImportedModel extends MModelElementImpl {
      */
     public Collection<MAssociation> getAssociations() {
         return model.associations().stream()
-                .filter(c -> isElementImported(c.name()) &&
-                        c.associationEnds().stream()
-                                .allMatch(ae -> getClass(ae.cls().name()) != null
-                                && isElementImported(ae.cls().name())))
+                .filter(c -> isElementImported(c.name()) && missingEnd(c) == null)
                 .toList();
     }
 
@@ -229,15 +226,17 @@ public class MImportedModel extends MModelElementImpl {
      * @return the MAssociation object with the specified name if it meets the criteria, otherwise null
      */
     public MAssociation getAssociation(String name) {
-        if (isWildcard || elementIdentifiers.contains(name)) {
-            return model.associations().stream()
-                    .filter(c -> c.name().equals(name)
-                            && c.associationEnds().stream()
-                            .allMatch(ae -> getClass(ae.cls().name()) != null
-                                    && isElementImported(ae.cls().name())))
-                    .findFirst().orElse(null);
-        }
-        return null;
+        return getAssociations().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * Returns the class of the first association end that this import does not bring in, or null if it brings in
+     * the class of every end. An end can be a class that the imported file imports itself. Such a class is not
+     * part of this import.
+     */
+    public MClass missingEnd(MAssociation association) {
+        return association.associationEnds().stream().map(MAssociationEnd::cls)
+                .filter(c -> c.model() != model || !isElementImported(c.name())).findFirst().orElse(null);
     }
 
     /**
@@ -250,13 +249,7 @@ public class MImportedModel extends MModelElementImpl {
      */
     public MAssociationClass getAssociationClass(String name) {
         MClass cls = getClass(name);
-        if (cls instanceof MAssociationClass associationClass) {
-            if (associationClass.associationEnds().stream().allMatch(ae -> getClass(ae.cls().name()) != null
-                            && isElementImported(ae.cls().name()))) {
-                return associationClass;
-            }
-        }
-        return null;
+        return cls instanceof MAssociationClass c && missingEnd(c) == null ? c : null;
     }
 
     /**
@@ -350,12 +343,7 @@ public class MImportedModel extends MModelElementImpl {
     }
 
     private boolean isImportableIfAssociationClass(MClass cls) {
-        if (cls instanceof MAssociationClass associationClass) {
-            return associationClass.associationEnds().stream()
-                    .allMatch(ae -> getClass(ae.cls().name()) != null
-                    && isElementImported(ae.cls().name()));
-        }
-        return true;
+        return !(cls instanceof MAssociationClass c) || missingEnd(c) == null;
     }
 
     public MModel getModel() {
