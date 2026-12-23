@@ -189,6 +189,7 @@ org/tzi/use/tla/core/CheckPlanner.class
 org/tzi/use/tla/core/CheckedModel.class
 org/tzi/use/tla/core/CoreTestPort.class
 org/tzi/use/tla/core/Emitter$1.class
+org/tzi/use/tla/core/Emitter$Bound.class
 org/tzi/use/tla/core/Emitter$Clash.class
 org/tzi/use/tla/core/Emitter$Ctx.class
 org/tzi/use/tla/core/Emitter$Loc.class
