@@ -127,7 +127,7 @@ wrote outside the root stay.
 | `ci/check-runners.sh` | The runner check of [hermetic inputs](features/hermetic-inputs.md). CI proves it |
 | `build/model.toml` | The module graph of `granularity-upward-edge`, the suite sizes of `size-fits-ci` and `test-size-too-big`, the `[[gate]]` rows of `uncached-declared`, and the generated build of [generated build](features/generated-build.md) |
 | `use-assembly/BUILD.bazel` | The USE homes and their visibility, which decide most of `rerun-scope` and the planted reader of `granularity-upward-edge` |
-| `prototypes/use-to-tla/BUILD.bazel` | The two prototype tests and their data: `granularity-upward-edge` |
+| `prototypes/use-to-tla/BUILD.bazel` | The prototype tests, their steps, sizes and data: `granularity-upward-edge`, `size-fits-ci`, `wait-per-change`. `//tools/buildgen:u5b_tree_test` proves in CI that each step of `tla-ci.sh` runs in exactly one test |
 | `build/faults/planted-fault.sh` | The rows that a push keeps (`--changes`). CI proves it |
 | `build/rules/junit.bzl` | The size, the `_bin` target and the runner arguments of `junit5_test`: `size-fits-ci`, `no-lost-guarantee`, `test-size-too-big`, `filter-and-shard` |
 | `build/junit/Runner.java` | `filter-and-shard` |
@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `784cc152`. It merges `TLA+` at `67d9f1cf` into the branch that adds three USE skill checks, and neither side's sync commit covers both changes. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `67d9f1cf` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. No journey's steps changed.
+Sync commit: `e0bc4ddb`. `prototypes/use-to-tla/BUILD.bazel` splits `//prototypes/use-to-tla:tla_ci_test`, which took 3288.5 s and 3106.6 s on two PR jobs, into eleven tests and a rest. `build/faults/faults.tsv` gains the row `u5-tla-ci-new-step.patch`: a failing step added to `tla-ci.sh` that no test lists. That row passes. The patch of the row `u5-tla-ci-sh.patch` has new context lines. The row passes only on a machine with no host `python3`, such as the CI container. No journey's steps changed. `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `4d714d42` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree.
+
+Before it, the sync commit was `784cc152`. It merges `TLA+` at `67d9f1cf` into the branch that adds three USE skill checks, and neither side's sync commit covers both changes. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `67d9f1cf` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. No journey's steps changed.
 
 On the branch side of the merge, the sync commit was `db1d9d83`. In `build/model.toml`, the USE skill checks read three more folders, `verify-failed-call`, `verify-shell-pause` and `verify-printed-expression`. No journey's steps changed. `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `da81c3a6` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree.
 
