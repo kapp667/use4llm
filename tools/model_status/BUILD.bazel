@@ -1,5 +1,6 @@
 # Hand-written, closed list 4.7 of plugins/docs/bazel-migration/shape.md. The tests of the nightly model status
 # (design: one classifier and one history entry, both pure functions, and the runner that starts the JVMs).
+load("//build:rules/junit.bzl", "test_tools")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
 
 py_library(
@@ -13,15 +14,25 @@ py_library(
 
 # `bazel run //tools/model_status -- --out DIR`: one JVM per model and tool, outside Bazel's action graph.
 # The USE home holds the ModelValidator, the TLA+ plugin and the bundled Filmstrip jar (A10).
+# The CI container has no java on PATH: `tools` names the hermetic JDK, which run.py starts by its path.
+test_tools(name = "tools")
+
 py_binary(
     name = "model_status",
     srcs = ["run.py"],
     main = "run.py",
-    data = ["//use-assembly:use_home"],
+    data = ["//use-assembly:use_home", ":tools"],
     deps = [
         ":lib",
         "@rules_python//python/runfiles",
     ],
+)
+
+# `bazel run //tools/model_status:publish -- prepare|publish --out DIR`: the branch model-status, with git and urllib only.
+py_binary(
+    name = "publish",
+    srcs = ["publish.py"],
+    main = "publish.py",
 )
 
 # classify(tool, transcript, timed_out) -> (status, detail), on recorded transcripts of the real tools.
@@ -41,4 +52,13 @@ py_test(
     srcs = ["history_test.py"],
     tags = ["gate-pr"],
     deps = [":lib"],
+)
+
+# `publish.py prepare|publish --out DIR`, against real git repositories and a local stand-in for the issues API.
+py_test(
+    name = "publish_test",
+    size = "small",
+    srcs = ["publish_test.py"],
+    data = ["publish.py"],
+    tags = ["gate-pr"],
 )
