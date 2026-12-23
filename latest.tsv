@@ -1283,6 +1283,22 @@ plugins/TlaPlugin/src/test/resources/verdict/unbounded.use	use	pass	0 invariants
 plugins/TlaPlugin/src/test/resources/verdict/unbounded.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 plugins/TlaPlugin/src/test/resources/verdict/unbounded.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 plugins/TlaPlugin/src/test/resources/verdict/unbounded.use	tla	pass	slice removed=none omitted=none
+plugins/docs/tla-plugin-in-ci/example/models/account.use	use	pass	1 invariant, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/account.use	mv	fail	Cannot transform invariant `Account::NotOverdrawn'. Cannot transform `self.balance': Real values are not supported.
+plugins/docs/tla-plugin-in-ci/example/models/account.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+plugins/docs/tla-plugin-in-ci/example/models/account.use	tla	fail	tla: SETTING_READS_REMOVED Account::funded: @tla setting Eventually[query=Account::funded] reads Account::funded, which the slice removed
+plugins/docs/tla-plugin-in-ci/example/models/booking-faulty.use	use	pass	2 invariants, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/booking-faulty.use	mv	pass	SATISFIABLE, 2 invariants, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/booking-faulty.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+plugins/docs/tla-plugin-in-ci/example/models/booking-faulty.use	tla	pass	slice removed=none omitted=none
+plugins/docs/tla-plugin-in-ci/example/models/booking-price.use	use	pass	3 invariants, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/booking-price.use	mv	fail	Cannot transform invariant `Show::PricePositive'. Cannot transform `self.price': Real values are not supported.
+plugins/docs/tla-plugin-in-ci/example/models/booking-price.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+plugins/docs/tla-plugin-in-ci/example/models/booking-price.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out Show::price,Show::reprice,Show::PricePositive
+plugins/docs/tla-plugin-in-ci/example/models/booking.use	use	pass	2 invariants, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/booking.use	mv	pass	SATISFIABLE, 2 invariants, 0 failures
+plugins/docs/tla-plugin-in-ci/example/models/booking.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+plugins/docs/tla-plugin-in-ci/example/models/booking.use	tla	pass	slice removed=none omitted=none
 prototypes/use-to-tla/analysis/phase-b/birth-atomic.use	use	pass	1 invariant, 0 failures
 prototypes/use-to-tla/analysis/phase-b/birth-atomic.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
 prototypes/use-to-tla/analysis/phase-b/birth-atomic.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
