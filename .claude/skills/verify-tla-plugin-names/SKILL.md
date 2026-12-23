@@ -38,7 +38,7 @@ Give `--seeds FIRST-LAST` to run other seeds without the floors.
 
 ## The committed batch
 
-The batch is seeds 0 to 119. On it the check compares 108 models with 572 states and 141 ends. 3 models are refused for a call that ends the body of a procedure, and 9 have nothing to compare because USE cannot run them to the bound. The check fails below 102 models, 540 states or 133 ends. The batch took 165 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+The batch is seeds 0 to 119. On it the check compares 112 models with 569 states and 145 ends. 3 models are refused for a call that ends the body of a procedure, and 5 have nothing to compare because USE cannot run them to the bound. The check fails below 106 models, 540 states or 137 ends. The batch took 150 s to 200 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
 
 ## The models
 
@@ -61,6 +61,7 @@ Labels, locals, parameters, iterators and `let` variables take their names from 
 | `STOPPED` | TLC stops and USE fails no step. |
 | `REFUSED` | The plugin writes no spec, or leaves something out, for another reason than a call that ends the body of a procedure. |
 | `UNREADABLE` | The check cannot read the graph of TLC. |
+| `TIMEOUT` | USE or TLC did not end in its time. |
 
 ## Break it
 
@@ -68,6 +69,12 @@ Labels, locals, parameters, iterators and `let` variables take their names from 
 
 | Variant | Rule removed |
 |---|---|
+| `name-taken` | a name that is taken gets a number before it |
+| `pc-text` | the `pc` value of a label is a value that no other label has |
+| `label-origin` | a label of the model keeps its own name before any label that the plugin makes |
+| `copy-names` | the copies of one state share the names that are taken |
+
+A broken plugin can write a spec with no end of states. The check gives TLC 60 s for a model and reports `TIMEOUT`.
 
 ## Known gaps
 

@@ -43,9 +43,9 @@ Exit status 0 means that every verdict agrees, 1 that the check found a differen
 | 3000 to 3029 | 60 | 3 | 2 |
 | 4000 to 4039, process models | 1 | none | none |
 
-On this batch the check compares 9,282 verdicts, 6,299 of them not OK in USE, and 85 states of the process models. It fails below 8,800 verdicts, 6,000 not OK, or 80 process states, so a run that compares nothing cannot pass. The batch took 122 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+On this batch the check compares 9,282 verdicts, 6,299 of them not OK in USE, and 85 states of the process models. It fails below 8,800 verdicts, 6,000 not OK, or 80 process states, so a run that compares nothing cannot pass. The batch took 122 s to 270 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
 
-An invariant counts only where USE compiles it and the plugin keeps it in the spec. The plugin refuses some comparisons across kinds, and USE compiles no comparison of a collection with a value that is not one. The batch prints both counts: 5,108 of 5,326 invariants are in the spec, and USE does not compile 74.
+An invariant counts only where USE compiles it and the plugin keeps it in the spec. The plugin refuses some comparisons across kinds, and USE compiles no comparison of a collection with a value that is not one. The batch prints both counts: 5,117 of 5,335 invariants are in the spec, and USE does not compile 74.
 
 ### Larger batches
 
@@ -66,7 +66,7 @@ A call model has a class `C` with the operations under test, and a class `P` wit
 - Sets, sequences, bags, sets of objects, sets of strings and collections of collections, with `includes`, `excludes`, `includesAll`, `count`, `size`, `isEmpty`, the quantifiers, `select`, `reject`, `collect`, `any`, `sortedBy`, `flatten`, `powerset` and `union`, and the implicit iterator forms.
 - Equalities between two values of one kind and, in invariants, between two kinds.
 - Query operations with preconditions, called from invariants, from bodies, from a `let` value and a local that nothing reads, from a local that is overwritten, from a `sortedBy` key and from a map value.
-- Preconditions of the action and of the init operation, and `oclIsEnabled()` formulas over the process objects, with a query that a precondition refuses.
+- Preconditions of the action and of the init operation, and `oclIsEnabled()` formulas over the process objects, with a query that a precondition refuses. Every tenth seed also has a fixed formula whose left side of `and` is undefined and whose right side USE refuses.
 - Locals, parameters, iterators and `let` variables that take their names from one small set, among them `pc`, `stack`, `vars`, `self`, `await_1`, `C_x` and `Done`, so that they shadow each other and meet the names that the plugin makes.
 - Strings with a backslash, a quote, a tab, a line feed and a carriage return, compared with `=`, `<>` and `size()`.
 - Constants of type `Integer` (negative, zero and positive), `String`, `Boolean` and `Set(Integer)`, among them a constant named `a`.
@@ -108,6 +108,16 @@ A finding is a defect of the plugin until the smallest model shows that USE and 
 | `backslash` | a backslash in a string literal is doubled | call |
 | `procedure-no-pre` | a procedure call checks its precondition | process |
 | `label-rule-ignored` | USE's labelling rules apply to a procedure | process |
+| `local-unread` | the value of a local that nothing reads is evaluated | call |
+| `map-pair` | a key and its value are read before the plugin stops at an undefined key | call |
+| `formula-right` | the right side of a formula is evaluated when the left side is undefined | call, the fixed formula |
+| `line-break` | a line break in a string literal is escaped | call |
+| `integer-cfg` | a negative integer constant is defined in the module | call |
+| `string-cfg` | a string constant that the cfg cannot hold is defined in the module | call |
+| `kinds-equal` | values of two kinds are never equal | call |
+| `elements-agree` | the element types of two collections have to agree | call |
+
+`make-broken-jar.sh` also has `sort-key`, which drops the read of the keys of `sortedBy` before the sort. This check does not find it: TLC evaluates the key inside the sort and stops with the same message. Only the class of the error that `tla -check` reports changes, and the journey `sorted-key-refused` of `verify-tla-plugin` fails on it. The names that the plugin makes have their variants in `verify-tla-plugin-names`.
 
 ## Known gaps
 

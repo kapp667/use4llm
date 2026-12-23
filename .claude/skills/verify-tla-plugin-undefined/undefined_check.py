@@ -458,6 +458,10 @@ def parts(seed, invariants, depth, statements):
         vs = g.pick([["a"], ["a", "b"], []])
         s = [(v, "C") for v in (vs or ["self"])]
         invs.append(f"context {', '.join(vs) + ' : ' if vs else ''}C inv I{k}: {g.B(depth,s)}")
+    if seed % 10 == 0:
+        # j has no value, so USE evaluates the right side of `and`, where g refuses 7. A spec that leaves it out says
+        # TRUE. Every probe of it stops TLC, so only some seeds carry it.
+        invs.append(f"context p : P inv I{invariants}: (((p.j > 0) and (p.g(7) or p.oclIsEnabled())) or true)")
     return {"queries": queries, "act": act, "setup": setup, "apre": apre, "ipre": ipre, "x": (x0, x1), "reuse": reuse,
             "invs": invs, "constants": constants, "locals": locals_, "spare": spare}
 

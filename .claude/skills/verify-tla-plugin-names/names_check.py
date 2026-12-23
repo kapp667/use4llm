@@ -28,13 +28,14 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 BATCH = (0, 119)
-FLOOR_MODELS = 102
+FLOOR_MODELS = 106
 FLOOR_STATES = 540
-FLOOR_ENDS = 133
+FLOOR_ENDS = 137
 NAMES = ["Done", "Idle", "pc", "next", "x", "v", "self_", "stack", "r", "await_1", "await_2", "run", "go", "a", "o",
          "s", "i", "Terminating", "C_y", "P_run_pc", "P"]
 # A run is compared up to this many steps and this many states of a level.
 BOUND, WIDTH = 16, 700
+TLC_SECONDS = 60
 # The plugin refuses a call that ends the body of a procedure, with this line.
 TAIL_CALL = "a call that ends the body of the procedure"
 # USE stops with an internal error on a step that reads a local that no earlier step of the run gave a value.
@@ -107,13 +108,14 @@ class Generator:
                 st.append(f"if self.w < 4 and {self.G(s)} then goto {self.pick(labels)} end")
             elif procs and r < .75:
                 name, params = self.pick(procs)
-                st.append(f"self.{name}({', '.join(self.E(s) for _ in params)})")
+                # A nested argument makes the plugin name its parts, in the precondition of the callee and in the call.
+                st.append(f"self.{name}({', '.join(self.E(s, 2) for _ in params)})")
             out.append((label, st))
         return out
 
     def operation(self, name, params, procs, n, process):
         own = self.rnd.sample([z for z in NAMES if z not in params], self.rnd.randint(0, 2))
-        pre = self.G(params) if params and self.rnd.random() < .3 else ""
+        pre = self.G(params) if params and self.rnd.random() < (.3 if process or self.call else .6) else ""
         return {"name": name, "params": params, "own": own, "pre": pre,
                 "steps": self.steps(params + own, own, procs, n, process)}
 
@@ -189,9 +191,9 @@ class Run:
         with open(os.path.join(self.folder, name), "w", encoding="utf-8") as fh:
             fh.write(text)
 
-    def java(self, args, cwd):
+    def java(self, args, cwd, timeout=300):
         r = subprocess.run(["java", "-XX:TieredStopAtLevel=1", "-Djava.io.tmpdir=" + self.folder] + args, cwd=cwd,
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300)
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout)
         return r.stdout + r.stderr
 
     def use(self, name, commands):
@@ -318,9 +320,10 @@ def judge(home, tlc_jar, folder, m):
             spec = fh.read()
         with open(os.path.join(folder, "out", "M.cfg"), encoding="utf-8") as fh:
             run.write("out/M.cfg", fh.read().replace("CHECK_DEADLOCK TRUE", "CHECK_DEADLOCK FALSE"))
-        out = run.java(["-XX:+UseParallelGC", "-cp", tlc_jar, "tlc2.TLC", "-workers", "1", "-metadir",
+        # A spec of a correct plugin takes seconds. A broken one can have no end of states.
+        out = run.java(["-Xmx1g", "-XX:+UseParallelGC", "-cp", tlc_jar, "tlc2.TLC", "-workers", "1", "-metadir",
                         os.path.join(folder, "md"), "-dump", "dot", os.path.join(folder, "g.dot"), "M.tla"],
-                       os.path.join(folder, "out"))
+                       os.path.join(folder, "out"), TLC_SECONDS)
         run.write("tlc.txt", out)
         if "No error has been found" not in out:
             if failed:
@@ -448,7 +451,8 @@ def main():
               f"{total['skipped']} that USE cannot run to the bound")
         if failing:
             seed, m, (kind, detail) = min(failing, key=lambda x: (len(render(x[1])), x[0]))
-            small = shrink(home, tlc_jar, os.path.join(work, "smallest"), m, kind)
+            # Each try on a model whose spec has no end of states would take the whole timeout.
+            small = m if kind == "TIMEOUT" else shrink(home, tlc_jar, os.path.join(work, "smallest"), m, kind)
             print(f"smallest failing model, seed {seed}, {kind}: {detail[:600]}")
             print(render(small))
         floor_ok = bool(args.seeds) or (total["models"] >= FLOOR_MODELS and total["states"] >= FLOOR_STATES
