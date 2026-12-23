@@ -33,6 +33,7 @@ class UseSkillChecksIT {
 	private static final List<String> CHECKS = List.of(
 			"verify-label-transparency/label_transparency.py",
 			"verify-shell-pause/shell_pause_check.py",
+			"verify-printed-expression/printed_expression_check.py",
 			"verify-assert-transparency/assert_transparency.py",
 			"verify-powerset/powerset_check.py",
 			"verify-map/map_check.py",

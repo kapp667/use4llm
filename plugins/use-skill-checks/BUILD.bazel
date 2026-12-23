@@ -173,6 +173,7 @@ junit5_test(
         "//.claude:skills_verify-exit-status",
         "//.claude:skills_verify-failed-call",
         "//.claude:skills_verify-shell-pause",
+        "//.claude:skills_verify-printed-expression",
         "//ci:journeys/use-home.sh",
     ],
     runtime_deps = [
@@ -224,6 +225,7 @@ junit5_test(
         "//.claude:skills_verify-exit-status",
         "//.claude:skills_verify-failed-call",
         "//.claude:skills_verify-shell-pause",
+        "//.claude:skills_verify-printed-expression",
         "//ci:journeys/use-home.sh",
         "//use-assembly:use_home_core",
     ],

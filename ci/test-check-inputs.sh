@@ -69,7 +69,8 @@ check drive-home "missing input: $tmp/nohome/etc/use.properties" \
 for py in verify-label-transparency/label_transparency.py verify-assert-transparency/assert_transparency.py \
 	verify-powerset/powerset_check.py verify-map/map_check.py verify-constants/constants_check.py \
 	verify-goto/goto_check.py verify-await/await_check.py verify-process/process_check.py \
-	verify-exit-status/exit_status_check.py verify-failed-call/failed_call_check.py verify-shell-pause/shell_pause_check.py; do
+	verify-exit-status/exit_status_check.py verify-failed-call/failed_call_check.py verify-shell-pause/shell_pause_check.py \
+	verify-printed-expression/printed_expression_check.py; do
 	check "${py%%/*}" "missing input: $tmp/none/use-gui.jar" python3 -I "$root/.claude/skills/$py" check \
 		--jar "$tmp/none/use-gui.jar" --use-home "$tmp/home"
 done
