@@ -1,0 +1,24 @@
+@tla(init="C::setup", invariants="every-state")
+model AssignedParameter
+
+@tla(objects="1")
+class C
+attributes
+	x : Integer init: 0
+	u : Boolean
+operations
+	setup()
+	begin
+		self.x := 0
+	end
+	@tla(calls="1", param_p="true")
+	go(p : Boolean)
+	begin
+		p := self.u;
+		label Pick: self.x := if p then 1 else 2 endif
+	end
+end
+
+constraints
+-- u is never set, so go assigns an undefined value to p, and the if expression gives x no value.
+context C inv I: self.x = 0 or self.x = 2
