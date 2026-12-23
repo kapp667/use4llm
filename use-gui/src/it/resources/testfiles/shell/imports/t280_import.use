@@ -1,0 +1,6 @@
+import A from "../t280.use"
+
+model t280_import
+
+class B
+end

@@ -10,7 +10,7 @@ This folder is the maintained source for verifying what the USE shell prints. Re
 
 ## Driving conventions
 
-- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt` and an optional `exit-status`.
+- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt`, an optional `exit-status` and any other `.use` file that the model imports or a command opens.
 - Run it with `.claude/skills/verify-use/scripts/drive.sh <journey dir> <evidence>/<name>`.
 - End every command file with `exit`.
 - Follow every `!` statement whose effect matters with a `?` query.
@@ -49,3 +49,4 @@ Each feature file starts with an H1 title and one paragraph about the behavior t
 - [A call that fails](./failed-call.md) covers what a call that fails leaves behind: the missing result, a refused nested call, the caller's `self`, a call inside `openter`, `resume` and `step`. Journeys: `failed-call`. The formal check is `verify-failed-call`.
 - [Pause after a refused call](./shell-pause.md) covers the pause that a refused call starts: the first call after an `open`, a state change inside the pause and a file that ends on the refused call. Journeys: `pause-after-open`. The formal check is `verify-shell-pause`.
 - [Printed expression](./printed-expression.md) covers `@pre`, the source role and the qualifier in the printed model and in a failure message, and `@pre` on an operation called on a collection. Journeys: `printed-at-pre`. The formal check is `verify-printed-expression`.
+- [Import with an error](./imports.md) covers a model whose import has a compile error: the errors that USE prints, the exit status with and without `-q`, and `open` in a shell that already holds a model. Journeys: `import-error`, `import-error-quiet`, `import-error-open`. The formal check is `verify-imports`.

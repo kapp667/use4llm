@@ -1,0 +1,4 @@
+import Lamp from "type.use"
+model Importer
+class Z
+end
