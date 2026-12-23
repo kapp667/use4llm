@@ -545,7 +545,10 @@ public class ShellIT {
                 exitCodeTest("without -q valid state then exit exits 0", 0, List.of(), "m.use", "exitafterok.cmd"),
                 // 9: without -q the exit code is unchanged
                 exitCodeTest("without -q refused commands still exit 0", 0, List.of(), "m.use", "refused.cmd"),
-                exitCodeTest("without -q a failing check still exits 0", 0, List.of(), "m.use", "fail.cmd")
+                exitCodeTest("without -q a failing check still exits 0", 0, List.of(), "m.use", "fail.cmd"),
+                // a query with a false precondition that the shell cannot report ends in an error
+                exitCodeTest("refused query exits 2", 2, q, "refusedquery.use", "refusedquery.cmd"),
+                exitCodeTest("refused query in an operation exits 2", 2, q, "refusedquery.use", "refusedqueryinop.cmd")
         );
     }
 }
