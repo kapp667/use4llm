@@ -55,7 +55,16 @@ final class BodyLowering {
 	static Ir.Body lower(Refusals refusals, OpRef op, MStatement statement) {
 		BodyLowering lowering = new BodyLowering(refusals, op.toString());
 		List<Ir.Stmt> stmts = lowering.list(statement, true);
-		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)));
+		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)), locals(statement));
+	}
+
+	/** The variables that the body declares, undefined until a statement assigns them, and result, which USE declares. */
+	private static List<Ir.LocalRef> locals(MStatement statement) {
+		List<Ir.LocalRef> out = new ArrayList<>(List.of(new Ir.LocalRef("result")));
+		if (statement instanceof MBlockStatement b) {
+			b.getVariableDeclarations().forEach(v -> out.add(new Ir.LocalRef(v.name())));
+		}
+		return out;
 	}
 
 	/** An operation that no role lowers still refuses an either or a with in its body (2.17): no step numbers it. */
@@ -105,7 +114,7 @@ final class BodyLowering {
 		List<Ir.Step> all = new ArrayList<>();
 		all.add(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), first));
 		all.addAll(lowering.steps.values());
-		return new Ir.Body(all);
+		return new Ir.Body(all, locals(statement));
 	}
 
 	/**
@@ -128,7 +137,7 @@ final class BodyLowering {
 			}
 		}
 		all.addAll(lowering.steps.values());
-		return new Ir.Body(all);
+		return new Ir.Body(all, locals(statement));
 	}
 
 	/** A step whose statements start with these. In a process, an await at their head is the step's await. */

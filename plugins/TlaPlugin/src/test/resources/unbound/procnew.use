@@ -1,0 +1,27 @@
+@tla(init="C::setup", invariants="every-state")
+model M
+@tla(objects="3")
+class C
+attributes
+  x : Integer init: 0
+operations
+  setup()
+  begin
+    declare d : C, q : P;
+    d := new C; q := new P
+  end
+end
+@tla(objects="1")
+class P
+attributes
+  y : Integer init: 0
+operations
+  process run()
+  begin
+    declare v : C;
+    label A: v := new C; label B: if not v.isUndefined() then self.y := 5 end
+  end
+  
+end
+constraints
+context P inv Lt: self.y < 5

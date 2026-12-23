@@ -163,9 +163,19 @@ public final class Ir {
 		}
 	}
 
-	/** An invariant of a class. */
-	/** quiescent: the invariant is checked only where every call record is idle or done. */
-	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
+	/**
+	 * An invariant of a class. vars: the context variables, each over every object of the class; self when the invariant
+	 * names none. quiescent: the invariant is checked only where every call record is idle or done.
+	 */
+	public record Invariant(String name, ClassRef context, List<LocalRef> vars, Formula body, boolean quiescent) {
+		public Invariant {
+			vars = List.copyOf(vars);
+		}
+
+		/** An invariant that names no context variable: self. */
+		public Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
+			this(name, context, List.of(new LocalRef("self")), body, quiescent);
+		}
 	}
 
 	/** What an invariant says. Only a formula holds ENABLED, so an action body, which takes an Expr, cannot. */
@@ -200,10 +210,19 @@ public final class Ir {
 	public record EnabledOf(Expr receiver, OpRef process) implements Formula {
 	}
 
-	/** The body of an operation: its steps, the first one run when the call starts. */
-	public record Body(List<Step> steps) {
+	/**
+	 * The body of an operation: its steps, the first one run when the call starts. locals: the variables that it
+	 * declares, each undefined until a statement assigns it.
+	 */
+	public record Body(List<Step> steps, List<LocalRef> locals) {
 		public Body {
 			steps = List.copyOf(steps);
+			locals = List.copyOf(locals);
+		}
+
+		/** A body that declares no variable. */
+		public Body(List<Step> steps) {
+			this(steps, List.of());
 		}
 
 		/** The procedure calls of the body, at any depth of its steps. */

@@ -313,7 +313,7 @@ sealed interface Expr permits
 sealed interface Formula permits Holds, Not, And, Or, Implies, ForAllObj, ExistsObj, EnabledOf
 record Holds(Expr e)
 record EnabledOf(Expr receiver, ProcessRef process)
-record Invariant(String name, At at, Formula body)
+record Invariant(String name, At at, List<LocalRef> vars, Formula body)   // vars: the context variables, each over every object of the class; self when the invariant names none
 ```
 
 An action body takes `Expr`, so `oclIsEnabled()` in a step cannot be represented (refusal 2.20, claim b-62). The `u7-lock.use` invariants put `w.oclIsEnabled()` under `exists` and `and` (read).
@@ -321,7 +321,7 @@ An action body takes `Expr`, so `oclIsEnabled()` in a step cannot be represented
 Statements form a second sealed type. The type of a step fixes where an `await` can stand:
 
 ```
-record Body(List<Step> steps)                        // a settings step, a procedure, the init operation
+record Body(List<Step> steps, List<LocalRef> locals)   // a settings step, a procedure, the init operation; locals: the variables it declares, each Undef until a statement assigns it
 record Step(LabelRef label, Optional<Expr> await, List<Stmt> stmts)   // the await opens the step or is absent
 record ProcessStep(LabelRef label, Optional<Expr> await, List<ProcessStmt> stmts)   // a Process holds a List<ProcessStep>
 sealed interface ProcessStmt permits Stmt, Either, With

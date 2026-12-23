@@ -1,0 +1,16 @@
+FAIL one-false: USE exits 1, the plugin exits 0
+FAIL one-true: USE exits 0, the plugin exits 4
+FAIL two-false: USE exits 1, the plugin exits 0
+FAIL three-false: USE exits 1, the plugin exits 4
+FAIL three-true: USE exits 0, the plugin exits 4
+FAIL same-object: USE exits 1, the plugin exits 4
+FAIL next-to-self: USE exits 1, the plugin exits 4
+FAIL undefined-result: USE exits 1, the plugin exits 0
+FAIL shadowed: USE exits 0, the plugin exits 4
+FAIL enabled-receiver: USE exits 1, the plugin exits 0
+FAIL new-then-label: USE exits 1, the plugin exits 0
+FAIL new-in-process: USE exits 1, the plugin exits 0
+FAIL new-in-procedure: USE exits 1, the plugin exits 0
+FAIL init-self: USE exits 1, the plugin exits 0
+FAIL init-instances: USE exits 1, the plugin exits 0
+FAIL init-parameter: USE exits 1, the plugin exits 4

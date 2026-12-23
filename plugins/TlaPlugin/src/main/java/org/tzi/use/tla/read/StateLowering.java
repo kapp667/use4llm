@@ -93,6 +93,8 @@ final class StateLowering {
 				call.ifPresent(actions::add);
 				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
 					OpRef ref = opRef(cls, op);
+					op.paramList().forEach(p -> refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, ref.toString(),
+							"a parameter of the init operation, which no caller binds: " + p.name() + " of " + ref));
 					init = Optional.of(new Ir.InitCall(ref, BodyLowering.lower(refusals, ref, op.getStatement())));
 				}
 			}
@@ -284,7 +286,7 @@ final class StateLowering {
 			if (lowered.isEmpty()) {
 				return Optional.empty();
 			}
-			if (!closed(lowered.get())) {
+			if (!closed(lowered.get(), java.util.Set.of())) {
 				refusals.refuse(RefusalCode.INIT_READS_STATE, element, "init of " + element);
 				return Optional.empty();
 			}
@@ -293,21 +295,56 @@ final class StateLowering {
 		return Optional.of(new Ir.AttrVar(new Ir.AttrRef(new ClassRef(cls.name()), attr.name()), type.get(), init));
 	}
 
-	/** An init expression reads no variable and no attribute. */
-	private static boolean closed(Ir.Expr e) {
+	/**
+	 * An init expression reads no attribute, no object set, no query and no variable but those it binds itself. No
+	 * default case, so an expression added later has to state its answer.
+	 */
+	private static boolean closed(Ir.Expr e, java.util.Set<String> bound) {
 		return switch (e) {
-			case Ir.VarRead v -> false;
-			case Ir.AttrRead a -> false;
-			case Ir.SetLit s -> s.elements().stream().allMatch(StateLowering::closed);
-			case Ir.SeqLit s -> s.elements().stream().allMatch(StateLowering::closed);
-			case Ir.Arith a -> closed(a.a()) && closed(a.b());
-			case Ir.Compare c -> closed(c.a()) && closed(c.b());
-			case Ir.BoolOp b -> b.args().stream().allMatch(StateLowering::closed);
-			case Ir.IsUndef u -> closed(u.e());
-			case Ir.SetOp s -> closed(s.x()) && closed(s.s());
-			case Ir.Quant q -> false;
-			default -> true;
+			case Ir.IntLit x -> true;
+			case Ir.BoolLit x -> true;
+			case Ir.StrLit x -> true;
+			case Ir.UndefLit x -> true;
+			case Ir.ConstRef x -> true;
+			case Ir.VarRead x -> bound.contains(x.name());
+			case Ir.AttrRead x -> false;
+			case Ir.AllOf x -> false;
+			case Ir.QueryCall x -> false;
+			case Ir.Quant x -> false;
+			case Ir.SetLit x -> allClosed(x.elements(), bound);
+			case Ir.SeqLit x -> allClosed(x.elements(), bound);
+			case Ir.Arith x -> allClosed(List.of(x.a(), x.b()), bound);
+			case Ir.Compare x -> allClosed(List.of(x.a(), x.b()), bound);
+			case Ir.BoolOp x -> allClosed(x.args(), bound);
+			case Ir.IsUndef x -> closed(x.e(), bound);
+			case Ir.SetOp x -> allClosed(List.of(x.x(), x.s()), bound);
+			case Ir.IfThen x -> allClosed(List.of(x.cond(), x.then(), x.otherwise()), bound);
+			case Ir.Unary x -> closed(x.e(), bound);
+			case Ir.Binary x -> allClosed(List.of(x.a(), x.b()), bound);
+			case Ir.Range x -> allClosed(List.of(x.lo(), x.hi()), bound);
+			case Ir.SubSeq x -> allClosed(List.of(x.s(), x.lo(), x.hi()), bound);
+			case Ir.RecordLit x -> x.parts().stream().allMatch(p -> closed(p.value(), bound));
+			case Ir.FieldRead x -> closed(x.t(), bound);
+			case Ir.MapLit x -> allClosed(x.keys(), bound) && allClosed(x.values(), bound);
+			case Ir.MapPut x -> allClosed(List.of(x.m(), x.k(), x.v()), bound);
+			case Ir.Let x -> closedOver(x.value(), x.v(), x.body(), bound);
+			case Ir.AnyOf x -> closedOver(x.s(), x.v(), x.body(), bound);
+			case Ir.Filter x -> closedOver(x.s(), x.v(), x.body(), bound);
+			case Ir.SetMap x -> closedOver(x.s(), x.v(), x.body(), bound);
+			case Ir.FirstMatch x -> closedOver(x.s(), x.v(), x.body(), bound);
+			case Ir.SortBy x -> closedOver(x.s(), x.v(), x.key(), bound);
 		};
+	}
+
+	private static boolean allClosed(List<Ir.Expr> es, java.util.Set<String> bound) {
+		return es.stream().allMatch(e -> closed(e, bound));
+	}
+
+	/** source outside the scope of v, body inside it. */
+	private static boolean closedOver(Ir.Expr source, Ir.LocalRef v, Ir.Expr body, java.util.Set<String> bound) {
+		java.util.Set<String> inner = new java.util.HashSet<>(bound);
+		inner.add(v.name());
+		return closed(source, bound) && closed(body, inner);
 	}
 
 	private Optional<Ir.TypeTag> type(Type t, String element) {
@@ -565,7 +602,13 @@ final class StateLowering {
 			}
 			if (ok && body.isPresent()) {
 				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
-				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), body.get(), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
+				List<Ir.LocalRef> vars = new ArrayList<>();
+				if (inv.hasVar()) {
+					inv.vars().forEach(v -> vars.add(new Ir.LocalRef(v.name())));
+				} else {
+					vars.add(new Ir.LocalRef("self"));
+				}
+				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), vars, body.get(), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
 			}
 			refusals.leave();
 		}

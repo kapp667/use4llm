@@ -66,6 +66,35 @@ class EmitterTest {
 		assertEquals(0, Gen.sany(spec).exit(), Gen.sany(spec).output());
 	}
 
+	/** An operand that is an atom is printed where it is used, with no binding: the text does not change. */
+	@Test
+	void C8_anExpressionOverAtomsKeepsItsText() {
+		String module = Gen.module(spec("""
+				@tla(invariants="every-state")
+				model Atoms
+				@tla(objects="1", step="new")
+				class C
+				attributes
+				  n : Integer init: 0
+				operations
+				  @tla(step="call")
+				  inc()
+				  begin
+				    self.n := self.n + 1
+				  end
+				  pre below: self.n < 2
+				end
+				constraints
+				context C inv positive: self.n > 0
+				"""));
+		assertEquals(
+				"C_inc == \\E self \\in C : ((((IF ((C_n[self]) = Undef) THEN Undef ELSE (C_n[self] < 2))) = TRUE) /\\ "
+						+ "LET C_n_1 == [C_n EXCEPT ![self] = (IF ((C_n[self]) = Undef) THEN Undef ELSE (C_n[self] + 1))] IN ((C_n' = C_n_1) /\\ (UNCHANGED <<C>>)))",
+				Gen.operator(module, "C_inc"));
+		assertEquals("positive == \\A self \\in C : (((IF ((C_n[self]) = Undef) THEN Undef ELSE (C_n[self] > 0))) = TRUE)",
+				Gen.operator(module, "positive"));
+	}
+
 	@Test
 	void C7_aStepWithoutParameterKeepsItsNullaryOperatorNamedInNext() {
 		GeneratedSpec spec = spec(Steps.withOp(Steps.stepOp("tick", "self.n := self.n + 1")));
