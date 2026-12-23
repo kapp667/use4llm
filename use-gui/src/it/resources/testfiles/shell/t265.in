@@ -1,0 +1,33 @@
+# A command between `open' and the refused call: the call pauses
+open t265_setup.cmd
+*!new C('c1')
+? 1+2
+*-> 3 : Integer
+!c1.op()
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+# A file that ends on the refused call ends its own pause, and the outer file goes on
+reset
+!new C('c1')
+open t265_call.cmd
+*!c1.op()
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+? c1.x
+*-> 0 : Integer
+exit

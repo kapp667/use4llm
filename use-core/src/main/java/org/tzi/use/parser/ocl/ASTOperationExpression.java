@@ -464,7 +464,6 @@ public class ASTOperationExpression extends ASTExpression {
                 // transform c.a into c->collect($e | $e.a)
                 ExpVariable eVar = new ExpVariable("$e", elemType);
                 ExpAttrOp eAttr = new ExpAttrOp(attr, eVar);
-                eAttr.setIsPre(this.isPre());
                 res = genImplicitCollect(srcExpr, eAttr, elemType);
             } else {
                 MNavigableElement dst = srcClass.navigableEnd(opname);
@@ -475,7 +474,6 @@ public class ASTOperationExpression extends ASTExpression {
                     // transform c.r into c->collect($e | $e.r)
                     ExpVariable eVar = new ExpVariable("$e", elemType);
                     Expression eNav = genNavigation(ctx, fOp, srcClass, eVar, dst, explicitRolenameOrQualifiers, qualiferValues);
-                    eNav.setIsPre(this.isPre());
                     res = genImplicitCollect(srcExpr, eNav, elemType);
                 }
             }
@@ -486,7 +484,6 @@ public class ASTOperationExpression extends ASTExpression {
         	if (p != null) {
         		ExpVariable eVar = new ExpVariable("$e", elemType);
         		ExpTupleSelectOp eAttr = new ExpTupleSelectOp(p, eVar);
-                eAttr.setIsPre(this.isPre());
                 res = genImplicitCollect(srcExpr, eAttr, elemType);
         	}
         }

@@ -1,0 +1,50 @@
+model AtPreMessages
+dataType Money
+operations
+  Money(v : Integer)
+end
+
+constants
+  K : Integer
+
+class A
+attributes
+  x : Integer init: 3
+  t : Tuple(n:Integer) init: Tuple{n=1}
+operations
+  run(i : Integer)
+    begin
+      self.x := self.x + 10
+    end
+    post LinkObj: self.l->forAll(k | k.b <> k.b@pre)
+    post LinkObjSelf: self.l->exists(k | k.a@pre <> self)
+    post ShortLink: self.l.b@pre->isEmpty
+    post Qual: self.q['k']@pre->isEmpty
+    post QualNoPre: self.q['k']->isEmpty
+    post ShortQual: A.allInstances.q['k']@pre->isEmpty
+    post Role: self.r[a1]@pre->isEmpty
+    post TupleSel: self.t.n@pre = 2
+    post ShortTuple: Bag{self.t}.n@pre->isEmpty
+    post ShortStd: Bag{self.x}.max@pre(20)->isEmpty
+    post Const: K@pre = 5
+    post Ctor: Money@pre(self.x).isUndefined
+end
+
+class B
+end
+
+associationclass L between
+  A[*] role a
+  B[*] role b
+end
+
+association Q between
+  A[*] role qa qualifier (s : String)
+  B[*] role q
+end
+
+association R between
+  A[*] role a1
+  A[*] role a2
+  B[*] role r
+end

@@ -1,0 +1,101 @@
+# 1 and 2: the first call after `open' pauses, and the pause protects the state
+open t264_setup.cmd
+*!new C('c1')
+!c1.op()
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+!c1.x := 9
+*Currently only commands starting with `?', `:', `help' or `info' are allowed.
+*`c' continues the evaluation (i.e. unwinds the stack).
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? c1.x
+*-> 0 : Integer
+# 3: a failed postcondition
+reset
+open t264_setup.cmd
+*!new C('c1')
+!c1.po()
+*[Error] 1 postcondition in operation call `C::po(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::po(self:c1) [caller: c1.po()@<input>:1:0]
+? self.x
+*-> 1 : Integer
+c
+*Error: postcondition false in operation call `C::po(self:c1)'.
+? 1+1
+*-> 2 : Integer
+# 4: two files that end at the same point, and `open -q'
+reset
+open t264_nested.cmd
+*open t264_setup.cmd
+*!new C('c1')
+!c1.op()
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+reset
+open -q t264_setup.cmd
+*!new C('c1')
+!c1.op()
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+# 5: a multi-line block right after `open', and one that starts in the opened file
+reset
+open t264_setup.cmd
+*!new C('c1')
+\
+!c1.op()
+.
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+reset
+open t264_block.cmd
+*!new C('c1')
+*!c1.op()
+.
+*[Error] 1 precondition in operation call `C::op(self:c1)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::op(self:c1) [caller: c1.op()@<input>:1:0]
+? self.x
+*-> 0 : Integer
+c
+*Error: precondition false in operation call `C::op(self:c1)'.
+? 1+1
+*-> 2 : Integer
+exit

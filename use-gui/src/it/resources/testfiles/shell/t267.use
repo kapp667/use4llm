@@ -1,0 +1,14 @@
+model AtPreVerdict
+class A
+attributes
+  x : Integer init: 3
+operations
+  twice() : Integer = self.x * 2
+  run()
+    begin
+      self.x := self.x + 10
+    end
+    post Same: Set{self}.twice@pre() = Set{self}.twice()
+  grow()
+    post Before: A.allInstances.twice@pre() = Bag{6}
+end

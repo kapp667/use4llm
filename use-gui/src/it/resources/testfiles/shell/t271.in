@@ -1,0 +1,37 @@
+!create a : W
+!set a.n := 1
+?a.never()
+*[Warning] 1 precondition in operation call `W::never(self:a)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. W::never(self:a) [caller: a.never()@<input>:1:2]
+*-> 7 : Integer
+!openter a legacy(1)
+*precondition `positive' is true
+!opexit
+*Error: Result value of type `Integer' required on exit of operation `W::legacy'.
+info opstack
+*1. W::legacy(self:a, k:1) [caller: openter a legacy(1)@<input>:1:0]
+!opexit 1
+*postcondition `r' is true
+info opstack
+*no active operations.
+!a.refused()
+*[Error] 1 precondition in operation call `W::refused(self:a)' does not hold:
+*  no: (self.n > 100)
+*    self : W = a
+*    self.n : Integer = 1
+*    100 : Integer = 100
+*    (self.n > 100) : Boolean = false
+*  call stack at the time of evaluation:
+*    1. W::refused(self:a) [caller: a.refused()@<input>:1:0]
+info opstack
+*1. W::refused(self:a) [caller: a.refused()@<input>:1:0]
+c
+*Error: precondition false in operation call `W::refused(self:a)'.
+info opstack
+*no active operations.
+?a.n
+*-> 1 : Integer
+exit

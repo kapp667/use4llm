@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run one journey through the real USE shell and judge the transcript against the journey's expectation.
 # Usage: drive.sh <journey dir> <evidence dir>
-#   journey dir:   holds model.use, commands.cmd (USE shell commands, one per line, ending with exit),
+#   journey dir:   holds model.use, commands.cmd (USE shell commands, one per line, ending with exit), any .cmd file
+#                  that commands.cmd opens,
 #                  expected.txt (the whole normalized transcript) and, optionally, exit-status (default 0) and
 #                  flags (extra USE options, such as -q, on one line)
 #   evidence dir:  must be new or empty. Gets run/ (the copy USE ran in), transcript.raw.txt (stdout and
@@ -12,7 +13,7 @@
 # DRIVE_TIMEOUT: seconds allowed for the run (default 120).
 set -euo pipefail
 
-[ "$#" -eq 2 ] || { sed -n '2,11p' "$0" >&2; exit 2; }
+[ "$#" -eq 2 ] || { sed -n '2,12p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
 journey="$(cd "$1" && pwd)"
@@ -29,7 +30,7 @@ done
 [ -z "$(ls -A "$ev")" ] || { echo "$ev is not empty; evidence is never overwritten" >&2; exit 2; }
 
 mkdir "$ev/run"
-cp "$journey"/model.use "$journey"/commands.cmd "$ev/run/"
+cp "$journey"/model.use "$journey"/*.cmd "$ev/run/"
 cp "$journey/expected.txt" "$ev/expected.txt"
 want_status="$(cat "$journey/exit-status" 2>/dev/null || echo 0)"
 flags="$(cat "$journey/flags" 2>/dev/null || true)"

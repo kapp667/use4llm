@@ -165,6 +165,9 @@
         ".claude/skills/verify-await/**",
         ".claude/skills/verify-process/**",
         ".claude/skills/verify-exit-status/**",
+        ".claude/skills/verify-failed-call/**",
+        ".claude/skills/verify-shell-pause/**",
+        ".claude/skills/verify-printed-expression/**",
         "ci/journeys/use-home.sh"
       ],
       "javacopts": [],
