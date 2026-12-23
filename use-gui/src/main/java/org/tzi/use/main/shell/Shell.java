@@ -2015,7 +2015,7 @@ public final class Shell implements Runnable, PPCHandler {
 					input.startsWith(":") ||
 					input.startsWith("info") ||
 					input.startsWith("help")) {
-				processLine(input);
+				processLineSafely(input);
 			} else {
 				output.println(HELP);
 			}
