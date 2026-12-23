@@ -1,0 +1,26 @@
+# #344: the call creates, then destroys, a link object. Its end is undefined where the link object is not there.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!openter a1 run()
+!new L('l1') between (a1,b1)
+!opexit
+*postcondition `New' is true
+*postcondition `Gone' is true
+!openter a1 run()
+!destroy l1
+!opexit
+*postcondition `New' is true
+*postcondition `Gone' is true
+# The end is read where the link object is there, and a property of the missing end is undefined.
+!openter a1 make()
+!new L('l1') between (a1,b1)
+!opexit
+*postcondition `MadeEnd' is true
+*postcondition `MadeEndBefore' is true
+!openter a1 drop()
+!destroy l1
+!opexit
+*postcondition `DroppedEndBefore' is true
+*postcondition `DroppedEnd' is true
+exit

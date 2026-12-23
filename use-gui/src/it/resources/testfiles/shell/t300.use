@@ -1,0 +1,41 @@
+model T300
+
+class C
+attributes
+  n : Integer init: 1
+  k : Integer init: 0
+  r : Integer init: 0
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  two(k : Integer) : Integer = k
+    pre a: k > 0
+    pre b: k > 1
+    pre c: k > -5
+  undef(k : Integer) : Integer = k
+    pre u: k > 0
+  never() : Integer = 7
+    pre no: false
+  nest(k : Integer) : Integer = self.q(k) + 1
+  nest2(k : Integer) : Integer = self.nest(k) + 1
+  inPre(k : Integer) : Integer = 1
+    pre deep: self.q(k) > 0
+  hasN() : Integer = self.n
+    pre pos: self.n > 0
+  legacy(k : Integer)
+  atPreOk()
+    post old: self.hasN@pre() = 1
+  refused()
+  begin
+    self.r := 5
+  end
+    pre no: false
+end
+
+dataType Pos
+operations
+  Pos(v : Integer)
+    pre positive: v > 0
+  half() : Integer = self.v div 2
+    pre even: self.v.mod(2) = 0
+end

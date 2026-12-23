@@ -1,0 +1,10 @@
+testsuite Pre for model t304.use
+setup
+  !create t : T
+end
+testcase Refused
+  assert valid t.q(0) = 0
+end
+testcase Holds
+  assert valid t.q(1) = 2
+end

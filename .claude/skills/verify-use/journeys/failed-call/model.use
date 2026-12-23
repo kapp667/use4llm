@@ -9,6 +9,9 @@ operations
   loose() : Integer = 3
     post nested: self.safe(0) > 0
   mix(o : C) : Integer = o.loose() * 0 + self.n
+  low() : Integer = 3
+    post big: result > 100
+  keep(o : C) : Integer = o.low() * 0 + self.n
   noResult() : Integer
   begin
     self.n := 9

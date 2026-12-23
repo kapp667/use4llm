@@ -164,6 +164,7 @@ public class GGenerator {
                                                endTime - startTime);
                     
                     if (collector.existsInvalidMessage()) {
+                    	Log.markError();
                     	pw.print("There were errors.");
                         if (!fConfig.doBasicPrinting()) {
                         	pw.print(" Use the -b or -d option to get further information.");

@@ -3,10 +3,25 @@ commands.cmd> !create a : C
 commands.cmd> !a.n := 1
 commands.cmd> !create b : C
 commands.cmd> !b.n := 2
+commands.cmd> ?b.safe(0)
+-> Could not evaluate. Precondition `positive' of operation call `C::safe(self:b, k:0)' does not hold: (k > 0).
+commands.cmd> info opstack
+no active operations.
 commands.cmd> ?a.mix(b)
+-> Could not evaluate. Postcondition `nested' of operation call `C::loose(self:b)' cannot be evaluated: Precondition `positive' of operation call `C::safe(self:b, k:0)' does not hold: (k > 0).
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.keep(b)
 
-[Warning] 1 precondition in operation call `C::safe(self:b, k:0)' does not hold:
-  positive: (k > 0)
+[Warning] 1 postcondition in operation call `C::low(self:b)' does not hold:
+  big: (result > 100)
+    result : Integer = 3
+    100 : Integer = 100
+    (result > 100) : Boolean = false
+
+  call stack at the time of evaluation:
+    2. C::low(self:b) [caller: o.low()@model.use:14:28]
+    1. C::keep(self:a, o:b) [caller: a.keep(b)@<input>:1:2]
 -> 1 : Integer
 commands.cmd> info opstack
 no active operations.
@@ -27,7 +42,7 @@ commands.cmd> !a.outer(b)
     (self.n > 100) : Boolean = false
 
   call stack at the time of evaluation:
-    2. C::refused(self:b) [caller: o.refused()@model.use:24:4]
+    2. C::refused(self:b) [caller: o.refused()@model.use:27:4]
     1. C::outer(self:a, o:b) [caller: a.outer(b)@<input>:1:0]
 
 +------------------------------------------------------------------+
@@ -38,7 +53,7 @@ Currently only commands starting with `?', `:', `help' or `info' are allowed.
 `c' continues the evaluation (i.e. unwinds the stack).
 
 commands.cmd> info opstack
-2. C::refused(self:b) [caller: o.refused()@model.use:24:4]
+2. C::refused(self:b) [caller: o.refused()@model.use:27:4]
 1. C::outer(self:a, o:b) [caller: a.outer(b)@<input>:1:0]
 commands.cmd> c
 Error: precondition false in operation call `C::refused(self:b)'.

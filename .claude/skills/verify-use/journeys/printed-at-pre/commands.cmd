@@ -7,4 +7,8 @@ info model
 ? self.x
 c
 ? a1.x
+!openter a1 grow()
+!new A('a2')
+!new L('l1') between (a2,b1)
+!opexit
 exit

@@ -6,7 +6,8 @@ A call that fails leaves nothing behind. It is not on the call stack, its variab
 
 - `failed-result` refuses an operation whose body ends without its result, and undoes the body.
 - `failed-nested` undoes the whole command when a nested call is refused.
-- `failed-self` keeps the caller's `self` when the postcondition of a query called inside cannot be evaluated.
+- `failed-query` refuses a query whose precondition does not hold, and one whose postcondition calls such a query.
+- `failed-self` keeps the caller's `self` after a query called inside has a false postcondition.
 - `failed-openter` keeps the call of `openter` open when a statement inside it fails.
 - `failed-resume` discards a blocked call that fails at `resume`, and keeps the statements it ran before the `await`.
 - `failed-step` leaves a process at its label when its step fails.
@@ -24,7 +25,8 @@ Preconditions:
 - `doctor.sh` prints `doctor: worth driving`.
 
 - **Run.** `drive.sh .claude/skills/verify-use/journeys/failed-call <evidence>/failed-call` must print `PASS`.
-- **Caller's self.** With `a.n = 1` and `b.n = 2`, `?a.mix(b)` prints a warning for the nested call and then `-> 1 : Integer`. `info opstack` prints `no active operations.` and `?a.oclIsEnabled()` gives `true`.
+- **Refused query.** `?b.safe(0)` answers ``-> Could not evaluate. Precondition `positive' of operation call `C::safe(self:b, k:0)' does not hold: (k > 0).`` `?a.mix(b)` answers ``-> Could not evaluate. Postcondition `nested' of operation call `C::loose(self:b)' cannot be evaluated:`` and then the same refusal. `info opstack` prints `no active operations.` after each.
+- **Caller's self.** With `a.n = 1` and `b.n = 2`, `?a.keep(b)` prints a warning for the postcondition of `low` and then `-> 1 : Integer`. `info opstack` prints `no active operations.` and `?a.oclIsEnabled()` gives `true`.
 - **Missing result.** `!a.noResult()` prints ``Error: Result value of type `Integer' required on exit of operation `C::noResult'.`` The body sets `n` to 9, and `?a.n` still gives `1`.
 - **Nested refusal.** `!a.outer(b)` pauses at the precondition of `refused`, and `info opstack` lists both calls. After `c`, the stack is empty and `?Sequence{a.n, b.n}` gives `Sequence{1,2}`, so the assignment in `outer` is undone.
 - **Inside openter.** After `!openter a legacy()`, `!self.n := self.noResult()` fails. `info opstack` lists `legacy` only.
@@ -36,6 +38,6 @@ For the promise over every nest of at most three calls, run `verify-failed-call`
 
 ## Gotchas
 
-- A refusal that ends in an internal error prints a stack trace with line numbers of USE's sources, so no journey drives it. `verify-failed-call` does.
+- A call that ends in an internal error, such as a recursion without end, prints a stack trace with line numbers of USE's sources, so no journey drives it.
 - A false precondition of a SOIL operation pauses the shell. Until `c` is typed, the failed call is still on the stack, by design.
 - A failed postcondition at `opexit` keeps the state that the statements made. See `soil-operations.md`.

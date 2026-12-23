@@ -1,0 +1,13 @@
+model MissingEnd
+class A
+operations
+  run()
+    post New: self.l->forAll(k | k.lb@pre.isUndefined())
+    post Gone: self.l@pre->forAll(k | k.lb.isUndefined())
+end
+class B
+end
+associationclass L between
+  A[*] role la
+  B[*] role lb
+end

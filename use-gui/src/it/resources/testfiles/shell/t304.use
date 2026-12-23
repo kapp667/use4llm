@@ -1,0 +1,76 @@
+model T304
+
+class D
+attributes
+  k : Integer init: 0
+  d : Integer derive: self.q(self.k)
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  pick(k : Integer) : Set(E) = E.allInstances
+    pre positive: k > 0
+end
+
+class E
+end
+
+class I
+attributes
+  i : Integer init: self.q(0)
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+end
+
+class M
+attributes
+  k : Integer init: 0
+operations
+  q(k : Integer) : Boolean = true
+    pre positive: k > 0
+  go()
+  begin
+    self.k := self.k
+  end
+  goInv()
+  begin
+    self.k := self.k
+  end
+statemachines
+  psm Life
+    states
+      s0:initial
+      A
+      B
+      F [self.q(self.k)]
+    transitions
+      s0 -> A { create }
+      A -> B { [self.q(self.k)] go() }
+      A -> F { goInv() }
+  end
+end
+
+class V
+attributes
+  k : Integer
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+end
+
+class T
+attributes
+  n : Integer
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+end
+
+association DE between
+  D[*] role src
+  E[*] role tgt derive = self.pick(self.k)
+end
+
+constraints
+
+context V inv Calls: self.q(self.k) > 0

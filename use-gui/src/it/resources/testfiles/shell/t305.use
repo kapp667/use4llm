@@ -1,0 +1,18 @@
+model T305
+
+class R
+attributes
+  k : Integer init: 0
+  v : Integer init: 0
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  process run()
+  begin
+    label A: self.v := self.v + 1;
+    label B: self.v := self.v + 1
+  end
+end
+
+refines atomic
+  map R::v = self.q(self.k)
