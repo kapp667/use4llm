@@ -1,6 +1,7 @@
 package org.tzi.use.tla.read;
 
 import java.util.Set;
+import java.util.stream.Stream;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.RefusalCode;
@@ -13,9 +14,9 @@ final class Lowering {
 	}
 
 	static Outcome<LoweredModel> lower(Source source, Settings settings, Set<RefusalCode> disabled) {
-		// The first run finds the types that the model builds, which decide the equalities of the second.
+		// The first draft finds the types that the model builds, which decide the equalities of the second.
 		Kinds kinds = new Kinds();
-		var unused = StateLowering.lower(source, settings, new Refusals(disabled, kinds));
-		return Slicer.slice(StateLowering.lower(source, settings, new Refusals(disabled, kinds)), disabled);
+		var drafts = Stream.generate(() -> StateLowering.lower(source, settings, new Refusals(disabled, kinds))).limit(2).toList();
+		return Slicer.slice(drafts.getLast(), disabled);
 	}
 }
