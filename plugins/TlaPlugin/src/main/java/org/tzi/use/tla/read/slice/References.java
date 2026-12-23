@@ -54,7 +54,10 @@ final class References {
 				acc.classes.add(p.op().cls());
 				acc.body(p.body(), true);
 				if (transitive) {
-					p.procedures().forEach(q -> acc.body(q.body(), true));
+					p.procedures().forEach(q -> {
+						q.pres().forEach(acc::expr);
+						acc.body(q.body(), true);
+					});
 				}
 			}
 		}
@@ -64,6 +67,7 @@ final class References {
 	Refs of(Ir.Procedure p) {
 		Acc acc = new Acc();
 		acc.classes.add(p.op().cls());
+		p.pres().forEach(acc::expr);
 		acc.body(p.body(), true);
 		return acc.refs();
 	}
@@ -78,6 +82,7 @@ final class References {
 	Refs of(Ir.Query q) {
 		Acc acc = new Acc();
 		acc.classes.add(q.op().cls());
+		q.pres().forEach(a -> acc.expr(a.cond()));
 		acc.expr(q.body());
 		return acc.refs();
 	}

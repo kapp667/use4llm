@@ -1,0 +1,30 @@
+@tla(init="C::setup", invariants="every-state")
+model LabelDone
+
+@tla(objects="1")
+class C
+operations
+	setup()
+	begin
+		declare q : P;
+		q := new P
+	end
+end
+
+@tla(objects="1")
+class P
+attributes
+	y : Integer init: 0
+	z : Integer init: 0
+operations
+	process run()
+	begin
+		label A: self.z := 1;
+		-- A label of the model with the name that the plugin gives the end of a body.
+		label Done: await self.z = 5;
+		self.y := 1
+	end
+end
+
+constraints
+context P inv Lt: self.y < 9

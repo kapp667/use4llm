@@ -14,7 +14,6 @@ import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.Refused;
-import org.tzi.use.tla.api.Site;
 
 /** Plans what TLC checks and names every element. The plan holds every refusal that the whole-model rules found. */
 final class CheckPlanner {
@@ -36,11 +35,7 @@ final class CheckPlanner {
 		if (!refusals.isEmpty()) {
 			return refused(refusals);
 		}
-		Program program = new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD, in.slice());
-		if (emitChecked(program) instanceof Refused<GeneratedSpec> clash) {
-			return new Refused<>(clash.refusals());
-		}
-		return new Ok<>(program);
+		return new Ok<>(new Program(new CheckedModel(m, named.names()), plan(in), Prelude.STANDARD, in.slice()));
 	}
 
 	private static CheckPlan plan(LoweredModel in) {
@@ -83,16 +78,6 @@ final class CheckPlanner {
 		}
 		boolean onlySettingsSteps = m.actions().stream().allMatch(a -> a instanceof Ir.CreateStep || a instanceof Ir.CallStep);
 		return new Safety(invariants, in.settings().model().checkDeadlock().orElse(!onlySettingsSteps));
-	}
-
-	/** The emitted spec, or NAME_CLASH when the emitter makes a fresh name that a model name already takes. */
-	private static Outcome<GeneratedSpec> emitChecked(Program program) {
-		try {
-			return new Ok<>(Emitter.emit(program));
-		} catch (Emitter.Clash clash) {
-			return new Refused<>(new NonEmptyList<>(Refusal.of(RefusalCode.NAME_CLASH, Site.of(clash.ident()),
-					clash.ident() + " is the name of a value that a body makes, and of " + clash.other()), List.of()));
-		}
 	}
 
 	private static Outcome<Program> refused(List<Refusal> all) {
