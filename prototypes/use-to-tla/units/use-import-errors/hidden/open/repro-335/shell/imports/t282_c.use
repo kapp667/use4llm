@@ -1,0 +1,9 @@
+import D from "t282_d.use"
+import Y from "t282_y.use"
+
+model t282_c
+
+class C
+attributes
+  y : Y
+end

@@ -1,0 +1,6 @@
+import B from "imports/t281_import1.use"
+
+model t281 -- the imported file imports an element that does not exist
+
+class A
+end

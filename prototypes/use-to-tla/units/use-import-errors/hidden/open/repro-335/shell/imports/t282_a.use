@@ -1,0 +1,10 @@
+import B from "t282_b.use"
+import C from "t282_c.use"
+
+model t282_a
+
+class A
+attributes
+  b : B
+  c : C
+end

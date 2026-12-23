@@ -1,0 +1,6 @@
+model t283_day
+
+dataType Day
+operations
+  Day(n : Integer)
+end

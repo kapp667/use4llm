@@ -1,0 +1,24 @@
+FAIL semantic status 0, want 1; output differs: < sem.use:2:6: Could not import model at specified file path: lib/faulty.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL semantic-quiet status 0, want 1; 
+FAIL compile-only status 0, want 1; output differs: < sem.use:2:6: Could not import model at specified file path: lib/faulty.use. The imported model has errors.|
+FAIL wildcard status 0, want 1; output differs: < wild.use:2:6: Could not import model at specified file path: lib/faulty. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL syntax status 0, want 1; output differs: < syn.use:2:6: Could not import model at specified file path: lib/syntax.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL nested status 0, want 1; output differs: < <W>/lib/mid.use:2:6: Could not import model at specified file path: faulty.use. The imported model has errors.|< deep.use:2:6: Could not import model at specified file path: lib/mid.use. The imported model has errors.|< deep.use:5:9: Expected type name, found `Hose'.|> info.cmd> ?Pump.allInstances()|
+FAIL shared-direct status 0, want 1; output differs: < <W>/lib/mid.use:2:6: Could not import model at specified file path: faulty.use. The imported model has errors.|< two.use:3:6: Could not import model at specified file path: lib/mid.use. The imported model has errors.|< <W>/lib/mid2.use:2:6: Could not import model at specified file path: faulty.use. The imported model has errors.|< two.use:3:6: Could not import model at specified file path: lib/mid2.use. The imported model has errors.|
+FAIL shared-below status 0, want 1; output differs: < <W>/lib/mid.use:2:6: Could not import model at specified file path: faulty.use. The imported model has errors.|< <W>/lib/top.use:3:6: Could not import model at specified file path: mid.use. The imported model has errors.|< <W>/lib/mid2.use:2:6: Could not import model at specified file path: faulty.use. The imported model has errors.|< <W>/lib/top.use:3:6: Could not import model at specified file path: mid2.use. The imported model has errors.|
+FAIL cycle-two status 0, want 1; output differs: < c1.use:2:6: Could not import model at specified file path: c2.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL cycle-three-quiet status 0, want 1; 
+FAIL cycle-three status 0, want 1; output differs: < <W>/d2.use:2:6: Could not import model at specified file path: d3.use. The imported model has errors.|< d1.use:2:6: Could not import model at specified file path: d2.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|
+FAIL cycle-self-below status 0, want 1; output differs: < s1.use:2:6: Could not import model at specified file path: s2.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL folder status 0, want 1; output differs: < f1.use:2:6: Could not import model at specified file path: lib/folder.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL missing-below status 0, want 1; output differs: < m1.use:2:6: Could not import model at specified file path: lib/gone.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL element-below status 0, want 1; output differs: < e1.use:2:6: Could not import model at specified file path: lib/wants.use. The imported model has errors.|> info.cmd> ?Pump.allInstances()|> -> Set{} : Set(OclVoid)|> info.cmd> exit|
+FAIL open-keeps output differs: < <W>/sem.use:2:6: Could not import model at specified file path: lib/faulty.use. The imported model has errors.|> Model Sem (0 data types, 1 class, 0 associations, 0 invariants, 0 operations, 0 pre-/postconditions, 0 state machines)|< -> Set{p} : Set(Pump)|> -> Set{} : Set(OclVoid)|
+FAIL open-quiet status 0, want 2; 
+FAIL clique status 0, want 1, with 460 lines, want fewer than 300
+PASS valid-one
+PASS valid-one-quiet
+PASS valid-diamond
+PASS valid-same-role
+PASS valid-warning
+FAIL valid-same-model-name output differs: > Cycle detected in model imports for model UseC.|

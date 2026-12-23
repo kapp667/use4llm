@@ -1,0 +1,6 @@
+!create a : A
+?a
+*-> a : A
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
