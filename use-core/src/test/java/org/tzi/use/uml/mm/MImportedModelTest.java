@@ -20,10 +20,23 @@ package org.tzi.use.uml.mm;
 import org.junit.Test;
 import org.tzi.use.api.UseApiException;
 import org.tzi.use.api.UseModelApi;
+import org.tzi.use.gen.tool.GGenerator;
+import org.tzi.use.gen.tool.GGeneratorArguments;
+import org.tzi.use.parser.use.USECompiler;
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
 import org.tzi.use.uml.ocl.type.EnumType;
+import org.tzi.use.uml.ocl.value.IntegerValue;
+import org.tzi.use.uml.sys.MObject;
+import org.tzi.use.uml.sys.MSystem;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -918,6 +931,157 @@ public class MImportedModelTest {
         } catch (UseApiException e) {
             throw new Error(e);
         }
+    }
+
+    // What an import brings in (issue 345), seen through a model that USE compiled from files.
+
+    @Test
+    public void testClassThatAnImportedOperationCreatesBringsItsInvariants() throws Exception {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+                class A
+                attributes
+                  d : E
+                operations
+                  mk()
+                  begin
+                    declare c : C;
+                    c := new C
+                  end
+                end
+                class C
+                attributes
+                  m : Integer
+                end
+                class E
+                attributes
+                  n : Integer
+                end
+                constraints
+                context C inv cPositive: self.m > 0
+                context E inv ePositive: self.n > 0
+                """);
+        writeModel(dir, "main.use", mainModel("import A from \"lib.use\""));
+
+        assertEquals(List.of("checking invariant (1) `C::cPositive': OK."),
+                checkedInvariants(compile(dir, "main.use"), List.of()));
+    }
+
+    @Test
+    public void testGeneratorRejectsASnapshotThatBreaksAnImportedInvariant() throws Exception {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+                class A
+                attributes
+                  n : Integer
+                end
+                constraints
+                context A inv positive: self.n > 0
+                """);
+        writeModel(dir, "main.use", mainModel("import A from \"lib.use\""));
+        writeModel(dir, "make.assl", """
+                procedure make()
+                var a : A;
+                begin
+                  a := Create(A);
+                  [a].n := Try([Sequence{-1, 5}]);
+                end;
+                """);
+        MSystem system = new MSystem(compile(dir, "main.use"));
+        GGeneratorArguments arguments = new GGeneratorArguments();
+        arguments.setFilename(dir.resolve("make.assl").toString());
+        GGenerator generator = new GGenerator(system);
+
+        generator.startProcedure("make()", arguments);
+        generator.acceptResult();
+
+        MObject created = system.state().allObjects().iterator().next();
+        assertEquals(IntegerValue.valueOf(5), created.state(system.state()).attributeValue("n"));
+    }
+
+    @Test
+    public void testInvariantOfAFileReachedByTwoSpellingsOfItsPathIsCheckedOnce() throws Exception {
+        Path dir = importFolder();
+        Files.createDirectory(dir.resolve("sub"));
+        writeDayAndItsTwoImporters(dir, "sub/../day.use", "./day.use");
+        writeModel(dir, "main.use", mainModel("import B from \"b.use\"", "import C from \"c.use\""));
+
+        assertEquals(List.of("checking invariant (1) `Day::nPositive': OK."),
+                checkedInvariants(compile(dir, "main.use"), List.of()));
+    }
+
+    @Test
+    public void testInvariantsOfOneNameFromTwoFilesAreBothChecked() throws Exception {
+        Path dir = importFolder();
+        writeDayAndItsTwoImporters(dir, "day.use", "day.use");
+        writeModel(dir, "other.use", """
+                model Other
+                class Day
+                attributes
+                  hours : Integer
+                end
+                class WorkDay < Day
+                end
+                constraints
+                context Day inv nPositive: self.hours > 0
+                """);
+        writeModel(dir, "main.use", mainModel("import B from \"b.use\"", "import C from \"c.use\"",
+                "import WorkDay from \"other.use\""));
+        MModel model = compile(dir, "main.use");
+        List<String> both = List.of("checking invariant (1) `Day::nPositive': OK.",
+                "checking invariant (2) `Day::nPositive': OK.");
+
+        assertEquals(both, checkedInvariants(model, List.of()));
+        assertEquals(both, checkedInvariants(model, List.of("Day::nPositive")));
+    }
+
+    private static Path importFolder() throws IOException {
+        Path dir = Files.createTempDirectory("use-imports-");
+        dir.toFile().deleteOnExit();
+        return dir;
+    }
+
+    private static void writeModel(Path dir, String fileName, String text) throws IOException {
+        Files.writeString(dir.resolve(fileName), text).toFile().deleteOnExit();
+    }
+
+    private static String mainModel(String... imports) {
+        return String.join("\n", imports) + "\nmodel Main\nclass Z\nend\n";
+    }
+
+    /** The model day.use with one invariant, and the models b.use and c.use that each import its class. */
+    private static void writeDayAndItsTwoImporters(Path dir, String pathInB, String pathInC) throws IOException {
+        writeModel(dir, "day.use", """
+                model Days
+                class Day
+                attributes
+                  n : Integer
+                end
+                constraints
+                context Day inv nPositive: self.n > 0
+                """);
+        writeModel(dir, "b.use", "import Day from \"" + pathInB + "\"\nmodel Lb\nclass B\nend\n");
+        writeModel(dir, "c.use", "import Day from \"" + pathInC + "\"\nmodel Lc\nclass C\nend\n");
+    }
+
+    private static MModel compile(Path dir, String fileName) throws IOException {
+        StringWriter messages = new StringWriter();
+        Path file = dir.resolve(fileName);
+        try (InputStream in = Files.newInputStream(file)) {
+            MModel model = USECompiler.compileSpecification(in, fileName, file.toUri(),
+                    new PrintWriter(messages, true), new ModelFactory());
+            assertNotNull(model, messages::toString);
+            return model;
+        }
+    }
+
+    /** The lines of `check' that report an invariant, on a state without objects. */
+    private static List<String> checkedInvariants(MModel model, List<String> names) {
+        StringWriter report = new StringWriter();
+        new MSystem(model).state().check(new PrintWriter(report, true), false, false, true, names);
+        return report.toString().lines().filter(line -> line.startsWith("checking invariant (")).toList();
     }
 
     private MModel createModelWithImportedAssociationEnd() {

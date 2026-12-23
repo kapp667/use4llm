@@ -1,0 +1,9 @@
+model t293_day
+
+class Day
+attributes
+  n : Integer
+end
+
+constraints
+context Day inv nPositive: self.n > 0

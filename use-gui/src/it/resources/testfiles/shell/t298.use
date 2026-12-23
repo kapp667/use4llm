@@ -1,0 +1,6 @@
+-- An invariant that comes in with an imported class has the name Class::invariant, as in the main model.
+import Box from "imports/t290_lib.use"
+model t298
+
+class Van
+end
