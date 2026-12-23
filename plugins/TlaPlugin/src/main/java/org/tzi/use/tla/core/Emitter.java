@@ -1090,7 +1090,7 @@ final class Emitter {
 	// ---- expressions ----
 
 	private static String quote(String text) {
-		return "\"" + text.replace("\\", "\\").replace("\"", "\\\"") + "\"";
+		return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
 	}
 
 	/** A formula as a TLA+ state predicate. ENABLED reads the disjunction of the receiver's process steps. */
