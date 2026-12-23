@@ -447,6 +447,27 @@ public class ShellIT {
         assertEquals(0, run.exitCode(), run.output());
     }
 
+    /**
+     * A command that ends in an internal error is reported, and the pause reads on: the commands after it
+     * still run in the pause, where they cannot modify the state.
+     */
+    @Test
+    public void internalErrorDuringThePauseKeepsThePause() throws Exception {
+        ProcessRun run = runProcess(List.of(),
+                "!c1.op()\n? self.loop(0)\n!c1.x := 9\ninfo opstack\nc\n? c1.x\nexit\n",
+                "pause.use", "pause_setup.cmd");
+
+        assertInOrder(run.output(),
+                "Evaluation is paused",
+                "Stack overflow.",
+                "Currently only commands starting with",
+                "1. C::op(self:c1)",
+                "Error: precondition false in operation call `C::op(self:c1)'.",
+                "-> 0 : Integer");
+        assertFalse(run.output().contains("Unknown command"), run.output());
+        assertEquals(0, run.exitCode(), run.output());
+    }
+
     /** The input ends inside a multi-line block: the block runs, and the shell ends without a crash. */
     @Test
     public void inputThatEndsInsideABlockEndsTheShell() throws Exception {
@@ -561,7 +582,9 @@ public class ShellIT {
                 // a value that cannot be computed is an answer of the query, not an error
                 exitCodeTest("query over the powerset limit exits 0", 0, q, "refusedquery.use", "violation.cmd"),
                 exitCodeTest("query with a postcondition that cannot be evaluated exits 2", 2, q,
-                        "refusedquery.use", "refusedquerypost.cmd")
+                        "refusedquery.use", "refusedquerypost.cmd"),
+                exitCodeTest("internal error during the pause of a refused call exits 2", 2, q,
+                        "pause.use", "pause_error.cmd")
         );
     }
 }
