@@ -1,0 +1,37 @@
+@tla(init="World::setup", invariants="every-state")
+model EnumRefinesViolated
+enum Gate { free, taken }
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.gate := Gate::free; c.n := 0;
+    p := new Inc; p.counter := c;
+    p := new Inc; p.counter := c;
+  end
+end
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+  gate : Gate
+end
+@tla(objects="2")
+class Inc
+attributes
+  counter : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Acq: await self.counter.gate = Gate::free; self.counter.gate := Gate::taken;
+    label Read: t := self.counter.n;
+    label Write: self.counter.n := t + 1;
+    label Rel: self.counter.gate := Gate::free
+  end
+end
+refines atomic
+  map Counter::gate = if self.n = 0 then Gate::free else Gate::taken endif

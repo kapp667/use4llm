@@ -1,0 +1,42 @@
+@tla(init="Library::boot", invariants="every-state")
+model NavSlice
+@tla(objects="1")
+class Library
+attributes
+  n : Integer init: 0
+operations
+  boot()
+  begin
+    declare x : Book;
+    x := new Book;
+    insert (self, x) into Shelf;
+  end
+  @tla(step="call")
+  count()
+  begin
+    self.n := self.shelf->size();
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1;
+  end
+end
+@tla(objects="1")
+class Book
+end
+association Shelf between
+  Library[*] role library
+  Book[*] role shelf ordered
+end
+association Desk between
+  Library[*] role home
+  Book[*] role onDesk
+end
+association Pile between
+  Library[*] role owner
+  Book[*] role pile subsets shelf
+end
+constraints
+context Library inv Reads: self.shelf->size() = 1
+context Library inv Free: self.onDesk->isEmpty()

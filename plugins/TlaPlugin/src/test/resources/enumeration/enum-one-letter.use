@@ -1,0 +1,31 @@
+@tla(init="C::boot", invariants="every-state")
+model EnumOneLetter
+enum E { a, b }
+enum F { a, b }
+@tla(objects="2")
+class C
+attributes
+  e : E init: E::a
+  f : F init: F::a
+  t : String init: 'E_a'
+  n : Integer init: 1
+operations
+  boot()
+  begin
+    declare c : C;
+    c := new C;
+    c.e := E::b;
+  end
+  @tla(step="call")
+  turn()
+  begin
+    self.e := E::b;
+  end
+  pre a: self.e = E::a
+end
+constraints
+context C inv Texts: self.e <> self.t and self.e <> self.n and self.e <> self
+context C inv Enums: self.e <> self.f
+context C inv Mixed: Set{self.e, self.f}->size() = 2
+context C inv WithInteger: Set{self.e, 1}->size() = 2
+context C inv WithObject: Set{self.e, self}->size() = 2

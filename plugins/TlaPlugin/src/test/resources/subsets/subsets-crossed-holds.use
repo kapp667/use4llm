@@ -1,0 +1,28 @@
+@tla(init="Node::boot", invariants="every-state")
+model SubsetsCrossedHolds
+@tla(objects="2")
+class Node
+attributes
+  n : Integer init: 0
+operations
+  boot()
+  begin
+    declare b : Node;
+    b := new Node;
+    insert (self, b) into Wide;
+    insert (b, self) into Narrow;
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1;
+  end
+end
+association Wide between
+  Node[*] role wideA
+  Node[*] role wideB
+end
+association Narrow between
+  Node[*] role narrowA subsets wideB
+  Node[*] role narrowB
+end

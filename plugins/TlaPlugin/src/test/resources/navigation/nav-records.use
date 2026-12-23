@@ -1,0 +1,37 @@
+@tla(init="Shop::boot", invariants="every-state", checkDeadlock="false")
+model NavRecords
+enum Stage { empty, open, full }
+@tla(objects="1")
+class Shop
+attributes
+  stage : Stage init: Stage::empty
+operations
+  boot()
+  begin
+    declare i : Item;
+    i := new Item;
+    insert (self, i) into Stock;
+  end
+  size() : Integer = self.items->size()
+end
+@tla(objects="3")
+class Item
+operations
+  @tla(calls="2")
+  add()
+  begin
+    declare n : Item;
+    label Look: self.shop.stage := if self.shop.size() < 2 then Stage::open else Stage::full endif;
+    label Put: await self.shop.stage = Stage::open;
+    n := new Item;
+    insert (self.shop, n) into Stock;
+  end
+  pre placed: self.shop.isDefined()
+end
+association Stock between
+  Shop[0..1] role shop
+  Item[1..*] role items
+end
+constraints
+context Shop inv Few: self.size() <= 3
+context Item inv Placed: self.shop.stage.isDefined()

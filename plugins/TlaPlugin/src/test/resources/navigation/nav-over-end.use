@@ -1,0 +1,37 @@
+@tla(init="Library::boot", invariants="every-state")
+model NavOverEnd
+@tla(objects="1")
+class Library
+operations
+  boot()
+  begin
+    declare a : Reader, b : Reader, x : Book, y : Book;
+    a := new Reader; b := new Reader; x := new Book; y := new Book;
+    insert (a, x) into Loan;
+  end
+end
+@tla(objects="2")
+class Reader
+attributes
+  age : Integer init: 7
+operations
+  @tla(step="call")
+  grab()
+  begin
+    declare b : Book;
+    b := Book.allInstances()->any(k | k.holder <> self and k.holder.isDefined());
+    insert (self, b) into Loan;
+  end
+  pre other: Book.allInstances()->exists(k | k.holder <> self and k.holder.isDefined())
+end
+@tla(objects="2")
+class Book
+attributes
+  pages : Integer
+end
+association Loan between
+  Reader[0..1] role holder
+  Book[*] role books
+end
+constraints
+context Book inv Aged: self.holder.age = 7 or self.holder.isUndefined()

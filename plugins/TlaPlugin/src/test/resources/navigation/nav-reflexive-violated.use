@@ -1,0 +1,27 @@
+@tla(init="Node::boot", invariants="every-state")
+model NavReflexiveViolated
+@tla(objects="2")
+class Node
+attributes
+  value : Integer init: 1
+operations
+  boot()
+  begin
+    declare b : Node;
+    b := new Node;
+    insert (self, b) into Edge;
+    b.value := 2;
+  end
+  @tla(step="call")
+  touch()
+  begin
+    self.value := 0;
+  end
+  pre last: self.after.isUndefined()
+end
+association Edge between
+  Node[0..1] role before
+  Node[0..1] role after
+end
+constraints
+context Node inv Grows: self.before.isUndefined() or self.before.value < self.value

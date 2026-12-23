@@ -1,0 +1,17 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumClash
+enum Machine_door { open, closed }
+@tla(objects="1")
+class Machine
+attributes
+  door_open : Integer init: 0
+operations
+  boot()
+  begin
+  end
+  @tla(step="call")
+  turn()
+  begin
+    self.door_open := 1;
+  end
+end

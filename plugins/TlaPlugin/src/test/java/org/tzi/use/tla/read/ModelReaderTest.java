@@ -92,9 +92,8 @@ class ModelReaderTest {
 		Valued full = new Valued(Map.of("A", IntegerValue.valueOf(1)));
 		Outcome<LoweredModel> read = ReadTestPort.read(Optional.of(model), full, Set.of());
 		var entries = Out.ok(read).slice().entries().stream().filter(e -> !(e.status() instanceof org.tzi.use.tla.api.Translated)).toList();
-		assertEquals(List.of("E", "C::d", "D::r"), entries.stream().map(e -> e.element().toString()).toList(), "enums, then each class in declaration order");
-		assertEquals(new org.tzi.use.tla.api.Omitted(org.tzi.use.tla.api.OmitReason.DEAD_DECLARATION), entries.get(0).status());
-		assertEquals(RefusalCode.DERIVED_ATTRIBUTE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(1).status()).causes().head().code());
-		assertEquals(RefusalCode.REAL_TYPE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(2).status()).causes().head().code());
+		assertEquals(List.of("C::d", "D::r"), entries.stream().map(e -> e.element().toString()).toList(), "each class in declaration order");
+		assertEquals(RefusalCode.DERIVED_ATTRIBUTE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(0).status()).causes().head().code());
+		assertEquals(RefusalCode.REAL_TYPE, ((org.tzi.use.tla.api.RemovedByCode) entries.get(1).status()).causes().head().code());
 	}
 }

@@ -1,0 +1,42 @@
+@tla(init="Desk::boot", invariants="every-state", checkDeadlock="false")
+model NavProcess
+@tla(objects="1")
+class Desk
+attributes
+  best : Client
+operations
+  boot()
+  begin
+    declare a : Client, b : Client, c : Client;
+    a := new Client; b := new Client; c := new Client;
+    insert (self, a) into Serves;
+    insert (self, b) into Serves;
+    a.age := 2; b.age := 1;
+  end
+  open(c : Client) : Boolean = self.clients->includes(c) and c.age > 0
+  oldest() : Client = self.clients->any(c | self.clients->forAll(d | c = d or c.age > d.age))
+  process serve()
+  begin
+    declare done : Integer;
+    label Pick: with c in self.clients do
+      await self.open(c); c.age := c.age - 1; self.best := self.oldest(); c.seen := self.best.desk.clients->size()
+    end;
+    label Stop: either
+      await self.best.desk = self; done := self.best.age; self.best.age := done + 1
+      | await self.best.desk.isUndefined(); done := 0
+      end;
+  end
+end
+@tla(objects="3")
+class Client
+attributes
+  age : Integer init: 0
+  seen : Integer
+end
+association Serves between
+  Desk[0..1] role desk
+  Client[*] role clients
+end
+constraints
+context Client inv Seen: self.seen.isDefined() implies self.desk.clients->includes(self)
+context Desk inv Ages: self.clients->forAll(c | c.age <= 3)

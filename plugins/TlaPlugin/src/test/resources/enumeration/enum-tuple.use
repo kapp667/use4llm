@@ -1,0 +1,24 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumTuple
+enum Door { open, closed }
+@tla(objects="1")
+class Machine
+attributes
+  door : Door
+  flags : Tuple(d : Door, n : Integer)
+operations
+  boot()
+  begin
+    self.door := Door::closed;
+  end
+  other() : Door = if self.door = Door::open then Door::closed else Door::open endif
+  @tla(step="call")
+  turn()
+  begin
+    self.door := self.other();
+    self.flags := Tuple{d = self.door, n = 1};
+  end
+end
+constraints
+context Machine inv Turned: self.flags.isDefined() implies self.flags.d = self.door
+context Machine inv Known: let d : Door = self.door in d = Door::open or d = Door::closed

@@ -1,0 +1,38 @@
+@tla(init="Node::boot", invariants="every-state")
+model NavReflexive
+@tla(objects="3")
+class Node
+attributes
+  value : Integer init: 1
+operations
+  boot()
+  begin
+    declare b : Node, c : Node;
+    b := new Node; c := new Node;
+    insert (self, b) into Edge;
+    insert (b, c) into Edge;
+    self.value := 1; b.value := 2; c.value := 3;
+  end
+  depth() : Integer = if self.before.isUndefined() then 1 else self.before.depth() + 1 endif
+  @tla(step="call")
+  grow()
+  begin
+    self.after.value := self.value + 1;
+  end
+  pre next: self.after.isDefined() and self.after.value <> 9
+  @tla(step="call")
+  jump()
+  begin
+    self.value := 9;
+  end
+  pre tail: self.after.isUndefined()
+end
+association Edge between
+  Node[0..1] role before
+  Node[0..1] role after
+end
+constraints
+context Node inv Grows: self.before.isUndefined() or self.before.value < self.value
+context Node inv Far: self.before.before.isUndefined() or self.before.before.after.after = self
+context Node inv Depth: self.value = 9 or self.depth() = self.value
+context Node inv NoSelf: self.after <> self

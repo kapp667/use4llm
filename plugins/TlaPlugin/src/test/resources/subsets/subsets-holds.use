@@ -1,0 +1,34 @@
+@tla(init="Team::boot", invariants="every-state")
+model SubsetsHolds
+@tla(objects="1")
+class Team
+operations
+  boot()
+  begin
+    declare a : Person, b : Person;
+    a := new Person; b := new Person;
+    insert (self, a) into Member;
+    insert (self, a) into Lead;
+  end
+  @tla(step="call")
+  join(late : Boolean)
+  begin
+    declare p : Person;
+    p := Person.allInstances()->any(q | not self.members->includes(q));
+    insert (self, p) into Member; if late then insert (self, p) into Lead end;
+  end
+  pre room: self.members->size() < 2
+end
+@tla(objects="2")
+class Person
+end
+association Member between
+  Team[*] role teams
+  Person[*] role members
+end
+association Lead between
+  Team[*] role led
+  Person[*] role leads subsets members
+end
+constraints
+context Team inv Some: self.leads->notEmpty()

@@ -78,11 +78,13 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledRefusalsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/EnumerationTest.java",
         "src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ExprRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/GeneratedActionsTest.java",
         "src/test/java/org/tzi/use/tla/harness/GeneratedNamesTest.java",
         "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/NavigationTest.java",
         "src/test/java/org/tzi/use/tla/harness/NestedExprClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/PreconditionTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcedureClaimsTest.java",
@@ -91,6 +93,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/RefinesClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/RefinesRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/SubsetsTest.java",
         "src/test/java/org/tzi/use/tla/harness/UnboundVariableTest.java",
         "src/test/java/org/tzi/use/tla/harness/UndefinedValueTest.java",
         "src/test/java/org/tzi/use/tla/harness/UnreadValueTest.java",
@@ -407,6 +410,17 @@ java_library(
 )
 
 java_library(
+    name = "test_EnumerationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/EnumerationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
     name = "test_ExprClaimsTest",
     testonly = True,
     srcs = [
@@ -455,6 +469,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_NavigationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/NavigationTest.java",
     ],
     deps = [
         ":test_lib",
@@ -543,6 +568,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_SubsetsTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/SubsetsTest.java",
     ],
     deps = [
         ":test_lib",
@@ -1978,6 +2014,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_EnumerationTest",
+    test_lib = ":test_EnumerationTest",
+    test_class = "org.tzi.use.tla.harness.EnumerationTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_ExprClaimsTest",
     test_lib = ":test_ExprClaimsTest",
     test_class = "org.tzi.use.tla.harness.ExprClaimsTest",
@@ -2185,6 +2262,47 @@ junit5_test(
     ],
     workdir = "plugins/TlaPlugin",
     size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_NavigationTest",
+    test_lib = ":test_NavigationTest",
+    test_class = "org.tzi.use.tla.harness.NavigationTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -2525,6 +2643,47 @@ junit5_test(
     ],
     workdir = "plugins/TlaPlugin",
     size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_SubsetsTest",
+    test_lib = ":test_SubsetsTest",
+    test_class = "org.tzi.use.tla.harness.SubsetsTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "small",
     tags = [
         "gate-pr",
     ],
@@ -3637,11 +3796,13 @@ test_suite(
         ":it_CoverageTest",
         ":it_EnabledClaimsTest",
         ":it_EnabledRefusalsTest",
+        ":it_EnumerationTest",
         ":it_ExprClaimsTest",
         ":it_ExprRefusalsTest",
         ":it_GeneratedActionsTest",
         ":it_GeneratedNamesTest",
         ":it_LivenessClaimsTest",
+        ":it_NavigationTest",
         ":it_NestedExprClaimsTest",
         ":it_PreconditionTest",
         ":it_ProcedureClaimsTest",
@@ -3650,6 +3811,7 @@ test_suite(
         ":it_RefinesClaimsTest",
         ":it_RefinesRefusalsTest",
         ":it_StepClaimsTest",
+        ":it_SubsetsTest",
         ":it_UnboundVariableTest",
         ":it_UndefinedValueTest",
         ":it_UnreadValueTest",

@@ -1,0 +1,26 @@
+@tla(init="Desk::boot", invariants="every-state")
+model AttrOfUndefinedViolated
+@tla(objects="1")
+class Desk
+operations
+  boot()
+  begin
+    declare a : Loan, b : Loan;
+    a := new Loan; b := new Loan;
+    b.other := a;
+  end
+end
+@tla(objects="2")
+class Loan
+attributes
+  days : Integer init: 1
+  other : Loan
+operations
+  @tla(step="call")
+  tick()
+  begin
+    self.days := 0 - 1;
+  end
+end
+constraints
+context Loan inv X: self.other.days >= 0 or self.days >= 0

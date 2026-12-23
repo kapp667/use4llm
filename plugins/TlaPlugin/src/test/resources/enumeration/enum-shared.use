@@ -1,0 +1,27 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumShared
+enum Door { open, closed }
+enum Alarm { off, open }
+@tla(objects="1")
+class Machine
+attributes
+  door : Door init: Door::open
+  alarm : Alarm init: Alarm::open
+  n : Integer init: 0
+operations
+  boot()
+  begin
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1;
+  end
+end
+constraints
+context Machine inv Differ: self.door <> self.alarm
+context Machine inv Two: Set{self.door, self.alarm}->size() = 2
+context Machine inv NotText: self.door <> 'Door::open' and self.door <> 'open' and self.door <> 1
+context Machine inv NotObject: self.door <> self
+context Machine inv Null: self.door <> null
+context Machine inv Mixed: Set{self.door, 1}->includes(1) and Set{self.door, 1}->includes(self.door)

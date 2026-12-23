@@ -173,8 +173,8 @@ class StepsIrTest {
 				Map.entry("OUTPUT_STATEMENT", "C::op_print"), Map.entry("UNLABELLED_WHILE", "C::op_while_unlabelled"),
 				Map.entry("FOR_LOOP", "C::op_for_seq"), Map.entry("UNKNOWN_STATEMENT", "C::op_destroy_object"));
 		expected.forEach((c, e) -> assertTrue(find(out, code(c), e) != null, c + " on " + e + " in " + out));
-		assertEquals(new org.tzi.use.tla.api.Omitted(org.tzi.use.tla.api.OmitReason.DEAD_DECLARATION),
-				Out.ok(out).slice().entries().stream().filter(e -> e.element().toString().equals("Color")).findFirst().orElseThrow().status(), "an enum type is omitted");
+		assertEquals(new org.tzi.use.tla.api.Translated(),
+				Out.ok(out).slice().entries().stream().filter(e -> e.element().toString().equals("Color")).findFirst().orElseThrow().status(), "an enum type is translated");
 		assertTrue(find(out, code("FOR_LOOP"), "C::op_for_set") != null);
 		assertTrue(find(out, code("UNKNOWN_STATEMENT"), "C::op_call_unlabelled") != null);
 		assertTrue(find(out, code("UNKNOWN_STATEMENT"), "C::op_delete_link") != null);

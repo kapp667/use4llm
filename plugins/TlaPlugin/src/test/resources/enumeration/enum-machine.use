@@ -1,0 +1,30 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumMachine
+enum Door { open, closed }
+enum Alarm { off, open }
+@tla(objects="1")
+class Machine
+attributes
+  door : Door init: Door::closed
+  alarm : Alarm init: Alarm::off
+operations
+  boot()
+  begin
+  end
+  @tla(step="call")
+  unlock()
+  begin
+    self.door := Door::open;
+  end
+  pre shut: self.door = Door::closed
+  @tla(step="call")
+  ring()
+  begin
+    self.alarm := Alarm::open;
+  end
+  pre quiet: self.alarm <> Alarm::open and self.door = Door::open
+end
+constraints
+context Machine inv Known: self.door.isDefined() and self.alarm.isDefined()
+context Machine inv Order: self.alarm = Alarm::open implies self.door = Door::open
+context Machine inv Apart: Set{Door::open, Door::closed}->size() = 2

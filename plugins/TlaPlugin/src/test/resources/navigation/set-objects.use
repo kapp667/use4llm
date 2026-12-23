@@ -1,0 +1,31 @@
+@tla(init="Room::boot", invariants="every-state")
+model SetObjects
+@tla(objects="1")
+class Room
+attributes
+  seat : Guest
+  other : Guest
+operations
+  boot()
+  begin
+    declare a : Guest, b : Guest;
+    a := new Guest; b := new Guest;
+    self.seat := a;
+  end
+  @tla(step="call")
+  move()
+  begin
+    self.other := Guest.allInstances()->any(g | g <> self.seat);
+  end
+end
+@tla(objects="2")
+class Guest
+attributes
+  age : Integer init: 3
+end
+constraints
+context Room inv Pair: Set{self.seat}->including(self.other)->size() = 2
+context Room inv Null: Set{self.seat}->including(self.other)->includes(null) = self.other.isUndefined()
+context Room inv Age: self.other.age >= 0 or self.seat.age >= 0
+context Room inv Defined: self.seat.isDefined() and (self.other.isDefined() implies self.other.age.isDefined())
+context Room inv Far: self.other.age.isDefined() = self.other.isDefined()

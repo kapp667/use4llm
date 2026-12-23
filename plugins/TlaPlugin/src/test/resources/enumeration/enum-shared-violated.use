@@ -1,0 +1,20 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumSharedViolated
+enum Door { open, closed }
+enum Alarm { off, open }
+@tla(objects="1")
+class Machine
+attributes
+  door : Door init: Door::open
+  alarm : Alarm init: Alarm::open
+operations
+  boot()
+  begin
+  end
+  @tla(step="call")
+  tick()
+  begin
+  end
+end
+constraints
+context Machine inv Same: self.door = self.alarm

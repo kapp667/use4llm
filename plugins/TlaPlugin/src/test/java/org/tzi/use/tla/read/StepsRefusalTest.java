@@ -47,7 +47,6 @@ class StepsRefusalTest {
 		return Stream.of(
 				row("R2", "model M\ndataType Pair\nend\n", "DATA_TYPE", "Pair"),
 				row("R3", "model M\nsignal Ping\nend\n", "SIGNAL", "Ping"),
-				row("R4", "model M\nenum Color { red, green }\n", "ENUM_TYPE", "Color"),
 				row("R5", "model M\nclass A\nend\nclass B < A\nend\n", "GENERALIZATION", "B"),
 				row("R6", "model M\nabstract class A\nend\n", "ABSTRACT_CLASS", "A"),
 				row("R7", "model M\nclass A\nstatemachines\npsm Life\nstates\n  s : initial\n  t\ntransitions\n  s -> t\nend\nend\n",
@@ -68,7 +67,7 @@ class StepsRefusalTest {
 				row("R18", "model M\nclass A\nend\nclass B\nend\nassociation X between\n  A[*] role as\n  B[*] role bs\nend\n"
 						+ "association Y between\n  A[*] role ys\n  B[*] role zs derived = self.bs\nend\n", "DERIVED_END", "Y"),
 				row("R19", "model M\nclass A\nend\nclass B\nend\nassociation X between\n  A[*] role as\n  B[*] role bs\nend\n"
-						+ "association Y between\n  A[*] role ys\n  B[*] role zs subsets bs\nend\n", "END_CONSTRAINT", "Y"),
+						+ "association Y between\n  A[*] role ys\n  B[*] role zs redefines bs\nend\n", "END_CONSTRAINT", "Y"),
 				row("R20", "model M\n" + ONE + C0 + "operations\n  @tla(step=\"call\")\n  op()\n  begin\n    self.n := 1\n  end\n"
 						+ "  post p: self.n = 1\nend\n", "POSTCONDITION", "C::op"),
 				row("R21b", "model M\n" + ONE + C0 + "end\nconstraints\ncontext C existential inv e: self.n = 0\n", "EXISTENTIAL_INVARIANT", "C::e"),
@@ -98,7 +97,7 @@ class StepsRefusalTest {
 	/** One class that the slice keeps, so that the construct under test never empties the slice. */
 	private static final String KEPT_CLASS = "@tla(objects=\"1\", step=\"new\")\nclass K\nattributes\n  k : Integer init: 0\nend\n";
 	/** The codes whose element the slice only omits: a dead declaration, or an invariant that is not checked. */
-	private static final Set<String> OMITTED = Set.of("R2", "R3", "R4", "R21b");
+	private static final Set<String> OMITTED = Set.of("R2", "R3", "R21b");
 
 	private static ElementStatus statusOf(Outcome<LoweredModel> outcome, String element) {
 		return Out.ok(outcome).slice().entries().stream().filter(e -> e.element().toString().equals(element)).map(SliceEntry::status).findFirst()

@@ -309,14 +309,14 @@ class SlicerTest {
 	private static Stream<Arguments> categoryRows() {
 		List<Row> rows = new ArrayList<>();
 		Map<ElementKind, List<RefusalCode>> table = new java.util.LinkedHashMap<>();
-		table.put(ElementKind.TYPE, List.of(RefusalCode.DATA_TYPE, RefusalCode.SIGNAL, RefusalCode.ENUM_TYPE));
+		table.put(ElementKind.TYPE, List.of(RefusalCode.DATA_TYPE, RefusalCode.SIGNAL));
 		table.put(ElementKind.INVARIANT, List.of(RefusalCode.INACTIVE_INVARIANT, RefusalCode.NEGATED_INVARIANT, RefusalCode.EXISTENTIAL_INVARIANT,
 				RefusalCode.ENABLED_OF_REFUSED_STEP, RefusalCode.REAL_TYPE, RefusalCode.BARE_POW, RefusalCode.SORT_STRING_KEY,
 				RefusalCode.UNKNOWN_OPERATION, RefusalCode.UNKNOWN_EXPRESSION, RefusalCode.ENABLED_OUTSIDE_INVARIANT));
 		table.put(ElementKind.CLASS, List.of(RefusalCode.GENERALIZATION, RefusalCode.ABSTRACT_CLASS, RefusalCode.STATE_MACHINE,
 				RefusalCode.UNKNOWN_MODEL_ELEMENT));
 		table.put(ElementKind.ATTRIBUTE, List.of(RefusalCode.DERIVED_ATTRIBUTE, RefusalCode.INIT_READS_STATE, RefusalCode.REAL_TYPE,
-				RefusalCode.UNKNOWN_TYPE, RefusalCode.ENUM_TYPE, RefusalCode.BARE_POW, RefusalCode.SORT_STRING_KEY, RefusalCode.UNKNOWN_OPERATION,
+				RefusalCode.UNKNOWN_TYPE, RefusalCode.BARE_POW, RefusalCode.SORT_STRING_KEY, RefusalCode.UNKNOWN_OPERATION,
 				RefusalCode.UNKNOWN_EXPRESSION, RefusalCode.ENABLED_OUTSIDE_INVARIANT));
 		table.put(ElementKind.ASSOCIATION, List.of(RefusalCode.ASSOCIATION_CLASS, RefusalCode.NARY_ASSOCIATION, RefusalCode.QUALIFIER,
 				RefusalCode.ORDERED_END, RefusalCode.AGGREGATION, RefusalCode.DERIVED_END, RefusalCode.END_CONSTRAINT));
@@ -360,17 +360,6 @@ class SlicerTest {
 			assertEquals(refusal(code, element.toString()), assertInstanceOf(RemovedByCode.class, status).causes().head());
 		}
 		assertEquals(new Translated(), status(out, kept), "the kept class stays translated");
-	}
-
-	@Test
-	void S2_anEnumTypeOnAnAttributeRemovesTheAttributeAndOnATypeOnlyOmitsIt() {
-		ClassRef kept = new ClassRef("K");
-		Ir.AttrRef attribute = attr(kept, "color");
-		TypeRef type = new TypeRef("Color");
-		LoweredModel out = lowered(new Fx().clazz(kept, attribute).element(type)
-				.refuse(on(attribute, RefusalCode.ENUM_TYPE)).refuse(on(type, RefusalCode.ENUM_TYPE)));
-		assertRemovedByCode(out, attribute, RefusalCode.ENUM_TYPE);
-		assertEquals(new Omitted(OmitReason.DEAD_DECLARATION), status(out, type));
 	}
 
 	// ---- S3 to S6: the walk ----

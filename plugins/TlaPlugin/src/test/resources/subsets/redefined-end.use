@@ -1,0 +1,33 @@
+@tla(init="Team::boot", invariants="every-state")
+model RedefinedEnd
+@tla(objects="1")
+class Team
+attributes
+  n : Integer init: 0
+operations
+  boot()
+  begin
+    declare a : Person;
+    a := new Person;
+    insert (self, a) into Lead;
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1;
+  end
+end
+@tla(objects="1")
+class Person
+end
+association Member between
+  Team[*] role teams
+  Person[1..*] role members
+end
+association Lead between
+  Team[*] role led
+  Person[1..*] role leads redefines members
+end
+constraints
+context Team inv Nobody: self.members->isEmpty()
+context Team inv Small: self.n < 5

@@ -1,0 +1,31 @@
+@tla(init="Job::boot", invariants="every-state", checkDeadlock="false")
+model EnumProcess
+enum Phase { idle, busy, ready }
+@tla(objects="2")
+class Job
+attributes
+  phase : Phase init: Phase::idle
+operations
+  boot()
+  begin
+    declare j : Job;
+    j := new Job;
+  end
+  isReady() : Boolean = self.phase = Phase::ready
+  process run()
+  begin
+    declare next : Phase;
+    label Start: next := Phase::busy;
+    self.phase := next;
+    label Work: either
+      await self.phase = Phase::busy; self.phase := Phase::ready
+      | self.phase := Phase::idle
+      end;
+    label Pick: with p in Set{Phase::ready, Phase::idle} do
+        await let q = p in q = self.phase; next := p
+    end;
+  end
+end
+constraints
+context Job inv Known: Set{Phase::idle, Phase::busy, Phase::ready}->includes(self.phase)
+context j : Job inv NotAll: Job.allInstances()->exists(k | not k.isReady())

@@ -72,10 +72,10 @@ class StepsCoreTest {
 	}
 
 	@Test
-	void C3_theInitModelChecksItsInvariantThenTheMultiplicityOfTheAssociation() {
+	void C3_theInitModelChecksTheMultiplicityOfTheAssociationThenItsInvariant() {
 		GeneratedSpec spec = emitted(Out.ok(Steps.readFile("b/e3-init.use")));
 		List<String> invariants = cfgLines(spec).stream().filter(l -> l.startsWith("INVARIANT")).toList();
-		assertEquals(List.of("INVARIANT notNegative", "INVARIANT Holds_holder_mult"), invariants);
+		assertEquals(List.of("INVARIANT Holds_holder_mult", "INVARIANT notNegative"), invariants);
 	}
 
 	@Test
