@@ -35,6 +35,7 @@ import org.tzi.use.uml.mm.*;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
+import org.tzi.use.uml.ocl.expr.RefusedQueryException;
 import org.tzi.use.uml.ocl.extension.ExtensionManager;
 import org.tzi.use.uml.ocl.value.Value;
 import org.tzi.use.uml.sys.MOperationCall;
@@ -303,6 +304,8 @@ public final class Shell implements Runnable, PPCHandler {
 			processLine(line);
 		} catch (NoSystemException ex) {
 			Log.error("No System available. Please load a model before executing this command.");
+		} catch (MultiplicityViolationException ex) {
+			Log.error("Could not evaluate. " + ex.getMessage());
 		} catch (Exception ex) {
 			Log.markError();
 			System.err.println();
@@ -1434,6 +1437,9 @@ public final class Shell implements Runnable, PPCHandler {
 			System.out.println("-> " + val.toStringWithType());
 		} catch (MultiplicityViolationException e) {
 			System.out.println("-> " + "Could not evaluate. " + e.getMessage());
+			if (e instanceof RefusedQueryException) {
+				Log.markError();
+			}
 		}
 	}
 
