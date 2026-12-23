@@ -10,6 +10,9 @@
 - `tlc-deadlock` holds for a model with `checkDeadlock="true"` whose steps all become disabled, such as `s5-s5-deadlock.use`. The shell prints `DEADLOCK after <n> steps` and exits 11.
 - `tlc-scope` holds for every pass. The shell prints one `tla: scope` line that names the actions of `Next`, the operations left alone, the invariants and properties of the cfg, and TLC's distinct-state and initial-state counts.
 - `tlc-only-initial` holds for a run whose distinct states are its initial states, such as `Cars.use` with `objects="1"`. The shell prints the scope line, then `ONLY_INITIAL_STATES`, deletes the spec files and exits 4.
+- `tlc-undefined` holds for a model whose invariant is not true because a value is undefined, as USE judges it. The shell prints `INVARIANT_VIOLATED <names> after <n> steps` and exits 12.
+- `tlc-precondition` holds for a model whose init operation or query has a precondition that is not true where the spec evaluates the call. The shell prints `EVALUATION_ERROR` with the operation and the precondition, and exits 14.
+- `tlc-procedure-rule` holds for a process that calls a procedure whose body breaks a labelling rule of USE. The process and the procedure leave the slice with `UNKNOWN_STATEMENT`.
 - `tlc-runner` covers the runner's refusals and verdicts: `VACUOUS_RUN`, `TLC_JAR_MISMATCH`, `OUTPUT_MIXED`, `TLC_WARNING`, `TLC_OUTPUT_UNKNOWN`, a passing run. JUnit drives them on hand-written specs. No shell path reaches them yet.
 
 ## How to get to it (user POV)
@@ -41,6 +44,11 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 
 - **A model with a Map attribute.** Run `scripts/drive.sh ... journeys/map-checked <evidence> <tla2tools.jar>`. The journey loads `map.use` from `p2p/tla-plugin/handover/models/a/`, where the step `step(k, v)` puts a key of `1..2` into `pc`. The transcript has no `Error:` line and the `-q` run exits 0. `MapAttr.tla` and `MapAttr.cfg` stay, and the sha256 sums show it. TLC finds no error in 12 distinct states (measured).
 - **A query past a limit.** Run it on `journeys/powerset-limit`. The journey loads `powerset-limit.use` from the same folder, whose invariant calls `powerset()` on a set of 17 elements. The transcript has the single line `Error: tla: EVALUATION_ERROR powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.` The run exits 14, and `out/U1Limit.tla` and `out/U1Limit.cfg` stay.
+
+- **A violation on an undefined value.** Run it on `journeys/undefined-violated`. The journey loads `undefined-iterator.use` from its `in/` folder. The invariant iterates over `Set{self.b}`, and `self.b` is never set. USE's `check` fails it. The transcript has the single line `Error: tla: INVARIANT_VIOLATED Lt after 0 steps`, the run exits 12, and the spec files stay.
+- **A query precondition that stops the run.** Run it on `journeys/query-precondition`. The journey loads `query-precondition.use` from its `in/` folder, whose invariant calls a query with `pre never: self.x > 5`. USE's `check` answers `N/A`. The transcript has the single line `Error: tla: EVALUATION_ERROR C::f: precondition never failed`, and the run exits 14.
+- **An init precondition that stops the run.** Run it on `journeys/init-precondition`. The journey loads `init-precondition.use` from its `in/` folder, whose init operation has `pre never: self.x = 9` while `x` starts at 0. USE refuses the call. The transcript has the single line `Error: tla: EVALUATION_ERROR C::setup: assertion 'precondition never' failed`, and the run exits 14.
+- **A procedure with no first label.** Run it on `journeys/procedure-unlabelled-refused`. The journey loads `unlabelled-procedure.use` from its `in/` folder. USE refuses the call at `step` with `the body of a procedure must start with a label`. The transcript holds `tla: slice removed=P::run(depends P::go),P::go(UNKNOWN_STATEMENT) omitted=none`, a scope line with `actions=none`, `Error: tla: ONLY_INITIAL_STATES ...` and two `tla: deleted` lines. The run exits 4.
 
 ## Gotchas
 

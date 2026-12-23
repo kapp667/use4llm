@@ -1,0 +1,3 @@
+a0b5f05acedc0a6a3a90d35fb0fecd910e7e0a3d8f8e2964cfccc96ca1a43275  out/UndefinedIterator.cfg
+9c1cc07e52c1fc6ad632cf69c3bcdf3006ef18fdb34547f065a4ade563327f42  out/UndefinedIterator.tla
+c05964184a3a22150d1eb99339c5a3dbc7466cf2e29ccb52e2b6ca9c7ab1956a  out/tla-verdict.json

@@ -1,0 +1,3 @@
+42c84c8e8422b15e12fd7304b770197c58bf91da8d428e659a55d54e5d6d6e4a  out/QueryPrecondition.cfg
+fb032ce4eebacf233f778bc7cbb1c7546418786ab6a0e9ebc99698e9a43002fc  out/QueryPrecondition.tla
+353616cf2f61a268ccf4a6d9b45fbeea8c763836ef7ee686e6367e607ef375d3  out/tla-verdict.json
