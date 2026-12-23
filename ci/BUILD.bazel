@@ -143,7 +143,9 @@ sh_test(
     name = "lint_test",
     size = "small",
     srcs = ["lint.sh"],
-    data = glob(["**/*.sh", "**/*.py"]) + ["ruff.toml"] + ["@shellcheck//:files", "@ruff//:files"],
+    data = glob(["**/*.sh", "**/*.py"]) + ["ruff.toml"] + ["@shellcheck//:files", "@ruff//:files"] + [
+        "//plugins/docs/tla-plugin-in-ci:scripts",
+    ],
     env = {
         "RUFF": "$(rlocationpath @ruff//:files)",
         "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
@@ -158,7 +160,12 @@ sh_test(
     name = "actionlint_test",
     size = "small",
     srcs = ["actionlint.sh"],
-    data = ["@actionlint//:files", "@shellcheck//:files", "//.github/workflows:files"],
+    data = [
+        "@actionlint//:files",
+        "@shellcheck//:files",
+        "//.github/workflows:files",
+        "//plugins/docs/tla-plugin-in-ci:workflow",
+    ],
     env = {
         "ACTIONLINT": "$(rlocationpath @actionlint//:files)",
         "SHELLCHECK": "$(rlocationpath @shellcheck//:files)",
