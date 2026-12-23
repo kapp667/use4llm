@@ -10,7 +10,7 @@ This folder is the maintained source for verifying what the USE shell prints. Re
 
 ## Driving conventions
 
-- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt` and an optional `exit-status`.
+- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt`, an optional `exit-status` and any other `.use` file that the model imports or a command opens.
 - Run it with `.claude/skills/verify-use/scripts/drive.sh <journey dir> <evidence>/<name>`.
 - End every command file with `exit`.
 - Follow every `!` statement whose effect matters with a `?` query.
@@ -46,3 +46,4 @@ Each feature file starts with an H1 title and one paragraph about the behavior t
 - [Await statement and resume](./await.md) covers `await cond` anywhere in an operation body except a `for` body, the shell commands `resume` and `resume N`, and the refusal of `undo` while a call is blocked and of `await` in the shell. Journeys: `await`, `await-nested`, `await-for`. The formal check is `verify-await`.
 - [Processes and step](./process.md) covers `process`, `fair process` and `fair+ process` operations, the shell commands `step` and `step p`, a race that loses an update, a lock taken by `await`, the refusals, `write` and a compile error. Journeys: `process`, `process-bad`. The formal check is `verify-process`.
 - [Exit status of a quiet run](./quiet-exit.md) covers `use -q`: the status of a clean run that ends with an explicit `exit`, of a script that holds only `exit`, of a failed final check and of an error with no status. Journeys: `quiet-exit`, `quiet-exit-only`, `quiet-check-failed`, `quiet-error`. The formal check is `verify-exit-status`.
+- [Import with an error](./imports.md) covers a model whose import has a compile error: the errors that USE prints, the exit status with and without `-q`, and `open` in a shell that already holds a model. Journeys: `import-error`, `import-error-quiet`, `import-error-open`.
