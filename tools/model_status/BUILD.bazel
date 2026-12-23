@@ -24,6 +24,13 @@ py_binary(
     ],
 )
 
+# `bazel run //tools/model_status:publish -- prepare|publish --out DIR`: the branch model-status, with git and urllib only.
+py_binary(
+    name = "publish",
+    srcs = ["publish.py"],
+    main = "publish.py",
+)
+
 # classify(tool, transcript, timed_out) -> (status, detail), on recorded transcripts of the real tools.
 py_test(
     name = "classify_test",
