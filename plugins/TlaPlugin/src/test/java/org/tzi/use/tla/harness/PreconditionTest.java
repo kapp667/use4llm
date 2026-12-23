@@ -137,11 +137,11 @@ class PreconditionTest {
 	}
 
 	@Test
-	void P6_aProcedureWithAFalsePreconditionBlocksTheProcess() {
-		// USE pauses at the refused call until `c' unwinds it.
+	void P6_aProcedureWithAFalsePreconditionStopsTheRun() {
+		// USE reports the refused call and pauses at it until `c' unwinds it.
 		Judged run = procedure("label G: self.y := 5", "    pre never: self.y = 9", NEW_P, NEW_C, "step q", "c", "check");
 		assertEquals(List.of(), Judged.rejected(run.run()), "USE's check\n" + run.run().transcript());
-		run.assertStops("Error: tla: DEADLOCK after 0 steps", 11);
+		run.assertStops("Error: tla: EVALUATION_ERROR P::go: precondition never failed", 14);
 	}
 
 	@Test

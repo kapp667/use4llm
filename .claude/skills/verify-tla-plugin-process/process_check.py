@@ -450,11 +450,14 @@ def check_case(case, seen, moves, enabled, tla):
 
 # ---------------------------------------------------------------- oclIsEnabled() against ENABLED
 # Two toys of two workers p1 and p2 that share a lock and a number: `enabled/lock.use`, and `enabled/lock-fail.use`
-# whose step Rel assigns through an undefined link, so USE fails the step and undoes it. A state is
+# whose step Rel assigns through an undefined link, so USE fails the step and undoes it. The generated spec stops TLC
+# there with a message, so the states of that toy come from the steps that ENABLED reads, W_run_can. A state is
 # (pc1, pc2, n, free, enabled p1, enabled p2). USE's side reads `p.oclIsEnabled()` in each state of a breadth-first
 # search. TLC's side runs the generated spec with a `Row` invariant that prints the state and the values of the
-# invariants EnP1 and EnP2, which the plugin lowers to `ENABLED W_run(w)`. The two sets of states must be equal.
-ENABLED_MODELS = {"enabled-lock": ("lock.use", 9), "enabled-lock-fail": ("lock-fail.use", 5)}
+# invariants EnP1 and EnP2, which the plugin lowers to `ENABLED W_run_can(w)`. The two sets of states must be equal.
+ENABLED_MODELS = {"enabled-lock": ("lock.use", 9, None),
+                  "enabled-lock-fail": ("lock-fail.use", 5, "W::run: the object of the assignment to Lock::free is undefined")}
+CAN_SPEC = "CanSpec == Init /\\ [][\\E r \\in W : W_run_can(r)]_vars"
 ENABLED_GUARDS = {"self.l.free": "Acq"}  # the step that opens with this await, for `blocked at await G`
 CRIT_CHOICES = ((1, 1), (1, 2), (1, 3), (2,))  # the lists that can run Crit: branch 1 with each element, or branch 2
 ENABLED_SETUP = ["reset", "!create l : Lock", "!l.free := true", "!l.n := 0", "!create p1 : W", "!p1.l := l",
@@ -516,8 +519,9 @@ def enabled_use_states(home, model, work, tag):
     return set(values.values()), errors
 
 
-def enabled_tla_rows(home, tlc_jar, model, work, tag):
-    """(rows, distinct states, error): the rows that TLC prints with the probe on the spec the plugin generates."""
+def enabled_tla_rows(home, tlc_jar, model, work, tag, refused):
+    """(rows, distinct states, error): the rows that TLC prints with the probe on the spec the plugin generates. refused:
+    the message with which TLC must stop on the generated Spec, or None. The rows then come from CanSpec."""
     folder = os.path.join(work, tag)
     os.makedirs(folder)
     out = os.path.join(folder, "out")
@@ -528,15 +532,25 @@ def enabled_tla_rows(home, tlc_jar, model, work, tag):
     with open(tla, encoding="utf-8") as fh:
         spec = fh.read().rstrip().removesuffix("====").rstrip()
     with open(tla, "w", encoding="utf-8") as fh:
-        fh.write(spec + "\n" + PROBE + "\n")
+        fh.write(spec + ("\n" + CAN_SPEC if refused else "") + "\n" + PROBE + "\n")
     with open(cfg_path, encoding="utf-8") as fh:
         cfg = [x.replace("CHECK_DEADLOCK TRUE", "CHECK_DEADLOCK FALSE") for x in fh.read().splitlines()
                if not x.startswith("INVARIANT")]
     with open(cfg_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(cfg) + "\nINVARIANT Row\n")
-    proc = subprocess.run(["java", "-XX:+UseParallelGC", "-XX:TieredStopAtLevel=1", f"-Djava.io.tmpdir={folder}", "-cp",
-                           tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1", "-metadir", os.path.join(folder, "meta"),
-                           "-config", "Lock.cfg", "Lock"], cwd=out, capture_output=True, text=True, check=False)
+
+    def tlc():
+        return subprocess.run(["java", "-XX:+UseParallelGC", "-XX:TieredStopAtLevel=1", f"-Djava.io.tmpdir={folder}", "-cp",
+                               tlc_jar, "tlc2.TLC", "-nowarning", "-workers", "1", "-metadir", os.path.join(folder, "meta"),
+                               "-config", "Lock.cfg", "Lock"], cwd=out, capture_output=True, text=True, check=False)
+
+    proc = tlc()
+    if refused:
+        if f'"{refused}"' not in proc.stdout:
+            return None, 0, f"TLC does not report the step that USE refuses ({refused}): " + proc.stdout[-300:]
+        with open(cfg_path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(cfg).replace("SPECIFICATION Spec", "SPECIFICATION CanSpec") + "\nINVARIANT Row\n")
+        proc = tlc()
     count = re.search(r"(\d+) distinct states found", proc.stdout)
     rows = set()
     for line in proc.stdout.splitlines():
@@ -552,11 +566,11 @@ def enabled_tla_rows(home, tlc_jar, model, work, tag):
 
 def enabled_case(name, home, tlc_jar, work):
     """(findings, states) for one toy: the rows of USE and of TLC, with the two values of oclIsEnabled(), are equal."""
-    file, count = ENABLED_MODELS[name]
+    file, count, refused = ENABLED_MODELS[name]
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "enabled", file), encoding="utf-8") as fh:
         model = fh.read()
     states, errors = enabled_use_states(home, model, work, name)
-    rows, distinct, err = enabled_tla_rows(home, tlc_jar, model, work, name + "-tla")
+    rows, distinct, err = enabled_tla_rows(home, tlc_jar, model, work, name + "-tla", refused)
     if errors or err:
         return [f"{name}: {e}" for e in errors[:5]] + ([f"{name}: {err}"] if err else []), 0
     found = [f"{name}: TLC has {distinct} distinct states, the judge's count is {count}"] if distinct != count else []

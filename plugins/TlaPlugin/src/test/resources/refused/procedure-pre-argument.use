@@ -1,0 +1,35 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model ProcedurePreArgument
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : W;
+    w := new W
+  end
+end
+@tla(objects="1")
+class W
+attributes
+  d : Integer init: 0
+  next : W
+operations
+  q(x : Integer)
+  begin
+    label Q: self.d := x
+  end
+    pre low: self.d < 2
+  r(w : W)
+  begin
+    label R: self.d := 3
+  end
+    pre known: w.d < 2
+  process run()
+  begin
+    label A: self.d := 1;
+    label B: self.r(self.next)
+  end
+end
+constraints
+context W inv Small: self.d < 5

@@ -1,0 +1,32 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model RefinesStop
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, w : Worker;
+    h := new Hub;
+    w := new Worker; w.hub := h;
+    w := new Worker; w.hub := null
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label A: t := 1;
+    label B: self.hub.n := t
+  end
+end
+refines atomic
+  map Hub::n = 0

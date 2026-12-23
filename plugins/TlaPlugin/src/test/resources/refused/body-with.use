@@ -1,0 +1,31 @@
+@tla(init="World::boot", invariants="every-state")
+model BodyWith
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : Worker;
+    w := new Worker
+  end
+end
+@tla(objects="1")
+class Worker
+attributes
+  k : Integer init: 0
+  next : Worker
+  b : Boolean
+  w : Set(Integer)
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label A: either self.k := 1 | with x in self.w do self.k := x end end
+  end
+end
+association Follows between
+  Worker[*] role before
+  Worker[*] role after
+end
+constraints
+context Worker inv Small: self.k < 2

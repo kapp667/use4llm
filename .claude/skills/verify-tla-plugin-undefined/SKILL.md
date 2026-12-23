@@ -66,7 +66,7 @@ A call model has one class. A seed with an even number runs one call of a `step=
 - Preconditions of the action and of the init operation, and `oclIsEnabled()` formulas.
 - Strings with a backslash, a quote and a tab, compared with `=`, `<>` and `size()`. A string with a line break has one fixed model, because its spec does not parse (see Known gaps).
 
-A process model has one process that calls a procedure twice. The seed draws the arguments, the precondition of the procedure and its body, among them a body whose label is not first. USE refuses that call, so the plugin must leave the process out and say so.
+A process model has one process that calls a procedure twice. The seed draws the arguments, the precondition of the procedure and its body, among them a body whose label is not first. USE refuses that call, so the plugin must leave the process out and say so. Where USE refuses a call because its precondition is not true, TLC must stop with the name of the precondition, and the states up to there are compared.
 
 ## Read a failure
 
@@ -75,6 +75,7 @@ A process model has one process that calls a procedure twice. The seed draws the
 | `SILENT` | The spec says TRUE where USE does not say OK. |
 | `ALARM` | The spec says not TRUE where USE says OK. |
 | `STATE` | A call leaves another object state, or a process reaches other states. |
+| `PRE` | USE refuses a call of a procedure and TLC runs it, or the reverse. |
 | `STOPPED` | TLC stops with an error that is not an explicit refusal. |
 | `REFUSED` | The plugin leaves out a process that USE runs by steps. |
 | `NO SPEC` | The plugin writes no spec, or USE does not compile the model. |

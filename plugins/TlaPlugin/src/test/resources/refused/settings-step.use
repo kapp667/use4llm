@@ -1,0 +1,36 @@
+@tla(init="World::boot", invariants="every-state")
+model SettingsStep
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : Worker;
+    w := new Worker
+  end
+end
+@tla(objects="1")
+class Worker
+attributes
+  k : Integer init: 0
+  next : Worker
+  b : Boolean
+  w : Set(Integer)
+operations
+  @tla(step="call")
+  other()
+  begin
+    self.next.k := 2
+  end
+  process run()
+  begin
+    declare t : Integer;
+    label A: self.k := 1
+  end
+end
+association Follows between
+  Worker[*] role before
+  Worker[*] role after
+end
+constraints
+context Worker inv Small: self.k < 2

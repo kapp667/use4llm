@@ -8,10 +8,12 @@ Each seed makes one model with random invariants over an object state. USE's `ch
 initial state and after each call: one call of a `step="call"` operation for an even seed, two calls of a
 `calls="1 reuse"` operation for an odd one. TLC runs the generated spec with one probe per invariant in the same
 states. A probe that stops TLC is dropped and counted. Each process seed makes a process that calls a procedure with a
-precondition, and USE's states under `step` are compared with the states TLC reaches. A run fails on:
+precondition, and USE's states under `step` are compared with the states TLC reaches. TLC stops with the name of the
+precondition where USE refuses the call. A run fails on:
   SILENT  the spec says TRUE where USE does not say OK
   ALARM   the spec says not TRUE where USE says OK
   STATE   the object state after a call differs, or a process reaches other states
+  PRE     USE refuses a call of a procedure and TLC runs it, or the reverse
   STOPPED TLC stops with an error that is not one of the explicit refusals below
   REFUSED the plugin leaves out a process that USE runs by steps
   NO SPEC the plugin writes no spec for the model
@@ -716,7 +718,11 @@ def judge_process(home, tlc_jar, folder, text):
     run.write("out/Probe.tla", probe)
     run.write("out/Probe.cfg", cfg + "\nINIT Init\nNEXT Next\nCHECK_DEADLOCK FALSE\nINVARIANT Row\n")
     out = run.tlc("Probe.tla", "Probe.cfg")
-    if "No error has been found" not in out:
+    # USE reports a call whose precondition is not true and undoes the step. TLC stops on that call and on no other.
+    refused = "Error: precondition false in operation call `P::go(" in uo
+    if refused != ('"P::go: precondition gp failed"' in out):
+        return [("PRE", None, f"USE {'refuses a call' if refused else 'runs every call'}, TLC says {reason(out) or 'no error'}")], counts
+    if not refused and "No error has been found" not in out:
         return [("STOPPED", None, reason(out) or out[-400:])], counts
     tlc = {tuple(x.strip().strip('"') for x in row.split(",")) for row in re.findall(r'<<\s*"S",\s*(.*?)\s*>>', out)}
     counts["process_states"] = len(tlc)

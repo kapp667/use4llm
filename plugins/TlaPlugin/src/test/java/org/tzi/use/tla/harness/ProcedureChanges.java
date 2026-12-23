@@ -73,13 +73,13 @@ public final class ProcedureChanges {
 	}
 
 	/**
-	 * A call does not guard its receiver: the process enters the procedure whether or not the receiver is defined. The guard
+	 * A call does not check its receiver: the process enters the procedure whether or not the receiver is defined. The check
 	 * of a call step is the first conjunct of a step that sets the pc to a label and pushes a frame on a stack: it becomes
-	 * TRUE, so that the call step is enabled for an undefined receiver. The guards of other steps stay.
+	 * TRUE, so that the call step runs for an undefined receiver. The checks of other steps stay.
 	 */
 	public static SpecChange receiverUnguarded() {
 		return new SpecChange(spec -> edit("ReceiverUnguarded", spec,
-				"\\(\\(\\w+\\[\\w+\\]\\) # Undef\\)(?= /\\\\ \\(\\(\\w+' = \\[\\w+ EXCEPT !\\[\\w+\\] = \"\\w+\"\\]\\)[^\\n]*?_stack' = \\[\\w+ EXCEPT !\\[\\w+\\] = <<\\[pc)",
+				"Assert\\(\\(\\(\\w+\\[\\w+\\]\\) # Undef\\), \"[^\"\\n]*\"\\)(?= /\\\\ \\(\\(\\w+' = \\[\\w+ EXCEPT !\\[\\w+\\] = \"\\w+\"\\]\\)[^\\n]*?_stack' = \\[\\w+ EXCEPT !\\[\\w+\\] = <<\\[pc)",
 				"TRUE"));
 	}
 

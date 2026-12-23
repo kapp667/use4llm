@@ -1,0 +1,40 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model EnabledPost
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : W;
+    w := new W
+  end
+end
+@tla(objects="1")
+class W
+attributes
+  k : Integer init: 0
+  next : W
+operations
+  sub(x : Integer)
+  begin
+    self.k := x
+  end
+    pre low: x < 3
+    post done: self.k = 2
+  proc()
+  begin
+    label P: self.k := 2
+  end
+    pre never: self.k = 9
+  process run()
+  begin
+    label A: self.k := 1;
+    label B: self.sub(1)
+  end
+end
+association Pair between
+  W[0..1] role left
+  W[0..1] role right
+end
+constraints
+context W inv Can: self.oclIsEnabled()

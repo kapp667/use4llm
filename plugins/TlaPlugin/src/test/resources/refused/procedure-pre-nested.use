@@ -1,0 +1,35 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model ProcedurePreNested
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : W;
+    w := new W
+  end
+end
+@tla(objects="1")
+class W
+attributes
+  d : Integer init: 0
+  next : W
+operations
+  q(x : Integer)
+  begin
+    label Q: self.d := x
+  end
+    pre low: self.d < 2
+  outer()
+  begin
+    label O: self.q(3);
+    label P: self.d := 0
+  end
+  process run()
+  begin
+    label A: either self.d := 2 | self.d := 1 end;
+    label B: self.outer()
+  end
+end
+constraints
+context W inv Small: self.d < 5

@@ -1,0 +1,26 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model AwaitTopFalse
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare w : W;
+    w := new W
+  end
+end
+@tla(objects="1")
+class W
+attributes
+  k : Integer init: 0
+  next : W
+operations
+  process run()
+  begin
+    label A: self.k := 1;
+    label B: await self.next.k = 0;
+    self.k := 2
+  end
+end
+constraints
+context W inv Small: self.k < 5

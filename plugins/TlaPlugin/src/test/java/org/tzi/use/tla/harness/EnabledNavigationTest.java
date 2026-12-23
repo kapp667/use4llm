@@ -60,7 +60,12 @@ class EnabledNavigationTest {
 	@Test
 	void E6_enabledOfACallWithAFalsePreconditionStopsTheRun() {
 		assertEnabledStopsForTheContract("enabled/call-enabled-pre");
-		assertEnabledStopsForTheContract("enabled/call-enabled-pre-initial");
+	}
+
+	/** USE rejects Live in the first state, before any step reaches the call, so the invariant is the report. */
+	@Test
+	void E6_enabledOfACallThatUseRefusesInTheFirstStateIsFalse() {
+		ClaimScript.withExitCode("enabled/call-enabled-pre-initial").assertViolated(0, "Live");
 	}
 
 	@Test

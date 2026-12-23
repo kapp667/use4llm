@@ -85,10 +85,11 @@ class EnabledClaimsTest {
 	void C2_theSpecOfTheLockHoldsENABLEDOfTheDisjunctionOfTheStepsInThreeInvariants() throws IOException {
 		Path out = assertShellWrites(Env.model("b/u7-lock.use"), "Lock", "u10-spec");
 		List<String> tla = Files.readAllLines(out.resolve("Lock.tla"));
-		assertTrue(tla.contains("SomeoneCanMove == \\A self \\in Lock : (\\E it__w \\in W : (ENABLED W_run(it__w)))"), String.join("\n", tla));
-		assertTrue(tla.contains("EnP1 == \\A self \\in Lock : (\\E it__w \\in W : ((((W_id[it__w] = \"p1\")) = TRUE) /\\ (ENABLED W_run(it__w))))"), String.join("\n", tla));
-		assertTrue(tla.contains("EnP2 == \\A self \\in Lock : (\\E it__w \\in W : ((((W_id[it__w] = \"p2\")) = TRUE) /\\ (ENABLED W_run(it__w))))"), String.join("\n", tla));
+		assertTrue(tla.contains("SomeoneCanMove == \\A self \\in Lock : (\\E it__w \\in W : (ENABLED W_run_can(it__w)))"), String.join("\n", tla));
+		assertTrue(tla.contains("EnP1 == \\A self \\in Lock : (\\E it__w \\in W : ((((W_id[it__w] = \"p1\")) = TRUE) /\\ (ENABLED W_run_can(it__w))))"), String.join("\n", tla));
+		assertTrue(tla.contains("EnP2 == \\A self \\in Lock : (\\E it__w \\in W : ((((W_id[it__w] = \"p2\")) = TRUE) /\\ (ENABLED W_run_can(it__w))))"), String.join("\n", tla));
 		assertTrue(tla.contains("W_run(r) == W_run_Acq(r) \\/ W_run_Crit(r) \\/ W_run_Rel(r)"), String.join("\n", tla));
+		assertTrue(tla.contains("W_run_can(r) == W_run_can_Acq(r) \\/ W_run_can_Crit(r) \\/ W_run_can_Rel(r)"), String.join("\n", tla));
 		List<String> cfg = Files.readAllLines(out.resolve("Lock.cfg"));
 		assertTrue(cfg.containsAll(List.of("INVARIANT SomeoneCanMove", "INVARIANT EnP1", "INVARIANT EnP2")), String.join("\n", cfg));
 	}
@@ -104,7 +105,10 @@ class EnabledClaimsTest {
 	@Test
 	void C4_aStepThatUSEFailsAndUndoesLeavesTheFiveStatesOfTheJudgeAndTheirEnabledValues() throws IOException {
 		Path out = assertShellWrites(ChoiceJudges.modelFile("models/lock-fail.use"), "Lock", "u10-lock-fail");
-		EnabledProbe.Rows generated = probed(out, "Lock");
+		// A check stops at the refused step. The steps that ENABLED reads leave it out, so TLC reaches every state of the judge.
+		String tla = Files.readString(out.resolve("Lock.tla")).replace("\n====", "\nCanSpec == Init /\\ [][\\E r \\in W : W_run_can(r)]_vars\n====");
+		String cfg = Files.readString(out.resolve("Lock.cfg")).replace("SPECIFICATION Spec", "SPECIFICATION CanSpec");
+		EnabledProbe.Rows generated = EnabledProbe.probed("Lock", tla, cfg);
 		EnabledProbe.Rows judge = EnabledProbe.judge("lockfail");
 		assertEquals(5, judge.distinct());
 		assertEquals(LOCK_FAIL_ROWS, judge.rows());

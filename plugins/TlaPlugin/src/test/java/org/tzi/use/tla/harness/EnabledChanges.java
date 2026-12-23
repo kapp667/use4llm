@@ -12,9 +12,9 @@ public final class EnabledChanges {
 	/** ENABLED of the process action becomes ENABLED of its first step: a worker past its first label reads as blocked. */
 	public static SpecChange firstStepOnly() {
 		return new SpecChange(spec -> {
-			String edited = spec.main().tla().replace("ENABLED W_run(", "ENABLED W_run_Acq(");
+			String edited = spec.main().tla().replace("ENABLED W_run_can(", "ENABLED W_run_can_Acq(");
 			if (edited.equals(spec.main().tla())) {
-				throw new IllegalStateException("mutation EnabledFirstStepOnly leaves the spec unchanged: no text " + Pattern.quote("ENABLED W_run("));
+				throw new IllegalStateException("mutation EnabledFirstStepOnly leaves the spec unchanged: no text " + Pattern.quote("ENABLED W_run_can("));
 			}
 			return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg(), spec.actions());
 		});

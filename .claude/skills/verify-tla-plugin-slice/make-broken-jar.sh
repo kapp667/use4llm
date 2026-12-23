@@ -55,7 +55,7 @@ hashorder)
 	;;
 noundef)
 	rel=read/StateLowering.java
-	pairs='new Ir.BoolLit(true), new Ir.UndefLit())));|||new Ir.BoolLit(true))));'
+	pairs='new Ir.BoolLit(true), new Ir.UndefLit()));|||new Ir.BoolLit(true)));'
 	;;
 defined)
 	rel=core/Emitter.java

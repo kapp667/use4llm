@@ -82,7 +82,7 @@ partialzero)
 	;;
 prefixlabel)
 	rel=api/RunScope.java
-	edit='s/boolean labelled = .*/boolean labelled = edges.keySet().stream().anyMatch(l -> l.equals(action) || l.startsWith(action + "_"));/'
+	edit='s/edges.keySet().stream().map(spec.sources()::get).forEach(labelled::add);/spec.actions().stream().filter(a -> edges.keySet().stream().anyMatch(l -> l.equals(a) || l.startsWith(a + "_"))).map(spec.sources()::get).forEach(labelled::add);/'
 	;;
 argkeep)
 	rel=tlc/TlcRunner.java

@@ -13,11 +13,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.tzi.use.tla.api.Deadlock;
+import org.tzi.use.tla.api.EvaluationError;
 import org.tzi.use.tla.api.GeneratedSpec;
 import org.tzi.use.tla.api.LoweredModel;
 import org.tzi.use.tla.api.NoError;
-import org.tzi.use.tla.api.State;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.read.NoConstants;
 import org.tzi.use.tla.support.Env;
@@ -124,27 +123,24 @@ class ProcedureClaimsTest {
 	}
 
 	@Test
-	void C5_aCallOnAnUndefinedReceiverIsADeadlockAtTheCallingLabelWithAnEmptyStack() throws Exception {
+	void C5_aCallOnAnUndefinedReceiverIsReportedAtTheCallingLabel() throws Exception {
+		String message = "P::run: the receiver of the call of C::inner is undefined";
 		Path model = ChoiceJudges.modelFile("models/undef-receiver.use");
 		Path cwd = Env.tempDir("u8-undef");
 		var run = UseShell.run(cwd, Optional.of(model), false, CHECK);
-		assertEquals(List.of("Error: tla: DEADLOCK after 0 steps"), run.matching("Error: tla:"), run.transcript());
-		assertEquals(11, UseShell.exitCode(Env.tempDir("u8-undef-q"), model, CHECK));
+		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + message), run.matching("Error: tla:"), run.transcript());
+		assertEquals(14, UseShell.exitCode(Env.tempDir("u8-undef-q"), model, CHECK));
 		LoweredModel lowered = ClaimModels.lowered(Env.resource("models/undef-receiver.use"), new NoConstants());
 		TlcVerdict verdict = StepRun.checked(lowered, Optional.empty());
-		List<State> trace = assertInstanceOf(Deadlock.class, verdict, verdict.toString()).trace();
-		assertEquals(1, trace.size());
-		State state = trace.get(0);
-		assertTrue(state.values().get("P_run_pc").contains("\"S\""), state.values().get("P_run_pc"));
-		assertTrue(state.values().get("P_run_stack").contains(":> <<>>"), state.values().get("P_run_stack"));
-		// A call that does not guard its receiver enters the procedure: the run is no deadlock at step 0. The callee of the
+		assertEquals(message, assertInstanceOf(EvaluationError.class, verdict, verdict.toString()).message());
+		// A call that does not check its receiver enters the procedure, and the run has no error. The callee of the
 		// mutant's model reads no field of its receiver, so that TLC evaluates the entered procedure with the receiver Undef.
 		LoweredModel awaiting = ClaimModels.lowered(Env.resource("models/undef-receiver-await.use"), new NoConstants());
-		TlcVerdict guarded = StepRun.checked(awaiting, Optional.empty());
-		assertEquals(1, assertInstanceOf(Deadlock.class, guarded, guarded.toString()).trace().size());
-		Mutation unguarded = ProcedureChanges.receiverUnguarded();
-		assertMutantChangesTheSpec(awaiting, unguarded);
-		TlcVerdict broken = StepRun.checked(awaiting, change(unguarded));
+		TlcVerdict checked = StepRun.checked(awaiting, Optional.empty());
+		assertEquals(message, assertInstanceOf(EvaluationError.class, checked, checked.toString()).message());
+		Mutation unchecked = ProcedureChanges.receiverUnguarded();
+		assertMutantChangesTheSpec(awaiting, unchecked);
+		TlcVerdict broken = StepRun.checked(awaiting, change(unchecked));
 		assertInstanceOf(NoError.class, broken, broken.toString());
 	}
 }

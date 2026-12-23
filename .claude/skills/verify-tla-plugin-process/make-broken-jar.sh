@@ -30,15 +30,15 @@ mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"
 patched=$scratch/src/$rel
 case "$variant" in
 terminating) sed '/actionNames.add("Terminating");/d' "$src" >"$patched" ;;
-await) awk '/String await = step.await\(\).map\(e -> truth\(e, st\)/ && !done { print "\t\t\tString await = \"\";"; done = 1; next } { print }' "$src" >"$patched" ;;
+await) awk '/String await = await\(step.await\(\), st, c\);/ && !done { print "\t\t\tString await = \"\";"; done = 1; next } { print }' "$src" >"$patched" ;;
 either) sed 's/for (Ir.Branch b : e.branches()) {/for (Ir.Branch b : e.branches().subList(0, 1)) {/' "$src" >"$patched" ;;
-branch-await) sed 's/String await = b.await().map(x -> truth(x, st) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
+branch-await) sed 's/String await = await(b.await(), st, c);/String await = "";/' "$src" >"$patched" ;;
 return-done) sed 's/next.put(c.rec() + "_pc", head + ".pc");/next.put(c.rec() + "_pc", quote("Done"));/' "$src" >"$patched" ;;
-with-await) sed 's/String await = w.await().map(x -> truth(x, inner) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
+with-await) sed 's/String await = await(w.await(), inner, c);/String await = "";/' "$src" >"$patched" ;;
 choice-call) sed 's/if (callsProcedure(body)) {/if (false \&\& callsProcedure(body)) {/' "$src" >"$patched" ;;
-enabled-true) sed 's/case Ir.EnabledOf en -> "(ENABLED " + base(en.process()) + "(" + ex(en.receiver(), st) + "))";/case Ir.EnabledOf en -> "TRUE";/' "$src" >"$patched" ;;
+enabled-true) sed 's/yield "(ENABLED " + can(en.process()) + "(" + ex(en.receiver(), st) + "))";/yield "TRUE";/' "$src" >"$patched" ;;
 enabled-outside) sed 's/if (name.equals("oclIsEnabled")) {/if (false \&\& name.equals("oclIsEnabled")) {/' "$src" >"$patched" ;;
-enabled-first) sed 's/"(ENABLED " + base(en.process()) + "("/"(ENABLED " + base(en.process()) + "_Acq("/' "$src" >"$patched" ;;
+enabled-first) sed 's/"(ENABLED " + can(en.process()) + "("/"(ENABLED " + can(en.process()) + "_Acq("/' "$src" >"$patched" ;;
 *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
 if cmp -s "$src" "$patched"; then
