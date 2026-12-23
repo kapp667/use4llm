@@ -14,6 +14,8 @@ SENTINEL_RESULT = "-> 'END-OF-RUN' : String"
 MAX_DETAIL = 300
 
 PROMPT = re.compile(r"^\S+\.cmd> ")
+SHELL_PROMPT = re.compile(r"^(?:\S+\.cmd|use)>")
+FILMSTRIP_START = "Transforming model ..."
 FRAME = re.compile(r"^\s+at [\w.$<>/]+\(.*\)\s*$")
 EXCEPTION = re.compile(r"(?:[A-Za-z_][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error|Throwable)(?::\s.*|\s*$)")
 SHELL_ERROR = re.compile(r"^Error: (.*)$")
@@ -91,6 +93,27 @@ def last_check_summary(lines):
     return found
 
 
+def is_shell_line(line):
+    """True for a prompt, the sentinel command's result or any other line the shell itself prints."""
+    text = line.strip()
+    return bool(SHELL_PROMPT.match(text)) or text == SENTINEL_RESULT
+
+
+def filmstrip_verdict(lines):
+    """Filmstrip passes only with its own `Done.` line after `Transforming model ...`.
+
+    Without it the run failed, and the detail is the first line the tool printed after that line.
+    A run that printed nothing of its own is a crash.
+    """
+    starts = [i for i, line in enumerate(lines) if line.strip() == FILMSTRIP_START]
+    own = [line for line in (lines[starts[-1] + 1:] if starts else []) if line.strip() and not is_shell_line(line)]
+    if any(line.strip() == "Done." for line in own):
+        return "pass", ""
+    if own:
+        return "fail", scrub(own[0])
+    return "crash", "no Done. line"
+
+
 def classify(tool, transcript, timed_out):
     if tool not in TOOLS:
         raise ValueError(f"unknown tool {tool!r}, expected one of {', '.join(TOOLS)}")
@@ -135,8 +158,9 @@ def classify(tool, transcript, timed_out):
         # A SAT verdict counts only when USE's own check accepts the state.
         return ("wrong" if summary[1] else "pass"), f"{verdict}, {summary[0]}"
     if tool == "filmstrip":
-        return "pass", ""
+        return filmstrip_verdict(lines)
     slices = [m.group(1) for m in map(TLA_SLICE.match, lines) if m]
     if not slices:
         return "crash", "no tla: slice line"
-    return "pass", scrub(slices[-1])
+    # `tla` writes the spec and never runs TLC, so the pass says so.
+    return "pass", scrub("spec generated, TLC not run; " + slices[-1])
