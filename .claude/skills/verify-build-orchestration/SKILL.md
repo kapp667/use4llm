@@ -141,7 +141,7 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `e0bc4ddb`.
+Sync commit: `eed4a954`. It merges `TLA+` at `c3e32a36` into the branch that splits the prototype CI, and neither side's sync commit covers both changes. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `c3e32a36` pass, and so does `ci/rerun-scope.sh`. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree. No journey's steps changed.
 
 On the branch side of the merge, the sync commit was `e0bc4ddb`. `prototypes/use-to-tla/BUILD.bazel` splits `//prototypes/use-to-tla:tla_ci_test`, which took 3288.5 s and 3106.6 s on two PR jobs, into eleven tests and a rest. `build/faults/faults.tsv` gains the row `u5-tla-ci-new-step.patch`: a failing step added to `tla-ci.sh` that no test lists. That row passes. The patch of the row `u5-tla-ci-sh.patch` has new context lines. The row passes only on a machine with no host `python3`, such as the CI container. No journey's steps changed. `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `4d714d42` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree.
 
