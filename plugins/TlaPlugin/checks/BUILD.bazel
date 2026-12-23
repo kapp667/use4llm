@@ -462,6 +462,44 @@ junit5_test(
     ],
 )
 
+junit5_test(
+    name = "it_TlaPluginSkillsIT_verify-tla-plugin-undefined",
+    test_lib = ":test_TlaPluginSkillsIT",
+    test_class = "org.tzi.use.tlachecks.TlaPluginSkillsIT",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "repo": "$TEST_SRCDIR/_main",
+        "use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "shipped.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla2tools": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "work": "$TEST_TMPDIR/plugin-skills",
+        "skill": "verify-tla-plugin-undefined",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = [
+        "//plugins/TlaPlugin:exports",
+        "//.claude:skills_verify-tla-plugin-undefined",
+        "//use-assembly:use_home_tla",
+    ],
+    runtime_deps = [
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin/checks",
+    size = "large",
+    tags = [
+        "gate-pr",
+    ],
+)
+
 test_suite(
     name = "it",
     tests = [
@@ -474,5 +512,6 @@ test_suite(
         ":it_TlaPluginSkillsIT_verify-tla-plugin-process",
         ":it_TlaPluginSkillsIT_verify-tla-plugin-refines",
         ":it_TlaPluginSkillsIT_verify-tla-plugin-slice",
+        ":it_TlaPluginSkillsIT_verify-tla-plugin-undefined",
     ],
 )

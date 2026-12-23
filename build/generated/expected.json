@@ -129,7 +129,8 @@
         "verify-tla-plugin-pipeline",
         "verify-tla-plugin-process",
         "verify-tla-plugin-refines",
-        "verify-tla-plugin-slice"
+        "verify-tla-plugin-slice",
+        "verify-tla-plugin-undefined"
       ]
     },
     "plugins/assembly-checks": {
