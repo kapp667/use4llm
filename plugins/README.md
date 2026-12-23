@@ -51,6 +51,8 @@ Three more unit folders change the translator, not the USE language:
 - [`units/plugin-U16/`](../prototypes/use-to-tla/units/plugin-U16/) gives a model with constructs the plugin cannot translate a verdict on the slice it translates, with one status per element in `tla-verdict.json`, a partial pass (exit 3) when the run checked less than the model, and explicit refusals for an empty slice and for a deadlock or property verdict on a slice that lost a step.
 - [`units/plugin-U18a/`](../prototypes/use-to-tla/units/plugin-U18a/) gives a Boolean parameter of a settings step the domain `{FALSE, TRUE, Undef}`, emits a step with a parameter as a step operator whose edges carry their arguments in declaration order, and replays each edge in USE with those arguments.
 - [`units/plugin-I275/`](../prototypes/use-to-tla/units/plugin-I275/) ends every run of `tla` with an outcome, its exit status and `tla-verdict.json`, whatever a component throws (#275).
+- [`units/plugin-I305/`](../prototypes/use-to-tla/units/plugin-I305/) binds the named context variables of an invariant, and stops the translation on a variable that nothing declares (#305).
+- [`units/plugin-I299/`](../prototypes/use-to-tla/units/plugin-I299/) binds each repeated operand once, so that the generated spec grows linearly with an expression (#299).
 
 The first translator, which compares invariants and SOIL operations with USE 7.5, is described in [`prototypes/use-to-tla/README.md`](../prototypes/use-to-tla/README.md).
 
