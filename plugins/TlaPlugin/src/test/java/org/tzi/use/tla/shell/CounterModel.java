@@ -12,6 +12,7 @@ final class CounterModel {
 	private String attributes = "";
 	private String operations = "";
 	private String invariants = "  inv ok: self.n >= 0\n";
+	private String incParameters = "";
 
 	private CounterModel() {
 		slots.put("model", "@tla(init=\"C::start\")");
@@ -38,6 +39,12 @@ final class CounterModel {
 	/** Adds annotations to those a slot already has. */
 	CounterModel add(String slot, String annotations) {
 		return put(slot, annotations + " " + slots.get(slot));
+	}
+
+	/** inc takes an Integer x, and its step runs with x from 0 to 1. */
+	CounterModel incTakesX() {
+		incParameters = "x : Integer";
+		return put("inc", "@tla(step=\"call\", param_x=\"0..1\")");
 	}
 
 	CounterModel attributes(String more) {
@@ -72,7 +79,7 @@ final class CounterModel {
 				+ "  " + slots.get("done") + "\n"
 				+ "  done() : Boolean = self.n <= 2\n"
 				+ "  " + slots.get("inc") + "\n"
-				+ "  inc()\n"
+				+ "  inc(" + incParameters + ")\n"
 				+ "  begin\n"
 				+ "    self.n := self.n + 1\n"
 				+ "  end\n"

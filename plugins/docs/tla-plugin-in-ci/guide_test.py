@@ -562,6 +562,27 @@ class GuideTest(unittest.TestCase):
 					self.assertNotEqual(done.returncode, 0, tail(done))
 				self.assertTrue(done.stdout.rstrip().split("\n")[-1].startswith(says), tail(done))
 
+	def test_a_misspelled_annotation_name_is_refused_as_the_guide_says(self):
+		sentences = [s for line in self.guide_text.split("\n") for s in re.split(r"(?<=\.) +", line)
+			if "misspelled annotation name" in s]
+		self.assertEqual(len(sentences), 1, "the guide has one sentence about a misspelled annotation name")
+		sentence = sentences[0]
+		examples = [span for span in CODE_SPAN.findall(sentence) if span.startswith("@")]
+		self.assertEqual(len(examples), 1, f"the sentence quotes one annotation: {sentence}")
+		folder = self.folder("misspelled")
+		model = os.path.join(folder, "models", "account.use")
+		content, count = re.subn(re.escape('@tla(property="eventually")'), lambda _: examples[0], read(model))
+		self.assertEqual(count, 1, "account.use has no correct annotation to replace")
+		write(model, content)
+		done = bash("./check-model.sh models/account.use", folder)
+		with self.subTest("what the check does"):
+			self.assertNotEqual(done.returncode, 0, tail(done))
+			verdict = json.loads(read(os.path.join(folder, "out", "account", "tla-verdict.json")))
+			self.assertEqual(verdict["outcome"], "refused", tail(done))
+			self.assertEqual([r["code"] for r in verdict["refusals"]], ["SETTING_NOT_READ"], tail(done))
+		with self.subTest("what the sentence says"):
+			self.assertIn("`SETTING_NOT_READ`", sentence, "the sentence does not name the refusal code")
+
 	def test_the_workflow_runs_only_commands_that_pass(self):
 		steps = model_steps(self.workflow)
 		self.assertTrue(steps, "the workflow runs no check-model.sh command")
