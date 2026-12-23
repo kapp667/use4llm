@@ -80,6 +80,9 @@ public class ASTImportStatement extends AST {
             // Check import context for already compiled models to avoid redundant compilation.
             MModel model = importContext.importedModels().stream().filter(mModel -> mModel.filename().equals(resolvedIdentifier.toString())).findFirst().orElse(null);
             if (model == null) {
+                if (importContext.hasErrors(resolvedIdentifier.toString())) {
+                    throw importedModelHasErrors();
+                }
                 // Cycle detection
                 if (importContext.isModelBeingCompiled(resolvedIdentifier.toUri().toString())) {
                     throw new SemanticException("Cycle detected in model imports for model " + currentModel.name() + ".");
@@ -89,14 +92,13 @@ public class ASTImportStatement extends AST {
 
                 model = USECompiler.compileImportedSpecification(iStream, resolvedIdentifier.toString(),
                         resolvedIdentifier.toUri(), ctx, importContext);
-                // model may be null if compilation failed (e.g. a cycle is detected)
+                importContext.removeModelBeingCompiled(resolvedIdentifier.toUri().toString());
+                // model is null if compilation failed (e.g. a cycle is detected). The errors are already printed.
                 if (model == null) {
-                    return;
+                    importContext.addModelWithErrors(resolvedIdentifier.toString());
+                    throw importedModelHasErrors();
                 }
                 importContext.addImportedModel(model);
-
-                // Model compilation successful, remove from cycle detection set
-                importContext.removeModelBeingCompiled(resolvedIdentifier.toString());
             }
 
             MImportedModel importedModel = new MImportedModel(model, isWildcard, new HashSet<>(elementIdentifiers));
@@ -134,6 +136,11 @@ public class ASTImportStatement extends AST {
         } catch (IOException e) {
             throw new IOException("Could not import model at specified file path: " + artifact + ".");
         }
+    }
+
+    private MInvalidModelException importedModelHasErrors() {
+        return new MInvalidModelException("Could not import model at specified file path: " + artifact
+                + ". The imported model has errors.");
     }
 
     private Path resolveURI(String artifactPath, URI currentModelUri) throws IOException {
