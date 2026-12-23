@@ -26,8 +26,10 @@ import org.tzi.use.parser.use.USECompiler;
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
 import org.tzi.use.uml.ocl.type.EnumType;
 import org.tzi.use.uml.ocl.value.IntegerValue;
+import org.tzi.use.uml.ocl.value.Value;
 import org.tzi.use.uml.sys.MObject;
 import org.tzi.use.uml.sys.MSystem;
+import org.tzi.use.uml.sys.MSystemException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,7 +39,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -1035,6 +1039,245 @@ public class MImportedModelTest {
 
         assertEquals(both, checkedInvariants(model, List.of()));
         assertEquals(both, checkedInvariants(model, List.of("Day::nPositive")));
+    }
+
+    @Test
+    public void testWildcardImportBringsInEveryConstantAndAssume() throws Exception {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+                constants
+                  Max : Integer
+                  Unused : Integer
+                class A
+                end
+                assume maxPositive: Max > 0
+                assume unusedPositive: Unused > 0
+                """);
+        writeModel(dir, "main.use", mainModel("import * from \"lib.use\""));
+        MModel model = compile(dir, "main.use");
+
+        assertEquals(Set.of("Max", "Unused"), model.constants().keySet());
+        Map<String, Value> values = Map.of("Max", IntegerValue.valueOf(1), "Unused", IntegerValue.valueOf(0));
+        MSystemException refused = assertThrows(MSystemException.class,
+                () -> new MSystem(model).setConstantValues(values));
+        assertEquals("Assumption `Lib#unusedPositive' is false: (Unused > 0)", refused.getMessage());
+    }
+
+    @Test
+    public void testConstantIsBroughtInFromEveryPlaceThatReadsIt() throws Exception {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+
+                constants
+                  KInit : Integer
+                  KDerived : Integer
+                  KQuery : Integer
+                  KAssign : Integer
+                  KIf : Integer
+                  KWhile : Integer
+                  KFor : Integer
+                  KArgument : Integer
+                  KAssert : Integer
+                  KAwait : Integer
+                  KWith : Integer
+                  KEither : Integer
+                  KLabel : Integer
+                  KInsert : Integer
+                  KDelete : Integer
+                  KQualifier : Integer
+                  KCast : Integer
+                  KTuple : Integer
+                  KIterate : Integer
+                  KPre : Integer
+                  KPost : Integer
+                  KInvariant : Integer
+                  KDerivedEnd : Integer
+                  KState : Integer
+                  KGuard : Integer
+                  KAfter : Integer
+                  KDataOperation : Integer
+                  KDataPre : Integer
+                  KUnused : Integer
+
+                dataType Dt
+                operations
+                  Dt(v : Integer)
+                  twice() : Integer = self.v + KDataOperation
+                  pre small: self.v < KDataPre
+                end
+
+                class A
+                attributes
+                  n : Integer init: KInit
+                  d : Integer derived = self.n + KDerived
+                operations
+                  query() : Integer = self.n + KQuery
+                  assign()
+                  begin
+                    self.n := KAssign
+                  end
+                  branch()
+                  begin
+                    if self.n > KIf then self.n := 0 end
+                  end
+                  loop()
+                  begin
+                    while self.n < KWhile do self.n := self.n + 1 end
+                  end
+                  each()
+                  begin
+                    for i in Sequence{1..KFor} do self.n := i end
+                  end
+                  setN(v : Integer)
+                  begin
+                    self.n := v
+                  end
+                  call()
+                  begin
+                    self.setN(KArgument)
+                  end
+                  guardN()
+                  begin
+                    assert self.n < KAssert
+                  end
+                  hold()
+                  begin
+                    await self.n < KAwait
+                  end
+                  pick()
+                  begin
+                    with x in Set{KWith} do self.n := x end
+                  end
+                  choose()
+                  begin
+                    either self.n := KEither | self.n := 0 end
+                  end
+                  marked()
+                  begin
+                    label L: self.n := KLabel
+                  end
+                  link(b : B)
+                  begin
+                    insert (self{KInsert}, b) into Q
+                  end
+                  unlink(b : B)
+                  begin
+                    delete (self{KDelete}, b) from Q
+                  end
+                  byKey() : Set(B) = self.bs[KQualifier]
+                  cast() : Integer = KCast.oclAsType(Integer)
+                  part() : Integer = Tuple{p = KTuple}.p
+                  sum() : Integer = Sequence{1}->iterate(x; acc : Integer = KIterate | acc + x)
+                  step()
+                  begin
+                    self.n := 1
+                  end
+                  pre ready: self.n > KPre
+                  post done: self.n > KPost
+                statemachines
+                  psm Life
+                  states
+                    s0 : initial
+                    s1 [self.n > KState]
+                  transitions
+                    s0 -> s1 { create }
+                    s1 -> s1 { [self.n > KGuard] step() [self.n > KAfter] }
+                  end
+                end
+
+                class B
+                attributes
+                  m : Integer
+                end
+
+                class U
+                attributes
+                  n : Integer
+                end
+
+                association Q between
+                  A[*] role as qualifier (k : Integer)
+                  B[*] role bs
+                end
+
+                association T between
+                  A[*] role ta
+                  B[*] role all derived = B.allInstances()->select(b | b.m > KDerivedEnd)
+                end
+
+                constraints
+                context A inv underN: self.n < KInvariant
+                context U inv few: self.n < KUnused
+                """);
+        writeModel(dir, "main.use", mainModel("import {A, B, Dt, Q, T} from \"lib.use\""));
+
+        assertEquals(new TreeSet<>(Set.of("KInit", "KDerived", "KQuery", "KAssign", "KIf", "KWhile", "KFor",
+                        "KArgument", "KAssert", "KAwait", "KWith", "KEither", "KLabel", "KInsert", "KDelete",
+                        "KQualifier", "KCast", "KTuple", "KIterate", "KPre", "KPost", "KInvariant", "KDerivedEnd",
+                        "KState", "KGuard", "KAfter", "KDataOperation", "KDataPre")),
+                new TreeSet<>(compile(dir, "main.use").constants().keySet()));
+    }
+
+    @Test
+    public void testClassThatAnImportedOperationCreatesBringsItsConstants() throws Exception {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+                constants
+                  KInvariant : Integer
+                  KInit : Integer
+                  KOfAttributeType : Integer
+                class A
+                attributes
+                  d : E
+                operations
+                  mk()
+                  begin
+                    declare c : C;
+                    c := new C
+                  end
+                end
+                class C
+                attributes
+                  m : Integer
+                  k : Integer init: KInit
+                end
+                class E
+                attributes
+                  n : Integer
+                end
+                constraints
+                context C inv small: self.m < KInvariant
+                context E inv few: self.n < KOfAttributeType
+                """);
+        writeModel(dir, "main.use", mainModel("import A from \"lib.use\""));
+
+        assertEquals(new TreeSet<>(Set.of("KInit", "KInvariant")),
+                new TreeSet<>(compile(dir, "main.use").constants().keySet()));
+    }
+
+    @Test
+    public void testAbsolutePathCountsAsTheSameFile() throws Exception {
+        Path dir = importFolder();
+        writeDayAndItsTwoImporters(dir, "day.use", dir.resolve("day.use").toString());
+        writeModel(dir, "main.use", mainModel("import B from \"b.use\"", "import C from \"c.use\""));
+
+        assertEquals(List.of("checking invariant (1) `Day::nPositive': OK."),
+                checkedInvariants(compile(dir, "main.use"), List.of()));
+    }
+
+    @Test
+    public void testSymbolicLinkCountsAsAnotherFile() throws Exception {
+        Path dir = importFolder();
+        writeDayAndItsTwoImporters(dir, "day.use", "link.use");
+        Files.createSymbolicLink(dir.resolve("link.use"), dir.resolve("day.use")).toFile().deleteOnExit();
+        writeModel(dir, "main.use", mainModel("import B from \"b.use\"", "import C from \"c.use\""));
+
+        assertEquals(List.of("checking invariant (1) `Day::nPositive': OK.",
+                        "checking invariant (2) `Day::nPositive': OK."),
+                checkedInvariants(compile(dir, "main.use"), List.of()));
     }
 
     private static Path importFolder() throws IOException {

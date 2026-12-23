@@ -1,0 +1,12 @@
+-- An import brings in the constants that the imported class reads, each assume about them, and the constants
+-- that such an assume reads. Unused is read by Audit only, which is not imported.
+import Account from "imports/t291_lib.use"
+model t291
+
+constants
+  Step : Integer
+
+class Bank
+end
+
+assume stepBelowMax: Step < Max

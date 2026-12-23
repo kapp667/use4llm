@@ -1,0 +1,50 @@
+constants Max = 0
+*Error: Assumption `t297_item#maxPositive' is false: (Max > 0)
+constants Max = 5
+info model
+*model t297
+*constants
+*  Max : Integer
+*assume t297_item#maxPositive :
+*  (Max > 0)
+*class Z
+*end
+*constraints
+*context self : Z inv sameHue:
+*  X.allInstances()->forAll( x:X | Y.allInstances()->forAll( y:Y | (x.item.hue = y.item.hue) ) )
+*0 objects total in current state.
+!create x : X
+!create y : Y
+!create z : Z
+!x.init(3)
+!y.init(7)
+?x.item.hue = y.item.hue
+*-> true : Boolean
+!y.item := x.item
+?y.item.n
+*-> 3 : Integer
+check
+*checking structure...
+*Multiplicity constraint violation in association `Tags':
+*  Object `Item1' of class `Item' is connected to 0 objects of class `Tag'
+*  at association end `tag' but the multiplicity is specified as `1'.
+*Multiplicity constraint violation in association `Tags':
+*  Object `Item2' of class `Item' is connected to 0 objects of class `Tag'
+*  at association end `tag' but the multiplicity is specified as `1'.
+*checking invariants...
+*checking invariant (1) `Item::small': FAILED.
+*  -> false : Boolean
+*checking invariant (2) `Z::sameHue': OK.
+*checked 2 invariants, 1 failure, 2 structure violations.
+*checking structure...
+*Multiplicity constraint violation in association `Tags':
+*  Object `Item1' of class `Item' is connected to 0 objects of class `Tag'
+*  at association end `tag' but the multiplicity is specified as `1'.
+*Multiplicity constraint violation in association `Tags':
+*  Object `Item2' of class `Item' is connected to 0 objects of class `Tag'
+*  at association end `tag' but the multiplicity is specified as `1'.
+*checking invariants...
+*checking invariant (1) `Item::small': FAILED.
+*  -> false : Boolean
+*checking invariant (2) `Z::sameHue': OK.
+*checked 2 invariants, 1 failure, 2 structure violations.

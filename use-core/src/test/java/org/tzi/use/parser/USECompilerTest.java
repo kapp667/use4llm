@@ -670,6 +670,90 @@ public class USECompilerTest extends TestCase {
                 """);
     }
 
+    public void testConstantThatTheMainModelDeclaresAndAnImportBringsInIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", CONSTANT_MODEL);
+        writeModel(dir, "main.use", """
+                import A from "a.use"
+                model Main
+                constants
+                  N : Integer
+                class Z
+                end
+                """);
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:4:2: Constant `N' is already declared in an imported model.");
+    }
+
+    public void testImportedConstantWithTheNameOfAnAttributeOfTheMainModelIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", CONSTANT_MODEL);
+        writeModel(dir, "main.use", """
+                import A from "a.use"
+                model Main
+                class Z
+                attributes
+                  N : Integer
+                end
+                """);
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Imported constant `N' has the name of an attribute or role of class `Z'.");
+    }
+
+    public void testImportedConstantWithTheNameOfARoleOfTheMainModelIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", CONSTANT_MODEL);
+        writeModel(dir, "main.use", """
+                import A from "a.use"
+                model Main
+                class Z
+                end
+                class W
+                end
+                association Uses between
+                  Z[*] role z
+                  W[*] role N
+                end
+                """);
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Imported constant `N' has the name of an attribute or role of class `Z'.");
+    }
+
+    public void testImportedConstantWithTheNameOfAnAttributeOfAnImportedClassIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", CONSTANT_MODEL);
+        writeModel(dir, "z.use", "model Lz\nclass Z\nattributes\n  N : Integer\nend\n");
+        writeModel(dir, "main.use",
+                model("Main", "Y", "import A from \"a.use\"", "import Z from \"z.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Imported constant `N' has the name of an attribute or role of class `Z'.");
+    }
+
+    public void testConstantNamedInAnImportListIsNotAnElement() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", CONSTANT_MODEL);
+        writeModel(dir, "main.use", model("Main", "Z", "import N from \"lib.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "Could not find element for imported symbol: N in model La.");
+    }
+
+    private static final String CONSTANT_MODEL = """
+            model La
+            constants
+              N : Integer
+            class A
+            attributes
+              x : Integer
+            end
+            constraints
+            context A inv underN: self.x < N
+            """;
+
     private static final String BROKEN_TYPE = """
             model BadType
             class Lamp

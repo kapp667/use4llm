@@ -1,0 +1,12 @@
+model t294_b
+
+constants
+  N : Integer
+
+class B
+attributes
+  x : Integer
+end
+
+constraints
+context B inv underN: self.x < N
