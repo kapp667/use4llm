@@ -1,0 +1,38 @@
+@tla(init="World::boot", invariants="every-state")
+model CallLinkTwice
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+  end
+end
+@tla(objects="1")
+class Hub
+operations
+  add(w : Worker)
+  begin
+    insert (self, w) into Has;
+    insert (self, w) into Has
+  end
+end
+@tla(objects="1")
+class Worker
+attributes
+  hub : Hub
+  k : Integer init: 0
+operations
+  process run()
+  begin
+    label A: either self.hub.add(self) | self.k := 1 end
+  end
+end
+association Has between
+  Hub[*] role hubs
+  Worker[*] role staff
+end
+constraints
+context Worker inv Small: self.k < 2

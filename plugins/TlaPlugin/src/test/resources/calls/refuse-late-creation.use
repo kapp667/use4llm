@@ -1,0 +1,40 @@
+@tla(init="World::boot", invariants="every-state")
+model RefuseLateCreation
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  spawned : Boolean init: false
+operations
+  tick()
+  begin
+    declare p : Worker;
+    if not self.spawned then
+      self.spawned := true;
+      p := new Worker; p.hub := self
+    end;
+    self.n := self.n + 1
+  end
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+operations
+  process run()
+  begin
+    label A: self.hub.tick()
+  end
+end
+constraints
+context Hub inv One: self.n < 2

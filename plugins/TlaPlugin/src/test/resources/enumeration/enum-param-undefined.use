@@ -1,0 +1,19 @@
+@tla(init="Machine::boot", invariants="every-state")
+model EnumParamUndefined
+enum Door { open, closed }
+@tla(objects="1")
+class Machine
+attributes
+  door : Door init: Door::open
+operations
+  boot()
+  begin
+  end
+  @tla(step="call")
+  put(d : Door)
+  begin
+    self.door := d;
+  end
+end
+constraints
+context Machine inv Known: self.door.isDefined()

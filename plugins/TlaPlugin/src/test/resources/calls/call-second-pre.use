@@ -1,0 +1,36 @@
+@tla(init="World::boot", invariants="every-state")
+model CallSecondPre
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+operations
+  add()
+  begin
+    self.n := self.n + 1
+  end
+  pre low: self.n < 5
+  pre started: self.n > 0
+end
+@tla(objects="1")
+class Worker
+attributes
+  hub : Hub
+operations
+  process run()
+  begin
+    label A: self.hub.add()
+  end
+end
+constraints
+context Hub inv Small: self.n < 100

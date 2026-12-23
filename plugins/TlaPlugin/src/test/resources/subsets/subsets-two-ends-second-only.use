@@ -1,0 +1,37 @@
+@tla(init="Team::boot", invariants="every-state")
+model SubsetsTwoEndsSecondOnly
+@tla(objects="1")
+class Team
+attributes
+  n : Integer init: 0
+operations
+  boot()
+  begin
+    declare a : Person;
+    a := new Person;
+    insert (self, a) into Member;
+    insert (self, a) into Chief;
+  end
+  @tla(step="call")
+  flip()
+  begin
+    self.n := 1 - self.n
+  end
+end
+@tla(objects="1")
+class Person
+end
+association Member between
+  Team[*] role teams
+  Person[*] role members
+end
+association Lead between
+  Team[*] role led
+  Person[*] role leads
+end
+association Chief between
+  Team[*] role chaired
+  Person[*] role chiefs subsets members subsets leads
+end
+constraints
+context Team inv Some: self.chiefs->notEmpty()

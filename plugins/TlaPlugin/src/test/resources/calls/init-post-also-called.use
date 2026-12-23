@@ -1,0 +1,35 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model InitPostAlsoCalled
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub;
+    h := new Hub;
+  end
+  post none: Hub.allInstances()->isEmpty()
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  flip()
+  begin
+    self.n := 1 - self.n
+  end
+end
+@tla(objects="1")
+class Worker
+attributes
+  world : World
+operations
+  process run()
+  begin
+    label A: self.world.boot()
+  end
+end
+constraints
+context Hub inv Small: self.n < 2

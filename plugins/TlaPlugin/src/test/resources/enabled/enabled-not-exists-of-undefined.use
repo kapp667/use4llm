@@ -1,0 +1,33 @@
+@tla(init="World::boot", invariants="every-state", checkDeadlock="false")
+model EnabledNotExistsOfUndefined
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; insert (h, p) into Team;
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  w : Worker
+end
+@tla(objects="1")
+class Worker
+attributes
+  k : Integer init: 0
+operations
+  process run()
+  begin
+    label A: self.k := 1
+  end
+end
+association Team between
+  Hub[0..1] role home
+  Worker[*] role staff
+end
+constraints
+context Hub inv Lost: not self.w.home.staff->exists(x | x.oclIsEnabled())
