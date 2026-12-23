@@ -1,9 +1,5 @@
 package org.tzi.use.tla.harness;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.tzi.use.tla.support.CModel;
 import org.tzi.use.tla.support.Judged;
@@ -20,10 +16,7 @@ class CollectionKindTest {
 
 	/** USE rejects Lt, and the plugin removes it from the slice with this cause, so the run does not pass. */
 	private static void assertRemovedWhereUseRejects(String invariant, String cause) {
-		Judged run = judged(invariant);
-		assertEquals(List.of("tla: slice removed=C::Lt(" + cause + ") omitted=none"), run.run().matching("tla: slice removed="),
-				run.run().transcript());
-		run.assertStopsWhereUseRejects("Error: tla: PARTIAL_PASS the run did not cover C::Lt", 3);
+		judged(invariant).assertRejects("Lt").assertNotCovered(cause, "C::Lt");
 	}
 
 	@Test
