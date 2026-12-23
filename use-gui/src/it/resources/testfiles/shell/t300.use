@@ -1,0 +1,7 @@
+-- An enumeration and a class of one name in two files stay apart.
+import Wall from "imports/t300_enum.use"
+import {Car, Hue} from "imports/t300_class.use"
+model t300
+
+class Z
+end

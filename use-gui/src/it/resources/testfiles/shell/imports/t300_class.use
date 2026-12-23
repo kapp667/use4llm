@@ -1,0 +1,9 @@
+model t300_class
+
+class Hue
+end
+
+class Car
+operations
+  isHue(o : OclAny) : Boolean = o.oclIsTypeOf(Hue)
+end

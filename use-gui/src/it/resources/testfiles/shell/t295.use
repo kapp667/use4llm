@@ -1,0 +1,10 @@
+-- Two imports reach one file by two paths. Its enumeration is one type, and each of its multiplicities is
+-- reported once, for the objects of both sides. A third import reaches another file with a class and an
+-- association of the same names: these stay apart.
+import Desk from "imports/t295_desk.use"
+import Crate from "imports/t295_crate.use"
+import Farm from "imports/t295_farm.use"
+model t295
+
+class Room
+end

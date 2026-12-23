@@ -1,0 +1,10 @@
+!create w : Wall
+!create c : Car
+!create h : Hue
+?c.isHue(h)
+*-> true : Boolean
+?c.isHue(w.hue)
+*-> false : Boolean
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.

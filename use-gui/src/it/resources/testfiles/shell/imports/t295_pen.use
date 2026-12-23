@@ -1,0 +1,16 @@
+model t295_pen
+
+enum Hue { red, blue }
+
+class Pen
+attributes
+  hue : Hue init: Hue::red
+end
+
+class Cap
+end
+
+association Caps between
+  Pen[1] role pen
+  Cap[1] role cap
+end

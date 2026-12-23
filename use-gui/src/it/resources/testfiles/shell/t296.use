@@ -1,0 +1,7 @@
+-- Two imported files declare an enumeration of the same name. Its values would print alike and never be equal.
+import Wall from "imports/t296_a.use"
+import Car from "imports/t296_b.use"
+model t296
+
+class Z
+end

@@ -438,6 +438,238 @@ public class USECompilerTest extends TestCase {
         assertTrue("seconds taken: " + seconds, seconds < 10);
     }
 
+    // An import brings in what its elements need, or USE refuses it (issue 345).
+
+    public void testNamedAssociationClassWithAnEndThatIsNotImportedIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "lib.use", """
+                model Lib
+                class Owner
+                end
+                class Car
+                end
+                associationclass Owns between
+                  Owner[*] role owner
+                  Car[*] role car
+                end
+                """);
+        writeModel(dir, "main.use", model("Main", "Z", "import {Owner, Owns} from \"lib.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Could not import `Owns' from model Lib: its association end `Car' is not imported.");
+    }
+
+    public void testNamedAssociationWithAnEndFromAnotherFileIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeAssociationWithAnEndFromAnotherFile(dir);
+        writeModel(dir, "main.use", model("Main", "Z", "import {Q, R} from \"mid.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Could not import `R' from model Mid: its association end `P' is declared in model D.");
+    }
+
+    public void testNamedElementThatTheFileOnlyImportsIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeAssociationWithAnEndFromAnotherFile(dir);
+        writeModel(dir, "main.use", model("Main", "Z", "import P from \"mid.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Could not import `P' from model Mid: it is declared in model D.");
+    }
+
+    public void testEnumerationOfOneNameInTwoFilesIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", ENUM_HUE, "Car"));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import Wall from \"a.use\"", "import Car from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': La and Lb.");
+    }
+
+    public void testDataTypeOfOneNameInTwoFilesIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", DATA_TYPE_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", DATA_TYPE_HUE, "Car"));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import Wall from \"a.use\"", "import Car from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': La and Lb.");
+    }
+
+    public void testTypeOfOneNameThatBothImportsNameIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", ENUM_HUE, "Car"));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import {Wall, Hue} from \"a.use\"", "import {Car, Hue} from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': La and Lb.");
+    }
+
+    public void testTypeOfOneNameBehindWildcardImportsIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", DATA_TYPE_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", DATA_TYPE_HUE, "Car"));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import * from \"a.use\"", "import * from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': La and Lb.");
+    }
+
+    public void testTypeOfOneNameAtTheSecondLevelIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "c.use", typeModel("Lc", ENUM_HUE, "Car"));
+        writeModel(dir, "mid.use", model("Mid", "M", "import Car from \"c.use\""));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import Wall from \"a.use\"", "import M from \"mid.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': La and Lc.");
+    }
+
+    public void testTypeOfOneNameInTwoFilesOfOneModelNamePrintsThatNameTwice() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "x.use", typeModel("Same", ENUM_HUE, "Wall"));
+        writeModel(dir, "y.use", typeModel("Same", ENUM_HUE, "Car"));
+        writeModel(dir, "midx.use", model("Mx", "X", "import Wall from \"x.use\""));
+        writeModel(dir, "midy.use", model("My", "Y", "import Car from \"y.use\""));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import X from \"midx.use\"", "import Y from \"midy.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:3:6: Two models declare the type `Hue': Same and Same.");
+    }
+
+    public void testEnumerationOfTheMainModelAndOfAnImportIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "la.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "m.use", "import Wall from \"la.use\"\n" + typeModel("Main", ENUM_HUE, "Z"));
+
+        assertRefused(compileFile(dir, "m.use"),
+                "m.use:2:6: Two models declare the type `Hue': La and Main.");
+    }
+
+    public void testDataTypeOfTheMainModelAndOfAnImportIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "la.use", typeModel("La", DATA_TYPE_HUE, "Wall"));
+        writeModel(dir, "m.use", "import Wall from \"la.use\"\n" + typeModel("Main", DATA_TYPE_HUE, "Z"));
+
+        assertRefused(compileFile(dir, "m.use"),
+                "m.use:2:6: Two models declare the type `Hue': La and Main.");
+    }
+
+    public void testTypeOfTheMainModelAndOfAFileAtTheSecondLevelIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "la.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "mid.use", model("Mid", "M", "import Wall from \"la.use\""));
+        writeModel(dir, "m.use", "import M from \"mid.use\"\n" + typeModel("Main", ENUM_HUE, "Z"));
+
+        assertRefused(compileFile(dir, "m.use"),
+                "m.use:2:6: Two models declare the type `Hue': La and Main.");
+    }
+
+    public void testEnumerationThatTheImportBringsInCannotBeDeclaredAgain() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "la.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "m.use", "import {Wall, Hue} from \"la.use\"\n" + typeModel("Main", ENUM_HUE, "Z"));
+
+        assertRefused(compileFile(dir, "m.use"),
+                "m.use:3:5: Redefinition of `Hue'.");
+    }
+
+    public void testDataTypeThatTheImportBringsInCannotBeDeclaredAgain() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "la.use", typeModel("La", DATA_TYPE_HUE, "Wall"));
+        writeModel(dir, "m.use", "import {Wall, Hue} from \"la.use\"\n" + typeModel("Main", DATA_TYPE_HUE, "Z"));
+
+        assertRefused(compileFile(dir, "m.use"),
+                "m.use:3:9: Redefinition of `Hue'.");
+    }
+
+    public void testImportedFileThatReachesTwoTypesOfOneNameIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", ENUM_HUE, "Car"));
+        writeModel(dir, "midb.use",
+                model("Mid", "M", "import Wall from \"a.use\"", "import Car from \"b.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import M from \"midb.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "<dir>/midb.use:3:6: Two models declare the type `Hue': La and Lb.",
+                importError("main.use:2:6", "midb.use"));
+    }
+
+    public void testImportedFileThatDeclaresATypeOfItsOwnImportIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "midb.use", "import Wall from \"a.use\"\n" + typeModel("Mid", ENUM_HUE, "M"));
+        writeModel(dir, "main.use", model("Main", "Z", "import M from \"midb.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "<dir>/midb.use:2:6: Two models declare the type `Hue': La and Mid.",
+                importError("main.use:2:6", "midb.use"));
+    }
+
+    public void testEnumerationDataTypeAndClassOfOneNameInThreeFilesLoad() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "a.use", typeModel("La", ENUM_HUE, "Wall"));
+        writeModel(dir, "b.use", typeModel("Lb", DATA_TYPE_HUE, "Car"));
+        writeModel(dir, "c.use", model("Lc", "Hue"));
+        writeModel(dir, "main.use", model("Main", "Z",
+                "import Wall from \"a.use\"", "import Car from \"b.use\"", "import Hue from \"c.use\""));
+
+        Compilation result = compileFile(dir, "main.use");
+
+        assertEquals(List.of(), result.messages());
+        assertNotNull(result.model());
+    }
+
+    public void testTypesOfOneFileReachedByTwoPathsLoad() throws IOException {
+        Path dir = importFolder();
+        Files.createDirectory(dir.resolve("sub")).toFile().deleteOnExit();
+        writeModel(dir, "t.use", "model T\n" + ENUM_HUE + DATA_TYPE_TONE + "class Leaf\nend\n");
+        writeModel(dir, "b.use", model("B", "B", "import Leaf from \"t.use\""));
+        writeModel(dir, "c.use", model("C", "C", "import Leaf from \"sub/../t\""));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import B from \"b.use\"", "import C from \"c.use\""));
+
+        Compilation result = compileFile(dir, "main.use");
+
+        assertEquals(List.of(), result.messages());
+        assertNotNull(result.model());
+    }
+
+    private static final String ENUM_HUE = "enum Hue { red, blue }\n";
+
+    private static final String DATA_TYPE_HUE = "dataType Hue\noperations\n  Hue(x : Integer)\nend\n";
+
+    private static final String DATA_TYPE_TONE = "dataType Tone\noperations\n  Tone(x : Integer)\nend\n";
+
+    private static String typeModel(String name, String typeDeclaration, String className) {
+        return "model " + name + "\n" + typeDeclaration + "class " + className + "\nend\n";
+    }
+
+    /** Model D declares P; model Mid imports P, and declares Q and the association R between P and Q. */
+    private static void writeAssociationWithAnEndFromAnotherFile(Path dir) throws IOException {
+        writeModel(dir, "d.use", model("D", "P"));
+        writeModel(dir, "mid.use", """
+                import P from "d.use"
+                model Mid
+                class Q
+                end
+                association R between
+                  P[*] role p
+                  Q[*] role q
+                end
+                """);
+    }
+
     private static final String BROKEN_TYPE = """
             model BadType
             class Lamp

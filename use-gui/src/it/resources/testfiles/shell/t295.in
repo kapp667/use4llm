@@ -1,0 +1,47 @@
+!create d : Desk
+!create b : Crate
+!create f : Farm
+!d.open()
+!b.open()
+!f.open()
+?d.pens()
+*-> Set{Pen1,Pen2} : Set(Pen)
+?f.pens()
+*-> Set{Pen3} : Set(Pen)
+?d.isPen(b.pen)
+*-> true : Boolean
+?d.isPen(f.pen)
+*-> false : Boolean
+!b.pen.hue := t295_pen#Hue::blue
+?d.pen.hue = b.pen.hue
+*-> false : Boolean
+!d.pen := b.pen
+?d.pen.hue
+*-> Hue::blue : Hue
+!d.pen := f.pen
+*<input>:1:0: Type mismatch in assignment expression. Expected type `Pen', found `Pen'.
+check
+*checking structure...
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen3' of class `Pen' is connected to 0 objects of class `Sheep'
+*  at association end `sheep' but the multiplicity is specified as `1..2'.
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen2' of class `Pen' is connected to 0 objects of class `Cap'
+*  at association end `cap' but the multiplicity is specified as `1'.
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen1' of class `Pen' is connected to 0 objects of class `Cap'
+*  at association end `cap' but the multiplicity is specified as `1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 3 structure violations.
+*checking structure...
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen3' of class `Pen' is connected to 0 objects of class `Sheep'
+*  at association end `sheep' but the multiplicity is specified as `1..2'.
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen2' of class `Pen' is connected to 0 objects of class `Cap'
+*  at association end `cap' but the multiplicity is specified as `1'.
+*Multiplicity constraint violation in association `Caps':
+*  Object `Pen1' of class `Pen' is connected to 0 objects of class `Cap'
+*  at association end `cap' but the multiplicity is specified as `1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 3 structure violations.

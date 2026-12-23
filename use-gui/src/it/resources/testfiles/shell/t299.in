@@ -1,0 +1,14 @@
+!create o : Owner
+!create c : Car
+!insert (o, c) into Owns
+?o.car
+*-> Set{c} : Set(Car)
+?c.owner
+*-> Set{o} : Set(Owner)
+check
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
