@@ -1,0 +1,26 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create c : Counter
+commands.cmd> !c.n := 7
+commands.cmd> ?c.n
+-> 7 : Integer
+commands.cmd> open importer.use
+compiling specification...
+type.use:4:8: Expected type name, found `Missing'.
+importer.use:2:6: Could not import model at specified file path: type.use. The imported model has errors.
+done
+commands.cmd> ?c.n
+-> 7 : Integer
+commands.cmd> ?Counter.allInstances()
+-> Set{c} : Set(Counter)
+commands.cmd> info model
+model Loaded
+
+
+class Counter
+attributes
+  n : Integer
+end
+
+constraints
+1 object total in current state.
+commands.cmd> exit

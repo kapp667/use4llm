@@ -1,0 +1,8 @@
+import Day from "t283_day.use"
+
+model t283_c
+
+class C
+attributes
+  day : Day
+end
