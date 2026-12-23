@@ -1,0 +1,377 @@
+DEP	Call::dispatch	Call::canDispatch
+DEP	Call::dispatch::StillActive	Call::active
+NEED	Call::dispatch::OnlyStationaryMoves	PRE_STATE	@pre
+DEP	Call::dispatch::OnlyStationaryMoves	Elevator::direction
+DEP	Call::dispatch::OnlyStationaryMoves	ElevatorPosition
+NEED	Call::dispatch::OnlyStationaryMoves	NAV	single
+DEP	Call::dispatch	Call::picked
+DEP	Call::dispatch	Elevator::direction
+DEP	Call::dispatch	ElevatorPosition
+NEED	Call::dispatch	NAV	single
+DEP	Call::dispatch	CallOfFloor
+DEP	Call::dispatch	Call::direction
+DEP	Call::run	Call::canDispatch
+DEP	Call::run	Call::dispatch
+NEED	Call::run	INLINE_CALL	call
+DEP	Calling::run	Person::canCallElevator
+DEP	Calling::run	CallingOfPerson
+NEED	Calling::run	NAV	single
+DEP	Calling::run	Person::callElevator
+NEED	Calling::run	INLINE_CALL	call
+DEP	Closing::run	Elevator::canCloseDoors
+DEP	Closing::run	TaskOfElevator
+NEED	Closing::run	NAV	single
+DEP	Closing::run	Elevator::closeDoors
+NEED	Closing::run	INLINE_CALL	call
+DEP	Elevator::openDoors	Elevator::canOpenDoors
+DEP	Elevator::openDoors::Open	Elevator::doorsOpen
+DEP	Elevator::openDoors::Served	PressedButton
+NEED	Elevator::openDoors::Served	NAV	set
+NEED	Elevator::openDoors::Served	PRE_STATE	@pre
+DEP	Elevator::openDoors::Served	ElevatorPosition
+NEED	Elevator::openDoors::Served	NAV	single
+DEP	Elevator::openDoors::Served	CallOfFloor
+DEP	Elevator::openDoors::Served	Call::active
+DEP	Elevator::openDoors::Served	Call::direction
+DEP	Elevator::openDoors::Served	Elevator::direction
+DEP	Elevator::openDoors	Elevator::doorsOpen
+DEP	Elevator::openDoors	PressedButton
+NEED	Elevator::openDoors	NAV	set
+DEP	Elevator::openDoors	ElevatorPosition
+NEED	Elevator::openDoors	NAV	single
+DEP	Elevator::openDoors	CallOfFloor
+DEP	Elevator::openDoors	Elevator::inPlaceFor
+DEP	Elevator::openDoors	Call::active
+DEP	Elevator::enter	Elevator::canEnter
+DEP	Elevator::enter::GroupIsInside	Floor::waitingGroup
+DEP	Elevator::enter::GroupIsInside	ElevatorPosition
+NEED	Elevator::enter::GroupIsInside	NAV	single
+DEP	Elevator::enter::GroupIsInside	Elevator::direction
+DEP	Elevator::enter::GroupIsInside	Location
+NEED	Elevator::enter::GroupIsInside	NAV	set
+NEED	Elevator::enter::GroupIsInside	PRE_STATE	@pre
+DEP	Elevator::enter::ButtonsPressed	PressedButton
+NEED	Elevator::enter::ButtonsPressed	NAV	set
+NEED	Elevator::enter::ButtonsPressed	PRE_STATE	@pre
+DEP	Elevator::enter::ButtonsPressed	Location
+DEP	Elevator::enter::ButtonsPressed	Destination
+NEED	Elevator::enter::ButtonsPressed	NAV	single
+DEP	Elevator::enter	Floor::waitingGroup
+DEP	Elevator::enter	ElevatorPosition
+NEED	Elevator::enter	NAV	single
+DEP	Elevator::enter	Elevator::direction
+DEP	Elevator::enter	Location
+DEP	Elevator::enter	PressedButton
+NEED	Elevator::enter	NAV	set
+DEP	Elevator::enter	Destination
+DEP	Elevator::exit	Elevator::canExit
+DEP	Elevator::exit::Arrived	Elevator::arrivals
+NEED	Elevator::exit::Arrived	PRE_STATE	@pre
+DEP	Elevator::exit::Arrived	Location
+NEED	Elevator::exit::Arrived	NAV	set
+NEED	Elevator::exit::Arrived	NAV	single
+DEP	Elevator::exit::Arrived	ElevatorPosition
+DEP	Elevator::exit::Arrived	Person::waiting
+DEP	Elevator::exit	Elevator::arrivals
+DEP	Elevator::exit	Location
+DEP	Elevator::exit	ElevatorPosition
+NEED	Elevator::exit	NAV	single
+DEP	Elevator::exit	Person::waiting
+DEP	Elevator::closeDoors	Elevator::canCloseDoors
+DEP	Elevator::closeDoors::Closed	Elevator::doorsOpen
+DEP	Elevator::closeDoors	Elevator::doorsOpen
+DEP	Elevator::move	Elevator::canMove
+DEP	Elevator::move::OneFloorFurther	Floor::number
+DEP	Elevator::move::OneFloorFurther	ElevatorPosition
+NEED	Elevator::move::OneFloorFurther	NAV	single
+NEED	Elevator::move::OneFloorFurther	PRE_STATE	@pre
+DEP	Elevator::move::OneFloorFurther	Elevator::direction
+DEP	Elevator::move	Elevator::nextFloor
+DEP	Elevator::move	ElevatorPosition
+NEED	Elevator::move	NAV	single
+DEP	Elevator::stop	Elevator::canStop
+DEP	Elevator::stop::Stationary	Elevator::direction
+DEP	Elevator::stop	Elevator::direction
+DEP	Entering::run	Elevator::canEnter
+DEP	Entering::run	TaskOfElevator
+NEED	Entering::run	NAV	single
+DEP	Entering::run	Elevator::enter
+NEED	Entering::run	INLINE_CALL	call
+DEP	Exiting::run	Elevator::canExit
+DEP	Exiting::run	TaskOfElevator
+NEED	Exiting::run	NAV	single
+DEP	Exiting::run	Elevator::exit
+NEED	Exiting::run	INLINE_CALL	call
+DEP	Moving::run	Elevator::canMove
+DEP	Moving::run	TaskOfElevator
+NEED	Moving::run	NAV	single
+DEP	Moving::run	Elevator::move
+NEED	Moving::run	INLINE_CALL	call
+DEP	Opening::run	Elevator::canOpenDoors
+DEP	Opening::run	TaskOfElevator
+NEED	Opening::run	NAV	single
+DEP	Opening::run	Elevator::openDoors
+NEED	Opening::run	INLINE_CALL	call
+DEP	Person::pickNewDestination	Person::canPickNewDestination
+DEP	Person::pickNewDestination::Picked	Destination
+NEED	Person::pickNewDestination::Picked	NAV	single
+NEED	Person::pickNewDestination	PARAM	Floor
+DEP	Person::pickNewDestination	Destination
+NEED	Person::pickNewDestination	NAV	single
+DEP	Person::callElevator	Person::canCallElevator
+DEP	Person::callElevator::Waits	Person::waiting
+DEP	Person::callElevator::CallKnown	CallOfFloor
+NEED	Person::callElevator::CallKnown	NAV	set
+DEP	Person::callElevator::CallKnown	Person::floor
+DEP	Person::callElevator::CallKnown	Call::direction
+DEP	Person::callElevator::CallKnown	Floor::directionTo
+DEP	Person::callElevator::CallKnown	Destination
+NEED	Person::callElevator::CallKnown	NAV	single
+DEP	Person::callElevator::CallKnown	Call::active
+DEP	Person::callElevator::CallKnown	Call::servedWithOpenDoors
+DEP	Person::callElevator	Person::waiting
+DEP	Person::callElevator	CallOfFloor
+NEED	Person::callElevator	NAV	set
+DEP	Person::callElevator	Person::floor
+DEP	Person::callElevator	Call::direction
+DEP	Person::callElevator	Floor::directionTo
+DEP	Person::callElevator	Destination
+NEED	Person::callElevator	NAV	single
+DEP	Person::callElevator	Call::servedWithOpenDoors
+DEP	Person::callElevator	Call::active
+DEP	Person::run	Person::canPickNewDestination
+DEP	Person::run	Person::pickNewDestination
+NEED	Person::run	INLINE_CALL	call
+DEP	Stopping::run	Elevator::canStop
+DEP	Stopping::run	TaskOfElevator
+NEED	Stopping::run	NAV	single
+DEP	Stopping::run	Elevator::stop
+NEED	Stopping::run	INLINE_CALL	call
+DEP	World::setup	Floor::number
+DEP	World::setup	Elevator::number
+DEP	World::setup	Call::direction
+DEP	World::setup	CallOfFloor
+DEP	World::setup	CallingOfPerson
+DEP	World::setup	TaskOfElevator
+DEP	World::setup	Location
+DEP	World::setup	Destination
+DEP	World::setup	ElevatorPosition
+NEED	Floor::OneCallPerDirection	NAMED_CONTEXT	self
+DEP	Floor::OneCallPerDirection	CallOfFloor
+NEED	Floor::OneCallPerDirection	NAV	set
+DEP	Floor::OneCallPerDirection	Call::direction
+NEED	Floor::NoDeadlock	NAMED_CONTEXT	self
+DEP	Floor::NoDeadlock	Person::canCallElevator
+DEP	Floor::NoDeadlock	Person::canPickNewDestination
+DEP	Floor::NoDeadlock	Elevator::canOpenDoors
+DEP	Floor::NoDeadlock	Elevator::canEnter
+DEP	Floor::NoDeadlock	Elevator::canExit
+DEP	Floor::NoDeadlock	Elevator::canCloseDoors
+DEP	Floor::NoDeadlock	Elevator::canMove
+DEP	Floor::NoDeadlock	Elevator::canStop
+DEP	Floor::NoDeadlock	Call::canDispatch
+NEED	Floor::TypeInvariant	NAMED_CONTEXT	self
+DEP	Floor::TypeInvariant	Floor::number
+DEP	Floor::TypeInvariant	Location
+NEED	Floor::TypeInvariant	NAV	single
+DEP	Floor::TypeInvariant	Destination
+DEP	Floor::TypeInvariant	Person::waiting
+DEP	Floor::TypeInvariant	ElevatorPosition
+DEP	Floor::TypeInvariant	Elevator::direction
+DEP	Floor::TypeInvariant	Elevator::doorsOpen
+DEP	Floor::TypeInvariant	Call::active
+NEED	Floor::SafetyInvariant	NAMED_CONTEXT	self
+DEP	Floor::SafetyInvariant	PressedButton
+NEED	Floor::SafetyInvariant	NAV	set
+DEP	Floor::SafetyInvariant	Location
+DEP	Floor::SafetyInvariant	Destination
+NEED	Floor::SafetyInvariant	NAV	single
+DEP	Floor::SafetyInvariant	ElevatorPosition
+DEP	Floor::SafetyInvariant	Elevator::direction
+DEP	Floor::SafetyInvariant	Floor::directionTo
+DEP	Floor::SafetyInvariant	Call::active
+DEP	Floor::SafetyInvariant	Floor::waitingGroup
+DEP	Floor::SafetyInvariant	CallOfFloor
+DEP	Floor::SafetyInvariant	Call::direction
+DEP	Call::canDispatch	Call::active
+DEP	Call::canDispatch	Call::candidates
+DEP	Call::picked	Call::candidates
+DEP	Call::picked	Elevator::distanceTo
+DEP	Call::picked	CallOfFloor
+NEED	Call::picked	NAV	single
+DEP	Call::picked	Elevator::number
+DEP	Person::canCallElevator	Person::onFloor
+DEP	Person::canCallElevator	Person::waiting
+DEP	Person::canCallElevator	Destination
+NEED	Person::canCallElevator	NAV	single
+DEP	Person::canCallElevator	Location
+DEP	Elevator::canCloseDoors	Elevator::doorsOpen
+DEP	Elevator::canCloseDoors	Elevator::canEnter
+DEP	Elevator::canCloseDoors	Elevator::canExit
+DEP	Elevator::canOpenDoors	Elevator::doorsOpen
+DEP	Elevator::canOpenDoors	Call::active
+DEP	Elevator::canOpenDoors	Elevator::inPlaceFor
+DEP	Elevator::canOpenDoors	PressedButton
+NEED	Elevator::canOpenDoors	NAV	set
+DEP	Elevator::canOpenDoors	ElevatorPosition
+NEED	Elevator::canOpenDoors	NAV	single
+DEP	Elevator::inPlaceFor	ElevatorPosition
+NEED	Elevator::inPlaceFor	NAV	single
+DEP	Elevator::inPlaceFor	CallOfFloor
+DEP	Elevator::inPlaceFor	Elevator::direction
+DEP	Elevator::inPlaceFor	Call::direction
+DEP	Elevator::canEnter	Elevator::doorsOpen
+DEP	Elevator::canEnter	Elevator::direction
+DEP	Elevator::canEnter	Floor::waitingGroup
+DEP	Elevator::canEnter	ElevatorPosition
+NEED	Elevator::canEnter	NAV	single
+DEP	Floor::waitingGroup	Location
+NEED	Floor::waitingGroup	NAV	set
+DEP	Floor::waitingGroup	Person::waiting
+DEP	Floor::waitingGroup	Floor::directionTo
+DEP	Floor::waitingGroup	Destination
+NEED	Floor::waitingGroup	NAV	single
+DEP	Elevator::canExit	Elevator::doorsOpen
+DEP	Elevator::canExit	Elevator::arrivals
+DEP	Elevator::arrivals	Location
+NEED	Elevator::arrivals	NAV	set
+DEP	Elevator::arrivals	Destination
+NEED	Elevator::arrivals	NAV	single
+DEP	Elevator::arrivals	ElevatorPosition
+DEP	Elevator::canMove	Elevator::direction
+DEP	Elevator::canMove	Elevator::doorsOpen
+DEP	Elevator::canMove	PressedButton
+NEED	Elevator::canMove	NAV	set
+DEP	Elevator::canMove	ElevatorPosition
+NEED	Elevator::canMove	NAV	single
+DEP	Elevator::canMove	Elevator::nextFloor
+DEP	Elevator::canMove	Call::active
+DEP	Elevator::canMove	Elevator::inPlaceFor
+DEP	Elevator::nextFloor	Floor::number
+DEP	Elevator::nextFloor	ElevatorPosition
+NEED	Elevator::nextFloor	NAV	single
+DEP	Elevator::nextFloor	Elevator::direction
+DEP	Elevator::canStop	Elevator::doorsOpen
+DEP	Elevator::canStop	Elevator::canOpenDoors
+DEP	Elevator::canStop	Elevator::nextFloor
+DEP	Person::canPickNewDestination	Person::onFloor
+DEP	Person::canPickNewDestination	Person::waiting
+DEP	Person::canPickNewDestination	Location
+NEED	Person::canPickNewDestination	NAV	single
+DEP	Person::floor	Location
+NEED	Person::floor	NAV	single
+DEP	Floor::directionTo	Floor::number
+DEP	Call::servedWithOpenDoors	Elevator::doorsOpen
+DEP	Call::servedWithOpenDoors	Elevator::inPlaceFor
+DEP	Call::candidates	Elevator::direction
+DEP	Call::candidates	Call::direction
+DEP	Call::candidates	ElevatorPosition
+NEED	Call::candidates	NAV	single
+DEP	Call::candidates	CallOfFloor
+DEP	Call::candidates	Floor::directionTo
+DEP	Elevator::distanceTo	Floor::number
+DEP	Elevator::distanceTo	ElevatorPosition
+NEED	Elevator::distanceTo	NAV	single
+DEP	Person::onFloor	Location
+NEED	Person::onFloor	NAV	single
+NEED	Direction	ENUM_TYPE	enum Direction is not supported.
+NEED	Call::direction	ENUM_TYPE	enum type of Call::direction is not supported.
+NEED	Closing	GENERALIZATION	a generalization of class Closing is not supported.
+NEED	Elevator	GENERALIZATION	a generalization of class Elevator is not supported.
+NEED	Elevator::direction	ENUM_TYPE	enum type of Elevator::direction is not supported.
+NEED	ElevatorTask	ABSTRACT_CLASS	abstract class ElevatorTask is not supported.
+NEED	ElevatorTask	UNKNOWN_MODEL_ELEMENT	class ElevatorTask without an objects setting is not lowered yet
+NEED	Entering	GENERALIZATION	a generalization of class Entering is not supported.
+NEED	Exiting	GENERALIZATION	a generalization of class Exiting is not supported.
+NEED	Floor	GENERALIZATION	a generalization of class Floor is not supported.
+NEED	Moving	GENERALIZATION	a generalization of class Moving is not supported.
+NEED	Opening	GENERALIZATION	a generalization of class Opening is not supported.
+NEED	Place	ABSTRACT_CLASS	abstract class Place is not supported.
+NEED	Place	UNKNOWN_MODEL_ELEMENT	class Place without an objects setting is not lowered yet
+NEED	Stopping	GENERALIZATION	a generalization of class Stopping is not supported.
+NEED	Call::dispatch	POSTCONDITION	postcondition of Call::dispatch is not supported.
+NEED	Call::dispatch::OnlyStationaryMoves	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Call::dispatch::OnlyStationaryMoves	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Call::dispatch	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Call::dispatch	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Call::dispatch	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Call::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Calling::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Calling::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Closing::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Closing::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::openDoors	POSTCONDITION	postcondition of Elevator::openDoors is not supported.
+NEED	Elevator::openDoors::Served	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::openDoors::Served	UNKNOWN_OPERATION	operation excluding(Set(Floor), Floor) is not supported.
+NEED	Elevator::openDoors	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::openDoors	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Elevator::openDoors	FOR_LOOP	a for loop is not supported.
+NEED	Elevator::enter	POSTCONDITION	postcondition of Elevator::enter is not supported.
+NEED	Elevator::enter::GroupIsInside	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::enter::ButtonsPressed	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::enter	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::enter	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Elevator::enter	FOR_LOOP	a for loop is not supported.
+NEED	Elevator::exit	POSTCONDITION	postcondition of Elevator::exit is not supported.
+NEED	Elevator::exit::Arrived	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::exit	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Elevator::exit	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::exit	FOR_LOOP	a for loop is not supported.
+NEED	Elevator::closeDoors	POSTCONDITION	postcondition of Elevator::closeDoors is not supported.
+NEED	Elevator::move	POSTCONDITION	postcondition of Elevator::move is not supported.
+NEED	Elevator::move::OneFloorFurther	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::move::OneFloorFurther	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Elevator::move	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Elevator::move	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::stop	POSTCONDITION	postcondition of Elevator::stop is not supported.
+NEED	Elevator::stop::Stationary	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Elevator::stop	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Entering::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Entering::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Exiting::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Exiting::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Moving::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Moving::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Opening::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Opening::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::pickNewDestination	POSTCONDITION	postcondition of Person::pickNewDestination is not supported.
+NEED	Person::pickNewDestination::Picked	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::pickNewDestination	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Person::pickNewDestination	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::callElevator	POSTCONDITION	postcondition of Person::callElevator is not supported.
+NEED	Person::callElevator::CallKnown	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::callElevator	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Stopping::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Stopping::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	World::setup	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Floor::OneCallPerDirection	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Floor::OneCallPerDirection	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_OPERATION	operation isDefined(Integer) is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_OPERATION	operation isDefined(Place) is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_OPERATION	operation isDefined(Floor) is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_OPERATION	operation isDefined(Boolean) is not supported.
+NEED	Floor::TypeInvariant	UNKNOWN_OPERATION	operation isDefined(Direction) is not supported.
+NEED	Floor::SafetyInvariant	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Call::picked	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::canCallElevator	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::canOpenDoors	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::inPlaceFor	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::canEnter	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Elevator::canEnter	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Floor::waitingGroup	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::arrivals	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::canMove	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Elevator::canMove	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::nextFloor	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::nextFloor	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Person::canPickNewDestination	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::floor	UNKNOWN_EXPRESSION	expression ExpAsType is not supported.
+NEED	Person::floor	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Floor::directionTo	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Call::candidates	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Call::candidates	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Elevator::distanceTo	UNKNOWN_OPERATION	operation abs(Integer) is not supported.
+NEED	Elevator::distanceTo	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Person::onFloor	UNKNOWN_EXPRESSION	expression ExpIsTypeOf is not supported.
+NEED	Person::onFloor	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.

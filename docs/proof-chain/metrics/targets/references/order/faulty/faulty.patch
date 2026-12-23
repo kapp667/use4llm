@@ -1,0 +1,9 @@
+--- a/reference.tla
++++ b/reference.tla
+@@ -66,5 +66,5 @@
+   /\ status[o] \in {"draft", "placed", "paid"}
+   /\ status' = [status EXCEPT ![o] = "cancelled"]
+-  /\ stock' = IF status[o] = "placed" \/ status[o] = "paid"
++  /\ stock' = IF status[o] = "placed"
+               THEN [p \in Products |-> stock[p] + qty[o][p]] ELSE stock
+   /\ balance' = IF status[o] = "paid"

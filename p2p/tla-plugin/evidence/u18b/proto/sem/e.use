@@ -1,0 +1,12 @@
+model E
+class T
+attributes
+  n : Integer init: 0
+operations
+  bad() begin self.n := 1 end
+    pre no: self.n > 5
+  process run()
+  begin
+    label Act: while true do self.bad() end
+  end
+end

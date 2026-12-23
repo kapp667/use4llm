@@ -1,0 +1,326 @@
+DEP	Employee::submit	Employee::canSubmit
+DEP	Employee::submit::NewPending	Funding
+NEED	Employee::submit::NewPending	NAV	ordered
+NEED	Employee::submit::NewPending	NAV	single
+DEP	Employee::submit::NewPending	Request::status
+DEP	Employee::submit::NewPending	DecisionOnRequest
+DEP	Employee::submit::NewPending	Requester
+DEP	Employee::submit::NewPending	Assignment
+DEP	Employee::submit::NewPending	Management
+DEP	Employee::submit::NewPending	Request::amount
+DEP	Employee::submit::NewPending	Request::category
+NEED	Employee::submit::DecisionsKept	PRE_STATE	@pre
+DEP	Employee::submit::DecisionsKept	DecisionOnRequest
+NEED	Employee::submit::DecisionsKept	NAV	ordered
+DEP	Employee::submit::DecisionsKept	Request::status
+NEED	Employee::submit::ClosedStays	PRE_STATE	@pre
+DEP	Employee::submit::ClosedStays	Request::status
+DEP	Employee::submit::ClosedStays	Request::amount
+DEP	Employee::submit::ClosedStays	Request::category
+DEP	Employee::submit::ClosedStays	Requester
+NEED	Employee::submit::ClosedStays	NAV	single
+DEP	Employee::submit::ClosedStays	Assignment
+NEED	Employee::submit	PARAM	Integer
+NEED	Employee::submit	PARAM	Category
+DEP	Employee::submit	Request::amount
+DEP	Employee::submit	Request::category
+DEP	Employee::submit	Requester
+DEP	Employee::submit	Assignment
+DEP	Employee::submit	Management
+NEED	Employee::submit	NAV	single
+DEP	Employee::submit	Funding
+DEP	Employee::decide	Employee::canDecide
+DEP	Employee::decide::Recorded	DecisionOnRequest
+NEED	Employee::decide::Recorded	NAV	ordered
+DEP	Employee::decide::Recorded	DecidedBy
+NEED	Employee::decide::Recorded	NAV	single
+DEP	Employee::decide::Recorded	OnBehalfOf
+NEED	Employee::decide::Recorded	PRE_STATE	@pre
+DEP	Employee::decide::Recorded	Assignment
+DEP	Employee::decide::Recorded	Decision::answer
+DEP	Employee::decide::NoRejects	Request::status
+DEP	Employee::decide::NoRejects	Assignment
+NEED	Employee::decide::NoRejects	NAV	single
+NEED	Employee::decide::NoRejects	PRE_STATE	@pre
+DEP	Employee::decide::YesWithAuthorityApproves	Employee::hasAuthorityOver
+NEED	Employee::decide::YesWithAuthorityApproves	PRE_STATE	@pre
+DEP	Employee::decide::YesWithAuthorityApproves	Assignment
+NEED	Employee::decide::YesWithAuthorityApproves	NAV	single
+DEP	Employee::decide::YesWithAuthorityApproves	Request::status
+DEP	Employee::decide::YesWithAuthorityApproves	Budget::spent
+DEP	Employee::decide::YesWithAuthorityApproves	Funding
+DEP	Employee::decide::YesWithAuthorityApproves	Request::amount
+DEP	Employee::decide::YesWithoutAuthorityPassesOn	Employee::hasAuthorityOver
+NEED	Employee::decide::YesWithoutAuthorityPassesOn	PRE_STATE	@pre
+DEP	Employee::decide::YesWithoutAuthorityPassesOn	Assignment
+NEED	Employee::decide::YesWithoutAuthorityPassesOn	NAV	single
+DEP	Employee::decide::YesWithoutAuthorityPassesOn	Request::status
+DEP	Employee::decide::YesWithoutAuthorityPassesOn	Management
+NEED	Employee::decide::DecisionsKept	PRE_STATE	@pre
+DEP	Employee::decide::DecisionsKept	DecisionOnRequest
+NEED	Employee::decide::DecisionsKept	NAV	ordered
+DEP	Employee::decide::DecisionsKept	Request::status
+NEED	Employee::decide::ClosedStays	PRE_STATE	@pre
+DEP	Employee::decide::ClosedStays	Request::status
+DEP	Employee::decide::ClosedStays	Request::amount
+DEP	Employee::decide::ClosedStays	Request::category
+DEP	Employee::decide::ClosedStays	Requester
+NEED	Employee::decide::ClosedStays	NAV	single
+DEP	Employee::decide::ClosedStays	Assignment
+NEED	Employee::decide	PARAM	Request
+NEED	Employee::decide	PARAM	Answer
+DEP	Employee::decide	Decision::answer
+DEP	Employee::decide	DecidedBy
+DEP	Employee::decide	OnBehalfOf
+DEP	Employee::decide	Assignment
+NEED	Employee::decide	NAV	single
+DEP	Employee::decide	DecisionOnRequest
+DEP	Employee::decide	Request::status
+DEP	Employee::decide	Employee::hasAuthorityOver
+DEP	Employee::decide	Budget::spent
+DEP	Employee::decide	Funding
+DEP	Employee::decide	Request::amount
+DEP	Employee::decide	Management
+DEP	Employee::delegate	Employee::canDelegate
+DEP	Employee::delegate::HasDeputy	Deputy
+NEED	Employee::delegate::HasDeputy	NAV	single
+NEED	Employee::delegate::DecisionsKept	PRE_STATE	@pre
+DEP	Employee::delegate::DecisionsKept	DecisionOnRequest
+NEED	Employee::delegate::DecisionsKept	NAV	ordered
+DEP	Employee::delegate::DecisionsKept	Request::status
+NEED	Employee::delegate::ClosedStays	PRE_STATE	@pre
+DEP	Employee::delegate::ClosedStays	Request::status
+DEP	Employee::delegate::ClosedStays	Request::amount
+DEP	Employee::delegate::ClosedStays	Request::category
+DEP	Employee::delegate::ClosedStays	Requester
+NEED	Employee::delegate::ClosedStays	NAV	single
+DEP	Employee::delegate::ClosedStays	Assignment
+NEED	Employee::delegate	PARAM	Employee
+DEP	Employee::delegate	Deputy
+DEP	Employee::revoke	Employee::canRevoke
+DEP	Employee::revoke::NoDeputy	Deputy
+NEED	Employee::revoke::NoDeputy	NAV	single
+NEED	Employee::revoke::DecisionsKept	PRE_STATE	@pre
+DEP	Employee::revoke::DecisionsKept	DecisionOnRequest
+NEED	Employee::revoke::DecisionsKept	NAV	ordered
+DEP	Employee::revoke::DecisionsKept	Request::status
+NEED	Employee::revoke::ClosedStays	PRE_STATE	@pre
+DEP	Employee::revoke::ClosedStays	Request::status
+DEP	Employee::revoke::ClosedStays	Request::amount
+DEP	Employee::revoke::ClosedStays	Request::category
+DEP	Employee::revoke::ClosedStays	Requester
+NEED	Employee::revoke::ClosedStays	NAV	single
+DEP	Employee::revoke::ClosedStays	Assignment
+DEP	Employee::revoke	Deputy
+NEED	Employee::revoke	NAV	single
+DEP	Employee::run	Employee::canSubmit
+DEP	Employee::run	Employee::submit
+NEED	Employee::run	INLINE_CALL	call
+DEP	Employee::run	Requester
+NEED	Employee::run	NAV	set
+DEP	Employee::run	Request::status
+DEP	Employee::run	Request::withdraw
+DEP	Employee::run	Employee::canDelegate
+DEP	Employee::run	Employee::delegate
+DEP	Employee::run	Employee::canRevoke
+DEP	Employee::run	Employee::revoke
+DEP	Request::withdraw	Request::status
+DEP	Request::withdraw::Withdrawn	Request::status
+NEED	Request::withdraw::DecisionsKept	PRE_STATE	@pre
+DEP	Request::withdraw::DecisionsKept	DecisionOnRequest
+NEED	Request::withdraw::DecisionsKept	NAV	ordered
+DEP	Request::withdraw::DecisionsKept	Request::status
+NEED	Request::withdraw::ClosedStays	PRE_STATE	@pre
+DEP	Request::withdraw::ClosedStays	Request::status
+DEP	Request::withdraw::ClosedStays	Request::amount
+DEP	Request::withdraw::ClosedStays	Request::category
+DEP	Request::withdraw::ClosedStays	Requester
+NEED	Request::withdraw::ClosedStays	NAV	single
+DEP	Request::withdraw::ClosedStays	Assignment
+DEP	Request::beDecided	Employee::canDecide
+DEP	Request::beDecided	Employee::decide
+NEED	Request::beDecided	INLINE_CALL	call
+DEP	World::setup	Budget::total
+DEP	World::setup	Employee::role
+DEP	World::setup	Employee::limit
+DEP	World::setup	Management
+NEED	Employee::DeputyIsAnother	NAMED_CONTEXT	e
+DEP	Employee::DeputyIsAnother	Deputy
+NEED	Employee::DeputyIsAnother	NAV	single
+NEED	Budget::NoDeadlock	NAMED_CONTEXT	b
+DEP	Budget::NoDeadlock	Employee::canSubmit
+DEP	Budget::NoDeadlock	Employee::canDelegate
+DEP	Budget::NoDeadlock	Employee::canRevoke
+DEP	Budget::NoDeadlock	Funding
+NEED	Budget::NoDeadlock	NAV	ordered
+DEP	Budget::NoDeadlock	Request::status
+NEED	Budget::BudgetRespected	NAMED_CONTEXT	b
+DEP	Budget::BudgetRespected	Budget::spent
+DEP	Budget::BudgetRespected	Budget::total
+DEP	Budget::BudgetRespected	Funding
+NEED	Budget::BudgetRespected	NAV	ordered
+DEP	Budget::BudgetRespected	Request::status
+DEP	Budget::BudgetRespected	Request::amount
+NEED	Request::NoSelfDecision	NAMED_CONTEXT	r
+DEP	Request::NoSelfDecision	DecisionOnRequest
+NEED	Request::NoSelfDecision	NAV	ordered
+DEP	Request::NoSelfDecision	DecidedBy
+NEED	Request::NoSelfDecision	NAV	single
+DEP	Request::NoSelfDecision	Requester
+NEED	Request::ApprovedWithAuthority	NAMED_CONTEXT	r
+DEP	Request::ApprovedWithAuthority	Request::status
+DEP	Request::ApprovedWithAuthority	DecisionOnRequest
+NEED	Request::ApprovedWithAuthority	NAV	ordered
+DEP	Request::ApprovedWithAuthority	Decision::answer
+DEP	Request::ApprovedWithAuthority	Employee::hasAuthorityOver
+DEP	Request::ApprovedWithAuthority	OnBehalfOf
+NEED	Request::ApprovedWithAuthority	NAV	single
+NEED	Request::RejectedOnce	NAMED_CONTEXT	r
+DEP	Request::RejectedOnce	DecisionOnRequest
+NEED	Request::RejectedOnce	NAV	ordered
+DEP	Request::RejectedOnce	Decision::answer
+DEP	Request::RejectedOnce	Request::status
+NEED	Request::DecidedAbove	NAMED_CONTEXT	r
+DEP	Request::DecidedAbove	DecisionOnRequest
+NEED	Request::DecidedAbove	NAV	ordered
+DEP	Request::DecidedAbove	Employee::superiors
+DEP	Request::DecidedAbove	Requester
+NEED	Request::DecidedAbove	NAV	single
+DEP	Request::DecidedAbove	OnBehalfOf
+NEED	Request::EachDecidesOnce	NAMED_CONTEXT	r
+DEP	Request::EachDecidesOnce	DecisionOnRequest
+NEED	Request::EachDecidesOnce	NAV	ordered
+DEP	Request::EachDecidesOnce	OnBehalfOf
+NEED	Request::EachDecidesOnce	NAV	single
+DEP	Employee::canSubmit	Management
+NEED	Employee::canSubmit	NAV	single
+DEP	Employee::canDecide	Request::status
+DEP	Employee::canDecide	Assignment
+NEED	Employee::canDecide	NAV	single
+DEP	Employee::canDecide	Deputy
+DEP	Employee::canDecide	Requester
+DEP	Employee::canDecide	Employee::hasAuthorityOver
+DEP	Employee::canDecide	Budget::spent
+DEP	Employee::canDecide	Funding
+DEP	Employee::canDecide	Request::amount
+DEP	Employee::canDecide	Budget::total
+DEP	Employee::hasAuthorityOver	Employee::limit
+DEP	Employee::hasAuthorityOver	Request::amount
+DEP	Employee::hasAuthorityOver	Request::category
+DEP	Employee::hasAuthorityOver	Employee::role
+DEP	Employee::canDelegate	Employee::role
+DEP	Employee::canDelegate	Deputy
+NEED	Employee::canDelegate	NAV	single
+DEP	Employee::canRevoke	Employee::role
+DEP	Employee::canRevoke	Deputy
+NEED	Employee::canRevoke	NAV	single
+DEP	Employee::superiors	Management
+NEED	Employee::superiors	NAV	single
+NEED	Role	ENUM_TYPE	enum Role is not supported.
+NEED	Answer	ENUM_TYPE	enum Answer is not supported.
+NEED	Category	ENUM_TYPE	enum Category is not supported.
+NEED	RequestStatus	ENUM_TYPE	enum RequestStatus is not supported.
+NEED	Decision::answer	ENUM_TYPE	enum type of Decision::answer is not supported.
+NEED	Employee::role	ENUM_TYPE	enum type of Employee::role is not supported.
+NEED	Request::category	ENUM_TYPE	enum type of Request::category is not supported.
+NEED	Request::status	ENUM_TYPE	enum type of Request::status is not supported.
+NEED	DecisionOnRequest	ORDERED_END	ordered end of association DecisionOnRequest is not supported.
+NEED	Funding	ORDERED_END	ordered end of association Funding is not supported.
+NEED	Employee::submit	POSTCONDITION	postcondition of Employee::submit is not supported.
+NEED	Employee::submit::NewPending	UNKNOWN_OPERATION	operation oclIsNew(Request) is not supported.
+NEED	Employee::submit::NewPending	UNKNOWN_OPERATION	operation last(OrderedSet(Request)) is not supported.
+NEED	Employee::submit::NewPending	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::submit::NewPending	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::submit::NewPending	UNKNOWN_OPERATION	operation isEmpty(OrderedSet(Decision)) is not supported.
+NEED	Employee::submit::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::submit::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::submit::DecisionsKept	UNKNOWN_OPERATION	operation append(OrderedSet(Decision), Decision) is not supported.
+NEED	Employee::submit::DecisionsKept	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Employee::submit::ClosedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::submit::ClosedStays	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::submit	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide	POSTCONDITION	postcondition of Employee::decide is not supported.
+NEED	Employee::decide::Recorded	UNKNOWN_OPERATION	operation oclIsNew(Decision) is not supported.
+NEED	Employee::decide::Recorded	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Employee::decide::Recorded	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide::NoRejects	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide::NoRejects	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide::YesWithAuthorityApproves	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide::YesWithAuthorityApproves	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide::YesWithoutAuthorityPassesOn	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide::YesWithoutAuthorityPassesOn	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide::DecisionsKept	UNKNOWN_OPERATION	operation append(OrderedSet(Decision), Decision) is not supported.
+NEED	Employee::decide::DecisionsKept	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Employee::decide::ClosedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide::ClosedStays	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::decide	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::decide	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Employee::delegate	POSTCONDITION	postcondition of Employee::delegate is not supported.
+NEED	Employee::delegate::HasDeputy	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::delegate::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::delegate::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::delegate::DecisionsKept	UNKNOWN_OPERATION	operation append(OrderedSet(Decision), Decision) is not supported.
+NEED	Employee::delegate::DecisionsKept	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Employee::delegate::ClosedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::delegate::ClosedStays	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::revoke	POSTCONDITION	postcondition of Employee::revoke is not supported.
+NEED	Employee::revoke::NoDeputy	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::revoke::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::revoke::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::revoke::DecisionsKept	UNKNOWN_OPERATION	operation append(OrderedSet(Decision), Decision) is not supported.
+NEED	Employee::revoke::DecisionsKept	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Employee::revoke::ClosedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::revoke::ClosedStays	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::revoke	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Employee::revoke	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::run	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::withdraw	POSTCONDITION	postcondition of Request::withdraw is not supported.
+NEED	Request::withdraw	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::withdraw::Withdrawn	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::withdraw::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::withdraw::DecisionsKept	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::withdraw::DecisionsKept	UNKNOWN_OPERATION	operation append(OrderedSet(Decision), Decision) is not supported.
+NEED	Request::withdraw::DecisionsKept	UNKNOWN_OPERATION	operation last(OrderedSet(Decision)) is not supported.
+NEED	Request::withdraw::ClosedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::withdraw::ClosedStays	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::beDecided	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	World::setup	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::DeputyIsAnother	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Budget::NoDeadlock	UNKNOWN_EXPRESSION	expression exists over more than one variable or a non-Set range is not supported.
+NEED	Budget::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Budget::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Budget::BudgetRespected	UNKNOWN_OPERATION	operation sum(Sequence(Integer)) is not supported.
+NEED	Budget::BudgetRespected	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Budget::BudgetRespected	UNKNOWN_EXPRESSION	expression select over OrderedSet(Request) that is not a Set or a Sequence is not supported.
+NEED	Budget::BudgetRespected	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Budget::BudgetRespected	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::NoSelfDecision	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Request::NoSelfDecision	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::ApprovedWithAuthority	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::ApprovedWithAuthority	UNKNOWN_EXPRESSION	expression exists over more than one variable or a non-Set range is not supported.
+NEED	Request::ApprovedWithAuthority	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::RejectedOnce	UNKNOWN_OPERATION	operation size(OrderedSet(Decision)) is not supported.
+NEED	Request::RejectedOnce	UNKNOWN_EXPRESSION	expression select over OrderedSet(Decision) that is not a Set or a Sequence is not supported.
+NEED	Request::RejectedOnce	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::RejectedOnce	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Request::DecidedAbove	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Request::DecidedAbove	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Request::EachDecidesOnce	UNKNOWN_EXPRESSION	expression ExpIsUnique is not supported.
+NEED	Request::EachDecidesOnce	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::canSubmit	UNKNOWN_OPERATION	operation isDefined(Employee) is not supported.
+NEED	Employee::canSubmit	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::canDecide	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::canDecide	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::hasAuthorityOver	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::canDelegate	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::canDelegate	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::canRevoke	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Employee::canRevoke	UNKNOWN_OPERATION	operation isDefined(Employee) is not supported.
+NEED	Employee::canRevoke	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::superiors	UNKNOWN_EXPRESSION	expression ExpClosure is not supported.
+NEED	Employee::superiors	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Employee::superiors	UNKNOWN_OPERATION	operation isDefined(Employee) is not supported.

@@ -1,0 +1,24 @@
+--- a/Disruptor_SPMC.tla
++++ b/Disruptor_SPMC.tla
+@@ -107,17 +107,16 @@
+     /\ Buffer!BeginRead(index, reader)
+     \* Track what we read from the ringbuffer.
+     /\ consumed' = [ consumed EXCEPT ![reader] = Append(@, Buffer!Read(index)) ]
+-    /\ UNCHANGED << published, read >>
++    /\ read' = [ read EXCEPT ![reader] = next ]
++    /\ UNCHANGED published
+ 
+ EndRead(reader) ==
+   LET
+-    next  == read[reader] + 1
+-    index == Buffer!IndexOf(next)
++    index == Buffer!IndexOf(read[reader])
+   IN
+     /\ Transition(reader, Access, Advance)
+     /\ Buffer!EndRead(index, reader)
+-    /\ read' = [ read EXCEPT ![reader] = next ]
+-    /\ UNCHANGED << consumed, published >>
++    /\ UNCHANGED << consumed, published, read >>
+ 
+ (***************************************************************************)
+ (* Spec:                                                                   *)

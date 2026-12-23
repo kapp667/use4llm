@@ -1,0 +1,8 @@
+Error: precondition false in operation call `Order::place(self:Order1)'.
+Error: precondition false in operation call `Order::addLine(self:Order1, p:lamp, q:1)'.
+Error: precondition false in operation call `Order::place(self:Order2)'.
+Error: precondition false in operation call `Order::cancel(self:Order1)'.
+Error: precondition false in operation call `Shop::openOrder(self:shop, c:bob)'.
+Error: precondition false in operation call `Shop::finished(self:shop)'.
+-> Tuple{lamp=0,alice=1} : Tuple(lamp:Integer,alice:Integer)
+checked 6 invariants, 0 failures.

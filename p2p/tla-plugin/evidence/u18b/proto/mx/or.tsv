@@ -1,0 +1,353 @@
+DEP	Customer::run	Shop::canOpenOrder
+DEP	Customer::run	CustomerOfShop
+NEED	Customer::run	NAV	single
+DEP	Customer::run	Shop::openOrder
+NEED	Customer::run	INLINE_CALL	call
+DEP	Customer::run	OrderOfCustomer
+NEED	Customer::run	NAV	set
+DEP	Customer::run	Catalogue
+DEP	Customer::run	Order::canAddLine
+DEP	Customer::run	Order::addLine
+DEP	Customer::run	OrderLine
+DEP	Customer::run	Order::canRemoveLine
+DEP	Customer::run	Order::removeLine
+DEP	Customer::run	Order::canPlace
+DEP	Customer::run	Order::place
+DEP	Customer::run	Order::status
+DEP	Customer::run	Order::cancel
+DEP	Order::addLine	Order::canAddLine
+DEP	Order::addLine::Added	OrderLine
+NEED	Order::addLine::Added	NAV	set
+NEED	Order::addLine::Added	PRE_STATE	@pre
+DEP	Order::addLine::Added	Order::quantityOf
+NEED	Order::addLine::LinesFrozen	PRE_STATE	@pre
+DEP	Order::addLine::LinesFrozen	Order::status
+DEP	Order::addLine::LinesFrozen	OrderLine
+NEED	Order::addLine::LinesFrozen	NAV	set
+DEP	Order::addLine::LinesFrozen	OrderLine::quantity
+NEED	Order::addLine::ShippedStays	PRE_STATE	@pre
+DEP	Order::addLine::ShippedStays	Order::status
+NEED	Order::addLine	PARAM	Product
+NEED	Order::addLine	PARAM	Integer
+DEP	Order::addLine	OrderLine::quantity
+DEP	Order::removeLine	Order::canRemoveLine
+DEP	Order::removeLine::Removed	OrderLine
+NEED	Order::removeLine::Removed	NAV	set
+NEED	Order::removeLine::Removed	PRE_STATE	@pre
+NEED	Order::removeLine::LinesFrozen	PRE_STATE	@pre
+DEP	Order::removeLine::LinesFrozen	Order::status
+DEP	Order::removeLine::LinesFrozen	OrderLine
+NEED	Order::removeLine::LinesFrozen	NAV	set
+DEP	Order::removeLine::LinesFrozen	OrderLine::quantity
+NEED	Order::removeLine::ShippedStays	PRE_STATE	@pre
+DEP	Order::removeLine::ShippedStays	Order::status
+NEED	Order::removeLine	PARAM	Product
+DEP	Order::removeLine	OrderLine
+DEP	Order::place	Order::canPlace
+DEP	Order::place::Placed	Order::status
+DEP	Order::place::PlaceTakesStock	Product::stock
+NEED	Order::place::PlaceTakesStock	PRE_STATE	@pre
+DEP	Order::place::PlaceTakesStock	Order::quantityOf
+NEED	Order::place::LinesFrozen	PRE_STATE	@pre
+DEP	Order::place::LinesFrozen	Order::status
+DEP	Order::place::LinesFrozen	OrderLine
+NEED	Order::place::LinesFrozen	NAV	set
+DEP	Order::place::LinesFrozen	OrderLine::quantity
+NEED	Order::place::ShippedStays	PRE_STATE	@pre
+DEP	Order::place::ShippedStays	Order::status
+DEP	Order::place	Order::status
+DEP	Order::place	OrderLine
+NEED	Order::place	NAV	set
+DEP	Order::place	Product::stock
+DEP	Order::place	OrderLine::quantity
+DEP	Order::pay	Order::canPay
+DEP	Order::pay::Paid	Order::status
+DEP	Order::pay::Paid	Customer::balance
+DEP	Order::pay::Paid	OrderOfCustomer
+NEED	Order::pay::Paid	NAV	single
+NEED	Order::pay::Paid	PRE_STATE	@pre
+DEP	Order::pay::Paid	Order::total
+NEED	Order::pay::LinesFrozen	PRE_STATE	@pre
+DEP	Order::pay::LinesFrozen	Order::status
+DEP	Order::pay::LinesFrozen	OrderLine
+NEED	Order::pay::LinesFrozen	NAV	set
+DEP	Order::pay::LinesFrozen	OrderLine::quantity
+NEED	Order::pay::ShippedStays	PRE_STATE	@pre
+DEP	Order::pay::ShippedStays	Order::status
+DEP	Order::pay	Order::status
+DEP	Order::pay	Customer::balance
+DEP	Order::pay	OrderOfCustomer
+NEED	Order::pay	NAV	single
+DEP	Order::pay	Order::total
+DEP	Order::ship	Order::status
+DEP	Order::ship::Shipped	Order::status
+NEED	Order::ship::LinesFrozen	PRE_STATE	@pre
+DEP	Order::ship::LinesFrozen	Order::status
+DEP	Order::ship::LinesFrozen	OrderLine
+NEED	Order::ship::LinesFrozen	NAV	set
+DEP	Order::ship::LinesFrozen	OrderLine::quantity
+NEED	Order::ship::ShippedStays	PRE_STATE	@pre
+DEP	Order::ship::ShippedStays	Order::status
+DEP	Order::cancel	Order::canCancel
+DEP	Order::cancel::Cancelled	Order::status
+DEP	Order::cancel::StockGivenBack	Product::stock
+NEED	Order::cancel::StockGivenBack	PRE_STATE	@pre
+DEP	Order::cancel::StockGivenBack	Order::status
+DEP	Order::cancel::StockGivenBack	Order::quantityOf
+DEP	Order::cancel::MoneyGivenBack	Customer::balance
+DEP	Order::cancel::MoneyGivenBack	OrderOfCustomer
+NEED	Order::cancel::MoneyGivenBack	NAV	single
+NEED	Order::cancel::MoneyGivenBack	PRE_STATE	@pre
+DEP	Order::cancel::MoneyGivenBack	Order::status
+DEP	Order::cancel::MoneyGivenBack	Order::total
+NEED	Order::cancel::LinesFrozen	PRE_STATE	@pre
+DEP	Order::cancel::LinesFrozen	Order::status
+DEP	Order::cancel::LinesFrozen	OrderLine
+NEED	Order::cancel::LinesFrozen	NAV	set
+DEP	Order::cancel::LinesFrozen	OrderLine::quantity
+NEED	Order::cancel::ShippedStays	PRE_STATE	@pre
+DEP	Order::cancel::ShippedStays	Order::status
+DEP	Order::cancel	Order::holdsStock
+DEP	Order::cancel	OrderLine
+NEED	Order::cancel	NAV	set
+DEP	Order::cancel	Product::stock
+DEP	Order::cancel	OrderLine::quantity
+DEP	Order::cancel	Order::holdsMoney
+DEP	Order::cancel	Customer::balance
+DEP	Order::cancel	OrderOfCustomer
+NEED	Order::cancel	NAV	single
+DEP	Order::cancel	Order::total
+DEP	Order::cancel	Order::status
+DEP	Order::settle	Order::canPay
+DEP	Order::settle	Order::pay
+NEED	Order::settle	INLINE_CALL	call
+DEP	Order::settle	Order::status
+DEP	Order::settle	Order::ship
+DEP	Order::settle	Order::cancel
+DEP	Shop::openOrder	Shop::canOpenOrder
+DEP	Shop::openOrder::NewDraft	OrderBook
+NEED	Shop::openOrder::NewDraft	NAV	ordered
+NEED	Shop::openOrder::NewDraft	PRE_STATE	@pre
+DEP	Shop::openOrder::NewDraft	OrderOfCustomer
+NEED	Shop::openOrder::NewDraft	NAV	single
+DEP	Shop::openOrder::NewDraft	Order::status
+DEP	Shop::openOrder::NewDraft	OrderLine
+NEED	Shop::openOrder::NewDraft	NAV	set
+NEED	Shop::openOrder::LinesFrozen	PRE_STATE	@pre
+DEP	Shop::openOrder::LinesFrozen	Order::status
+DEP	Shop::openOrder::LinesFrozen	OrderLine
+NEED	Shop::openOrder::LinesFrozen	NAV	set
+DEP	Shop::openOrder::LinesFrozen	OrderLine::quantity
+NEED	Shop::openOrder::ShippedStays	PRE_STATE	@pre
+DEP	Shop::openOrder::ShippedStays	Order::status
+NEED	Shop::openOrder	PARAM	Customer
+DEP	Shop::openOrder	OrderOfCustomer
+DEP	Shop::openOrder	OrderBook
+DEP	Shop::finished	Shop::canFinish
+NEED	Shop::finished::LinesFrozen	PRE_STATE	@pre
+DEP	Shop::finished::LinesFrozen	Order::status
+DEP	Shop::finished::LinesFrozen	OrderLine
+NEED	Shop::finished::LinesFrozen	NAV	set
+DEP	Shop::finished::LinesFrozen	OrderLine::quantity
+NEED	Shop::finished::ShippedStays	PRE_STATE	@pre
+DEP	Shop::finished::ShippedStays	Order::status
+DEP	Shop::run	Shop::canFinish
+DEP	Shop::run	Shop::finished
+NEED	Shop::run	INLINE_CALL	call
+DEP	World::setup	Customer::initialBalance
+DEP	World::setup	Customer::balance
+DEP	World::setup	Product::price
+DEP	World::setup	Product::initialStock
+DEP	World::setup	Product::stock
+DEP	World::setup	CustomerOfShop
+DEP	World::setup	Catalogue
+NEED	Shop::NoDeadlock	NAMED_CONTEXT	s
+DEP	Shop::NoDeadlock	Shop::canOpenOrder
+DEP	Shop::NoDeadlock	Shop::canFinish
+DEP	Shop::NoDeadlock	OrderBook
+NEED	Shop::NoDeadlock	NAV	ordered
+DEP	Shop::NoDeadlock	Catalogue
+NEED	Shop::NoDeadlock	NAV	set
+DEP	Shop::NoDeadlock	Order::canAddLine
+DEP	Shop::NoDeadlock	Order::canRemoveLine
+DEP	Shop::NoDeadlock	Order::canPlace
+DEP	Shop::NoDeadlock	Order::canPay
+DEP	Shop::NoDeadlock	Order::status
+DEP	Shop::NoDeadlock	Order::canCancel
+NEED	Order::TypeOK	NAMED_CONTEXT	o
+DEP	Order::TypeOK	OrderOfCustomer
+NEED	Order::TypeOK	NAV	single
+DEP	Order::TypeOK	Order::status
+DEP	Order::TypeOK	OrderLine
+NEED	Order::TypeOK	NAV	set
+DEP	Order::TypeOK	OrderLine::quantity
+NEED	Order::PlacedHasLine	NAMED_CONTEXT	o
+DEP	Order::PlacedHasLine	Order::holdsStock
+DEP	Order::PlacedHasLine	OrderLine
+NEED	Order::PlacedHasLine	NAV	set
+NEED	Product::StockNotNegative	NAMED_CONTEXT	p
+DEP	Product::StockNotNegative	Product::stock
+NEED	Product::StockAccounted	NAMED_CONTEXT	p
+DEP	Product::StockAccounted	Product::stock
+DEP	Product::StockAccounted	OrderBook
+NEED	Product::StockAccounted	NAV	ordered
+DEP	Product::StockAccounted	Catalogue
+NEED	Product::StockAccounted	NAV	single
+DEP	Product::StockAccounted	Order::holdsStock
+DEP	Product::StockAccounted	Order::quantityOf
+DEP	Product::StockAccounted	Product::initialStock
+NEED	Customer::MoneyAccounted	NAMED_CONTEXT	c
+DEP	Customer::MoneyAccounted	Customer::balance
+DEP	Customer::MoneyAccounted	OrderOfCustomer
+NEED	Customer::MoneyAccounted	NAV	set
+DEP	Customer::MoneyAccounted	Order::holdsMoney
+DEP	Customer::MoneyAccounted	Order::total
+DEP	Customer::MoneyAccounted	Customer::initialBalance
+DEP	Shop::canOpenOrder	OrderBook
+NEED	Shop::canOpenOrder	NAV	ordered
+DEP	Order::canAddLine	Order::status
+DEP	Order::canAddLine	OrderLine
+NEED	Order::canAddLine	NAV	set
+DEP	Order::canRemoveLine	Order::status
+DEP	Order::canRemoveLine	OrderLine
+NEED	Order::canRemoveLine	NAV	set
+DEP	Order::canPlace	Order::status
+DEP	Order::canPlace	OrderLine
+NEED	Order::canPlace	NAV	set
+DEP	Order::canPlace	Product::stock
+DEP	Order::canPlace	OrderLine::quantity
+DEP	Order::quantityOf	OrderLine
+NEED	Order::quantityOf	NAV	set
+DEP	Order::quantityOf	OrderLine::quantity
+DEP	Order::canPay	Order::status
+DEP	Order::canPay	Customer::balance
+DEP	Order::canPay	OrderOfCustomer
+NEED	Order::canPay	NAV	single
+DEP	Order::canPay	Order::total
+DEP	Order::total	OrderLine
+NEED	Order::total	NAV	set
+DEP	Order::total	OrderLine::quantity
+DEP	Order::total	Product::price
+DEP	Order::canCancel	Order::status
+DEP	Order::holdsStock	Order::status
+DEP	Order::holdsMoney	Order::status
+DEP	Shop::canFinish	OrderBook
+NEED	Shop::canFinish	NAV	ordered
+DEP	Shop::canFinish	Order::status
+NEED	OrderStatus	ENUM_TYPE	enum OrderStatus is not supported.
+NEED	Order::status	ENUM_TYPE	enum type of Order::status is not supported.
+NEED	OrderBook	ORDERED_END	ordered end of association OrderBook is not supported.
+NEED	OrderLine	ASSOCIATION_CLASS	association class OrderLine is not supported.
+NEED	Customer::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Customer::run	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::addLine	POSTCONDITION	postcondition of Order::addLine is not supported.
+NEED	Order::addLine::Added	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::addLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::addLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::addLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::addLine::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::addLine	UNKNOWN_STATEMENT	statement value MRValueNewLinkObject is not supported.
+NEED	Order::removeLine	POSTCONDITION	postcondition of Order::removeLine is not supported.
+NEED	Order::removeLine::Removed	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::removeLine::Removed	UNKNOWN_OPERATION	operation excluding(Set(Product), Product) is not supported.
+NEED	Order::removeLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::removeLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::removeLine::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::removeLine::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::removeLine	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Order::place	POSTCONDITION	postcondition of Order::place is not supported.
+NEED	Order::place::Placed	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::place::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::place::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::place::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::place::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::place	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::place	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::place	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::place	FOR_LOOP	a for loop is not supported.
+NEED	Order::pay	POSTCONDITION	postcondition of Order::pay is not supported.
+NEED	Order::pay::Paid	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::pay::Paid	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::pay::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::pay::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::pay::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::pay::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::pay	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::pay	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::ship	POSTCONDITION	postcondition of Order::ship is not supported.
+NEED	Order::ship	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::ship::Shipped	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::ship::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::ship::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::ship::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::ship::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel	POSTCONDITION	postcondition of Order::cancel is not supported.
+NEED	Order::cancel::Cancelled	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel::StockGivenBack	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel::MoneyGivenBack	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::cancel::MoneyGivenBack	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::cancel::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::cancel::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::cancel	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::cancel	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::cancel	FOR_LOOP	a for loop is not supported.
+NEED	Order::cancel	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::settle	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::openOrder	POSTCONDITION	postcondition of Shop::openOrder is not supported.
+NEED	Shop::openOrder::NewDraft	UNKNOWN_OPERATION	operation size(OrderedSet(Order)) is not supported.
+NEED	Shop::openOrder::NewDraft	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::openOrder::NewDraft	UNKNOWN_OPERATION	operation oclIsNew(Order) is not supported.
+NEED	Shop::openOrder::NewDraft	UNKNOWN_OPERATION	operation last(OrderedSet(Order)) is not supported.
+NEED	Shop::openOrder::NewDraft	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::openOrder::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::openOrder::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::openOrder::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Shop::openOrder::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::finished	POSTCONDITION	postcondition of Shop::finished is not supported.
+NEED	Shop::finished::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::finished::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::finished::LinesFrozen	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Shop::finished::ShippedStays	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Shop::NoDeadlock	UNKNOWN_EXPRESSION	expression exists over more than one variable or a non-Set range is not supported.
+NEED	Shop::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::TypeOK	UNKNOWN_OPERATION	operation isDefined(Customer) is not supported.
+NEED	Order::TypeOK	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::TypeOK	UNKNOWN_OPERATION	operation isDefined(OrderStatus) is not supported.
+NEED	Order::PlacedHasLine	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Product::StockAccounted	UNKNOWN_OPERATION	operation sum(Sequence(Integer)) is not supported.
+NEED	Product::StockAccounted	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Product::StockAccounted	UNKNOWN_EXPRESSION	expression select over OrderedSet(Order) that is not a Set or a Sequence is not supported.
+NEED	Product::StockAccounted	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Customer::MoneyAccounted	UNKNOWN_OPERATION	operation sum(Bag(Integer)) is not supported.
+NEED	Customer::MoneyAccounted	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Customer::MoneyAccounted	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::canOpenOrder	UNKNOWN_OPERATION	operation size(OrderedSet(Order)) is not supported.
+NEED	Shop::canOpenOrder	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::canAddLine	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::canAddLine	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::canRemoveLine	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::canRemoveLine	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::canPlace	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::canPlace	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::canPlace	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::quantityOf	UNKNOWN_OPERATION	operation sum(Bag(Integer)) is not supported.
+NEED	Order::quantityOf	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Order::quantityOf	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::quantityOf	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::canPay	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::canPay	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::total	UNKNOWN_OPERATION	operation sum(Bag(Integer)) is not supported.
+NEED	Order::total	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Order::total	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Order::total	UNKNOWN_EXPRESSION	expression ExpNavigationClassifierSource is not supported.
+NEED	Order::canCancel	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::holdsStock	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Order::holdsMoney	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	Shop::canFinish	UNKNOWN_OPERATION	operation size(OrderedSet(Order)) is not supported.
+NEED	Shop::canFinish	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Shop::canFinish	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Shop::canFinish	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.

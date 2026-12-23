@@ -1,0 +1,5 @@
+Error: precondition false in operation call `TransactionManager::commit(self:tm)'.
+Error: precondition false in operation call `TransactionManager::rcvPrepared(self:tm, rm:rm3)'.
+Error: precondition false in operation call `ResourceManager::rcvCommitMsg(self:rm1)'.
+-> ManagerStatus::init : ManagerStatus
+checked 3 invariants, 0 failures.

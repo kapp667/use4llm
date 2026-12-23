@@ -1,0 +1,131 @@
+DEP	ResourceManager::prepare	ResourceManager::status
+DEP	ResourceManager::prepare::Prepared	ResourceManager::status
+DEP	ResourceManager::prepare::Prepared	ResourceManager::announcedPrepared
+DEP	ResourceManager::prepare::FollowsCommitRule	ResourceManager::status
+NEED	ResourceManager::prepare::FollowsCommitRule	PRE_STATE	@pre
+DEP	ResourceManager::prepare	ResourceManager::announcedPrepared
+DEP	ResourceManager::chooseToAbort	ResourceManager::status
+DEP	ResourceManager::chooseToAbort::AbortedInSilence	ResourceManager::status
+DEP	ResourceManager::chooseToAbort::AbortedInSilence	ResourceManager::announcedPrepared
+DEP	ResourceManager::chooseToAbort::FollowsCommitRule	ResourceManager::status
+NEED	ResourceManager::chooseToAbort::FollowsCommitRule	PRE_STATE	@pre
+DEP	ResourceManager::rcvCommitMsg	TransactionManager::status
+DEP	ResourceManager::rcvCommitMsg	Participation
+NEED	ResourceManager::rcvCommitMsg	NAV	single
+DEP	ResourceManager::rcvCommitMsg::Committed	ResourceManager::status
+DEP	ResourceManager::rcvCommitMsg::FollowsCommitRule	ResourceManager::status
+NEED	ResourceManager::rcvCommitMsg::FollowsCommitRule	PRE_STATE	@pre
+DEP	ResourceManager::rcvCommitMsg	ResourceManager::status
+DEP	ResourceManager::rcvAbortMsg	TransactionManager::status
+DEP	ResourceManager::rcvAbortMsg	Participation
+NEED	ResourceManager::rcvAbortMsg	NAV	single
+DEP	ResourceManager::rcvAbortMsg::Aborted	ResourceManager::status
+DEP	ResourceManager::rcvAbortMsg::FollowsCommitRule	ResourceManager::status
+NEED	ResourceManager::rcvAbortMsg::FollowsCommitRule	PRE_STATE	@pre
+DEP	ResourceManager::rcvAbortMsg	ResourceManager::status
+DEP	ResourceManager::run	ResourceManager::status
+DEP	ResourceManager::run	ResourceManager::prepare
+NEED	ResourceManager::run	INLINE_CALL	call
+DEP	ResourceManager::run	ResourceManager::chooseToAbort
+DEP	ResourceManager::run	TransactionManager::status
+DEP	ResourceManager::run	Participation
+NEED	ResourceManager::run	NAV	single
+DEP	ResourceManager::run	ResourceManager::rcvCommitMsg
+DEP	ResourceManager::run	ResourceManager::rcvAbortMsg
+DEP	TransactionManager::rcvPrepared	TransactionManager::canRecord
+DEP	TransactionManager::rcvPrepared::IsRecorded	Recorded
+NEED	TransactionManager::rcvPrepared::IsRecorded	NAV	set
+NEED	TransactionManager::rcvPrepared::IsRecorded	PRE_STATE	@pre
+DEP	TransactionManager::rcvPrepared::FollowsCommitRule	ResourceManager::status
+NEED	TransactionManager::rcvPrepared::FollowsCommitRule	PRE_STATE	@pre
+NEED	TransactionManager::rcvPrepared	PARAM	ResourceManager
+DEP	TransactionManager::rcvPrepared	Recorded
+NEED	TransactionManager::rcvPrepared	NAV	set
+DEP	TransactionManager::commit	TransactionManager::canCommit
+DEP	TransactionManager::commit::Committed	TransactionManager::status
+DEP	TransactionManager::commit::FollowsCommitRule	ResourceManager::status
+NEED	TransactionManager::commit::FollowsCommitRule	PRE_STATE	@pre
+DEP	TransactionManager::commit	TransactionManager::status
+DEP	TransactionManager::abort	TransactionManager::status
+DEP	TransactionManager::abort::Aborted	TransactionManager::status
+DEP	TransactionManager::abort::FollowsCommitRule	ResourceManager::status
+NEED	TransactionManager::abort::FollowsCommitRule	PRE_STATE	@pre
+DEP	TransactionManager::run	Participation
+NEED	TransactionManager::run	NAV	set
+DEP	TransactionManager::run	TransactionManager::canRecord
+DEP	TransactionManager::run	TransactionManager::rcvPrepared
+NEED	TransactionManager::run	INLINE_CALL	call
+DEP	TransactionManager::run	TransactionManager::canCommit
+DEP	TransactionManager::run	TransactionManager::commit
+DEP	TransactionManager::run	TransactionManager::status
+DEP	TransactionManager::run	TransactionManager::abort
+DEP	World::setup	Participation
+NEED	TransactionManager::NoDeadlock	NAMED_CONTEXT	tm
+DEP	TransactionManager::NoDeadlock	Participation
+NEED	TransactionManager::NoDeadlock	NAV	set
+NEED	TransactionManager::TPTypeOK	NAMED_CONTEXT	tm
+DEP	TransactionManager::TPTypeOK	TransactionManager::status
+DEP	TransactionManager::TPTypeOK	Participation
+NEED	TransactionManager::TPTypeOK	NAV	set
+DEP	TransactionManager::TPTypeOK	Recorded
+DEP	TransactionManager::TPTypeOK	ResourceManager::status
+DEP	TransactionManager::TPTypeOK	ResourceManager::announcedPrepared
+NEED	ResourceManager::Consistent	NAMED_CONTEXT	rm1, rm2
+DEP	ResourceManager::Consistent	ResourceManager::status
+DEP	TransactionManager::canRecord	TransactionManager::status
+DEP	TransactionManager::canRecord	ResourceManager::announcedPrepared
+DEP	TransactionManager::canCommit	TransactionManager::status
+DEP	TransactionManager::canCommit	Recorded
+NEED	TransactionManager::canCommit	NAV	set
+DEP	TransactionManager::canCommit	Participation
+NEED	ManagerStatus	ENUM_TYPE	enum ManagerStatus is not supported.
+NEED	ParticipantStatus	ENUM_TYPE	enum ParticipantStatus is not supported.
+NEED	ResourceManager::status	ENUM_TYPE	enum type of ResourceManager::status is not supported.
+NEED	TransactionManager::status	ENUM_TYPE	enum type of TransactionManager::status is not supported.
+NEED	Recorded	END_CONSTRAINT	subsets, redefines or union on association Recorded is not supported.
+NEED	ResourceManager::prepare	POSTCONDITION	postcondition of ResourceManager::prepare is not supported.
+NEED	ResourceManager::prepare	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::prepare::Prepared	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::prepare::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::chooseToAbort	POSTCONDITION	postcondition of ResourceManager::chooseToAbort is not supported.
+NEED	ResourceManager::chooseToAbort	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::chooseToAbort::AbortedInSilence	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::chooseToAbort::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvCommitMsg	POSTCONDITION	postcondition of ResourceManager::rcvCommitMsg is not supported.
+NEED	ResourceManager::rcvCommitMsg	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	ResourceManager::rcvCommitMsg	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvCommitMsg::Committed	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvCommitMsg::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvAbortMsg	POSTCONDITION	postcondition of ResourceManager::rcvAbortMsg is not supported.
+NEED	ResourceManager::rcvAbortMsg	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	ResourceManager::rcvAbortMsg	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvAbortMsg::Aborted	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::rcvAbortMsg::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::run	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	ResourceManager::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::rcvPrepared	POSTCONDITION	postcondition of TransactionManager::rcvPrepared is not supported.
+NEED	TransactionManager::rcvPrepared::IsRecorded	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::rcvPrepared::IsRecorded	UNKNOWN_OPERATION	operation including(Set(ResourceManager), ResourceManager) is not supported.
+NEED	TransactionManager::rcvPrepared::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::rcvPrepared	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::commit	POSTCONDITION	postcondition of TransactionManager::commit is not supported.
+NEED	TransactionManager::commit::Committed	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::commit::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::commit	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::abort	POSTCONDITION	postcondition of TransactionManager::abort is not supported.
+NEED	TransactionManager::abort	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::abort::Aborted	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::abort::FollowsCommitRule	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::run	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::NoDeadlock	ENABLED_OUTSIDE_INVARIANT	oclIsEnabled() is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()
+NEED	TransactionManager::NoDeadlock	ENABLED_OF_REFUSED_STEP	the invariant reads oclIsEnabled() of TransactionManager::run, whose process is refused
+NEED	TransactionManager::TPTypeOK	UNKNOWN_OPERATION	operation isDefined(ManagerStatus) is not supported.
+NEED	TransactionManager::TPTypeOK	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	TransactionManager::TPTypeOK	UNKNOWN_OPERATION	operation isDefined(ParticipantStatus) is not supported.
+NEED	TransactionManager::TPTypeOK	UNKNOWN_OPERATION	operation isDefined(Boolean) is not supported.
+NEED	ResourceManager::Consistent	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::canRecord	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::canCommit	UNKNOWN_EXPRESSION	expression ExpConstEnum is not supported.
+NEED	TransactionManager::canCommit	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.

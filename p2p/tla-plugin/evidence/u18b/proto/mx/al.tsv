@@ -1,0 +1,157 @@
+DEP	Allocator::schedule	Allocator::canSchedule
+DEP	Allocator::schedule::JoinAtTheEnd	WaitingList
+NEED	Allocator::schedule::JoinAtTheEnd	NAV	ordered
+NEED	Allocator::schedule::JoinAtTheEnd	PRE_STATE	@pre
+NEED	Allocator::schedule	PARAM	Sequence(Client)
+DEP	Allocator::schedule	WaitingList
+DEP	Allocator::allocate	Allocator::canAllocate
+DEP	Allocator::allocate::Granted	Holds
+NEED	Allocator::allocate::Granted	NAV	set
+NEED	Allocator::allocate::Granted	PRE_STATE	@pre
+DEP	Allocator::allocate::Granted	Wants
+DEP	Allocator::allocate::ServedLeaves	WaitingList
+NEED	Allocator::allocate::ServedLeaves	NAV	ordered
+DEP	Allocator::allocate::ServedLeaves	Wants
+NEED	Allocator::allocate::ServedLeaves	NAV	set
+NEED	Allocator::allocate::ServedLeaves	PRE_STATE	@pre
+NEED	Allocator::allocate	PARAM	Client
+NEED	Allocator::allocate	PARAM	Set(Resource)
+DEP	Allocator::allocate	Wants
+DEP	Allocator::allocate	Holds
+NEED	Allocator::allocate	NAV	set
+DEP	Allocator::allocate	WaitingList
+DEP	Allocator::run	Allocator::newcomers
+DEP	Allocator::run	Allocator::canSchedule
+DEP	Allocator::run	Allocator::schedule
+NEED	Allocator::run	INLINE_CALL	call
+DEP	Client::request	Client::canRequest
+DEP	Client::request::WantsTheSet	Wants
+NEED	Client::request::WantsTheSet	NAV	set
+DEP	Client::request::ListUnchanged	WaitingList
+NEED	Client::request::ListUnchanged	NAV	ordered
+NEED	Client::request::ListUnchanged	PRE_STATE	@pre
+NEED	Client::request	PARAM	Set(Resource)
+DEP	Client::request	Wants
+DEP	Client::return	Client::canReturn
+DEP	Client::return::HoldsTheRest	Holds
+NEED	Client::return::HoldsTheRest	NAV	set
+NEED	Client::return::HoldsTheRest	PRE_STATE	@pre
+DEP	Client::return::WantsTheSame	Wants
+NEED	Client::return::WantsTheSame	NAV	set
+NEED	Client::return::WantsTheSame	PRE_STATE	@pre
+NEED	Client::return	PARAM	Set(Resource)
+DEP	Client::return	Holds
+DEP	Client::run	Client::canRequest
+DEP	Client::run	Client::request
+NEED	Client::run	INLINE_CALL	call
+DEP	Client::run	Client::canReturn
+DEP	Client::run	Wants
+NEED	Client::run	NAV	set
+DEP	Client::run	Holds
+DEP	Client::run	Client::return
+DEP	Granting::run	Allocator::canAllocate
+DEP	Granting::run	GrantingByAllocator
+NEED	Granting::run	NAV	single
+DEP	Granting::run	GrantingOfClient
+DEP	Granting::run	Allocator::allocate
+NEED	Granting::run	INLINE_CALL	call
+DEP	Returning::run	Wants
+NEED	Returning::run	NAV	set
+DEP	Returning::run	ReturningOfClient
+NEED	Returning::run	NAV	single
+DEP	Returning::run	Holds
+DEP	Returning::run	Client::return
+NEED	Returning::run	INLINE_CALL	call
+DEP	World::setup	GrantingOfClient
+DEP	World::setup	GrantingByAllocator
+DEP	World::setup	ReturningOfClient
+NEED	Allocator::NoDeadlock	NAMED_CONTEXT	a
+DEP	Allocator::NoDeadlock	Allocator::newcomers
+DEP	Allocator::NoDeadlock	Client::canRequest
+DEP	Allocator::NoDeadlock	Client::canReturn
+DEP	Allocator::NoDeadlock	Allocator::canAllocate
+NEED	Allocator::TypeInvariant	NAMED_CONTEXT	a
+DEP	Allocator::TypeInvariant	Wants
+NEED	Allocator::TypeInvariant	NAV	set
+DEP	Allocator::TypeInvariant	Holds
+DEP	Allocator::TypeInvariant	WaitingList
+NEED	Allocator::TypeInvariant	NAV	ordered
+NEED	Allocator::AllocatorInvariant	NAMED_CONTEXT	a
+DEP	Allocator::AllocatorInvariant	WaitingList
+NEED	Allocator::AllocatorInvariant	NAV	ordered
+DEP	Allocator::AllocatorInvariant	Wants
+NEED	Allocator::AllocatorInvariant	NAV	set
+DEP	Allocator::AllocatorInvariant	Allocator::newcomers
+DEP	Allocator::AllocatorInvariant	Allocator::earlierThan
+DEP	Allocator::AllocatorInvariant	Holds
+DEP	Allocator::AllocatorInvariant	Allocator::freeResources
+NEED	Client::ResourceMutex	NAMED_CONTEXT	c1, c2
+DEP	Client::ResourceMutex	Holds
+NEED	Client::ResourceMutex	NAV	set
+DEP	Allocator::canSchedule	Allocator::newcomers
+DEP	Allocator::canAllocate	Allocator::freeResources
+DEP	Allocator::canAllocate	Wants
+NEED	Allocator::canAllocate	NAV	set
+DEP	Allocator::canAllocate	WaitingList
+NEED	Allocator::canAllocate	NAV	ordered
+DEP	Allocator::canAllocate	Allocator::earlierThan
+DEP	Allocator::newcomers	Wants
+NEED	Allocator::newcomers	NAV	set
+DEP	Allocator::newcomers	WaitingList
+NEED	Allocator::newcomers	NAV	ordered
+DEP	Client::canRequest	Wants
+NEED	Client::canRequest	NAV	set
+DEP	Client::canRequest	Holds
+DEP	Client::canReturn	Holds
+NEED	Client::canReturn	NAV	set
+DEP	Allocator::earlierThan	WaitingList
+NEED	Allocator::earlierThan	NAV	ordered
+DEP	Allocator::freeResources	Holds
+NEED	Allocator::freeResources	NAV	single
+NEED	WaitingList	ORDERED_END	ordered end of association WaitingList is not supported.
+NEED	Allocator::schedule	POSTCONDITION	postcondition of Allocator::schedule is not supported.
+NEED	Allocator::schedule::JoinAtTheEnd	UNKNOWN_OPERATION	operation asSequence(OrderedSet(Client)) is not supported.
+NEED	Allocator::schedule::JoinAtTheEnd	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::schedule	FOR_LOOP	a for loop is not supported.
+NEED	Allocator::allocate	POSTCONDITION	postcondition of Allocator::allocate is not supported.
+NEED	Allocator::allocate::Granted	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::allocate::ServedLeaves	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::allocate::ServedLeaves	UNKNOWN_OPERATION	operation excluding(OrderedSet(Client), Client) is not supported.
+NEED	Allocator::allocate	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Allocator::allocate	FOR_LOOP	a for loop is not supported.
+NEED	Allocator::allocate	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::run	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Client::request	POSTCONDITION	postcondition of Client::request is not supported.
+NEED	Client::request::WantsTheSet	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Client::request::ListUnchanged	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Client::request	FOR_LOOP	a for loop is not supported.
+NEED	Client::return	POSTCONDITION	postcondition of Client::return is not supported.
+NEED	Client::return::HoldsTheRest	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Client::return::WantsTheSame	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Client::return	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Client::return	FOR_LOOP	a for loop is not supported.
+NEED	Client::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Granting::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Returning::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Returning::run	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::TypeInvariant	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::TypeInvariant	UNKNOWN_OPERATION	operation includesAll(Set(Client), OrderedSet(Client)) is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_OPERATION	operation excludes(OrderedSet(Client), Client) is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_OPERATION	operation asSet(Bag(Resource)) is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_OPERATION	operation flatten(Bag(Resource)) is not supported.
+NEED	Allocator::AllocatorInvariant	UNKNOWN_EXPRESSION	expression ExpCollect is not supported.
+NEED	Client::ResourceMutex	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::canSchedule	UNKNOWN_OPERATION	operation asSet(Sequence(Client)) is not supported.
+NEED	Allocator::canAllocate	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::canAllocate	UNKNOWN_OPERATION	operation includes(OrderedSet(Client), Client) is not supported.
+NEED	Allocator::newcomers	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::newcomers	UNKNOWN_OPERATION	operation excludes(OrderedSet(Client), Client) is not supported.
+NEED	Client::canRequest	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Client::canReturn	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::earlierThan	UNKNOWN_OPERATION	operation asSet(OrderedSet(Client)) is not supported.
+NEED	Allocator::earlierThan	UNKNOWN_EXPRESSION	expression select over OrderedSet(Client) that is not a Set or a Sequence is not supported.
+NEED	Allocator::earlierThan	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Allocator::earlierThan	UNKNOWN_OPERATION	operation indexOf(OrderedSet(Client), Client) is not supported.
+NEED	Allocator::freeResources	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.

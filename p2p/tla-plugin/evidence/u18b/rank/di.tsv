@@ -1,0 +1,120 @@
+DEP	Consumer::beginRead	Reading
+NEED	Consumer::beginRead	NAV	set
+DEP	Consumer::beginRead	Consumer::canBeginRead
+DEP	Consumer::beginRead::Reads	Reading
+NEED	Consumer::beginRead::Reads	NAV	set
+DEP	Consumer::beginRead::Reads	Thread::slotOf
+NEED	Consumer::beginRead::Reads	PRE_STATE	@pre
+DEP	Consumer::beginRead::Reads	Consumer::cursor
+DEP	Consumer::beginRead::Reads	Consumer::readValues
+DEP	Consumer::beginRead::Reads	Slot::value
+DEP	Consumer::beginRead::CursorKept	Consumer::cursor
+NEED	Consumer::beginRead::CursorKept	PRE_STATE	@pre
+DEP	Consumer::beginRead	Thread::slotOf
+DEP	Consumer::beginRead	Consumer::next
+DEP	Consumer::beginRead	Consumer::readValues
+DEP	Consumer::beginRead	Slot::value
+DEP	Consumer::endRead	Reading
+NEED	Consumer::endRead	NAV	set
+DEP	Consumer::endRead	Thread::slotOf
+DEP	Consumer::endRead	Consumer::next
+DEP	Consumer::endRead::CursorAdvanced	Consumer::cursor
+NEED	Consumer::endRead::CursorAdvanced	PRE_STATE	@pre
+DEP	Consumer::endRead::Released	Reading
+NEED	Consumer::endRead::Released	NAV	set
+DEP	Consumer::endRead	Consumer::cursor
+DEP	Consumer::run	Consumer::canBeginRead
+DEP	Consumer::run	Consumer::beginRead
+NEED	Consumer::run	INLINE_CALL	call
+DEP	Consumer::run	Consumer::endRead
+DEP	Producer::beginWrite	Writing
+NEED	Producer::beginWrite	NAV	set
+DEP	Producer::beginWrite	Producer::canBeginWrite
+DEP	Producer::beginWrite::Writes	Writing
+NEED	Producer::beginWrite::Writes	NAV	set
+DEP	Producer::beginWrite::Writes	Thread::slotOf
+DEP	Producer::beginWrite::Writes	Producer::next
+DEP	Producer::beginWrite::Writes	Slot::value
+DEP	Producer::beginWrite::CursorKept	Producer::cursor
+NEED	Producer::beginWrite::CursorKept	PRE_STATE	@pre
+DEP	Producer::beginWrite	Thread::slotOf
+DEP	Producer::beginWrite	Producer::next
+DEP	Producer::beginWrite	Slot::value
+DEP	Producer::publish	Writing
+NEED	Producer::publish	NAV	set
+DEP	Producer::publish	Thread::slotOf
+DEP	Producer::publish	Producer::next
+DEP	Producer::publish::Published	Producer::cursor
+NEED	Producer::publish::Published	PRE_STATE	@pre
+DEP	Producer::publish::Released	Writing
+NEED	Producer::publish::Released	NAV	set
+DEP	Producer::publish	Producer::cursor
+DEP	Producer::run	Producer::canBeginWrite
+DEP	Producer::run	Producer::beginWrite
+NEED	Producer::run	INLINE_CALL	call
+DEP	Producer::run	Producer::next
+DEP	Producer::run	Producer::publish
+DEP	World::setup	Subscription
+DEP	World::setup	Slot::number
+NEED	Slot::Numbered	NAMED_CONTEXT	s
+DEP	Slot::Numbered	Slot::number
+NEED	Slot::NoDataRaces	NAMED_CONTEXT	s
+DEP	Slot::NoDataRaces	Writing
+NEED	Slot::NoDataRaces	NAV	set
+DEP	Slot::NoDataRaces	Reading
+NEED	Slot::TypeOk	NAMED_CONTEXT	s
+DEP	Slot::TypeOk	Slot::value
+NEED	Producer::TypeOk	NAMED_CONTEXT	p
+DEP	Producer::TypeOk	Producer::cursor
+NEED	Producer::NoDeadlock	NAMED_CONTEXT	p
+DEP	Producer::NoDeadlock	Subscription
+NEED	Producer::NoDeadlock	NAV	set
+NEED	Consumer::TypeOk	NAMED_CONTEXT	c
+DEP	Consumer::TypeOk	Consumer::cursor
+DEP	Consumer::TypeOk	Consumer::readValues
+NEED	Consumer::ReadsInOrder	NAMED_CONTEXT	c
+DEP	Consumer::ReadsInOrder	Consumer::readValues
+DEP	Consumer::canBeginRead	Producer::cursor
+DEP	Consumer::canBeginRead	Subscription
+NEED	Consumer::canBeginRead	NAV	single
+DEP	Consumer::canBeginRead	Consumer::next
+DEP	Thread::slotOf	Slot::number
+DEP	Consumer::next	Consumer::cursor
+DEP	Producer::canBeginWrite	Subscription
+NEED	Producer::canBeginWrite	NAV	set
+DEP	Producer::canBeginWrite	Consumer::cursor
+DEP	Producer::canBeginWrite	Producer::next
+DEP	Producer::next	Producer::cursor
+NEED	Consumer	GENERALIZATION	a generalization of class Consumer is not supported.
+NEED	Producer	GENERALIZATION	a generalization of class Producer is not supported.
+NEED	Thread	ABSTRACT_CLASS	abstract class Thread is not supported.
+NEED	Thread	UNKNOWN_MODEL_ELEMENT	class Thread without an objects setting is not lowered yet
+NEED	Consumer::beginRead	POSTCONDITION	postcondition of Consumer::beginRead is not supported.
+NEED	Consumer::beginRead	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Consumer::beginRead::Reads	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Consumer::endRead	POSTCONDITION	postcondition of Consumer::endRead is not supported.
+NEED	Consumer::endRead	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Consumer::endRead::Released	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Consumer::endRead	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Consumer::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Producer::beginWrite	POSTCONDITION	postcondition of Producer::beginWrite is not supported.
+NEED	Producer::beginWrite	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::beginWrite::Writes	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::publish	POSTCONDITION	postcondition of Producer::publish is not supported.
+NEED	Producer::publish	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::publish::Released	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::publish	UNKNOWN_STATEMENT	statement MLinkDeletionStatement is not supported.
+NEED	Producer::run	AWAIT_NOT_FIRST	an await that does not open its step (an await of a process must be the first statement of its step) is not supported.
+NEED	Slot::Numbered	UNKNOWN_EXPRESSION	expression ExpIsUnique is not supported.
+NEED	Slot::NoDataRaces	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Slot::TypeOk	UNKNOWN_OPERATION	operation isDefined(Integer) is not supported.
+NEED	Producer::TypeOk	UNKNOWN_OPERATION	operation isDefined(Integer) is not supported.
+NEED	Producer::NoDeadlock	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::NoDeadlock	ENABLED_OUTSIDE_INVARIANT	oclIsEnabled() is accepted in an invariant only, under and, or, not, implies, and exists or forAll over allInstances()
+NEED	Producer::NoDeadlock	ENABLED_OF_REFUSED_STEP	the invariant reads oclIsEnabled() of Producer::run, whose process is refused
+NEED	Consumer::TypeOk	UNKNOWN_OPERATION	operation isDefined(Integer) is not supported.
+NEED	Consumer::TypeOk	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Consumer::ReadsInOrder	UNKNOWN_EXPRESSION	expression forAll over more than one variable or a non-Set range is not supported.
+NEED	Consumer::ReadsInOrder	UNKNOWN_OPERATION	operation at(Sequence(Integer), Integer) is not supported.
+NEED	Consumer::canBeginRead	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.
+NEED	Producer::canBeginWrite	UNKNOWN_EXPRESSION	expression ExpNavigation is not supported.

@@ -1,0 +1,61 @@
+@tla(init="World::setup", invariants="every-state")
+model TwoPhaseHand
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare tm : TM, a : RM, b : RM, c : RM;
+    tm := new TM; a := new RM; b := new RM; c := new RM;
+    a.manager := tm; b.manager := tm; c.manager := tm
+  end
+end
+@tla(objects="3")
+class RM
+attributes
+  manager : TM
+  status : String init: 'working'
+  announcedPrepared : Boolean init: false
+  recorded : Boolean init: false
+operations
+  process run()
+  begin
+    label Act: while true do
+      either await self.status = 'working'; self.status := 'prepared'; self.announcedPrepared := true
+      | await self.status = 'working'; self.status := 'aborted'
+      | await self.manager.status = 'committed'; self.status := 'committed'
+      | await self.manager.status = 'aborted'; self.status := 'aborted'
+      end
+    end
+  end
+end
+@tla(objects="1")
+class TM
+attributes
+  status : String init: 'init'
+operations
+  @tla(leadsTo="TM::done")
+  idle(r : RM) : Boolean = self.status = 'init'
+  canRecord(rm : RM) : Boolean = self.status = 'init' and rm.announcedPrepared
+  done(r : RM) : Boolean = self.status <> 'init'
+  canCommit() : Boolean = self.status = 'init' and RM.allInstances()->forAll(r | r.recorded)
+  process run()
+  begin
+    label Act: while true do
+      either
+        with rm in RM.allInstances() do
+          await self.canRecord(rm);
+          rm.recorded := true
+        end
+      | await self.canCommit(); self.status := 'committed'
+      | await self.status = 'init'; self.status := 'aborted'
+      end
+    end
+  end
+end
+constraints
+context TM
+  inv NoDeadlock: self.oclIsEnabled() or RM.allInstances()->exists(rm | rm.oclIsEnabled())
+  inv TPTypeOK: not self.status.isUndefined() and RM.allInstances()->forAll(rm | not rm.status.isUndefined() and not rm.announcedPrepared.isUndefined())
+context RM
+  inv Consistent: RM.allInstances()->forAll(rm2 | not (self.status = 'aborted' and rm2.status = 'committed'))
