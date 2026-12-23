@@ -331,7 +331,12 @@ reason = "not-in-reactor"
 until = "U10"
 
 [[uncovered]]
-glob = "plugins/docs/**"
+glob = "plugins/docs/bazel-migration/**"
+reason = "skill-script"
+until = "U10"
+
+[[uncovered]]
+glob = "plugins/docs/ci-map/**"
 reason = "skill-script"
 until = "U10"
 

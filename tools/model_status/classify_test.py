@@ -126,6 +126,33 @@ class DetailIsStable(unittest.TestCase):
                 self.assertNotRegex(detail, r"(^|\s)/\w+/")
 
 
+# What a run of each tool echoes, and a recorded transcript in which that tool refuses.
+PROOF_OF_A_PASS = {
+    "use": (("check",), "use-fail-error-line.txt"),
+    "mv": (("mv -validate pets-sat.properties", "check"), "mv-fail-bad-bounds.txt"),
+    "filmstrip": (("filmstrip fs.use",), "filmstrip-fail-reserved.txt"),
+    "tla": (("tla out",), "tla-fail-slice.txt"),
+}
+
+
+class APassNeedsProof(unittest.TestCase):
+    def test_no_tool_passes_without_text_of_its_own_that_proves_it(self):
+        self.assertEqual(set(classify_module.TOOLS), set(PROOF_OF_A_PASS))
+        banner = read_transcript("use-pass.txt").splitlines(keepends=True)[0]
+        for tool, (commands, refusal) in PROOF_OF_A_PASS.items():
+            echoes = "".join(f"run.cmd> {command}\n" for command in (*commands, classify_module.SENTINEL_COMMAND))
+            transcripts = {
+                "empty": "",
+                "banner only": banner,
+                "only echoes and the sentinel": f"{banner}{echoes}{classify_module.SENTINEL_RESULT}\nrun.cmd> \nuse> ",
+                "refusal": read_transcript(refusal),
+            }
+            for name, transcript in transcripts.items():
+                with self.subTest(tool=tool, transcript=name):
+                    status, detail = classify_module.classify(tool, transcript, False)
+                    self.assertNotEqual(status, "pass", detail)
+
+
 class Refusals(unittest.TestCase):
     def test_unknown_tool_raises_instead_of_guessing(self):
         with self.assertRaises(ValueError):

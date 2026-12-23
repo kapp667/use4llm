@@ -1,0 +1,29 @@
+-- An account whose balance is a Real. The temporal property funded reads the balance, which the
+-- plugin leaves out, so the plugin refuses the model.
+model Bank
+
+@tla(objects="1", step="new")
+class Account
+attributes
+	balance : Real init: 0.0
+operations
+	@tla(property="eventually")
+	funded() : Boolean = self.balance >= 10.0
+
+	@tla(step="call")
+	deposit()
+	begin
+		self.balance := self.balance + 10.0
+	end
+	pre belowLimit: self.balance < 50.0
+
+	@tla(step="call")
+	withdraw()
+	begin
+		self.balance := self.balance - 10.0
+	end
+	pre covered: self.balance >= 10.0
+end
+
+constraints
+context Account inv NotOverdrawn: self.balance >= 0.0

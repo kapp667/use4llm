@@ -1,0 +1,14 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> filmstrip fs.use
+Transforming model ...
+The input model contains elements with reserved names.
+
+Roles:
+* `predecessor' of association `WaggonOrder' at class `Waggon'
+* `successor' of association `WaggonOrder' at class `Waggon'
+
+The transformation is not possible until the problems are resolved.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 
