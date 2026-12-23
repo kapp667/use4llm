@@ -1,0 +1,45 @@
+@tla(init="World::boot", invariants="every-state")
+model ContractPreOfUndefined
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; insert (h, p) into Team;
+    p := new Worker; insert (h, p) into Team;
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  w : Worker
+operations
+  go(p : Worker)
+  begin
+    self.w := p
+  end
+  post was: self.w@pre.isUndefined() or self.w@pre.k@pre = 0
+  post old: self.w@pre = null or self.w@pre.hub@pre = self
+
+end
+@tla(objects="2")
+class Worker
+attributes
+  k : Integer init: 0
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label A: self.hub.go(self);
+    label B: self.hub.go(self)
+  end
+end
+association Team between
+  Hub[0..1] role hub
+  Worker[*] role staff
+end
+constraints
+context Hub inv Small: self.n < 100

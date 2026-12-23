@@ -1,0 +1,47 @@
+@tla(init="World::boot", invariants="every-state")
+model RefusePostcondition
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+    p := new Worker; p.hub := h;
+
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  last : Worker
+operations
+  @tla(step="call", param_t="1")
+  add(t : Integer)
+  begin
+    declare x : Integer;
+    x := self.n + t;
+    self.n := x;
+  end
+  pre room: self.n < 3
+  post grown: self.n = self.n@pre + t
+
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+  k : Integer init: 0
+operations
+
+  process run()
+  begin
+    declare t : Integer, x : Integer;
+    label A: self.hub.add(1)
+  end
+end
+
+constraints
+context Hub inv Small: self.n < 100

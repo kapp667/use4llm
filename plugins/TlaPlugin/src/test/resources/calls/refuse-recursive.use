@@ -1,0 +1,43 @@
+@tla(init="World::boot", invariants="every-state")
+model RefuseRecursive
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+    p := new Worker; p.hub := h;
+
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  last : Worker
+operations
+  down(t : Integer)
+  begin
+    self.n := self.n + 1;
+    if t > 0 then self.down(t - 1) end
+  end
+
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+  k : Integer init: 0
+operations
+
+  process run()
+  begin
+    declare t : Integer, x : Integer;
+    label A: self.hub.down(2)
+  end
+end
+
+constraints
+context Hub inv Small: self.n < 100

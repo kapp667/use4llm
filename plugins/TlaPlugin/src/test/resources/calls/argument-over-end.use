@@ -1,0 +1,46 @@
+@tla(init="World::boot", invariants="every-state")
+model ArgumentOverEnd
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, g : Hub, p : Worker;
+    h := new Hub; g := new Hub;
+    p := new Worker; insert (h, p) into Team; insert (h, p) into Extra;
+    p := new Worker; insert (h, p) into Team; insert (h, p) into Extra;
+  end
+end
+@tla(objects="2")
+class Hub
+attributes
+  n : Integer init: 0
+  w : Worker
+operations
+  go(x : Hub)
+  begin
+    self.n := 1
+  end
+
+end
+@tla(objects="2")
+class Worker
+attributes
+  k : Integer init: 0
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label A: self.k := 1; insert (Hub.allInstances()->any(g | g <> self.boss), self) into Extra; self.hub.go(self.boss)
+  end
+end
+association Team between
+  Hub[0..1] role hub
+  Worker[*] role staff
+end
+association Extra between
+  Hub[1] role boss
+  Worker[*] role crew
+end
+constraints
+context Hub inv Small: self.n < 100

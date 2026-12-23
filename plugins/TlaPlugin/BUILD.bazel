@@ -77,6 +77,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/CollectionKindTest.java",
         "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/EnabledNavigationTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnumerationTest.java",
         "src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java",
@@ -86,6 +87,9 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/NavigationTest.java",
         "src/test/java/org/tzi/use/tla/harness/NestedExprClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/OperationCallRefusalTest.java",
+        "src/test/java/org/tzi/use/tla/harness/OperationCallStopTest.java",
+        "src/test/java/org/tzi/use/tla/harness/OperationCallTest.java",
         "src/test/java/org/tzi/use/tla/harness/PreconditionTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcedureClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcedureRefusalsTest.java",
@@ -399,6 +403,17 @@ java_library(
 )
 
 java_library(
+    name = "test_EnabledNavigationTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/EnabledNavigationTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
     name = "test_EnabledRefusalsTest",
     testonly = True,
     srcs = [
@@ -491,6 +506,39 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/NestedExprClaimsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_OperationCallRefusalTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/OperationCallRefusalTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_OperationCallStopTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/OperationCallStopTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_OperationCallTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/OperationCallTest.java",
     ],
     deps = [
         ":test_lib",
@@ -1971,6 +2019,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_EnabledNavigationTest",
+    test_lib = ":test_EnabledNavigationTest",
+    test_class = "org.tzi.use.tla.harness.EnabledNavigationTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_EnabledRefusalsTest",
     test_lib = ":test_EnabledRefusalsTest",
     test_class = "org.tzi.use.tla.harness.EnabledRefusalsTest",
@@ -2312,6 +2401,129 @@ junit5_test(
     name = "it_NestedExprClaimsTest",
     test_lib = ":test_NestedExprClaimsTest",
     test_class = "org.tzi.use.tla.harness.NestedExprClaimsTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_OperationCallRefusalTest",
+    test_lib = ":test_OperationCallRefusalTest",
+    test_class = "org.tzi.use.tla.harness.OperationCallRefusalTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_OperationCallStopTest",
+    test_lib = ":test_OperationCallStopTest",
+    test_class = "org.tzi.use.tla.harness.OperationCallStopTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_OperationCallTest",
+    test_lib = ":test_OperationCallTest",
+    test_class = "org.tzi.use.tla.harness.OperationCallTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
@@ -3795,6 +4007,7 @@ test_suite(
         ":it_CollectionKindTest",
         ":it_CoverageTest",
         ":it_EnabledClaimsTest",
+        ":it_EnabledNavigationTest",
         ":it_EnabledRefusalsTest",
         ":it_EnumerationTest",
         ":it_ExprClaimsTest",
@@ -3804,6 +4017,9 @@ test_suite(
         ":it_LivenessClaimsTest",
         ":it_NavigationTest",
         ":it_NestedExprClaimsTest",
+        ":it_OperationCallRefusalTest",
+        ":it_OperationCallStopTest",
+        ":it_OperationCallTest",
         ":it_PreconditionTest",
         ":it_ProcedureClaimsTest",
         ":it_ProcedureRefusalsTest",

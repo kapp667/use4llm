@@ -155,7 +155,7 @@ class RefinesRefusalsTest {
 		Path model = Env.tempDir("u9-shape").resolve("Shape.use");
 		Files.writeString(model, processModel("Shape", ADD, body("label A: self.c.add(1);", "label B: self.c.n := self.c.n + 1"), REFINES));
 		assertShellRefuses(model, "Error: tla: UNKNOWN_STATEMENT Inc::run: the atomic reading of Inc::run under refines atomic "
-				+ "(a procedure call, either, with, a goto other than to the next label, or an await after the first label) is not supported.");
+				+ "(an operation call, either, with, a goto other than to the next label, or an await after the first label) is not supported.");
 	}
 
 	@Test

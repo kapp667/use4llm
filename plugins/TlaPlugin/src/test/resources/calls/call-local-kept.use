@@ -1,0 +1,44 @@
+@tla(init="World::boot", invariants="every-state")
+model CallLocalKept
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; insert (h, p) into Team;
+    p := new Worker; insert (h, p) into Team;
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  w : Worker
+operations
+  go(x : Integer)
+  begin
+    declare t : Integer;
+    if x = 0 then t := 7; self.n := self.n + 1 else t := 2; self.n := self.n + t end
+  end
+
+end
+@tla(objects="2")
+class Worker
+attributes
+  k : Integer init: 0
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label A: t := self.k; self.hub.go(t);
+    label B: self.hub.go(1); self.k := t
+  end
+end
+association Team between
+  Hub[0..1] role hub
+  Worker[*] role staff
+end
+constraints
+context Worker inv Own: self.k = 0

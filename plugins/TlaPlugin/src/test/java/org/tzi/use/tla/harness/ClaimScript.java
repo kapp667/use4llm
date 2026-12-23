@@ -10,9 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -37,6 +39,8 @@ record ClaimScript(String model, UseShell.Run run, Optional<Integer> exit, Path 
 	private static final Pattern MULTIPLICITY = Pattern.compile("Multiplicity constraint violation in association `(\\w+)':");
 	private static final Pattern MULTIPLICITY_END = Pattern.compile("\\s*at association end `(\\w+)' but .*");
 	private static final Pattern SUBSETS = Pattern.compile("Constraint 'subsets [\\w:]+' on association end (\\w+):\\w+ is violated .*");
+	private static final Pattern CONTRACT = Pattern.compile("\\[Error\\] \\d+ (precondition|postcondition)s? in operation call `(\\w+::\\w+)\\(.*\\)' does not hold:");
+	private static final Pattern CONDITION = Pattern.compile("  (\\w+): .*");
 
 	static ClaimScript of(String name) {
 		return of(name, false);
@@ -130,6 +134,26 @@ record ClaimScript(String model, UseShell.Run run, Optional<Integer> exit, Path 
 		return run.matching("Error: tla:");
 	}
 
+	/** Each contract that USE reports as failed, once, in the plugin's words: the operation and the condition. */
+	List<String> useFailedContracts() {
+		Set<String> failed = new LinkedHashSet<>();
+		String contract = null;
+		for (String line : run.lines()) {
+			Matcher header = CONTRACT.matcher(line);
+			if (header.find()) {
+				contract = header.group(2) + ": " + header.group(1) + " ";
+			} else if (line.startsWith("  call stack")) {
+				contract = null;
+			} else if (contract != null) {
+				Matcher condition = CONDITION.matcher(line);
+				if (condition.matches()) {
+					failed.add(contract + condition.group(1) + " failed");
+				}
+			}
+		}
+		return List.copyOf(failed);
+	}
+
 	Map<String, Object> verdict() {
 		try {
 			return Json.object(Files.readString(cwd.resolve("out/tla-verdict.json")));
@@ -179,6 +203,19 @@ record ClaimScript(String model, UseShell.Run run, Optional<Integer> exit, Path 
 		assertEquals(List.of("Error: tla: INVARIANT_VIOLATED " + checks.get(checks.size() - 1).get(0) + " after " + steps + " steps"), errors(),
 				run.transcript());
 		assertOutcome("invariant_violated", 12);
+	}
+
+	/** The plugin stops with this evaluation error and reports nothing else. */
+	void assertStops(String message) {
+		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + message), errors(), run.transcript());
+		assertOutcome("evaluation_error", 14);
+	}
+
+	/** USE reports one failed contract, and the plugin stops for the same condition of the same operation. */
+	void assertStopsForTheContractThatUseReports() {
+		List<String> failed = useFailedContracts();
+		assertEquals(1, failed.size(), "the contracts that USE reports as failed: " + failed + "\n" + run.transcript());
+		assertStops(failed.get(0));
 	}
 
 	/** The plugin passes on what it kept, and says that it did not cover the rest. */
