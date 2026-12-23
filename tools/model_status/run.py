@@ -86,10 +86,21 @@ def java_path(rf):
 
 
 def run_jvm(java, home, root, model, tool, timeout):
-    """One run in its own temporary folder. Returns (transcript, timed_out)."""
+    """One run in a temporary folder that is removed afterward. Returns (transcript, timed_out).
+
+    The use run starts in a copy of the model's folder, subfolders included, so that a companion script
+    finds its files by their bare names. Its own run.cmd is written into the copy and wins over a run.cmd
+    next to the model. The other tools start in an empty folder that holds only run.cmd. Either way the
+    checkout is only read: what a run writes never reaches it.
+    """
     tmp = tempfile.mkdtemp(prefix="model-status-")
     try:
-        with open(os.path.join(tmp, COMMAND_FILE), "w", encoding="utf-8") as f:
+        work = os.path.join(tmp, "work")
+        if tool == "use":
+            shutil.copytree(os.path.dirname(os.path.join(root, model)), work)
+        else:
+            os.mkdir(work)
+        with open(os.path.join(work, COMMAND_FILE), "w", encoding="utf-8") as f:
             f.write(command_file(root, model, tool, tmp))
         argv = [
             java, "-Djava.awt.headless=true", f"-Djava.io.tmpdir={tmp}",
@@ -97,7 +108,7 @@ def run_jvm(java, home, root, model, tool, timeout):
             "-nogui", "-nr", os.path.join(root, model), COMMAND_FILE,
         ]
         try:
-            done = subprocess.run(argv, cwd=tmp, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            done = subprocess.run(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, timeout=timeout, text=True, errors="replace")
         except subprocess.TimeoutExpired:
             return "", True
