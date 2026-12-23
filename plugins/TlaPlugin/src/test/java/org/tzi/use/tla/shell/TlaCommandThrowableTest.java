@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -50,6 +52,10 @@ class TlaCommandThrowableTest {
 	}
 
 	private static Path deepModel(Path cwd, String invariant) throws IOException {
+		return deepModel(cwd, "", "self.n := self.n + 1", invariant);
+	}
+
+	private static Path deepModel(Path cwd, String moreAttributes, String body, String invariant) throws IOException {
 		Path model = cwd.resolve("Deep.use");
 		Files.writeString(model, """
 				@tla(invariants="every-state")
@@ -59,11 +65,12 @@ class TlaCommandThrowableTest {
 				class C
 				attributes
 				  n : Integer init: 0
+				  %s
 				operations
 				  @tla(step="call")
 				  inc()
 				  begin
-				    self.n := self.n + 1
+				    %s
 				  end
 				  pre below: self.n < 2
 				end
@@ -71,7 +78,7 @@ class TlaCommandThrowableTest {
 				constraints
 				context C
 				  inv deep: %s
-				""".formatted(invariant));
+				""".formatted(moreAttributes, body, invariant));
 		return model;
 	}
 
@@ -120,7 +127,9 @@ class TlaCommandThrowableTest {
 	@Test
 	void C2_anOutOfMemoryErrorInTheCoreStageIsAnInternalError() throws IOException {
 		Path cwd = Env.tempDir("c2");
-		Path model = deepModel(cwd, "self.n" + " + 0".repeat(24) + " >= 0");
+		// Statements after an if are printed in each of its branches, so 24 ifs in a row give 2^24 copies of the rest.
+		String ifs = IntStream.range(0, 24).mapToObj(i -> "if self.n > " + i + " then self.b := true end").collect(Collectors.joining(";\n    "));
+		Path model = deepModel(cwd, "b : Boolean init: false", ifs, "self.n >= 0");
 		List<String> flags = List.of("-Xmx256m");
 		Map<String, Object> verdict = quietInternalError(cwd, model, flags, "tla out");
 		assertEquals("java.lang.OutOfMemoryError: Java heap space", verdict.get("message"), verdict.toString());
