@@ -1,0 +1,8 @@
+import { Dates#Date } from "Dates.use"
+import { Date } from "OtherDates.use"
+model Main
+class M
+attributes
+  a : Date
+  b : Dates#Date
+end

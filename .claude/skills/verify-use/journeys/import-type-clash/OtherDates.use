@@ -1,0 +1,5 @@
+model OtherDates
+dataType Date
+operations
+  Date(d : Integer)
+end
