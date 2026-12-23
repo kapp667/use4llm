@@ -1,0 +1,27 @@
+-- A show sells at most as many seats as it has. The check passes: TLC reaches every state.
+model Booking
+
+@tla(objects="1", step="new")
+class Show
+attributes
+	seats : Integer init: 3
+	sold : Integer init: 0
+operations
+	@tla(step="call")
+	book()
+	begin
+		self.sold := self.sold + 1
+	end
+	pre seatLeft: self.sold < self.seats
+
+	@tla(step="call")
+	cancel()
+	begin
+		self.sold := self.sold - 1
+	end
+	pre someSold: self.sold > 0
+end
+
+constraints
+context Show inv NotOversold: self.sold <= self.seats
+context Show inv NotNegative: self.sold >= 0
