@@ -1105,6 +1105,7 @@ org/tzi/use/uml/mm/MInvalidModelException.class
 org/tzi/use/uml/mm/MMInstanceGenerator.class
 org/tzi/use/uml/mm/MMPrintVisitor.class
 org/tzi/use/uml/mm/MMVisitor.class
+org/tzi/use/uml/mm/MModel$Declared.class
 org/tzi/use/uml/mm/MModel$MutableInteger.class
 org/tzi/use/uml/mm/MModel.class
 org/tzi/use/uml/mm/MModelElement.class

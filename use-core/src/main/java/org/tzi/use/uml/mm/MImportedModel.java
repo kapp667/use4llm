@@ -18,6 +18,7 @@
 package org.tzi.use.uml.mm;
 
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
+import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.type.EnumType;
 
 import java.util.ArrayList;
@@ -272,6 +273,37 @@ public class MImportedModel extends MModelElementImpl {
             c.model().classInvariants().stream().filter(inv -> inv.cls().equals(c)).forEach(invariants::add);
         }
         return invariants;
+    }
+
+    /**
+     * Returns the names of the constants of the model that this import brings in. A wildcard brings in every
+     * constant. Any other import brings in the constants that the code of its instances reads, and those that
+     * share an assumption with them.
+     */
+    public Set<String> getConstants() {
+        if (isWildcard) {
+            return model.constants().keySet();
+        }
+        Set<String> constants = new LinkedHashSet<>(instances().constants());
+        boolean grows = !constants.isEmpty();
+        while (grows) {
+            grows = false;
+            for (Expression e : model.assumptions().values()) {
+                Set<String> read = ImportedInstances.constantsReadBy(e);
+                grows |= !Collections.disjoint(read, constants) && constants.addAll(read);
+            }
+        }
+        return constants;
+    }
+
+    /**
+     * Returns the names of the assumptions of the model that this import brings in: all of them for a wildcard,
+     * otherwise those that read a constant of {@link #getConstants()}.
+     */
+    public Collection<String> getAssumptions() {
+        Set<String> constants = getConstants();
+        return model.assumptions().keySet().stream().filter(name -> isWildcard || !Collections.disjoint(
+                ImportedInstances.constantsReadBy(model.assumptions().get(name)), constants)).toList();
     }
 
     private ImportedInstances instances() {

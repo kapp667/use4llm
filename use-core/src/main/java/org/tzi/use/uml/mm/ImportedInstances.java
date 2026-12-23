@@ -30,7 +30,8 @@ import org.tzi.use.uml.sys.soil.*;
 import java.util.*;
 
 /**
- * The classes and data types that can have instances in a model because of one of its imports.
+ * The classes and data types that can have instances in a model because of one of its imports, and the
+ * constants that their code reads.
  * <p>
  * A model can create instances of what it imports by name, directly or through an imported model. An operation
  * of such a class can create instances of further classes, which the import does not name. An instance also
@@ -39,6 +40,7 @@ import java.util.*;
  */
 final class ImportedInstances extends AbstractCoverageVisitor {
     private final Set<MClassifier> classifiers = new LinkedHashSet<>();
+    private final Set<String> constants = new LinkedHashSet<>();
     private final Deque<MClassifier> unread = new ArrayDeque<>();
 
     ImportedInstances(Collection<? extends MClassifier> creatable) {
@@ -49,8 +51,19 @@ final class ImportedInstances extends AbstractCoverageVisitor {
         }
     }
 
+    /** @return the names of the constants that <code>e</code> reads */
+    static Set<String> constantsReadBy(Expression e) {
+        ImportedInstances reads = new ImportedInstances(List.of());
+        reads.read(e);
+        return reads.constants;
+    }
+
     Set<MClassifier> classifiers() {
         return classifiers;
+    }
+
+    Set<String> constants() {
+        return constants;
     }
 
     private void add(MClassifier c) {
@@ -184,6 +197,11 @@ final class ImportedInstances extends AbstractCoverageVisitor {
             case MRValueOperationCall v -> read(v.getOperationCallStatement());
             default -> throw new IllegalArgumentException("Unknown value " + value.getClass());
         }
+    }
+
+    @Override
+    public void visitConstant(ExpConstant exp) {
+        constants.add(exp.getName());
     }
 
     @Override

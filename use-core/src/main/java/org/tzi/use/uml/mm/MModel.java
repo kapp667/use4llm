@@ -74,23 +74,29 @@ public class MModel extends MModelElementImpl {
 		fReachableTypes.add(type);
 	}
 
-	/** Model constants (name to type), in declaration order. */
-	private final Map<String, org.tzi.use.uml.ocl.type.Type> fConstants = new LinkedHashMap<>();
+	/** A constant or an assumption, with the model that declares it. */
+	private record Declared<T>(T value, MModel model) {}
 
-	/** Assumptions over the constants (name to Boolean expression), in declaration order. */
-	private final Map<String, org.tzi.use.uml.ocl.expr.Expression> fAssumptions = new LinkedHashMap<>();
+	/** Model constants (name to type), in declaration order, those of the imports first. */
+	private final Map<String, Declared<org.tzi.use.uml.ocl.type.Type>> fConstants = new LinkedHashMap<>();
+
+	/**
+	 * Assumptions over the constants (name to Boolean expression), in declaration order, those of the imports
+	 * first. The name of an imported assumption is qualified (modelName#assumptionName).
+	 */
+	private final Map<String, Declared<org.tzi.use.uml.ocl.expr.Expression>> fAssumptions = new LinkedHashMap<>();
 
 	public void addConstant(String name, org.tzi.use.uml.ocl.type.Type type) {
-		fConstants.put(name, type);
+		fConstants.put(name, new Declared<>(type, this));
 	}
 
 	/** @return the type of constant <code>name</code>, or <code>null</code> if there is none. */
 	public org.tzi.use.uml.ocl.type.Type constantType(String name) {
-		return fConstants.get(name);
+		return constants().get(name);
 	}
 
 	public Map<String, org.tzi.use.uml.ocl.type.Type> constants() {
-		return Collections.unmodifiableMap(fConstants);
+		return Collections.unmodifiableMap(Maps.transformValues(fConstants, Declared::value));
 	}
 
 	private Map<MAttribute, org.tzi.use.uml.ocl.expr.Expression> fRefinement = null;
@@ -109,11 +115,21 @@ public class MModel extends MModelElementImpl {
 
 	/** @return <code>false</code> if an assumption of this name exists. */
 	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
-		return fAssumptions.putIfAbsent(name, expr) == null;
+		return fAssumptions.putIfAbsent(name, new Declared<>(expr, this)) == null;
 	}
 
 	public Map<String, org.tzi.use.uml.ocl.expr.Expression> assumptions() {
-		return Collections.unmodifiableMap(fAssumptions);
+		return Collections.unmodifiableMap(Maps.transformValues(fAssumptions, Declared::value));
+	}
+
+	/** Adds a constant or an assumption of an imported model. A second import of the same file adds it once. */
+	private static <T> void addImported(String kind, String name, Declared<T> declared, Map<String, Declared<T>> to)
+			throws MInvalidModelException {
+		Declared<T> other = to.putIfAbsent(name, declared);
+		if (other != null && !other.model().filename().equals(declared.model().filename())) {
+			throw new MInvalidModelException("Two imported models declare the " + kind + " " + StringUtil.inQuotes(name)
+					+ ": " + other.model().name() + " and " + declared.model().name() + ".");
+		}
 	}
 
 	private final Map<String, MDataType> fDataTypes;
@@ -941,7 +957,8 @@ public class MModel extends MModelElementImpl {
 	 *            The model to add.
 	 * @throws MInvalidModelException
 	 *             If a model with the same name is already imported, or another
-	 *             file that this model reaches declares the same type.
+	 *             file that this model reaches declares the same type,
+	 *             constant or assumption.
 	 */
 	public void addImportedModel(MImportedModel model) throws MInvalidModelException {
 		if (this.importedModels.containsKey(model.name())) {
@@ -951,8 +968,16 @@ public class MModel extends MModelElementImpl {
 
 		this.importedModels.put(model.name(), model);
 
-		for (MClassifier type : model.getModel().fReachableTypes) {
+		MModel source = model.getModel();
+		for (MClassifier type : source.fReachableTypes) {
 			addReachableType(type);
+		}
+		for (String name : model.getConstants()) {
+			addImported("constant", name, source.fConstants.get(name), fConstants);
+		}
+		for (String name : model.getAssumptions()) {
+			addImported("assumption", name.contains("#") ? name : source.name() + "#" + name,
+					source.fAssumptions.get(name), fAssumptions);
 		}
 	}
 
