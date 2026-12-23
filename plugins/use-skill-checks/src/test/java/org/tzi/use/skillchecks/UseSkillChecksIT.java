@@ -32,6 +32,7 @@ class UseSkillChecksIT {
 	/** The Python checks of the USE skills, each with its default scope. */
 	private static final List<String> CHECKS = List.of(
 			"verify-label-transparency/label_transparency.py",
+			"verify-shell-pause/shell_pause_check.py",
 			"verify-assert-transparency/assert_transparency.py",
 			"verify-powerset/powerset_check.py",
 			"verify-map/map_check.py",

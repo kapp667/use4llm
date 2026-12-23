@@ -139,6 +139,7 @@ use-gui/*_results.csv
 !.claude/skills/verify-process/
 !.claude/skills/verify-exit-status/
 !.claude/skills/verify-failed-call/
+!.claude/skills/verify-shell-pause/
 !.claude/skills/verify-ocl-translation/
 !.claude/skills/verify-modelvalidator/
 !.claude/skills/tla-reference/
