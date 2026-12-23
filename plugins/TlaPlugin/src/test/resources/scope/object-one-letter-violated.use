@@ -1,0 +1,27 @@
+@tla(init="C::boot", invariants="every-state")
+model ObjectOneLetterViolated
+enum D { a, b }
+@tla(objects="1")
+class C
+attributes
+  n : Integer init: 0
+  s : String init: 'C_1'
+  o : C
+  e : D init: D::a
+operations
+  boot()
+  begin
+    self.o := self
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1; self.o := null; self.e := D::b
+  end
+    pre first: self.n = 0
+end
+constraints
+context C inv Number: self.o <> self.n
+context C inv Text: self.o <> self.s and self.o <> null
+context C inv Literal: self.o <> self.e
+context C inv Mixed: Set{self.n, 2}->excludes(self.o) and Set{self.o}->excludes(self.n)

@@ -58,7 +58,7 @@ public final class LivenessClaims implements Function<CoverageRow, LiveClaim> {
 			return false;
 		}
 		var last = d.trace().get(d.trace().size() - 1).values();
-		return "(C_1 :> 2)".equals(String.valueOf(last.get("C_n")).trim()) && "(C_1 :> 2)".equals(String.valueOf(last.get("C_k")).trim());
+		return "(Object_C_1 :> 2)".equals(String.valueOf(last.get("C_n")).trim()) && "(Object_C_1 :> 2)".equals(String.valueOf(last.get("C_k")).trim());
 	}
 
 	/** e1-counter.use: the cfg names the three properties, Spec carries WF_vars(Counter_inc), TLC finds 4 distinct states and no error. */

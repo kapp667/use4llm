@@ -124,7 +124,7 @@ public final class ProcedureClaims implements Function<CoverageRow, LiveClaim> {
 	}
 
 	public static Set<String> generatedRows(Scenario s, Collection<State> states) {
-		Pattern key = Pattern.compile(s.pool() + "_(\\d+) :> ");
+		Pattern key = Pattern.compile("(?:Object_)?" + s.pool() + "_(\\d+) :> ");
 		String base = s.pool() + "_" + s.process();
 		Set<String> rows = new TreeSet<>();
 		for (State state : states) {

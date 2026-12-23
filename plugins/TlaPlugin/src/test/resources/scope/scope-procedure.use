@@ -1,0 +1,55 @@
+@tla(init="World::boot", invariants="every-state")
+model ScopeProcedure
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+    p := new Worker; p.hub := h;
+
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  last : Worker
+operations
+  add(t : Integer)
+  begin
+    self.n := self.n + t
+  end
+  clear()
+  begin
+    self.n := 0
+  end
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+  k : Integer init: 0
+operations
+
+  twice(x : Integer)
+  begin
+    label P: self.hub.add(x);
+    label Q: self.hub.clear()
+  end
+  once(x : Integer)
+  begin
+    label R: self.hub.add(x)
+  end
+  process run()
+  begin
+    declare t : Integer, x : Integer;
+    label A: if self.hub.n > 5 then self.twice(1) else self.once(1) end;
+    label B: self.k := 1
+  end
+end
+
+constraints
+context Hub inv Small: self.n < 100

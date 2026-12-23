@@ -37,7 +37,7 @@ public final class ExprClaims implements Function<CoverageRow, LiveClaim> {
 			List.of("op_use_query"), List.of("op_use_recursive"));
 
 	public static final String QUERY_ROW = "Row == \\A o \\in C : PrintT(<<C_n[o], C_fact(o, 3), C_twice(o, 2), C_fact(o, C_n[o])>>)";
-	public static final String DIV_MOD_ASSUME = "ASSUME \\A a \\in -20..20, b \\in -5..5 : PrintT(<<a, b, C_dm(C_1, a, b)>>)";
+	public static final String DIV_MOD_ASSUME = "ASSUME \\A a \\in -20..20, b \\in -5..5 : PrintT(<<a, b, C_dm(Object_C_1, a, b)>>)";
 
 	@Override
 	public LiveClaim apply(CoverageRow row) {

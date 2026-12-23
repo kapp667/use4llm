@@ -114,8 +114,8 @@ class LivenessClaimsTest {
 		LoweredModel model = resource("s5-s5-deadlock.use");
 		Deadlock deadlock = assertInstanceOf(Deadlock.class, verdict(model));
 		var last = deadlock.trace().get(deadlock.trace().size() - 1).values();
-		assertEquals("(C_1 :> 2)", last.get("C_n").trim());
-		assertEquals("(C_1 :> 2)", last.get("C_k").trim());
+		assertEquals("(Object_C_1 :> 2)", last.get("C_n").trim());
+		assertEquals("(Object_C_1 :> 2)", last.get("C_k").trim());
 		assertInstanceOf(NoError.class, verdict(model, mutation("DeadlockOff")));
 		assertClaimKillsItsMutant("b-23", "DeadlockOff");
 	}

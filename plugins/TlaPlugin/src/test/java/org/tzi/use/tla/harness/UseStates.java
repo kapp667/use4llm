@@ -30,11 +30,12 @@ import org.tzi.use.uml.mm.MModel;
 /**
  * USE's own state graph of a model: a breadth-first search with {@code step} through one shell that reads its commands from
  * a pipe. A state is the objects with their attributes, the links and the position of each process. A local of a process is
- * not part of it, and a step that asks for a choice is not supported.
+ * not part of it. A step that asks for a choice is taken once with each of them.
  */
 final class UseStates {
 	private static final Pattern PROMPT = Pattern.compile("^(use> |> )+");
 	private static final Pattern IDLE = Pattern.compile("disabled|blocked|is done");
+	private static final Pattern CHOICE = Pattern.compile("(?:: |, )(\\d+) for ");
 
 	private final Process use;
 	private final PrintStream in;
@@ -80,16 +81,26 @@ final class UseStates {
 		queue.add(List.of());
 		while (!queue.isEmpty()) {
 			List<String> path = queue.remove();
-			for (String process : processes) {
+			Deque<String> steps = new ArrayDeque<>(processes);
+			while (!steps.isEmpty()) {
+				String step = steps.remove();
 				restart(setup, path);
-				List<String> said = run("step " + process);
+				List<String> said = run("step " + step);
 				String all = String.join("\n", said);
-				if (said.stream().anyMatch(l -> l.contains("needs a choice") || l.contains("rror") && !IDLE.matcher(l).find())) {
-					fail("USE cannot run step " + process + " after " + path + ":\n" + all);
+				if (all.contains("needs a choice")) {
+					CHOICE.matcher(all).results().map(m -> step + " " + m.group(1)).distinct().forEach(steps::add);
+					continue;
+				}
+				if (said.stream().anyMatch(l -> l.contains("rror") && !IDLE.matcher(l).find())) {
+					fail("USE cannot run step " + step + " after " + path + ":\n" + all);
+				}
+				// A process that stops at an await has not moved, whatever position USE then shows for it.
+				if (said.stream().anyMatch(l -> l.startsWith("Process ") && l.contains(" blocked at "))) {
+					continue;
 				}
 				String there = observe(query);
 				if (seen.add(there)) {
-					List<String> next = Stream.concat(path.stream(), Stream.of(process)).toList();
+					List<String> next = Stream.concat(path.stream(), Stream.of(step)).toList();
 					assertAccepted(next);
 					queue.add(next);
 				}
@@ -103,8 +114,8 @@ final class UseStates {
 		for (String command : setup) {
 			run(command);
 		}
-		for (String process : path) {
-			run("step " + process);
+		for (String step : path) {
+			run("step " + step);
 		}
 	}
 

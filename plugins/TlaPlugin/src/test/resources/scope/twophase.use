@@ -1,0 +1,227 @@
+@tla(init="World::setup", invariants="every-state")
+model TwoPhaseCommit
+
+enum ParticipantStatus { working, prepared, committed, aborted }
+enum ManagerStatus { init, committed, aborted }
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare v_tm : TransactionManager, v_rm1 : ResourceManager, v_rm2 : ResourceManager, v_rm3 : ResourceManager;
+    v_tm := new TransactionManager;
+    v_rm1 := new ResourceManager;
+    v_rm2 := new ResourceManager;
+    v_rm3 := new ResourceManager;
+    insert (v_tm, v_rm1) into Participation;
+    insert (v_tm, v_rm2) into Participation;
+    insert (v_tm, v_rm3) into Participation
+  end
+end
+
+@tla(objects="3")
+class ResourceManager
+attributes
+  status : ParticipantStatus init: ParticipantStatus::working
+  announcedPrepared : Boolean init: false
+operations
+  prepare()
+  begin
+    self.status := ParticipantStatus::prepared;
+    self.announcedPrepared := true
+  end
+    pre isWorking: self.status = ParticipantStatus::working
+    post Prepared: self.status = ParticipantStatus::prepared and self.announcedPrepared
+
+  chooseToAbort()
+  begin
+    self.status := ParticipantStatus::aborted
+  end
+    pre isWorking: self.status = ParticipantStatus::working
+    post AbortedInSilence: self.status = ParticipantStatus::aborted and not self.announcedPrepared
+
+  rcvCommitMsg()
+  begin
+    self.status := ParticipantStatus::committed
+  end
+    pre commitAnnounced: self.manager.status = ManagerStatus::committed
+    post Committed: self.status = ParticipantStatus::committed
+
+  rcvAbortMsg()
+  begin
+    self.status := ParticipantStatus::aborted
+  end
+    pre abortAnnounced: self.manager.status = ManagerStatus::aborted
+    post Aborted: self.status = ParticipantStatus::aborted
+
+  process run()
+  begin
+    label Act: while true do
+      either await self.status = ParticipantStatus::working; self.prepare()
+      | await self.status = ParticipantStatus::working; self.chooseToAbort()
+      | await self.manager.status = ManagerStatus::committed; self.rcvCommitMsg()
+      | await self.manager.status = ManagerStatus::aborted; self.rcvAbortMsg()
+      end
+    end
+  end
+end
+
+-- The status of the transaction manager is also its announcement: the two always agree.
+@tla(objects="1")
+class TransactionManager
+attributes
+  status : ManagerStatus init: ManagerStatus::init
+operations
+  canRecord(rm : ResourceManager) : Boolean =
+    self.status = ManagerStatus::init and rm.announcedPrepared
+
+  rcvPrepared(rm : ResourceManager)
+  begin
+    if self.recorded->excludes(rm) then insert (self, rm) into Recorded end
+  end
+    pre permitted: self.canRecord(rm)
+    post IsRecorded: self.recorded = self.recorded@pre->including(rm)
+
+  canCommit() : Boolean =
+    self.status = ManagerStatus::init and self.recorded = self.participants
+
+  commit()
+  begin
+    self.status := ManagerStatus::committed
+  end
+    pre permitted: self.canCommit()
+    post Committed: self.status = ManagerStatus::committed
+
+  abort()
+  begin
+    self.status := ManagerStatus::aborted
+  end
+    pre isInit: self.status = ManagerStatus::init
+    post Aborted: self.status = ManagerStatus::aborted
+
+  process run()
+  begin
+    label Act: while true do
+      either
+        with rm in self.participants do
+          await self.canRecord(rm);
+          self.rcvPrepared(rm)
+        end
+      | await self.canCommit(); self.commit()
+      | await self.status = ManagerStatus::init; self.abort()
+      end
+    end
+  end
+end
+
+association Participation between
+  TransactionManager[1] role manager
+  ResourceManager[1..*] role participants
+end
+
+association Recorded between
+  TransactionManager[0..1] role recorder
+  ResourceManager[*] role recorded subsets participants
+end
+
+constraints
+
+context tm : TransactionManager
+  inv NoDeadlock:
+    tm.oclIsEnabled() or tm.participants->exists(rm | rm.oclIsEnabled())
+
+  inv TPTypeOK:
+    tm.status.isDefined()
+    and tm.participants->includesAll(tm.recorded)
+    and tm.participants->forAll(rm | rm.status.isDefined() and rm.announcedPrepared.isDefined())
+
+context rm1, rm2 : ResourceManager
+  inv Consistent:
+    not (rm1.status = ParticipantStatus::aborted and rm2.status = ParticipantStatus::committed)
+
+-- FollowsCommitRule is a property of every step, so it is a postcondition of every operation.
+
+context ResourceManager::prepare()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context ResourceManager::chooseToAbort()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context ResourceManager::rcvCommitMsg()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context ResourceManager::rcvAbortMsg()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context TransactionManager::rcvPrepared(rm : ResourceManager)
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context TransactionManager::commit()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))
+
+context TransactionManager::abort()
+  post FollowsCommitRule:
+    let moved : Set(ResourceManager) = ResourceManager.allInstances()->select(m | m.status <> m.status@pre) in
+    moved->size() <= 1 and moved->forAll(m |
+      (m.status@pre = ParticipantStatus::working and m.status = ParticipantStatus::prepared)
+      or (m.status@pre = ParticipantStatus::prepared and m.status = ParticipantStatus::committed
+        and ResourceManager.allInstances()->forAll(o |
+          o.status@pre = ParticipantStatus::prepared or o.status@pre = ParticipantStatus::committed))
+      or ((m.status@pre = ParticipantStatus::working or m.status@pre = ParticipantStatus::prepared)
+        and m.status = ParticipantStatus::aborted
+        and ResourceManager.allInstances()->forAll(o | o.status@pre <> ParticipantStatus::committed)))

@@ -1,0 +1,47 @@
+@tla(init="World::boot", invariants="every-state")
+model ScopeSettingsStep
+@tla(objects="1")
+class World
+operations
+  boot()
+  begin
+    declare h : Hub, p : Worker;
+    h := new Hub;
+    p := new Worker; p.hub := h;
+    p := new Worker; p.hub := h;
+
+  end
+end
+@tla(objects="1")
+class Hub
+attributes
+  n : Integer init: 0
+  last : Worker
+operations
+  add(t : Integer)
+  begin
+    self.n := self.n + t
+  end
+  @tla(step="call")
+  clear()
+  begin
+    self.n := 0
+  end
+end
+@tla(objects="2")
+class Worker
+attributes
+  hub : Hub
+  k : Integer init: 0
+operations
+
+  process run()
+  begin
+    declare t : Integer, x : Integer;
+    label A: self.hub.add(1);
+    label B: if self.hub.n > 9 then self.hub.clear() end
+  end
+end
+
+constraints
+context Hub inv Small: self.n < 100

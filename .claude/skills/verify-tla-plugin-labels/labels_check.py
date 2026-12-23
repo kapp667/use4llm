@@ -115,7 +115,7 @@ def parse_tla_states(dot_text, awaits):
             continue
         vals = []
         for a in ATTRS:
-            v = re.search(rf"S_{a} = \(S_1 :> (\w+)\)", label)
+            v = re.search(rf"S_{a} = \(Object_S_1 :> (\w+)\)", label)
             vals.append(None if v is None or v.group(1) == "Undef" else int(v.group(1)))
         pcs = re.search(r"S_body_pc = (?:<<(.*?)>>|\((.*?)\))", label)
         if pcs.group(1) is not None:

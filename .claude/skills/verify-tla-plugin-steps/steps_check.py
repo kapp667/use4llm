@@ -152,27 +152,27 @@ def tla_state(s):
     n, b, d, link = s
     nv = "Undef" if n == UNDEF else str(n)
     bv = "Undef" if b == UNDEF else ("TRUE" if b == "T" else "FALSE")
-    dv = "{D_1}" if d else "{}"
-    lv = "{<<C_1, D_1>>}" if link else "{}"
+    dv = "{Object_D_1}" if d else "{}"
+    lv = "{<<Object_C_1, Object_D_1>>}" if link else "{}"
     return f"St({nv}, {bv}, {dv}, {lv})"
 
 
 def judge_module(chunkname, action, sts):
     init = " \\/ ".join(tla_state(s) for s in sts) if sts else "FALSE"
     return (f"---- MODULE J ----\nEXTENDS {chunkname}\n"
-            "St(nv, bv, dv, lv) == (C = {C_1}) /\\ (D = dv) /\\ (C_n = [o \\in {C_1} |-> nv]) /\\ "
-            "(C_b = [o \\in {C_1} |-> bv]) /\\ (CD = lv)\n"
+            "St(nv, bv, dv, lv) == (C = {Object_C_1}) /\\ (D = dv) /\\ (C_n = [o \\in {Object_C_1} |-> nv]) /\\ "
+            "(C_b = [o \\in {Object_C_1} |-> bv]) /\\ (CD = lv)\n"
             f"VARIABLE k\nInitJ == (k = 0) /\\ ({init})\n"
             f"SpecJ == InitJ /\\ [][(k = 0) /\\ (k' = 1) /\\ {action}]_<<vars, k>>\n====\n")
 
 
 def read_tla_state(label):
-    n = re.search(r"C_n = \(C_1 :> (\w+)\)", label).group(1)
-    b = re.search(r"C_b = \(C_1 :> (\w+)\)", label).group(1)
+    n = re.search(r"C_n = \(Object_C_1 :> (\w+)\)", label).group(1)
+    b = re.search(r"C_b = \(Object_C_1 :> (\w+)\)", label).group(1)
     d = re.search(r"/\\\\ D = \{(.*?)\}", label).group(1)
     link = re.search(r"CD = \{(.*?)\}(?:\\n|$)", label).group(1)
     return (UNDEF if n == "Undef" else int(n), UNDEF if b == "Undef" else ("T" if b == "TRUE" else "F"),
-            0 if not d else 1, 0 if not link else (1 if link == "<<C_1, D_1>>" else "other:" + link))
+            0 if not d else 1, 0 if not link else (1 if link == "<<Object_C_1, Object_D_1>>" else "other:" + link))
 
 
 def read_dot(text):

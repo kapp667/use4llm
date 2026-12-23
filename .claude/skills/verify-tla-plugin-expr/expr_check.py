@@ -165,7 +165,7 @@ def run_invariants(home, tlc_jar, folder):
             findings.append(f"InvN {name}: USE says it {'holds' if holds else 'is violated'}, against the name of this check")
     cfg = open(os.path.join(folder, "out", "InvN.cfg"), encoding="utf-8").read()
     findings += [f"InvN {name}: the configuration does not check it" for name in names if f"INVARIANT {name}\n" not in cfg]
-    alive = " , ".join(f"IF C_{k} \\in C THEN C_n[C_{k}] ELSE -1" for k in (1, 2))
+    alive = " , ".join(f"IF Object_C_{k} \\in C THEN C_n[Object_C_{k}] ELSE -1" for k in (1, 2))
     row = f'Row == PrintT(<<"row", {alive}, <<{", ".join(names)}>>>>)\n'
     tla = open(spec, encoding="utf-8").read().replace("\n====", "\n" + row + "====")
     os.makedirs(os.path.join(folder, "tlc"), exist_ok=True)
@@ -479,7 +479,7 @@ def run_chunk(home, tlc_jar, folder, kind, idx, exprs, states=STATES):
             findings.append(f"{name}: no operator C_q{i} in the generated spec")
             return findings, 0
         args = "".join(", " + a.strip()[3:] for a in m.group(1).split(",")[1:])
-        rows.append(f'PrintT(<<C_n[C_1], "q{i}", C_q{i}(C_1{args})>>)')
+        rows.append(f'PrintT(<<C_n[Object_C_1], "q{i}", C_q{i}(Object_C_1{args})>>)')
     groups = [rows[i:i + 25] for i in range(0, n, 25)]
     row = "".join(f"Row{g} == " + " /\\ ".join(rows_) + "\n" for g, rows_ in enumerate(groups))
     row += "Row == (C = {}) \\/ (" + " /\\ ".join(f"Row{g}" for g in range(len(groups))) + ")\n"
