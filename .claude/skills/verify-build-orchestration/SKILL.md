@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `6e4d0fb9`. It merges the branch that fixes the false passes of the TLA+ plugin, at `12958a4d`, into the branch that adds `verify-annotations`, and neither side's sync commit covers both changes. In `build/model.toml`, the USE skill checks also read `.claude/skills/verify-annotations/**`. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached`, `test-size-too-big` and `no-lost-guarantee` with the base `12958a4d` pass, and so does `ci/rerun-scope.sh`. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree. No journey's steps changed.
+Sync commit: `ca5aab37`. It merges the plugin branch at `b0fb53d7`, which sizes `TlaCommandThrowableTest` `medium`, into the branch that adds `verify-annotations`. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `b0fb53d7` pass, and so does `ci/rerun-scope.sh`. No journey's steps changed.
+
+On the branch side of the merge, the sync commit was `6e4d0fb9`. It merges the branch that fixes the false passes of the TLA+ plugin, at `12958a4d`, into the branch that adds `verify-annotations`, and neither side's sync commit covers both changes. In `build/model.toml`, the USE skill checks also read `.claude/skills/verify-annotations/**`. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached`, `test-size-too-big` and `no-lost-guarantee` with the base `12958a4d` pass, and so does `ci/rerun-scope.sh`. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree. No journey's steps changed.
 
 On the other side of the merge, the sync commit was `59adca42`. It sizes `TlaCommandThrowableTest` `medium`, because it took 56.8 s of its 60 s in a CI run (#371). `granularity-upward-edge` and `no-lost-guarantee` do not read a size.
 
