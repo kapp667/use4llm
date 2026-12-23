@@ -111,7 +111,7 @@ def check_workflow(path, text, errors, outside_rows):
                 body):
             errors.append(f"{name}: job {job} does not upload the test attempts with if: always()")
         check_host_tests(name, job, body, errors)
-        if name in ("pr.yml", "full.yml", "upstream-intake.yml"):
+        if name in ("pr.yml", "full.yml", "upstream-intake.yml", "model-status.yml"):
             for step in steps(body):
                 for cmd in run_lines(step):
                     if not cmd.startswith("bazel ") and (name, job, step_name(step), cmd) not in outside_rows:
