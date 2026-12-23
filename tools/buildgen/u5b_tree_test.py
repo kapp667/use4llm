@@ -1,6 +1,6 @@
 """Lot B of U5 (spec 3): the prototype CI under Bazel. The model keys, the hand-written package and its target, the file
 name that no label accepts, the workflow, and the output pruning of `tla-ci.sh`, which runs here on a tree of stub steps
-(the real steps need a USE home, TLC and about 13 minutes; the target `tla_ci_test` runs them). Same host step and same
+(the real steps need a USE home and TLC; the `tla_ci` targets run them). Same host step and same
 helpers as u5_tree_test.
 """
 import os
@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.buildgen.u4_tree_test import ROOT, exists, git, model, named_calls, read
+from tools.buildgen.u4_tree_test import ROOT, exists, git, model, read
 
 PROTO = "prototypes/use-to-tla"
 TLA_CI = f"{PROTO}/ci/tla-ci.sh"
@@ -47,11 +47,9 @@ class Downloads(unittest.TestCase):
 
 
 class Package(unittest.TestCase):
-    def test_b1_the_prototype_ci_is_one_enormous_test_in_the_pr_gate(self):
-        calls = named_calls(read(f"{PROTO}/BUILD.bazel"))
-        self.assertEqual([c["_rule"] for c in calls["tla_ci_test"]], ["tla_ci_test"])
-        self.assertEqual(calls["tla_ci_test"][0].get("size"), "enormous")
-        self.assertIn("gate-pr", calls["tla_ci_test"][0].get("tags", []))
+    def test_b1_every_test_of_the_prototype_ci_is_in_the_pr_gate(self):
+        for t in tla_ci_targets():
+            self.assertIn("gate-pr", t["tags"], t["name"])
 
     def test_b15_no_file_of_the_prototype_folder_has_a_colon_in_its_name(self):
         # A label refuses `:` in a target name; the stray file `...wrreplay.cmd):s.index(if` broke `//prototypes/use-to-tla`.
@@ -103,12 +101,31 @@ def stub_tree(tmp):
     return os.path.join(ci, "tla-ci.sh"), bindir
 
 
-def run_ci(keep=False, fail=""):
+def tla_ci_targets():
+    """The attributes of each tla_ci_test target. The BUILD file is also valid Python, so it runs here on stub rules."""
+    targets = []
+
+    def refuse(message):
+        raise ValueError(message)
+
+    rules = {"load": lambda *a: None, "glob": lambda *a, **k: [], "filegroup": lambda **k: None, "fail": refuse,
+             "tla_ci_test": lambda **k: targets.append(k)}
+    exec(compile(read(f"{PROTO}/BUILD.bazel"), "BUILD.bazel", "exec"), rules)
+    return targets
+
+
+def run_ci(keep=False, fail="", only=(), skip=(), planted=""):
     tmp = os.path.realpath(tempfile.mkdtemp(prefix="tla-ci-", dir=os.environ.get("TEST_TMPDIR")))
     script, bindir = stub_tree(tmp)
+    if planted:
+        with open(script, encoding="utf-8") as f:
+            text = f.read()
+        with open(script, "w", encoding="utf-8") as f:
+            f.write(text.replace("\nstep coverage ", f"\nstep {planted} true\nstep coverage ", 1))
     out = os.path.join(tmp, "out")
     env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": tmp, "USE_FORK": tmp, "USE_RELEASE": tmp, "TLA2TOOLS": tmp,
-           "TLA_STUB_OUT": out, "TLA_STUB_FAIL": fail}
+           "TLA_STUB_OUT": out, "TLA_STUB_FAIL": fail,
+           "TLA_CI_ONLY": " ".join(only), "TLA_CI_SKIP": " ".join(skip)}
     if keep:
         env["TLA_CI_KEEP"] = "1"
     p = subprocess.run(["bash", script, out], env=env, capture_output=True, text=True, timeout=120)
@@ -116,6 +133,31 @@ def run_ci(keep=False, fail=""):
                       for d, _, fs in os.walk(out) for f in fs if f == "payload.txt")
     logs = sorted(f for f in os.listdir(out) if f.endswith(".log"))
     return p, payloads, logs
+
+
+def passed(stdout):
+    return re.findall(r"^PASS (\S+)", stdout, re.M)
+
+
+class Split(unittest.TestCase):
+    def runs(self, planted=""):
+        """The targets that run each step, by the name of the step."""
+        runs = {}
+        for t in tla_ci_targets():
+            p, _, _ = run_ci(only=t.get("only", ()), skip=t.get("skip", ()), planted=planted)
+            self.assertEqual(p.returncode, 0, t["name"] + p.stdout + p.stderr)
+            for step in passed(p.stdout):
+                runs.setdefault(step, []).append(t["name"])
+        return runs
+
+    def test_each_step_of_the_script_runs_in_exactly_one_target(self):
+        runs = self.runs()
+        self.assertEqual(sorted(runs), sorted(passed(run_ci()[0].stdout)))
+        self.assertEqual({s: t for s, t in runs.items() if len(t) != 1}, {})
+        self.assertEqual(runs["probe_check"], runs["probe"], "probe_check reads the output of probe")
+
+    def test_a_step_that_no_target_lists_runs_in_tla_ci_test(self):
+        self.assertEqual(self.runs(planted="planted")["planted"], ["tla_ci_test"])
 
 
 class Pruning(unittest.TestCase):
