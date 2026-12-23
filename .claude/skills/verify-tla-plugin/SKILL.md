@@ -126,6 +126,20 @@ Both models are copies, in each journey's `in/`, of the test models of `TlaComma
 
 The seven journeys that pass a `tla -check` (`constants-check-passes`, `labelled-body-lowered`, `process-lowered`, `choice-lowered`, `procedure-lowered`, `expr-core-checked` and `map-checked`) each gained the one scope line. `choice-lowered` and `map-checked` also have other `Pick` and `MapAttr` files, because a quantifier over a collection that can be undefined is now written `IF set = Undef THEN Undef ELSE ...` (#252). Their distinct-state counts, 8 and 12, did not change.
 
+## Live check of settings that the plugin does not read
+
+The journey `setting-not-read` loads `not-read.use`, which has `@tal(property="eventually")`, `@atl(stpe="call")` and `@Monitor(...)`. `tla` prints one `SETTING_NOT_READ` line for `@tal` and one for the key `stpe`, and none for `@Monitor`. The journey then opens `listed.use`, the same model with the two settings in `@tla`. `tla -check -tlc` passes, prints `tla: other annotations @Monitor on C::done` and writes `"other_annotations":["@Monitor on C::done"]` to `tla-verdict.json`. The `-q` run exits 4.
+
+The expectation was read against the PS spec before it was copied, the contents of the two verdict files included. The journey was run on five jars, each with one line of a scratch copy changed, and it fails on all of them.
+
+- `SettingsParser` with no test of the distance to `tla`: the line for `@tal` gives the reason `holds the setting property="eventually"`.
+- `SettingsTable.known` with no near keys: the line for `stpe` is missing.
+- `SettingsParser` that adds nothing to the list: the console line and the field `other_annotations` are missing.
+- `Reporter.otherAnnotations` that prints nothing: the console line is missing.
+- `SpecWriter` that leaves the field out: the sha256 of `out/listed/tla-verdict.json` differs.
+
+It passes on the unbroken jar. The JUnit classes `AnnotationNameShellTest`, `OtherAnnotationShellTest` and `SettingPlaceShellTest` cover the other names, keys, values and elements.
+
 ## CI entry
 
 `ci.sh <USE home> <plugin jar> <tla2tools.jar> <work dir>` runs the check with no agent. In CI, `TlaPluginSkillsIT` of `plugins/TlaPlugin/checks` runs it as the Bazel test `//plugins/TlaPlugin/checks:it_TlaPluginSkillsIT`, one dynamic test per skill folder.
@@ -155,9 +169,9 @@ The expectations were read against the U12 spec before they were copied. Each jo
 | File | Covered part |
 |---|---|
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java` | `performCommand`, its catch of every throwable and `stageOf`, `run`, `refuse`, `clear` and its refusal, the argument parser and the usage error (its usage line only: the deleted verdict file is judged by `verify-tla-plugin-pipeline`) |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines, the scope line and the status of each refusal |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java` | the refusal, `deleted` and `internal` lines, the line of other annotations, the scope line and the status of each refusal |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java` | `clear`, `generatedFiles`, `unwritable`, the generated header and the verdict file |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read` | the `NO_MODEL` and `CONSTANTS_UNSET` refusals, the `SETTING_NOT_READ` refusals and the list of other annotations that `setting-not-read` prints, `Lowering`, and the lowering refusals that the journeys print (`StateLowering`, `BodyLowering`, `ExprLowering`, `Refusals`) |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java` | the spec and cfg written for `probe-constants.use`, proved by the sha256 of the files of `constants-check-passes`, and `ENABLED` in an invariant, proved by the sha256 of the files of `enabled-invariant-violated` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java` | the refusals `REFINES_NON_PROCESS_STEP`, printed by `refines-non-process-step`, and `ENABLED_OF_REFUSED_STEP`, printed by `enabled-refused` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/tlc/TlcRunner.java` | the report of a violated refinement, printed by `refines-violated`, and the distinct-state and initial-state counts that the scope line prints |

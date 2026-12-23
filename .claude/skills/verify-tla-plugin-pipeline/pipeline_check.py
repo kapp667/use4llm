@@ -586,11 +586,16 @@ def slice_case(case, work, home, tlc_jar):
 
 
 # The usage cases of spec 15c. A usage error deletes `tla-verdict.json` in every word of the line that may name a
-# folder (a word that does not start with a dash and is not the value of -tlc), writes no file, and exits 4. A failed
-# delete adds OUTPUT_UNWRITABLE after TLA_USAGE. Each row: name, the line, the folders whose verdict file goes, the
-# folders whose verdict file stays, the folder whose delete fails, the folder that does not exist and must stay absent.
+# folder (a word that does not start with a dash and is not the value of -tlc), writes no file, and exits 4. The -q run
+# prints the same error lines, because no verdict file gives the reason. A failed delete adds OUTPUT_UNWRITABLE after
+# TLA_USAGE. Each row: name, the line, the folders whose verdict file goes, the folders whose verdict file stays, the
+# folder whose delete fails, the folder that does not exist and must stay absent.
 USAGE_LINE = "tla: TLA_USAGE {}: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>"
-USAGE_REASON = {"two-folders": "second output folder other", "timeout-no-bound": "-timeout without a value"}
+USAGE_REASON = {
+    "two-folders": "second output folder other",
+    "timeout-no-bound": "-timeout without a value",
+    "option-as-value": "-tlc followed by -check, not by a value",
+}
 STALE_VERDICT = '{"schema":1,"model":"ConstProbe","outcome":"pass","exit_status":0,"distinct_states":4,"initial_states":1}\n'
 USAGE_CASES = (
     ("unknown-option", "tla -x out", ("out",), (), None, None),
@@ -599,6 +604,7 @@ USAGE_CASES = (
     ("tlc-value-kept", "tla -tlc keep -x out", ("out",), ("keep",), None, None),
     ("delete-fails", "tla -x out", (), (), "out", None),
     ("absent-folder", "tla -x ghost", (), (), None, "ghost"),
+    ("option-as-value", "tla -tlc -check out", ("out",), (), None, None),
 )
 
 
@@ -631,9 +637,9 @@ def usage_setup(run, case):
 
 
 def usage_case(case, work, home):
-    """Runs one usage case twice (a transcript, then a `-q` exit status) and returns its findings as (case, condition,
-    why): the usage line and nothing else, exit 4, the verdict file gone in each named folder, every other file
-    unchanged, no file written, and no folder created."""
+    """Runs one usage case twice (a transcript, then a `-q` run) and returns its findings as (case, condition,
+    why): the usage line and nothing else in both runs, exit 4, the verdict file gone in each named folder, every other
+    file unchanged, no file written, and no folder created."""
     name, line, gone, kept, blocked, absent = case
     run = work / f"usage-{name}"
     before = usage_setup(run, case)
@@ -641,12 +647,14 @@ def usage_case(case, work, home):
     after = {n: tree(run / n) for n in before}
     created = bool(absent) and (run / absent).exists()
     usage_setup(run, case)
-    exit_q, _ = use(run, home, True)
+    exit_q, quiet = use(run, home, True)
     found = []
     tla = [l[l.index("tla: ") :] for l in lines if "tla: " in l]
     want = [USAGE_LINE.format(USAGE_REASON.get(name, "unknown option -x"))] + ([UNWRITABLE.replace("out:", f"{blocked}:")] if blocked else [])
     if tla != want:
         found.append(("usage", f"error lines {tla}, expected {want}"))
+    if quiet != [f"Error: {w}" for w in want]:
+        found.append(("usage", f"-q run printed {quiet}, expected the lines {want} and nothing else"))
     if exit_q != OUTCOME_STATUS["refused"]:
         found.append(("usage", f"-q run exited {exit_q}, expected {OUTCOME_STATUS['refused']}"))
     for folder, files in before.items():

@@ -1,0 +1,14 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out/refused
+Error: tla: SETTING_NOT_READ C::done: annotation '@tal' is close to '@tla', the one annotation that the plugin reads
+Error: tla: SETTING_NOT_READ C::inc: annotation '@atl' holds the key 'stpe', which is close to 'step', a setting that the plugin reads in '@tla' only
+cmds.cmd> open <run>/listed.use
+compiling specification...
+done
+Model Listed (0 data types, 1 class, 0 associations, 1 invariant, 3 operations, 1 pre-/postcondition, 0 state machines)
+cmds.cmd> tla -check -tlc <tla2tools.jar> out/listed
+tla: slice removed=none omitted=none
+tla: other annotations @Monitor on C::done
+tla: scope actions=C_inc invariants=ok properties=Always_C_done never_enabled=none distinct_states=3 initial_states=1
+cmds.cmd> 
+use> 
