@@ -82,6 +82,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/GeneratedActionsTest.java",
         "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/NestedExprClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/PreconditionTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcedureClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcedureRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ProcessClaimsTest.java",
@@ -89,6 +90,7 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/RefinesRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/UnboundVariableTest.java",
+        "src/test/java/org/tzi/use/tla/harness/UndefinedValueTest.java",
         "src/test/java/org/tzi/use/tla/model/DriftTest.java",
         "src/test/java/org/tzi/use/tla/model/SelfModelGeneratorTest.java",
         "src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java",
@@ -445,6 +447,17 @@ java_library(
 )
 
 java_library(
+    name = "test_PreconditionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/PreconditionTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
     name = "test_ProcedureClaimsTest",
     testonly = True,
     srcs = [
@@ -515,6 +528,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/UnboundVariableTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UndefinedValueTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/UndefinedValueTest.java",
     ],
     deps = [
         ":test_lib",
@@ -2078,6 +2102,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_PreconditionTest",
+    test_lib = ":test_PreconditionTest",
+    test_class = "org.tzi.use.tla.harness.PreconditionTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_ProcedureClaimsTest",
     test_lib = ":test_ProcedureClaimsTest",
     test_class = "org.tzi.use.tla.harness.ProcedureClaimsTest",
@@ -2339,6 +2404,47 @@ junit5_test(
     name = "it_UnboundVariableTest",
     test_lib = ":test_UnboundVariableTest",
     test_class = "org.tzi.use.tla.harness.UnboundVariableTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_UndefinedValueTest",
+    test_lib = ":test_UndefinedValueTest",
+    test_class = "org.tzi.use.tla.harness.UndefinedValueTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
@@ -3323,6 +3429,7 @@ test_suite(
         ":it_GeneratedActionsTest",
         ":it_LivenessClaimsTest",
         ":it_NestedExprClaimsTest",
+        ":it_PreconditionTest",
         ":it_ProcedureClaimsTest",
         ":it_ProcedureRefusalsTest",
         ":it_ProcessClaimsTest",
@@ -3330,6 +3437,7 @@ test_suite(
         ":it_RefinesRefusalsTest",
         ":it_StepClaimsTest",
         ":it_UnboundVariableTest",
+        ":it_UndefinedValueTest",
         ":it_SelfModelGeneratorTest",
         ":it_SelfModelUseTest",
         ":it_AllowListTest",

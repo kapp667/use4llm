@@ -109,4 +109,11 @@ class ProcedureRefusalsTest {
 	void C10_aProcedureCallInAWithBodyRemovesItsOperationFromTheSlice() throws IOException {
 		Removals.assertSliced(ChoiceJudges.modelFile("models/refuse-call-in-with.use"), RefusalCode.UNKNOWN_STATEMENT, "P::run");
 	}
+
+	@Test
+	void P10_aProcedureThatBreaksALabellingRuleOfUseIsRefusedWithUsesReason() {
+		List<Refusal> refusals = ProcedureClaims.refusalsOf(Env.resource("models/refuse-label-after-if.use"), Set.of());
+		assertTrue(refusals.stream().anyMatch(r -> r.code() == RefusalCode.UNKNOWN_STATEMENT && r.site().element().equals("P::go")
+				&& r.message().contains("the statement after an if that holds a label or a goto must be labelled")), refusals.toString());
+	}
 }
