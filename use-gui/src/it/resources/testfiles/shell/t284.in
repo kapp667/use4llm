@@ -1,0 +1,7 @@
+!create b : B
+!create c : C
+?B.allInstances()->size() + C.allInstances()->size()
+*-> 2 : Integer
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.

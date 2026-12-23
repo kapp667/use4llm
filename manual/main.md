@@ -355,6 +355,10 @@ an external model found under the path `imports/Dates.use` and using it in the c
 (does not apply if the wildcard operator is used).
 - Imported element identifiers must be unique to the model that includes them.
 - Circular Imports `(model A -> model B -> model A)` are not permitted by the compiler.
+- A model whose import has an error does not load. USE prints the errors of the imported file, then one error for
+the importing model at the position of its name. That error names the path in the import statement, for example
+`User.use:3:6: Could not import model at specified file path: imports/Dates.use. The imported model has errors.`
+The same rule holds for a file that is imported by an imported file.
 - The file path of referenced models may be specified as an absolute path or relative to the file path
 of the model importing them.
 - The uniqueness of identifiers is only enforced between a model and its direct imports, therefore access to

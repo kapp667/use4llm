@@ -1,0 +1,6 @@
+model Loaded
+
+class Counter
+attributes
+  n : Integer
+end

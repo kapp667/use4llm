@@ -1,0 +1,13 @@
+!create a : A
+!create b : B
+!create c : C
+!b.day := t283_day#Day(3)
+!c.day := t283_day#Day(3)
+?a.same(b, c)
+*-> true : Boolean
+!c.day := t283_day#Day(4)
+?a.same(b, c)
+*-> false : Boolean
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
