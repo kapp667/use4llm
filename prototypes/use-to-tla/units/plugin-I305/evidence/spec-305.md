@@ -1,6 +1,6 @@
 # Spec 305: a variable with no binding becomes Undef
 
-Goal: the plugin gives USE's answer or refuses with a message. Base: a17157f0. Models: `models/<name>/m.use`, with USE's script in `use.cmd` where USE is the judge. Command: `tla -check -tlc <jar> out`. Exit codes are read under `-q`: 0 pass, 3 partial pass, 4 refusal or unknown TLC output, 12 violated invariant.
+Goal: the plugin gives USE's answer or refuses with a message. Base: 912945c1. Models: `models/<name>/m.use`, with USE's script in `use.cmd` where USE is the judge. Command: `tla -check -tlc <jar> out`. Exit codes are read under `-q`: 0 pass, 3 partial pass, 4 refusal or unknown TLC output, 12 violated invariant.
 
 ## 1. Behavior today (measured)
 
