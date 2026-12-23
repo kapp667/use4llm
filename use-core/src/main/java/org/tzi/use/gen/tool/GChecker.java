@@ -65,7 +65,7 @@ public class GChecker implements IGChecker {
     
     public GChecker(MModel model, GGeneratorArguments args) {
         fCheckStructure = args.checkStructure();
-        Collection<MClassInvariant> invs = model.classInvariants();
+        Collection<MClassInvariant> invs = model.getClassInvariantsIncludingImports();
         fInvariantStatistics = new GInvariantStatistic[invs.size()];
         
         int index = 0;

@@ -1077,6 +1077,7 @@ org/tzi/use/uml/
 org/tzi/use/uml/mm/
 org/tzi/use/uml/mm/Annotatable.class
 org/tzi/use/uml/mm/GeneratorModelFactory.class
+org/tzi/use/uml/mm/ImportedInstances.class
 org/tzi/use/uml/mm/MAggregationKind.class
 org/tzi/use/uml/mm/MAssociation.class
 org/tzi/use/uml/mm/MAssociationClass.class

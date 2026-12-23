@@ -20,7 +20,12 @@ package org.tzi.use.uml.mm;
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
 import org.tzi.use.uml.ocl.type.EnumType;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,6 +39,7 @@ public class MImportedModel extends MModelElementImpl {
     private final MModel model;
     private final Boolean isWildcard;
     private final Set<String> elementIdentifiers;
+    private ImportedInstances instances;
 
     public MImportedModel(MModel model, Boolean isWildcard, Set<String> elementIdentifiers) {
         super(model.name());
@@ -253,14 +259,37 @@ public class MImportedModel extends MModelElementImpl {
     }
 
     /**
-     * Returns a collection of class invariants that match the import criteria.
-     * Filters the class invariants based on whether they belong to classes explicitly imported
-     * by name or included via a wildcard import.
+     * Returns the invariants of every class and data type that can have instances because of this import.
+     * The context of an invariant can be a superclass or another class that the import does not name, and
+     * it can be declared in a file that the imported file imports.
      *
-     * @return collection of MClassInvariant objects filtered based on the import criteria.
+     * @return collection of MClassInvariant objects, each once.
      */
     public Collection<MClassInvariant> getClassInvariants() {
-        return model.classInvariants().stream().filter(c -> isElementImported(c.cls().name())).toList();
+        Set<MClassifier> classifiers = instances().classifiers();
+        Set<MClassInvariant> invariants = new LinkedHashSet<>();
+        for (MClassifier c : classifiers) {
+            c.model().classInvariants().stream().filter(inv -> inv.cls().equals(c)).forEach(invariants::add);
+        }
+        return invariants;
+    }
+
+    private ImportedInstances instances() {
+        if (instances == null) {
+            List<MClassifier> creatable = new ArrayList<>();
+            addCreatable(creatable, Collections.newSetFromMap(new IdentityHashMap<>()));
+            instances = new ImportedInstances(creatable);
+        }
+        return instances;
+    }
+
+    /** Collects what the importing model can name: a qualified name reaches the imports of an imported model. */
+    private void addCreatable(List<MClassifier> creatable, Set<MImportedModel> visited) {
+        if (visited.add(this)) {
+            creatable.addAll(getClasses());
+            creatable.addAll(getDataTypes());
+            model.getImportedModels().forEach(i -> i.addCreatable(creatable, visited));
+        }
     }
 
     /**
@@ -274,16 +303,12 @@ public class MImportedModel extends MModelElementImpl {
     }
 
     /**
-     * Retrieves the class invariant with the specified qualified name (cls::inv) that matches the import criteria.
-     * Filters the class invariants based on whether the classes they belong to are explicitly included
-     * via imported symbols or a wildcard import.
+     * Retrieves the class invariant with the specified qualified name (cls::inv) from {@link #getClassInvariants()}.
      *
-     * @return MClassInvariant with the specified name if it meets the criteria, otherwise null.
+     * @return MClassInvariant with the specified name if this import brings it in, otherwise null.
      */
     public MClassInvariant getClassInvariant(String name) {
-        return model.classInvariants().stream().filter(c ->
-                (isElementImported(c.cls().name()))
-                && c.qualifiedName().equals(name)).findFirst().orElse(null);
+        return getClassInvariants().stream().filter(c -> c.qualifiedName().equals(name)).findFirst().orElse(null);
     }
 
     /**
