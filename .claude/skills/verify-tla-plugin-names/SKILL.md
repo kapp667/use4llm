@@ -38,7 +38,7 @@ Give `--seeds FIRST-LAST` to run other seeds without the floors.
 
 ## The committed batch
 
-The batch is seeds 0 to 119. On it the check compares 112 models with 569 states and 145 ends. 3 models are refused for a call that ends the body of a procedure, and 5 have nothing to compare because USE cannot run them to the bound. The check fails below 106 models, 540 states or 137 ends. The batch took 150 s to 200 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+The batch is seeds 0 to 119. On it the check compares 112 models with 569 states and 145 ends. 3 models are refused for a call that ends the body of a procedure, and 5 have nothing to compare because USE cannot run them to the bound. The check fails below 106 models, 540 states or 137 ends. Alone on 4 cores the batch took 138 s, and up to 200 s when other programs loaded the cores. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
 
 ## The models
 

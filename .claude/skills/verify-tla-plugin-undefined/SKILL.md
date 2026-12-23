@@ -43,7 +43,7 @@ Exit status 0 means that every verdict agrees, 1 that the check found a differen
 | 3000 to 3029 | 60 | 3 | 2 |
 | 4000 to 4039, process models | 1 | none | none |
 
-On this batch the check compares 9,282 verdicts, 6,299 of them not OK in USE, and 85 states of the process models. It fails below 8,800 verdicts, 6,000 not OK, or 80 process states, so a run that compares nothing cannot pass. The batch took 122 s to 270 s on 4 cores that other programs also loaded. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+On this batch the check compares 9,282 verdicts, 6,299 of them not OK in USE, and 85 states of the process models. It fails below 8,800 verdicts, 6,000 not OK, or 80 process states, so a run that compares nothing cannot pass. Alone on 4 cores the batch took 161 s, and up to 300 s when other programs loaded the cores. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
 
 An invariant counts only where USE compiles it and the plugin keeps it in the spec. The plugin refuses some comparisons across kinds, and USE compiles no comparison of a collection with a value that is not one. The batch prints both counts: 5,117 of 5,335 invariants are in the spec, and USE does not compile 74.
 
