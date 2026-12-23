@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `784cc152`. It merges `TLA+` at `67d9f1cf` into the branch that adds three USE skill checks, and neither side's sync commit covers both changes. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `67d9f1cf` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. No journey's steps changed.
+Sync commit: `b63b2ae0`. It merges `TLA+` at `4d714d42` into the branch that adds `verify-imports`, and neither side's sync commit covers both changes. In `build/model.toml`, the USE skill checks also read `.claude/skills/verify-imports/**`. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `4d714d42` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` failed before the merge with the same list as at `e5b819ce`. `size-fits-ci` did not run, because it needs a CI log of this tree. No journey's steps changed.
+
+Before it, the sync commit was `784cc152`. It merges `TLA+` at `67d9f1cf` into the branch that adds three USE skill checks, and neither side's sync commit covers both changes. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `67d9f1cf` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. No journey's steps changed.
 
 On the branch side of the merge, the sync commit was `db1d9d83`. In `build/model.toml`, the USE skill checks read three more folders, `verify-failed-call`, `verify-shell-pause` and `verify-printed-expression`. No journey's steps changed. `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `da81c3a6` pass, and so does `ci/rerun-scope.sh`. `uncached-declared` fails with the same list as before. `size-fits-ci` and `wait-per-change` did not run: they need a CI log of this tree.
 
