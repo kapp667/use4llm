@@ -94,6 +94,12 @@ public record Judged(UseShell.Run run, Path cwd) {
 		assertExitStatus(0);
 	}
 
+	/** USE's check does not accept {@code Lt}, and the run stops with exactly this line and this exit status. */
+	public void assertStopsWhereUseRejects(String line, int status) {
+		assertEquals(List.of("Lt"), rejected(run), "USE's check\n" + run.transcript());
+		assertStops(line, status);
+	}
+
 	/** The run stops with exactly this line and this exit status. */
 	public void assertStops(String line, int status) {
 		assertEquals(List.of(line), errors(), run.transcript());

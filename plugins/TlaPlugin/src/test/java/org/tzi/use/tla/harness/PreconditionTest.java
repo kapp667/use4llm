@@ -116,25 +116,19 @@ class PreconditionTest {
 		run.assertStops("Error: tla: EVALUATION_ERROR C::setup: assertion 'precondition never' failed", 14);
 	}
 
-	/** USE's check does not accept the invariant, and the run stops at the refused query. */
-	private static void assertQueryStops(Judged run) {
-		assertEquals(List.of("Lt"), Judged.rejected(run.run()), "USE's check\n" + run.run().transcript());
-		run.assertStops(QUERY_REFUSED, 14);
-	}
-
 	@Test
 	void P2_aQueryWithAFalsePreconditionStopsTheRun() {
-		assertQueryStops(query("self.x < 1", "self.f() < 5"));
+		query("self.x < 1", "self.f() < 5").assertStopsWhereUseRejects(QUERY_REFUSED, 14);
 	}
 
 	@Test
 	void P3_aQueryWithAnUndefinedPreconditionStopsTheRun() {
-		assertQueryStops(query("self.u > 0", "self.f() < 5"));
+		query("self.u > 0", "self.f() < 5").assertStopsWhereUseRejects(QUERY_REFUSED, 14);
 	}
 
 	@Test
 	void P4_aRefusedQueryInALetValueThatTheBodyDoesNotReadStopsTheRun() {
-		assertQueryStops(query("self.x > 9", "let v = self.f() in self.x < 5"));
+		query("self.x > 9", "let v = self.f() in self.x < 5").assertStopsWhereUseRejects(QUERY_REFUSED, 14);
 	}
 
 	@Test
@@ -152,7 +146,7 @@ class PreconditionTest {
 
 	@Test
 	void P7_aRefusedQueryInTheArgumentOfIncludingStopsTheRun() {
-		assertQueryStops(query("self.x > 9", "Set{1}->including(self.f())->size() > 0"));
+		query("self.x > 9", "Set{1}->including(self.f())->size() > 0").assertStopsWhereUseRejects(QUERY_REFUSED, 14);
 	}
 
 	@Test

@@ -74,12 +74,14 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/ClaimRunPart2Test.java",
         "src/test/java/org/tzi/use/tla/harness/CloneCheckTest.java",
         "src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/CollectionKindTest.java",
         "src/test/java/org/tzi/use/tla/harness/CoverageTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/EnabledRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ExprClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/ExprRefusalsTest.java",
         "src/test/java/org/tzi/use/tla/harness/GeneratedActionsTest.java",
+        "src/test/java/org/tzi/use/tla/harness/GeneratedNamesTest.java",
         "src/test/java/org/tzi/use/tla/harness/LivenessClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/NestedExprClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/PreconditionTest.java",
@@ -91,6 +93,8 @@ java_library(
         "src/test/java/org/tzi/use/tla/harness/StepClaimsTest.java",
         "src/test/java/org/tzi/use/tla/harness/UnboundVariableTest.java",
         "src/test/java/org/tzi/use/tla/harness/UndefinedValueTest.java",
+        "src/test/java/org/tzi/use/tla/harness/UnreadValueTest.java",
+        "src/test/java/org/tzi/use/tla/harness/ValueSyntaxTest.java",
         "src/test/java/org/tzi/use/tla/model/DriftTest.java",
         "src/test/java/org/tzi/use/tla/model/SelfModelGeneratorTest.java",
         "src/test/java/org/tzi/use/tla/model/SelfModelUseTest.java",
@@ -359,6 +363,17 @@ java_library(
 )
 
 java_library(
+    name = "test_CollectionKindTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/CollectionKindTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
     name = "test_CoverageTest",
     testonly = True,
     srcs = [
@@ -418,6 +433,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/GeneratedActionsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_GeneratedNamesTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/GeneratedNamesTest.java",
     ],
     deps = [
         ":test_lib",
@@ -539,6 +565,28 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/tla/harness/UndefinedValueTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_UnreadValueTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/UnreadValueTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_ValueSyntaxTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/tla/harness/ValueSyntaxTest.java",
     ],
     deps = [
         ":test_lib",
@@ -1758,6 +1806,47 @@ junit5_test(
 )
 
 junit5_test(
+    name = "it_CollectionKindTest",
+    test_lib = ":test_CollectionKindTest",
+    test_class = "org.tzi.use.tla.harness.CollectionKindTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
     name = "it_CoverageTest",
     test_lib = ":test_CoverageTest",
     test_class = "org.tzi.use.tla.harness.CoverageTest",
@@ -2012,6 +2101,47 @@ junit5_test(
     ],
     workdir = "plugins/TlaPlugin",
     size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_GeneratedNamesTest",
+    test_lib = ":test_GeneratedNamesTest",
+    test_class = "org.tzi.use.tla.harness.GeneratedNamesTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
     tags = [
         "gate-pr",
     ],
@@ -2445,6 +2575,88 @@ junit5_test(
     name = "it_UndefinedValueTest",
     test_lib = ":test_UndefinedValueTest",
     test_class = "org.tzi.use.tla.harness.UndefinedValueTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_UnreadValueTest",
+    test_lib = ":test_UnreadValueTest",
+    test_class = "org.tzi.use.tla.harness.UnreadValueTest",
+    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home_tla",
+        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home_tla/lib/plugins/TlaPlugin.jar",
+        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
+        "tla.work": "$TEST_TMPDIR/work",
+        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
+    },
+    env = {
+        "TMPDIR": "$TEST_TMPDIR",
+        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    },
+    downloads = {
+        "DOWNLOAD_TLA2TOOLS": "tla2tools",
+    },
+    inputs = glob([
+    "model/**",
+    "src/main/**",
+    "src/test/resources/**",
+    "useplugin.xml",
+]) + [
+    "//use-assembly:use_home_tla",
+],
+    runtime_deps = [
+        "//use-core:use-core",
+        "//use-gui:use-gui",
+    ],
+    workdir = "plugins/TlaPlugin",
+    size = "medium",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "it_ValueSyntaxTest",
+    test_lib = ":test_ValueSyntaxTest",
+    test_class = "org.tzi.use.tla.harness.ValueSyntaxTest",
     console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
@@ -3421,12 +3633,14 @@ test_suite(
         ":it_ClaimRunPart2Test",
         ":it_CloneCheckTest",
         ":it_CollectionClaimsTest",
+        ":it_CollectionKindTest",
         ":it_CoverageTest",
         ":it_EnabledClaimsTest",
         ":it_EnabledRefusalsTest",
         ":it_ExprClaimsTest",
         ":it_ExprRefusalsTest",
         ":it_GeneratedActionsTest",
+        ":it_GeneratedNamesTest",
         ":it_LivenessClaimsTest",
         ":it_NestedExprClaimsTest",
         ":it_PreconditionTest",
@@ -3438,6 +3652,8 @@ test_suite(
         ":it_StepClaimsTest",
         ":it_UnboundVariableTest",
         ":it_UndefinedValueTest",
+        ":it_UnreadValueTest",
+        ":it_ValueSyntaxTest",
         ":it_SelfModelGeneratorTest",
         ":it_SelfModelUseTest",
         ":it_AllowListTest",
