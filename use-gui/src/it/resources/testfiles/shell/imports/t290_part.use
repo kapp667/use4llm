@@ -1,0 +1,15 @@
+model t290_part
+
+class Bolt
+attributes
+  size : Integer
+end
+
+class Nut
+attributes
+  size : Integer
+end
+
+constraints
+context Bolt inv sizePositive: self.size > 0
+context Nut inv smallNut: self.size < 20

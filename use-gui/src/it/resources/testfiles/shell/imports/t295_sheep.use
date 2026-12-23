@@ -1,0 +1,14 @@
+model t295_sheep
+
+class Pen
+attributes
+  area : Integer
+end
+
+class Sheep
+end
+
+association Caps between
+  Pen[1] role pen
+  Sheep[1..2] role sheep
+end

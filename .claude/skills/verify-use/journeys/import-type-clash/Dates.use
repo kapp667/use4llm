@@ -1,0 +1,5 @@
+model Dates
+dataType Date
+operations
+  Date(d : Integer)
+end

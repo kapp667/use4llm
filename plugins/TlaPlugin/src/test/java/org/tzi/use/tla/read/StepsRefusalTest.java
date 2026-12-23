@@ -121,6 +121,24 @@ class StepsRefusalTest {
 	}
 
 	@Test
+	void R1_constantsThatComeInWithAnImportNeedValuesFirst(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+		java.nio.file.Files.writeString(dir.resolve("Dates.use"),
+				"model Dates\nconstants\n  K : Integer\nclass Day\nattributes\n  k : Integer init: K\nend\n");
+		java.nio.file.Path main = dir.resolve("Main.use");
+		java.nio.file.Files.writeString(main, "import { Day } from \"" + dir.resolve("Dates.use") + "\"\n\nmodel Main\n\n" + ONE + C0 + "end\n");
+		var err = new java.io.PrintWriter(new java.io.StringWriter());
+		try (var in = java.nio.file.Files.newInputStream(main)) {
+			var model = org.tzi.use.parser.use.USECompiler.compileSpecification(in, main.toString(), main.toUri(), err,
+					new org.tzi.use.uml.mm.ModelFactory());
+			assertNotNull(model, "the import model must compile");
+			Refusal first = Out.onlyRefusal(ReadTestPort.read(java.util.Optional.of(model), new NoConstants(), Set.of()));
+			assertEquals(code("CONSTANTS_UNSET"), first.code(), first.toString());
+			assertEquals("Main", first.site().element());
+			assertEquals("constants without values: K. Set them with the constants command first", first.message());
+		}
+	}
+
+	@Test
 	void R12_anInitThatReadsNothingIsAcceptedBesideOneThatReadsState() {
 		String text = "model M\n" + ONE + "class C\nattributes\n  m : Integer init: 0\n  n : Integer init: self.m\nend\n";
 		Outcome<LoweredModel> out = Steps.read(text);

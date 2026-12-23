@@ -1,0 +1,13 @@
+import Item from "../imports/t297_item"
+model t297_y
+
+class Y
+attributes
+  item : Item
+operations
+  init(n : Integer)
+  begin
+    self.item := new Item;
+    self.item.n := n
+  end
+end

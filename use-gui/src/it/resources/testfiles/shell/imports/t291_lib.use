@@ -1,0 +1,26 @@
+model t291_lib
+
+constants
+  Max : Integer
+  Limit : Integer
+  Unused : Integer
+
+class Account
+attributes
+  balance : Integer
+operations
+  room() : Integer = Max - self.balance
+end
+
+class Audit
+attributes
+  n : Integer
+end
+
+assume maxPositive: Max > 0
+assume maxBelowLimit: Max < Limit
+assume unusedPositive: Unused > 0
+
+constraints
+context Account inv underMax: self.balance <= Max
+context Audit inv few: self.n < Unused

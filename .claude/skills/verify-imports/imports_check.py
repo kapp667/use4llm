@@ -1,7 +1,8 @@
-"""Check which import graphs USE loads and which errors it prints, over every graph of three scopes, in the real USE jar.
+"""Check which import graphs USE loads, and what the elements of an import do, over every case of six scopes in the real USE jar.
 
-File `fI.use` holds `model MI` and `class CI`. An edge I -> J is the line `import CJ from "fJ.use"` in `fI.use`. A broken
-file declares an attribute of the unknown type `MissingI`. The main model is `f0.use`. The scopes are:
+The first three scopes open import graphs. File `fI.use` holds `model MI` and `class CI`. An edge I -> J is the line
+`import CJ from "fJ.use"` in `fI.use`. A broken file declares an attribute of the unknown type `MissingI`. The main model
+is `f0.use`.
     any3     every graph of 1 to 3 files, each file valid or broken, with every set of edges, self-imports included
     dag5     every graph of 5 files whose edges go from a lower to a higher number, with at most one broken file
     names5   every such graph of 5 valid files in which `f3.use` and `f4.use` both hold `model M3`
@@ -12,6 +13,12 @@ One USE shell for each scope runs `open` on every graph. Python searches the gra
     cycle    `Cycle detected` is printed exactly when such a returning path exists
     name     `Model already contains an imported model names` is printed exactly when a reached file imports two models
              of one name
+
+The last three scopes give one script to a model that imports and to a model that declares the same elements itself, and
+compare the answers. `elements.py` describes them.
+    elements   a library of two classes, every combination of six relations, each form of import
+    twice      two imports reach that library
+    names      two files declare an element of one name
 
     python3 -I imports_check.py check [--jar J] [--use-home H] [--keep DIR] [--jobs N]
 
@@ -31,6 +38,10 @@ import time
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)  # python3 -I leaves the folder of the script out
+
+import elements  # noqa: E402
+
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_JAR = os.path.join(REPO, "bazel-bin", "use-assembly", "use_home", "lib", "use-gui.jar")
 RUN_TIMEOUT = 600
@@ -61,7 +72,8 @@ def names5():
 
 
 # A graph is (the model number of each file, the edges, the broken files).
-SCOPES = {"any3": any3, "dag5": dag5, "names5": names5}
+GRAPHS = {"any3": any3, "dag5": dag5, "names5": names5}
+SCOPES = {**GRAPHS, **elements.SCOPES}
 
 
 def describe(graph):
@@ -119,17 +131,12 @@ def findings(graph, answer):
 	return found
 
 
-def run_scope(jar, use_home, workdir, scope):
-	"""The number of graphs, how many load, and the findings of one scope. A string instead when USE could not be run."""
-	graphs = list(SCOPES[scope]())
-	folder = os.path.join(workdir, scope)
-	for g, graph in enumerate(graphs):
-		write_graph(os.path.join(folder, "g%d" % g), graph)
+def run_use(jar, use_home, folder, script):
+	"""Everything that one USE shell prints for the commands of `script`, run in `folder`."""
 	with open(os.path.join(folder, "start.use"), "w", newline="\n") as f:
 		f.write("model Start\nclass S\nend\n")
 	with open(os.path.join(folder, "all.cmd"), "w", newline="\n") as f:
-		f.writelines("open g%d/f0.use\n" % g for g in range(len(graphs)))
-		f.write("exit\n")
+		f.write("\n".join(script + ["exit", ""]))
 	transcript = os.path.join(folder, "transcript.txt")
 	with open(transcript, "w") as out:
 		try:
@@ -139,7 +146,19 @@ def run_scope(jar, use_home, workdir, scope):
 		except subprocess.TimeoutExpired:
 			pass
 	with open(transcript, encoding="utf-8", errors="replace") as f:
-		text = f.read()
+		return f.read()
+
+
+def run_scope(jar, use_home, workdir, scope):
+	"""The number of cases, how many load, and the findings of one scope. A string instead when USE could not be run."""
+	folder = os.path.join(workdir, scope)
+	os.makedirs(folder)
+	if scope in elements.SCOPES:
+		return elements.run_scope(lambda where, script: run_use(jar, use_home, where, script), folder, scope)
+	graphs = list(GRAPHS[scope]())
+	for g, graph in enumerate(graphs):
+		write_graph(os.path.join(folder, "g%d" % g), graph)
+	text = run_use(jar, use_home, folder, ["open g%d/f0.use" % g for g in range(len(graphs))])
 	if "USE version" not in text:
 		return "USE did not start on scope %s: %s" % (scope, text[-500:])
 	answers = re.split(r"^all\.cmd> (?:open g\d+/f0\.use|exit)$", text, flags=re.MULTILINE)[1:]
@@ -171,8 +190,8 @@ def check(jar, use_home, keep, jobs):
 	if unusable:
 		print("\n".join(unusable))
 		return 2
-	for scope, (graphs, loads, found) in zip(SCOPES, results):
-		print("%s %s: %d graphs, %d load, %d findings" % ("fail" if found else "ok  ", scope, graphs, loads, len(found)))
+	for scope, (cases, loads, found) in zip(SCOPES, results):
+		print("%s %s: %d cases, %d load, %d findings" % ("fail" if found else "ok  ", scope, cases, loads, len(found)))
 		for line in found[:SHOWN]:
 			print("  " + line)
 		if len(found) > SHOWN:
@@ -181,9 +200,9 @@ def check(jar, use_home, keep, jobs):
 	bad = sum(len(r[2]) for r in results)
 	seconds = time.time() - t0
 	if bad:
-		print("FAIL %d findings over %d graphs (%.0fs)" % (bad, total, seconds))
+		print("FAIL %d findings over %d cases (%.0fs)" % (bad, total, seconds))
 		return 1
-	print("PASS %d graphs (%d load, %d are refused) in %.0fs"
+	print("PASS %d cases (%d load, %d are refused) in %.0fs"
 		% (total, sum(r[1] for r in results), total - sum(r[1] for r in results), seconds))
 	return 0
 
@@ -194,7 +213,7 @@ def main():
 	c = sub.add_parser("check")
 	c.add_argument("--jar", default=DEFAULT_JAR)
 	c.add_argument("--use-home", default=os.environ.get("USE_HOME"))
-	c.add_argument("--keep", help="folder that keeps one folder per scope, with each graph and the transcript")
+	c.add_argument("--keep", help="folder that keeps one folder per scope, with the files of each case and the transcript")
 	c.add_argument("--jobs", type=int, default=min(len(SCOPES), os.cpu_count() or 1), help="scopes run at the same time")
 	a = ap.parse_args()
 	if not a.use_home or not os.path.isfile(os.path.join(a.use_home, "etc", "use.properties")):

@@ -40,11 +40,18 @@ public final class Ir {
 
 	/**
 	 * A query operation of a class: its OCL body over self and its parameters. A temporal property names it, or an
-	 * expression calls it. The generated operator also takes the state variables that the body reads.
+	 * expression calls it. The generated operator also takes the state variables that the body reads. pres: the
+	 * preconditions; USE evaluates no expression whose query has one that is not true.
 	 */
-	public record Query(OpRef op, List<String> params, Expr body) {
+	public record Query(OpRef op, List<String> params, List<Assert> pres, Expr body) {
 		public Query {
 			params = List.copyOf(params);
+			pres = List.copyOf(pres);
+		}
+
+		/** A query with no precondition. */
+		public Query(OpRef op, List<String> params, Expr body) {
+			this(op, params, List.of(), body);
 		}
 	}
 
@@ -145,11 +152,17 @@ public final class Ir {
 
 	/**
 	 * An operation that a process calls as a PlusCal procedure: its parameters in order and its steps, cut as a
-	 * process body. A Goto to Done returns to the caller.
+	 * process body. A Goto to Done returns to the caller. pres: the preconditions, which USE checks at the call.
 	 */
-	public record Procedure(OpRef op, List<String> params, Body body) {
+	public record Procedure(OpRef op, List<String> params, List<Expr> pres, Body body) {
 		public Procedure {
 			params = List.copyOf(params);
+			pres = List.copyOf(pres);
+		}
+
+		/** A procedure with no precondition. */
+		public Procedure(OpRef op, List<String> params, Body body) {
+			this(op, params, List.of(), body);
 		}
 	}
 
@@ -249,8 +262,17 @@ public final class Ir {
 		}
 	}
 
-	/** The label of a step. */
-	public record LabelRef(String name) {
+	/** The label of a step. user: the model writes it; a label that the lowering makes never equals one that the model writes. */
+	public record LabelRef(String name, boolean user) {
+		/** The label at which a call record, a process or a procedure ends. */
+		public static final LabelRef DONE = new LabelRef("Done");
+		/** The label of a call record that runs no call. */
+		public static final LabelRef IDLE = new LabelRef("Idle");
+
+		/** A label that the lowering makes. */
+		public LabelRef(String name) {
+			this(name, false);
+		}
 	}
 
 	/** An atomic step: an optional await, then statements. */

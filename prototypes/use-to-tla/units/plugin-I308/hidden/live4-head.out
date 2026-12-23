@@ -1,0 +1,74 @@
+FAIL 1-if: USE NOT OK; plugin pass
+FAIL 1-if-ok: USE OK; plugin tla: INVARIANT_VIOLATED I after 2 steps
+FAIL 1-not: USE NOT OK; plugin pass
+ok   1-defined: USE OK; plugin pass
+ok   1-unassigned: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 2 steps
+FAIL 2-if: USE NOT OK; plugin pass
+FAIL 2-let: USE NOT OK; plugin pass
+FAIL 2-sequence: USE NOT OK; plugin pass
+FAIL 2-nested: USE NOT OK; plugin pass
+FAIL 2-tuple: USE NOT OK; plugin pass
+FAIL 2-undefined: USE NOT OK; plugin pass
+FAIL 2-attribute: USE NOT OK; plugin pass
+ok   2-as-set: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+FAIL 2-product: USE NOT OK; plugin pass
+FAIL 2-assigned-later: USE NOT OK; plugin pass
+FAIL 2-other-operation: USE NOT OK; plugin pass
+ok   2-same: USE OK; plugin pass
+ok   2-empty: USE OK; plugin pass
+ok   2-different: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 0 steps
+FAIL 3-inv-CONSTRAINT: USE NOT OK; plugin pass
+FAIL 3-inv-INVARIANT: USE NOT OK; plugin pass
+FAIL 3-inv-PROPERTY: USE NOT OK; plugin pass
+FAIL 3-inv-POSTCONDITIONS: USE NOT OK; plugin pass
+FAIL 3-inv-_POSSIBLE: USE NOT OK; plugin pass
+FAIL 3-inv-SPECIFICATION: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5004: TLC found an error in the configuration file at line 6
+FAIL 3-inv-INIT: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5006: TLC found an error in the configuration file at line 7
+FAIL 3-inv-LAMBDA: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 3-inv-NEW: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 3-inv-WITNESS: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 3-model-THEOREM: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN THEOREM: unknown TLC message 3002: Parsing or semantic analysis failed.
+ok   3-model-LAMBDA: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+FAIL 3-const-INIT: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5006: TLC found an error in the configuration file at line 5
+FAIL 3-const-CONSTRAINT: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 2222: The constant parameter CONSTRAINT is not assigned a value by the configuration file.
+FAIL 3-const-SYMMETRY: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5006: TLC found an error in the configuration file at line 5
+FAIL 3-attribute: USE OK; plugin tla: NAME_RESERVED C::IF: C::IF has the reserved name C_IF is not supported.
+ok   3-class: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+FAIL 4-twice: USE NOT OK; plugin pass
+FAIL 4-twice-local: USE NOT OK; plugin pass
+FAIL 4-undefined: USE NOT OK; plugin pass
+FAIL 4-assign: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 2144: The EXCEPT was applied to non-existing fields of the value at
+ok   4-two-links: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+FAIL 1-if
+FAIL 1-if-ok
+FAIL 1-not
+FAIL 2-if
+FAIL 2-let
+FAIL 2-sequence
+FAIL 2-nested
+FAIL 2-tuple
+FAIL 2-undefined
+FAIL 2-attribute
+FAIL 2-product
+FAIL 2-assigned-later
+FAIL 2-other-operation
+FAIL 3-inv-CONSTRAINT
+FAIL 3-inv-INVARIANT
+FAIL 3-inv-PROPERTY
+FAIL 3-inv-POSTCONDITIONS
+FAIL 3-inv-_POSSIBLE
+FAIL 3-inv-SPECIFICATION
+FAIL 3-inv-INIT
+FAIL 3-inv-LAMBDA
+FAIL 3-inv-NEW
+FAIL 3-inv-WITNESS
+FAIL 3-model-THEOREM
+FAIL 3-const-INIT
+FAIL 3-const-CONSTRAINT
+FAIL 3-const-SYMMETRY
+FAIL 3-attribute
+FAIL 4-twice
+FAIL 4-twice-local
+FAIL 4-undefined
+FAIL 4-assign
+32 of 41 cases differ

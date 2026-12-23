@@ -1,0 +1,8 @@
+-- Two imports reach one file. A link counts once for its objects, whether the shell or the code of the
+-- other import inserts it.
+import {A, B, C, R} from "imports/t286_lib.use"
+import {Yard} from "imports/t286_yard.use"
+model t286
+
+class Z
+end

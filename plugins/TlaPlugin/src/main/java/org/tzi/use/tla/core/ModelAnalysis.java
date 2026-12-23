@@ -92,8 +92,8 @@ final class ModelAnalysis {
 		for (int i = 0; i < steps.size(); i++) {
 			Ir.Step step = steps.get(i);
 			List<Ir.Stmt> stmts = step.stmts();
-			String next = i + 1 < steps.size() ? steps.get(i + 1).label().name() : "Done";
-			boolean jump = !stmts.isEmpty() && stmts.get(stmts.size() - 1) instanceof Ir.Goto g && g.target().name().equals(next);
+			Ir.LabelRef next = i + 1 < steps.size() ? steps.get(i + 1).label() : Ir.LabelRef.DONE;
+			boolean jump = !stmts.isEmpty() && stmts.get(stmts.size() - 1) instanceof Ir.Goto g && g.target().equals(next);
 			if ((i > 0 && step.await().isPresent()) || !plain(jump ? stmts.subList(0, stmts.size() - 1) : stmts)) {
 				return false;
 			}
@@ -165,7 +165,7 @@ final class ModelAnalysis {
 	private static boolean tailCall(List<Ir.Stmt> stmts) {
 		for (int i = 0; i < stmts.size(); i++) {
 			boolean found = switch (stmts.get(i)) {
-				case Ir.ProcCall c -> i + 1 < stmts.size() && stmts.get(i + 1) instanceof Ir.Goto g && g.target().name().equals("Done");
+				case Ir.ProcCall c -> i + 1 < stmts.size() && stmts.get(i + 1) instanceof Ir.Goto g && g.target().equals(Ir.LabelRef.DONE);
 				case Ir.If f -> tailCall(f.then()) || tailCall(f.otherwise());
 				case Ir.Either e -> e.branches().stream().anyMatch(b -> tailCall(stmts(b.stmts())));
 				case Ir.With w -> tailCall(stmts(w.stmts()));

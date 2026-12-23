@@ -1,0 +1,4 @@
+import A from "lib.use"
+model Main
+class Z
+end

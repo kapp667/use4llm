@@ -22,9 +22,15 @@ final class Refusals {
 	private final List<Optional<ElementRef>> owners = new ArrayList<>();
 	private Optional<ElementRef> owner = Optional.empty();
 	private final Map<OpRef, MOperation> queries = new LinkedHashMap<>();
+	private final Kinds kinds;
 
-	Refusals(Set<RefusalCode> disabled) {
+	Refusals(Set<RefusalCode> disabled, Kinds kinds) {
 		this.disabled = disabled;
+		this.kinds = kinds;
+	}
+
+	Kinds kinds() {
+		return kinds;
 	}
 
 	boolean isDisabled(RefusalCode code) {

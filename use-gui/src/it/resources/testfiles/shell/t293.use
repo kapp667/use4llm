@@ -1,0 +1,15 @@
+-- Two imports reach one file: its invariant is checked once, on the objects of both sides. A third import
+-- reaches another file with a class and an invariant of the same name: that invariant is checked too.
+import B from "imports/t293_b.use"
+import C from "imports/t293_c.use"
+import WorkDay from "imports/t293_other.use"
+model t293
+
+class Pair
+attributes
+  b : B
+  c : C
+end
+
+constraints
+context Pair inv sameDay: self.b.day.n = self.c.day.n

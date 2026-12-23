@@ -1,0 +1,7 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: slice removed=C::I(UNKNOWN_OPERATION) omitted=none
+tla: scope actions=C_bump invariants=none properties=none never_enabled=none distinct_states=3 initial_states=1
+Error: tla: PARTIAL_PASS the run did not cover C::I
+cmds.cmd> 
+use> 

@@ -1,0 +1,42 @@
+!create a : Account
+*Error: The model constants Max, Limit, Step have no values. Give them first with the command `constants'.
+constants Max = 10, Limit = 5, Step = 1
+*Error: Assumption `t291_lib#maxBelowLimit' is false: (Max < Limit)
+constants Max = 10, Limit = 50, Step = 10
+*Error: Assumption `stepBelowMax' is false: (Step < Max)
+constants Max = 10, Limit = 50, Step = 1, Unused = 1
+*Error: `Unused' is not a constant of the model.
+constants Max = 10, Limit = 50, Step = 1
+!create a : Account
+!a.balance := 12
+?a.room()
+*-> -2 : Integer
+?Max
+*-> 10 : Integer
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Account::underMax': FAILED.
+*  -> false : Boolean
+*checked 1 invariant, 1 failure.
+info model
+*model t291
+*constants
+*  Max : Integer
+*  Limit : Integer
+*  Step : Integer
+*assume t291_lib#maxPositive :
+*  (Max > 0)
+*assume t291_lib#maxBelowLimit :
+*  (Max < Limit)
+*assume stepBelowMax :
+*  (Step < Max)
+*class Bank
+*end
+*constraints
+*1 object total in current state.
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Account::underMax': FAILED.
+*  -> false : Boolean
+*checked 1 invariant, 1 failure.

@@ -44,6 +44,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -183,6 +184,7 @@ public class ASTModel extends ASTAnnotatable {
     }
 
     private void genConstants(Context ctx, MModel model) {
+        Set<String> imported = new HashSet<>(model.constants().keySet());
         for (ConstantDecl c : fConstants) {
             String name = c.name().getText();
             try {
@@ -192,7 +194,8 @@ public class ASTModel extends ASTAnnotatable {
                             + "'. A constant has type Integer, Boolean, String, or a Set of one of them.");
                 }
                 if (model.constantType(name) != null) {
-                    throw new SemanticException(c.name(), "Constant `" + name + "' is already declared.");
+                    throw new SemanticException(c.name(), "Constant `" + name + "' is already declared"
+                            + (imported.contains(name) ? " in an imported model." : "."));
                 }
                 model.addConstant(name, t);
             } catch (SemanticException ex) {
@@ -201,15 +204,24 @@ public class ASTModel extends ASTAnnotatable {
         }
     }
 
-    private void genAssumptions(Context ctx, MModel model) {
-        for (ConstantDecl c : fConstants) {
-            String name = c.name().getText();
-            for (MClass cls : model.classes()) {
-                if (cls.attribute(name, true) != null || cls.navigableEnd(name) != null) {
-                    ctx.reportError(c.name(), "Constant `" + name + "' has the name of an attribute or role of class `"
-                            + cls.name() + "'.");
-                }
+    /** A constant hides an attribute or role of the same name in an expression, so the model cannot have both. */
+    private static void checkConstantName(Context ctx, MModel model, Token position, String kind, String name) {
+        for (MClass cls : model.getClassesIncludingImports()) {
+            if (cls.attribute(name, true) != null || cls.navigableEnd(name) != null) {
+                ctx.reportError(position, kind + " `" + name + "' has the name of an attribute or role of class `"
+                        + cls.name() + "'.");
             }
+        }
+    }
+
+    private void genAssumptions(Context ctx, MModel model) {
+        Set<String> imported = new LinkedHashSet<>(model.constants().keySet());
+        for (ConstantDecl c : fConstants) {
+            checkConstantName(ctx, model, c.name(), "Constant", c.name().getText());
+            imported.remove(c.name().getText());
+        }
+        for (String name : imported) {
+            checkConstantName(ctx, model, fName, "Imported constant", name);
         }
         for (AssumptionDecl a : fAssumptions) {
             String name = a.name().getText();

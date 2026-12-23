@@ -142,6 +142,7 @@ use-gui/*_results.csv
 !.claude/skills/verify-shell-pause/
 !.claude/skills/verify-printed-expression/
 !.claude/skills/verify-imports/
+!.claude/skills/verify-annotations/
 !.claude/skills/verify-ocl-translation/
 !.claude/skills/verify-modelvalidator/
 !.claude/skills/tla-reference/
@@ -160,6 +161,8 @@ use-gui/*_results.csv
 !.claude/skills/verify-tla-plugin-refines/
 !.claude/skills/verify-tla-plugin-expr/
 !.claude/skills/verify-tla-plugin-slice/
+!.claude/skills/verify-tla-plugin-undefined/
+!.claude/skills/verify-tla-plugin-names/
 !.claude/skills/verify-build-orchestration/
 !.claude/skills/maintain-proof-chain-roadmap/
 !.claude/skills/unfuck
@@ -170,6 +173,8 @@ use-gui/*_results.csv
 .claude/skills/verify-tla-plugin-refines/__pycache__/
 .claude/skills/verify-tla-plugin-expr/__pycache__/
 .claude/skills/verify-tla-plugin-slice/__pycache__/
+.claude/skills/verify-tla-plugin-undefined/__pycache__/
+.claude/skills/verify-tla-plugin-names/__pycache__/
 !.claude/skills/verify-tla-plugin/journeys/*/in/out/
 
 __pycache__/

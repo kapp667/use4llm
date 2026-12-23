@@ -1,0 +1,17 @@
+model Lib1
+
+class B
+end
+
+class A
+operations
+  tie(b : B)
+  begin
+    insert (self, b) into R;
+  end
+end
+
+association R between
+  A[*] role a
+  B[0..1] role b
+end

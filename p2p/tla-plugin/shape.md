@@ -234,7 +234,7 @@ A test asserts the code and the named element, then reads the message from the c
 | `ClassRef` | a USE class name, checked to exist in the model | `SettingsParser`, `Lowering` |
 | `OpRef` | a class and an operation name, checked to exist | `SettingsParser`, `Lowering` |
 | `AttrRef` | a class and an attribute name | `Lowering` |
-| `LabelRef` | an operation and a label name | `Lowering` |
+| `LabelRef` | a label name and whether the model writes it (`user`) | `Lowering`; the constants `DONE` and `IDLE` are its own |
 | `LocalRef` | an operation and a local variable name | `Lowering` |
 | `TlaIdent` | a TLA+ identifier that is not a reserved word and does not clash | `Naming` only, through a package-private constructor |
 | `ModuleName` | a module name that is not a standard module's name | `ModuleName.of`, which refuses `MODULE_NAME_RESERVED`. `Naming` is its one production caller |
@@ -603,7 +603,7 @@ The call graph starts from each settings step, each process body and the `init` 
 
 ### Naming
 - Input: the `Ir.Model`, once per run, after the other rules of `ModelAnalysis` pass, with its `useName` and the name of every class, attribute, operation, local, label and constant. Output: `Outcome<Names>`. `Names` maps every IR element to one `TlaIdent`, and holds the `ModuleName` of the main module and, when the model has a refinement map, of the atomic module.
-- Refuses: two elements that map to one identifier (`NAME_CLASH`, 2.5), naming both. A TLA+ reserved word, or a name the emitter writes for this model, such as `Init`, `Next`, `Spec`, `vars`, a prelude operator, or `pc` and `stack` when the model has a process or a procedure (`NAME_RESERVED`). The set comes from the `Ir.Model`, so the attribute `pc` of `map.use` (a-15) and `funset.use` (a-18) stays legal. A module name of a standard module, such as `Integers`, `Naturals`, `Sequences`, `FiniteSets` or `TLC` (`MODULE_NAME_RESERVED`).
+- Refuses: two elements that map to one identifier (`NAME_CLASH`, 2.5), naming both. A name that no TLA+ module can declare (`NAME_RESERVED`): a name with `$`, a name of underscores and digits only, a name that starts with `WF_` or `SF_`, a TLA+ keyword as the name of a constant, class, association, `assume` or invariant (an attribute or operation is written with its class in front, so its keyword is kept), an invariant named with a TLC configuration word such as `CONSTRAINT` or `INVARIANT`, a name that the module defines for itself, such as `Init`, `Next`, `Spec`, `vars`, or the name of a prelude operator, and `r` in a model with call records or processes. A name the emitter writes is numbered instead when a model name takes it, so the attribute `pc` of `map.use` (a-15) and `funset.use` (a-18) stays legal. A module name of a standard module, such as `Integers`, `Naturals`, `Sequences`, `FiniteSets` or `TLC` (`MODULE_NAME_RESERVED`). A model named with a TLA+ keyword that SANY does not read after `MODULE` (`ASSUMPTION`, `AXIOM`, `COROLLARY`, `LEMMA`, `PROPOSITION`, `THEOREM`) is refused with `NAME_RESERVED` too.
 - Never: renames an element to dodge a clash. Owns: `Names`, which `CheckedModel` carries to the emitter and the harness.
 
 ### CheckPlanner

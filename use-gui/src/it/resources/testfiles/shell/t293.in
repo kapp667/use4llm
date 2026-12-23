@@ -1,0 +1,49 @@
+!create b : B
+!create c : C
+!create p : Pair
+!p.b := b
+!p.c := c
+!b.init(3)
+!c.init(3)
+!create w : WorkDay
+!w.hours := 8
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Day::nPositive': OK.
+*checking invariant (2) `Day::nPositive': OK.
+*checking invariant (3) `Pair::sameDay': OK.
+*checked 3 invariants, 0 failures.
+!c.day.n := -3
+check -d
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Day::nPositive': FAILED.
+*  -> false : Boolean
+*Instances of Day violating the invariant:
+*  -> Set{Day2} : Set(Day)
+*checking invariant (2) `Day::nPositive': OK.
+*checking invariant (3) `Pair::sameDay': FAILED.
+*  -> false : Boolean
+*Instances of Pair violating the invariant:
+*  -> Set{p} : Set(Pair)
+*checked 3 invariants, 2 failures.
+!c.day.n := 3
+!w.hours := -8
+check -d
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Day::nPositive': OK.
+*checking invariant (2) `Day::nPositive': FAILED.
+*  -> false : Boolean
+*Instances of Day violating the invariant:
+*  -> Set{w} : Set(WorkDay)
+*checking invariant (3) `Pair::sameDay': OK.
+*checked 3 invariants, 1 failure.
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Day::nPositive': OK.
+*checking invariant (2) `Day::nPositive': FAILED.
+*  -> false : Boolean
+*checking invariant (3) `Pair::sameDay': OK.
+*checked 3 invariants, 1 failure.

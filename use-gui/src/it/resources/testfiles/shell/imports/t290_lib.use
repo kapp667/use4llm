@@ -1,0 +1,40 @@
+import {Bolt, Nut} from "t290_part.use"
+model t290_lib
+
+abstract class Thing
+attributes
+  weight : Integer
+end
+
+class Box < Thing
+operations
+  fill()
+  begin
+    declare b : Bolt, l : Label;
+    b := new Bolt;
+    b.size := -1;
+    l := new Label;
+    l.text := '';
+    insert (self, l) into Labels;
+  end
+  texts() : Bag(String) = self.label.text
+end
+
+class Label
+attributes
+  text : String
+end
+
+class Shelf
+end
+
+association Labels between
+  Box[1] role box
+  Label[1..2] role label
+end
+
+constraints
+context Thing inv weightPositive: self.weight > 0
+context Thing existential inv someHeavy: self.weight > 10
+context Label inv notEmpty: self.text.size() > 0
+context Shelf inv never: false

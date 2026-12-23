@@ -117,7 +117,7 @@ public class GProcedure {
 		Map<MClassInvariant, BasicCoverageData> invCoverage = new HashMap<MClassInvariant, BasicCoverageData>();
 		BasicExpressionCoverageCalulator invCalc = new BasicExpressionCoverageCalulator(true);
 		
-		for (MClassInvariant inv : model.classInvariants()) {
+		for (MClassInvariant inv : model.getClassInvariantsIncludingImports()) {
 			if (inv.isActive()) {
 				invCoverage.put(inv, invCalc.calcualteCoverage(inv.flaggedExpression()));
 			}

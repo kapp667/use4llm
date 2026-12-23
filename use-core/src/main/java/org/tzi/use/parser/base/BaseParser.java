@@ -5,6 +5,7 @@ import java.io.PrintWriter;
 import org.antlr.runtime.Parser;
 import org.antlr.runtime.RecognitionException;
 import org.antlr.runtime.RecognizerSharedState;
+import org.antlr.runtime.Token;
 import org.antlr.runtime.TokenStream;
 import org.tzi.use.parser.ParseErrorHandler;
 
@@ -54,6 +55,11 @@ public class BaseParser extends Parser {
 
 	public void emitErrorMessage(String msg) {
        	fParseErrorHandler.reportError(msg);
+	}
+
+	/** Reports an error at a token, in the form of {@link org.tzi.use.parser.Context#reportError(Token, String)}. */
+	public void reportSemanticError(Token t, String msg) {
+		fParseErrorHandler.reportError(t.getLine() + ":" + t.getCharPositionInLine() + ": " + msg);
 	}
     
     /** Parser warning-reporting function */

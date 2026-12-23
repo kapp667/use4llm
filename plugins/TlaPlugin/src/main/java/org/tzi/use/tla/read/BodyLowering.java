@@ -88,13 +88,10 @@ final class BodyLowering {
 		};
 	}
 
-	/** The label at which a call record ends. */
-	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
-
-	private final Map<String, Ir.Step> steps = new LinkedHashMap<>();
+	private final Map<Ir.LabelRef, Ir.Step> steps = new LinkedHashMap<>();
 	/** A process step blocks at an await that opens it and never moves its program counter there. */
 	private boolean process;
-	private final IdentityHashMap<MAwaitStatement, String> awaits = new IdentityHashMap<>();
+	private final IdentityHashMap<MAwaitStatement, Ir.LabelRef> awaits = new IdentityHashMap<>();
 
 	/**
 	 * The body of an operation run by call records, cut into steps. The first step, labelled with the operation's
@@ -126,7 +123,7 @@ final class BodyLowering {
 		lowering.process = true;
 		MStatement root = statement instanceof MBlockStatement b ? b.getBody() : statement;
 		List<MStatement> nodes = flat(root);
-		List<Ir.Stmt> end = List.of(new Ir.Goto(DONE));
+		List<Ir.Stmt> end = List.of(new Ir.Goto(Ir.LabelRef.DONE));
 		List<Ir.Step> all = new ArrayList<>();
 		if (nodes.isEmpty() || !(nodes.get(0) instanceof MLabelledStatement)) {
 			all.add(lowering.head(new Ir.LabelRef(op.name()), nodes, end));
@@ -179,12 +176,12 @@ final class BodyLowering {
 			List<MStatement> after = nodes.subList(i + 1, nodes.size());
 			switch (s) {
 				case MGotoStatement g -> {
-					out.add(new Ir.Goto(new Ir.LabelRef(g.getName())));
+					out.add(new Ir.Goto(new Ir.LabelRef(g.getName(), true)));
 					return out;
 				}
 				case MLabelledStatement l -> {
 					step(l, after, cont);
-					out.add(new Ir.Goto(new Ir.LabelRef(l.getName())));
+					out.add(new Ir.Goto(new Ir.LabelRef(l.getName(), true)));
 					return out;
 				}
 				case MAwaitStatement a when process -> {
@@ -193,13 +190,13 @@ final class BodyLowering {
 				}
 				case MAwaitStatement a -> {
 					List<Ir.Stmt> rest = cut(after, cont);
-					String label = awaits.computeIfAbsent(a, k -> "await_" + (awaits.size() + 1));
+					Ir.LabelRef label = awaits.computeIfAbsent(a, k -> new Ir.LabelRef("await_" + (awaits.size() + 1)));
 					Optional<Ir.Expr> cond = exprs.lower(a.getCondition());
 					if (cond.isEmpty()) {
 						return out;
 					}
-					steps.putIfAbsent(label, new Ir.Step(new Ir.LabelRef(label), cond, rest));
-					out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(new Ir.LabelRef(label)))));
+					steps.putIfAbsent(label, new Ir.Step(label, cond, rest));
+					out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(label))));
 					return out;
 				}
 				case MConditionalExecutionStatement c -> {
@@ -352,24 +349,24 @@ final class BodyLowering {
 
 	/** The step that the label opens. A labelled while is the step's loop: its body goes back to the label. */
 	private void step(MLabelledStatement l, List<MStatement> after, List<Ir.Stmt> cont) {
-		String name = l.getName();
+		Ir.LabelRef name = new Ir.LabelRef(l.getName(), true);
 		if (steps.containsKey(name)) {
 			return;
 		}
-		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), List.of()));
+		steps.put(name, new Ir.Step(name, Optional.empty(), List.of()));
 		List<Ir.Stmt> stmts;
 		if (l.getStatement() instanceof MWhileStatement w) {
 			List<Ir.Stmt> exit = cut(after, cont);
-			List<Ir.Stmt> body = cut(flat(w.getBody()), List.of(new Ir.Goto(new Ir.LabelRef(name))));
+			List<Ir.Stmt> body = cut(flat(w.getBody()), List.of(new Ir.Goto(name)));
 			Optional<Ir.Expr> cond = exprs.lower(w.getCondition());
 			stmts = cond.isPresent() ? List.of(new Ir.If(cond.get(), body, exit)) : List.of();
 		} else {
 			List<MStatement> from = new ArrayList<>(flat(l.getStatement()));
 			from.addAll(after);
-			steps.put(name, head(new Ir.LabelRef(name), from, cont));
+			steps.put(name, head(name, from, cont));
 			return;
 		}
-		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), stmts));
+		steps.put(name, new Ir.Step(name, Optional.empty(), stmts));
 	}
 
 	private List<Ir.Stmt> list(MStatement s, boolean top) {

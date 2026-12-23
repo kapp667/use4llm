@@ -1,0 +1,47 @@
+FAIL 308-iterator: USE NOT OK; plugin pass
+FAIL 308-iterator
+FAIL 308-receiver: USE NOT OK; plugin pass
+FAIL 308-receiver
+FAIL 309-init: USE NOT OK; plugin pass
+FAIL 309-init
+FAIL 309-query: USE NOT OK; plugin pass
+FAIL 309-query
+FAIL 309-query-let: USE NOT OK; plugin pass
+FAIL 309-query-let
+FAIL 309-query-including: USE NOT OK; plugin pass
+FAIL 309-query-including
+FAIL 309-query-undefined: USE NOT OK; plugin pass
+FAIL 309-query-undefined
+ok   309-query-true: USE OK; plugin pass
+FAIL 309-procedure: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 2 steps
+FAIL 309-procedure
+ok   309-procedure-true: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 2 steps
+FAIL 310-reuse: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 3 steps
+FAIL 310-reuse
+FAIL 311-enabled: USE NOT OK; plugin pass
+FAIL 311-enabled
+FAIL 311-enabled-implies: USE NOT OK; plugin pass
+FAIL 311-enabled-implies
+FAIL 311-field: USE NOT OK; plugin pass
+FAIL 311-field
+FAIL class-map: USE NOT OK; plugin pass
+FAIL class-map
+FAIL class-put: USE NOT OK; plugin pass
+FAIL class-put
+FAIL class-excludes: USE NOT OK; plugin pass
+FAIL class-excludes
+FAIL class-count: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+FAIL class-count
+FAIL class-forall: USE NOT OK; plugin pass
+FAIL class-forall
+FAIL class-collect: USE NOT OK; plugin pass
+FAIL class-collect
+FAIL class-with: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 1 steps
+FAIL class-with
+FAIL 312-label: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 3 steps
+FAIL 312-label
+FAIL 313-clash: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 313-clash
+FAIL 313-div: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 2102: @!@!@STARTMSG 2154:0 @!@!@
+FAIL 313-div
+22 of 24 cases differ

@@ -110,7 +110,7 @@ public final class MSystemState {
 		fLinkSets = new HashMap<MAssociation, MLinkSet>();
 		
 		// create empty link sets
-		for(MAssociation assoc : fSystem.model().getAssociationsIncludingImports()) {
+		for(MAssociation assoc : reachableAssociations(fSystem.model())) {
 			MLinkSet linkSet = new MLinkSet(assoc);
 			fLinkSets.put(assoc, linkSet);
 		}
@@ -125,6 +125,25 @@ public final class MSystemState {
 				derivedValuesController[i].initState();
 			}
 		}
+	}
+
+	/**
+	 * Returns the associations of a model and of every model that it reaches through imports, also those that
+	 * no import names. An instance of an imported class can have links of each of them, and their multiplicities
+	 * constrain it.
+	 */
+	private static Set<MAssociation> reachableAssociations(MModel root) {
+		Set<MAssociation> associations = new HashSet<>();
+		Set<MModel> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+		Deque<MModel> models = new ArrayDeque<>(List.of(root));
+		while (!models.isEmpty()) {
+			MModel model = models.remove();
+			if (visited.add(model)) {
+				associations.addAll(model.associations());
+				model.getImportedModels().forEach(i -> models.add(i.getModel()));
+			}
+		}
+		return associations;
 	}
 
 	/**
@@ -1855,7 +1874,7 @@ public final class MSystemState {
 		}
 		
 		// check all associations
-		for (MAssociation assoc : fSystem.model().getAssociationsIncludingImports()) {
+		for (MAssociation assoc : reachableAssociations(fSystem.model())) {
 			res = checkStructure(assoc, out, reportAllErrors) && res;
 			if (!reportAllErrors && !res) return false;
 		}

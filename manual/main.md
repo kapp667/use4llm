@@ -311,8 +311,8 @@ In a USE specification import statements may be defined as a way to include elem
 (e.g. data types, classes) specified in other models. An import statements comprises
 the elements to include and the source model file to import them from.
 
-Elements may be qualified (modelName#elementName) to avoid name conflicts when different imported
-models use the same name for an element (this is currently implemented for classes, data types and enums).
+Elements may be qualified (modelName#elementName). Qualified names tell two classes apart when two imported
+models declare a class of the same name. They do not do this for enumerations and data types, as the rules below say.
 
 #### Syntax
 
@@ -330,7 +330,8 @@ An import statement using the wildcard operator to include every element of a mo
 
     import * from "Shapes.use"
 
-An import statement with model qualified elements:
+Import statements for two classes of the same name. In this example, `Dates.use` and `OtherDates.use` each declare a
+class `Date`. The model that imports them writes `Dates#Date` for the first class and `Date` for the second.
 
     import { Dates#Date } from "Dates.use"
     import { Date } from "OtherDates.use"
@@ -354,6 +355,30 @@ an external model found under the path `imports/Dates.use` and using it in the c
 - Each element that is listed in the import statement must be defined in the referenced model file 
 (does not apply if the wildcard operator is used).
 - Imported element identifiers must be unique to the model that includes them.
+- An association or association class that is listed in the import statement needs the classes of all its ends in the
+same statement. Otherwise the model does not load, and USE prints for example
+``User.use:2:6: Could not import `Owns' from model Cars: its association end `Car' is not imported.``
+- An import also brings in what constrains the objects of the imported classes, without a mention in the import
+statement. These are:
+    - the invariants of the imported classes, of their superclasses and of the classes that their operations create
+    - the links and the multiplicities of their associations
+    - the constants that their code reads
+    - each `assume` that reads one of these constants, and the other constants that it reads
+
+    `check` tests these invariants and multiplicities. The command `constants` must give a value to each of these
+    constants, and the importing model can read them by name. The wildcard operator brings in every constant and every
+    `assume` of the file. Other elements of the file stay out without a message. The name of an association that the
+    import statement does not list stays unknown, so a command such as `insert` cannot use it.
+- An import statement cannot list a constant. Two files cannot bring in a constant of the same name, and the importing
+model cannot declare that name again. USE refuses the model with a message such as
+``User.use:3:6: Two imported models declare the constant `N': Fruits and Shapes.``
+- The name of an enumeration or a data type must come from one file. This rule covers the model itself and every file
+that it reaches through imports, also through the imports of an imported file. It holds even when the model uses at most
+one of the two types. USE refuses the model with a message such as
+``User.use:3:6: Two models declare the type `Date': Dates and OtherDates.``
+Rename one of the two types.
+- A file that two imports reach counts as one file, also when the two paths are written differently. A symbolic link to
+the file counts as another file.
 - Circular Imports `(model A -> model B -> model A)` are not permitted by the compiler.
 - A model whose import has an error does not load. USE prints the errors of the imported file, then one error for
 the importing model at the position of its name. That error names the path in the import statement, for example
@@ -361,7 +386,7 @@ the importing model at the position of its name. That error names the path in th
 The same rule holds for a file that is imported by an imported file.
 - The file path of referenced models may be specified as an absolute path or relative to the file path
 of the model importing them.
-- The uniqueness of identifiers is only enforced between a model and its direct imports, therefore access to
+- The uniqueness of class names is only enforced between a model and its direct imports. Therefore access to
 transitively imported elements (elements imported by imported models) only works via qualified identifiers
 (modelName#elementName).
 - Similarly, if elements are qualified in an import statement, they can only be accessed using the model

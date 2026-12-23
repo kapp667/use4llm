@@ -126,10 +126,12 @@
         "verify-tla-plugin-labels",
         "verify-tla-plugin-liveness",
         "verify-tla-plugin-model",
+        "verify-tla-plugin-names",
         "verify-tla-plugin-pipeline",
         "verify-tla-plugin-process",
         "verify-tla-plugin-refines",
-        "verify-tla-plugin-slice"
+        "verify-tla-plugin-slice",
+        "verify-tla-plugin-undefined"
       ]
     },
     "plugins/assembly-checks": {
@@ -169,6 +171,7 @@
         ".claude/skills/verify-shell-pause/**",
         ".claude/skills/verify-printed-expression/**",
         ".claude/skills/verify-imports/**",
+        ".claude/skills/verify-annotations/**",
         "ci/journeys/use-home.sh"
       ],
       "javacopts": [],

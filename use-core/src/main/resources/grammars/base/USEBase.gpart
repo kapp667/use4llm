@@ -502,27 +502,35 @@ prePostClause returns [ASTPrePostClause n]
 ;
 
 annotationSet returns [Set<ASTAnnotation> annotations]
-@init{ $annotations = new HashSet<ASTAnnotation>(); }
+@init{ $annotations = new HashSet<ASTAnnotation>(); Set<String> names = new HashSet<String>(); }
 :
-	(an=annotation { $annotations.add($an.n); } )*
+	(an=annotation[names] { $annotations.add($an.n); } )*
 ;
  
-annotation returns [ASTAnnotation n]:
-	AT name=IDENT {$n = new ASTAnnotation($name);} 
+annotation[Set<String> names] returns [ASTAnnotation n]:
+	AT name=IDENT {
+		if (!names.add($name.text))
+			reportSemanticError($name, "Annotation `@" + $name.text + "' is repeated. An element takes each annotation once.");
+		$n = new ASTAnnotation($name);
+	}
 	LPAREN 
-		values = annotationValues { $n.setValues($values.annoValues); }
+		values = annotationValues[$name.text] { $n.setValues($values.annoValues); }
 	RPAREN
 ;
 
-annotationValues returns [Map<Token, Token> annoValues]
-@init{ $annoValues = new HashMap<Token, Token>(); }
+annotationValues[String annotation] returns [Map<Token, Token> annoValues]
+@init{ $annoValues = new HashMap<Token, Token>(); Set<String> keys = new HashSet<String>(); }
 :
-	(firstVal = annotationValue { $annoValues.put($firstVal.name, $firstVal.value); })?
-	(COMMA val=annotationValue { $annoValues.put($val.name, $val.value); })*
+	(firstVal = annotationValue[annotation, keys] { $annoValues.put($firstVal.name, $firstVal.value); })?
+	(COMMA val=annotationValue[annotation, keys] { $annoValues.put($val.name, $val.value); })*
 ;
 
-annotationValue returns [Token name, Token value]:
-	aName=IDENT { $name = $aName; }
+annotationValue[String annotation, Set<String> keys] returns [Token name, Token value]:
+	aName=IDENT {
+		if (!keys.add($aName.text))
+			reportSemanticError($aName, "Key `" + $aName.text + "' is repeated in annotation `@" + annotation + "'. An annotation takes each key once.");
+		$name = $aName;
+	}
 	EQUAL 
 	aValue=NON_OCL_STRING { $value = $aValue; }
 ;

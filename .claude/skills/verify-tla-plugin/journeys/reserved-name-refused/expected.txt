@@ -1,0 +1,6 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out
+tla: slice removed=none omitted=none
+Error: tla: NAME_RESERVED C::WF_a: C::WF_a has the reserved name WF_a is not supported.
+cmds.cmd> 
+use> 
