@@ -83,6 +83,26 @@ class Run:
         self.lines = [x for x in self.text.splitlines() if x.strip()]
 
 
+def fake_bazel_on_path(tmp):
+    """Creates <tmp>/bin, which holds a `bazel` that runs fake_bazel.py, and returns it."""
+    bin_dir = os.path.join(tmp, "bin")
+    os.makedirs(bin_dir)
+    stub = os.path.join(bin_dir, "bazel")
+    with open(stub, "w") as f:
+        f.write(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_BAZEL}" "$@"\n')
+    os.chmod(stub, 0o755)
+    return bin_dir
+
+
+def run_buildgen(root, tmp, *args, **extra_env):
+    """Runs buildgen on the checkout `root` as `bazel run` does, with the fake bazel of <tmp>/bin."""
+    env = {
+        "PATH": os.path.join(tmp, "bin") + ":/usr/bin:/bin", "HOME": tmp, "LC_ALL": "C",
+        "BUILD_WORKSPACE_DIRECTORY": root, "TEST_TMPDIR": tmp, **GIT_ENV, **extra_env,
+    }
+    return Run(subprocess.run([BUILDGEN, *args], cwd=root, env=env, capture_output=True, text=True, timeout=300))
+
+
 class Tree:
     """A scratch checkout (a git repository) holding a copy of a fixture tree."""
 
@@ -90,12 +110,7 @@ class Tree:
         self.tmp = tempfile.mkdtemp(prefix="bg-", dir=os.environ.get("TEST_TMPDIR"))
         self.root = os.path.realpath(os.path.join(self.tmp, "checkout"))
         shutil.copytree(os.path.join(fixtures, fixture, subdir), self.root)
-        self.bin = os.path.join(self.tmp, "bin")
-        os.makedirs(self.bin)
-        stub = os.path.join(self.bin, "bazel")
-        with open(stub, "w") as f:
-            f.write(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE_BAZEL}" "$@"\n')
-        os.chmod(stub, 0o755)
+        self.bin = fake_bazel_on_path(self.tmp)
         git(self.root, "init", "-q", "-b", "main")
         self.write(".gitattributes", "* text=auto\n")
         self.commit("fixture")
@@ -126,12 +141,7 @@ class Tree:
             self.commit("model")
 
     def run(self, *args):
-        env = {
-            "PATH": self.bin + ":/usr/bin:/bin", "HOME": self.tmp, "LC_ALL": "C",
-            "BUILD_WORKSPACE_DIRECTORY": self.root, "TEST_TMPDIR": self.tmp, **GIT_ENV,
-        }
-        return Run(subprocess.run([BUILDGEN, *args], cwd=self.root, env=env,
-                                  capture_output=True, text=True, timeout=300))
+        return run_buildgen(self.root, self.tmp, *args)
 
     def generate(self, commit=True):
         r = self.run()

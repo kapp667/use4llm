@@ -331,3 +331,25 @@ py_test(
         "host",
     ],
 )
+
+# The cheap rows of build/faults/faults.tsv, replayed before the merge. Same host step as u4_tree_test.
+py_test(
+    name = "fault_rows_test",
+    # 23 s alone on 4 CPUs, and it fills them: beside other tests it can pass the 48 s that small keeps with a 20 %
+    # margin.
+    size = "medium",
+    srcs = [
+        "fault_rows_test.py",
+        "u4_tree_test.py",
+    ],
+    data = [":buildgen"],
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "fault_rows_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+    deps = [":testlib"],
+)
