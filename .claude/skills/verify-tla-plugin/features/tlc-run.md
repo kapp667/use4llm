@@ -17,6 +17,8 @@
 - `tlc-label` holds for a model whose label has the name of a value that the plugin gives, such as `Done`. The label stays the label.
 - `tlc-constant` holds for a constant that TLC's configuration file cannot hold, such as a negative integer. The module defines it.
 - `tlc-kinds` holds for an equality between two kinds of collection, which is false as in USE.
+- `tlc-assigned` holds for a parameter that a statement of the body assigns. It can hold an undefined value, whatever its domain holds, and a condition on it gives USE's verdict.
+- `tlc-init-refused` holds for a statement of the init operation that USE refuses: an insert of a link that exists, an insert of an undefined object, and an assignment to an attribute of an undefined object. The shell prints `EVALUATION_ERROR` with the operation and the refused statement, and exits 14.
 - `tlc-runner` covers the runner's refusals and verdicts: `VACUOUS_RUN`, `TLC_JAR_MISMATCH`, `OUTPUT_MIXED`, `TLC_WARNING`, `TLC_OUTPUT_UNKNOWN`, a passing run. JUnit drives them on hand-written specs. No shell path reaches them yet.
 
 ## How to get to it (user POV)
@@ -57,6 +59,8 @@ Preconditions: doctor passes with the `tla2tools.jar` argument.
 - **A label of the model named `Done`.** Run it on `journeys/label-done`. The process of `label-done.use` waits at `label Done: await self.z = 5`, where USE's `step` stays blocked. The transcript has `Error: tla: DEADLOCK after 1 steps`, and the run exits 11.
 - **A constant with a negative value.** Run it on `journeys/constant-negative`, which runs `constants N = -3` first. The invariant `self.x < N` fails in the initial state, as USE's `check` says. The transcript has `Error: tla: INVARIANT_VIOLATED Lt after 0 steps`, the run exits 12, and `N` is defined in the module, not in the cfg.
 - **Two kinds of collection compared.** Run it on `journeys/collection-kinds-compared`, whose invariant is `Bag{1} = Sequence{1}`. USE warns that it can never be true and its `check` fails it. The transcript has `Error: tla: INVARIANT_VIOLATED Lt after 0 steps`, and the run exits 12.
+- **A condition on an assigned parameter.** Run it on `journeys/assigned-parameter-violated`. The journey loads `assigned-parameter.use` from its `in/` folder, whose `go(p)` assigns the unset attribute `u` to `p` and then reads `p` in an `if` expression. USE gives `x` no value and its `check` fails the invariant. The transcript has `Error: tla: INVARIANT_VIOLATED I after 2 steps`, the run exits 12, and the spec files stay.
+- **A link that the init operation inserts twice.** Run it on `journeys/init-link-twice`. The journey loads `init-link-twice.use` from its `in/` folder. USE refuses the call of `setup` with `Link `B' between (c,c) already exist.` The transcript has `Error: tla: EVALUATION_ERROR C::setup: insert of a link that exists into B`, and the run exits 14.
 - **A procedure with no first label.** Run it on `journeys/procedure-unlabelled-refused`. The journey loads `unlabelled-procedure.use` from its `in/` folder. USE refuses the call at `step` with `the body of a procedure must start with a label`. The transcript holds `tla: slice removed=P::run(depends P::go),P::go(UNKNOWN_STATEMENT) omitted=none`, a scope line with `actions=none`, `Error: tla: ONLY_INITIAL_STATES ...` and two `tla: deleted` lines. The run exits 4.
 
 ## Gotchas

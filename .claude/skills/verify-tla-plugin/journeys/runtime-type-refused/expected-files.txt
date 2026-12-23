@@ -1,0 +1,3 @@
+79538455f16a79968c0095d6a5070d48e55489e6f5c785adb8665d5b8c9b86f0  out/RuntimeType.cfg
+ba9ab12e6259e128cf8d9416a59c83dbc5e27fb48155d46129e852e4a3eda97c  out/RuntimeType.tla
+3d965005f95098acf1f5bdff0fe60c1badf57ac2dd141455ee2f97d656ce0e5a  out/tla-verdict.json
