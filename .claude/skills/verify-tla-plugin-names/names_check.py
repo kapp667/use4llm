@@ -256,8 +256,9 @@ class Run:
 
     def java(self, args, cwd, timeout=300):
         r = subprocess.run(["java", "-XX:TieredStopAtLevel=1", "-Djava.io.tmpdir=" + self.folder] + args, cwd=cwd,
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=timeout)
-        return r.stdout + r.stderr
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL,
+                           timeout=timeout)
+        return r.stdout  # an error of USE stays at the command that it answers
 
     def use(self, name, commands):
         self.write(name + ".cmd", commands)
