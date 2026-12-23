@@ -1,0 +1,24 @@
+@tla(init="W::setup", invariants="every-state", checkDeadlock="false")
+model M
+@tla(objects="1")
+class W
+operations
+  setup()
+  begin
+    declare p : P, q : P;
+    p := new P; q := new P; p.k := 1; q.k := 0
+  end
+end
+@tla(objects="2")
+class P
+attributes
+  k : Integer
+operations
+  process run()
+  begin
+    label A: await self.k = 1; self.k := 2
+  end
+end
+constraints
+context p : P inv OtherEnabled: P.allInstances()->exists(q | q <> p and q.oclIsEnabled()) or p.oclIsEnabled()
+context p : P inv Shadow: P.allInstances()->exists(p | p.oclIsEnabled()) or p.k = 2

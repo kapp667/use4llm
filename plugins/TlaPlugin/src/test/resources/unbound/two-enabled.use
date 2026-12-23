@@ -1,0 +1,23 @@
+@tla(init="W::setup", invariants="every-state", checkDeadlock="false")
+model M
+@tla(objects="1")
+class W
+operations
+  setup()
+  begin
+    declare p : P, q : P;
+    p := new P; q := new P; p.k := 1; q.k := 0
+  end
+end
+@tla(objects="2")
+class P
+attributes
+  k : Integer
+operations
+  process run()
+  begin
+    label A: await self.k = 1; self.k := 2
+  end
+end
+constraints
+context p, q : P inv OneEnabled: p.k > q.k implies (p.oclIsEnabled() and not q.oclIsEnabled())

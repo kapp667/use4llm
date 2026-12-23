@@ -1,0 +1,44 @@
+-- Invariants over named context variables that hold in every state: two variables with oclIsEnabled() (P), two variables
+-- over an attribute with no value (C), two variables over objects that a step creates (D), and over a class with no object (E).
+@tla(init="W::setup", invariants="every-state", checkDeadlock="false")
+model M
+@tla(objects="1")
+class W
+operations
+  setup()
+  begin
+    declare p : P, q : P, c : C, d : C;
+    p := new P; q := new P; p.k := 1; q.k := 0;
+    c := new C; d := new C; c.x := 1
+  end
+end
+@tla(objects="2")
+class P
+attributes
+  k : Integer
+operations
+  process run()
+  begin
+    label A: await self.k = 1; self.k := 2
+  end
+end
+@tla(objects="3")
+class C
+attributes
+  x : Integer
+end
+@tla(objects="2", step="new")
+class D
+attributes
+  x : Integer
+end
+@tla(objects="2")
+class E
+attributes
+  x : Integer
+end
+constraints
+context p, q : P inv OneEnabled: p.k > q.k implies (p.oclIsEnabled() and not q.oclIsEnabled()) or p.k = 2
+context a, b : C inv Lt: a.x < 2 or b.x < 2 or a.x.isUndefined()
+context a, b : D inv Alone: a = b or a <> b
+context a, b : E inv Never: false

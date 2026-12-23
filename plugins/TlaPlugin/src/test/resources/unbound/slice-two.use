@@ -1,0 +1,27 @@
+@tla(init="W::setup", invariants="every-state")
+model M
+@tla(objects="1")
+class W
+attributes
+  n : Integer init: 0
+operations
+  setup()
+  begin
+    declare c : C, d : C;
+    c := new C; d := new C; c.x := 1
+  end
+  @tla(step="call")
+  tick()
+  begin
+    self.n := 1
+  end
+end
+@tla(objects="3")
+class C
+attributes
+  x : Integer
+  y : Real
+end
+constraints
+context a, b : C inv Reads: a.y <> b.y
+context a, b : C inv Keeps: a = b or a <> b
