@@ -42,3 +42,12 @@ py_test(
     tags = ["gate-pr"],
     deps = [":lib"],
 )
+
+# `publish.py prepare|publish --out DIR`, against real git repositories and a local stand-in for the issues API.
+py_test(
+    name = "publish_test",
+    size = "small",
+    srcs = ["publish_test.py"],
+    data = ["publish.py"],
+    tags = ["gate-pr"],
+)
