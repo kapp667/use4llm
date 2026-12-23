@@ -1,0 +1,921 @@
+diff --git a/p2p/tla-plugin/shape.md b/p2p/tla-plugin/shape.md
+index e284282..081eba5 100644
+--- a/p2p/tla-plugin/shape.md
++++ b/p2p/tla-plugin/shape.md
+@@ -428,7 +428,7 @@ record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<
+ 
+ ### TlaCommand
+ - Input: the shell line after `tla` and the `IPluginShellCmd` that USE passes. Output: nothing returned. It calls the ports in the order that "Entry point" gives and hands the outcome to `Reporter`.
+-- Refuses: an unknown flag or a missing output directory, with `TLA_USAGE` and the usage line. `-expect` without `-check`, or an `-expect` file that cannot be read or holds a line that is not `<kind> <element>`, with `TLA_USAGE` and the line. A `NoError` whose distinct-state count equals its initial-state count, with `ONLY_INITIAL_STATES`, because no step led out of the initial states and the invariants were checked on them alone. `TlcRunner` still returns that `NoError`, so a claim that expects a run with one state keeps its meaning. This rule comes before the partial pass, so a run whose kept actions all label no edge stays `ONLY_INITIAL_STATES`.
++- Refuses: an unknown option, an option without its value, a second output folder or a missing one, with `TLA_USAGE`, the wrong word and the usage line. A `-tlc` path is made absolute here, because TLC runs in a working folder of its own. `-expect` without `-check`, or an `-expect` file that cannot be read or holds a line that is not `<kind> <element>`, with `TLA_USAGE` and the line. A `NoError` whose distinct-state count equals its initial-state count, with `ONLY_INITIAL_STATES`, because no step led out of the initial states and the invariants were checked on them alone. `TlcRunner` still returns that `NoError`, so a claim that expects a run with one state keeps its meaning. This rule comes before the partial pass, so a run whose kept actions all label no edge stays `ONLY_INITIAL_STATES`.
+ - Decides the outcome of a `Deadlock` or a `PropertyViolated` on a slice. When `slice.removedSteps()` is not empty, a `Deadlock` becomes the refusal `DEADLOCK_ON_SLICE`, and a `PropertyViolated`, a temporal property or `Refines`, becomes the refusal `PROPERTY_ON_SLICE`. Each refusal names the removed steps and exits 4. A removed step can leave a state with no successor, or take away the step that a fairness argument or the refinement needs, so neither verdict holds for the full model. An `InvariantViolated`, an `AssumptionFalse` and an `EvaluationError` stay as TLC gives them, because every state that TLC reaches on the slice is a state of the full model (n-8).
+ - Decides the outcome of every other `NoError` with one pure function, `RunScope.of(Slice slice, GeneratedSpec spec, StateGraph graph, Optional<ExpectedSlice> expected)`, which returns `RunScope(List<ElementRef> neverEnabled, List<ElementRef> unexpected, List<ElementRef> expectedButTranslated, VerdictOutcome outcome)`. A never-enabled element is the `sources` entry of an action whose element no edge label maps to through `sources`, by exact name. `Terminating` has no source and never counts. The outcome is `partial_pass` when the slice is not whole or `neverEnabled` is not empty, and `pass` otherwise. With `-expect`, `unexpected` lists each removed, omitted or never-enabled element that the file does not name, and the outcome is `pass` exactly when `unexpected` is empty. `expectedButTranslated` lists each entry of the file that matches a `Translated` and enabled element, or that matches no element of the slice. It is reported and never fails the run. `never_enabled` is decided per source element, so a step that TLC never reaches inside an element whose other steps label some edge is not reported (not fixed in U16).
+ - Parses `-expect <file>` at the boundary into `ExpectedSlice(Set<ExpectedEntry> entries)` with `record ExpectedEntry(ElementKind kind, String printed)`, one `<kind> <element>` per line, with `kind` and `element` as the verdict file's `slice` list writes them and blank lines ignored. An entry matches the slice element of the same kind whose printed form equals `printed`. The shell builds no `ClassRef`, `OpRef` or other branded name.
+@@ -442,6 +442,8 @@ record Draft(Ir.Model model, Settings settings, List<ElementRef> elements, List<
+ ### SettingsParser
+ - Input: `Source`. Output: `Outcome<Settings>`.
+ - Refuses: an unknown key, a value that does not parse, a name that does not resolve in the model, two roles on one operation, a role on the wrong kind of operation, fairness on a `step="new"` creation (2.25), and a settings step with a `Map` parameter (2.21).
++- Reads the annotation `@tla` only. Refuses with `SETTING_NOT_READ` a `@tla()` with no key, an annotation whose name, in any case, starts with `tla` or differs from `tla` by one letter or one swap, and an annotation of any name that holds a key and a value that the plugin would accept on that element. The key may differ from the known one by one letter, one swap or its case, and for `domain_T`, `bound_T` and `param_x` only the prefix may differ. Lists every other annotation in `Settings.otherAnnotations`.
++- Walks data types and signals with their members too. No key belongs there, so each one is `SETTING_WRONG_ELEMENT`.
+ - Never: reads a statement or an expression body. Owns: the typed `Settings`.
+ 
+ ### Lowering
+@@ -636,8 +638,9 @@ The emitter writes TLA+ directly, with the state encoding that PlusCal would giv
+ It runs with `-workers 1`, so the trace and the state count are stable (trap 3.13), and with `-tool`, so it classifies every message by TLC's message code. TLC writes `states/` and the dump into a fresh working folder that the runner creates with `-metadir` and deletes after the run. The flags are measured on the pinned jar. The runner passes `-workers 1`, `-tool`, `-metadir <dir>` and `-dump dot,actionlabels <file>` on every run, and never `-deadlock`, which switches deadlock checking off. It starts the JVM with `-XX:+UseParallelGC`, because TLC prints warning 2401 without it. The dump costs at most the 35% that U14 measured for TLC's coverage on the largest spec of the perf checks. Above that, the runner counts edges from TLC's coverage instead, and `decisions.tsv` records why.
+ 
+ ### Reporter
+-- Input: any `Outcome`. Output: lines on USE's console. Each refusal goes through `Log.error(line, 4)`, or `Log.error(line, 5)` for `TLC_TIMEOUT`. Each `TlcVerdict` other than `NoError` goes through `Log.error(line, status)` with the status of its outcome. A `partial_pass` goes through `Log.error(line, 3)`, with a line that names each element of `unexpected`, or of the whole slice and `neverEnabled` without `-expect`. A `generated_partial` goes through `Log.error(line, 3)`, with a line that names each removed and omitted element. Each element of `expectedButTranslated` gets one plain console line, never through `Log.error`, so it sets no status and a `-q` run does not exit 2 for it. A `PluginError` goes through `Log.error(line)`, with no status, so a `-q` run exits 2 as it does for any USE error. A `-q` run exits 0 only on a written spec or `NoError` (trap 3.17). The `PROPERTY_VIOLATED` line joins the violated names with `, ` (#206).
++- Input: any `Outcome`. Output: lines on USE's console. Each refusal goes through `Log.error(line, 4)`, or `Log.error(line, 5)` for `TLC_TIMEOUT`. Each `TlcVerdict` other than `NoError` goes through `Log.error(line, status)` with the status of its outcome. A `partial_pass` goes through `Log.error(line, 3)`, with a line that names each element of `unexpected`, or of the whole slice and `neverEnabled` without `-expect`. A `generated_partial` goes through `Log.error(line, 3)`, with a line that names each removed and omitted element. Each element of `expectedButTranslated` gets one plain console line, never through `Log.error`, so it sets no status and a `-q` run does not exit 2 for it. A `PluginError` goes through `Log.error(line)`, with no status, so a `-q` run exits 2 as it does for any USE error. A `-q` run drops everything that USE writes, so `Reporter` turns USE's quiet mode off for each error line and back on after it. The error lines are the only output of a `-q` run. A `-q` run exits 0 only on a written spec or `NoError` (trap 3.17). The `PROPERTY_VIOLATED` line joins the violated names with `, ` (#206).
+ - Slice line: every `Ok` of `ModelReader.read` prints one plain line, with or without `-check` and whatever a later stage returns, `tla: slice removed=<element(code|depends element),...> omitted=<element(not_checked|dead_declaration|not_run),...>`, with `none` for an empty list, from `LoweredModel.slice`.
++- Annotations line: an `Ok` of `ModelReader.read` on a model with annotations of other tools prints `tla: other annotations @<name> on <element>,...`.
+ - Scope line: a `NoError` prints one line before any refusal of the shell, `tla: scope actions=<names> invariants=<names> properties=<names> never_enabled=<elements> distinct_states=<n> initial_states=<n>`, with `none` for an empty list. The action names come from the `Next` line of the generated module, the invariants and properties from the cfg, `never_enabled` from `RunScope`, and the counts from TLC. The operations that no action runs are the `not_run` entries of the slice line.
+ - Never: prints a refusal as a warning, a success line next to a refusal other than the scope line, or a partial pass with status 0 unless `RunScope` gave `pass`. Owns: the console.
+ 
+@@ -659,7 +662,7 @@ tla -check <outDir>         write both, run TLC on them, and print the verdict
+ tla -check -expect <file> <outDir>   as -check, and accept the slice that <file> names
+ ```
+ 
+-`-tlc <jar>` overrides the jar path. The default is `tla2tools.jar` next to the plugin jar. `-timeout <seconds>` (an integer of at least 1) bounds the TLC run, 600 by default, and a run past the bound ends with `TLC_TIMEOUT` (status 5, #209). A CI job sets the bound with `tla -check -timeout <seconds>`. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
++`-tlc <jar>` names the TLC jar. There is no default jar: `-check` without `-tlc` refuses with `TLC_JAR_MISMATCH`, whose site says that no jar was given. `-timeout <seconds>` (an integer of at least 1) bounds the TLC run, 600 by default, and a run past the bound ends with `TLC_TIMEOUT` (status 5, #209). A CI job sets the bound with `tla -check -timeout <seconds>`. The command translates model constants (plugins#190). It has no GUI action, which would be a second entry point with no exit code. `TlaCommand` calls the ports in this order:
+ 
+ ```
+ ModelReader.read(session) -> TlaGenerator.generate -> SpecWriter.write -> TlcRunner.check   (check only with -check)
+@@ -670,7 +673,7 @@ every run that names an output folder -> SpecWriter.writeVerdict (after SpecWrit
+ 
+ ### Outcomes and the verdict file
+ 
+-The self-model holds the table, and the build generates `org.tzi.use.tla.api.VerdictOutcome` from it. A run without `-q` keeps exit 0.
++The self-model holds the table, and the build generates `org.tzi.use.tla.api.VerdictOutcome` from it. A run without `-q` keeps exit 0. The statuses are the plugin's own, and `exit_status` in the verdict file repeats them. The status of the `-q` process covers the whole script: it is 2 when any other command reported an error with no status, such as a `constants` command that a false `assume` refuses, whatever the plugin reported.
+ 
+ | `outcome` in the verdict file | `-q` status | When |
+ | --- | --- | --- |
+@@ -682,7 +685,7 @@ The self-model holds the table, and the build generates `org.tzi.use.tla.api.Ver
+ | `partial_pass` | 3 | TLC found no error, the distinct states exceed the initial states, and the slice is not whole or an action labels no edge of TLC's graph, unless `-expect` names every removed, omitted and never-enabled element |
+ | `refused` | 4 | Any refusal but `TLC_TIMEOUT`, `ONLY_INITIAL_STATES`, `EMPTY_SLICE`, `SETTING_READS_REMOVED`, `DEADLOCK_ON_SLICE` and `PROPERTY_ON_SLICE` included |
+ | `timeout` | 5 | `TLC_TIMEOUT` |
+-| `assumption_false` | 10 | `AssumptionFalse` |
++| `assumption_false` | 10 | `AssumptionFalse`. A guard: USE's `constants` command checks the same assumptions first and keeps no value when one is false, so no shell script reaches it. Claim b-5 reaches it through `ReadTestPort` |
+ | `deadlock` | 11 | `Deadlock` on a slice with no removed step |
+ | `invariant_violated` | 12 | `InvariantViolated` |
+ | `property_violated` | 13 | `PropertyViolated` on a slice with no removed step |
+@@ -696,7 +699,8 @@ The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one
+ - `model`: the USE model's name, or `null` when no model is loaded.
+ - `outcome` and `exit_status`: the row of the table.
+ - A run with TLC's "no error" adds `distinct_states`, `initial_states` and `actions`, the names that `Next` joins. `ONLY_INITIAL_STATES` has these counts and `refusals` as well.
+-- Every run whose `ModelReader.read` returned `Ok`, or refused with a `Slice`, adds `slice`, with or without `-check`. A run that reaches TLC adds `never_enabled`. `slice` lists every element of the model once, in model order, as an object with `kind`, `element` and `status` (`translated`, `omitted` or `removed`). An omitted element adds `reason` (`not_checked`, `dead_declaration` or `not_run`). A removed element adds `code`, the code of its first cause, or `depends`, the element it reads. `never_enabled` lists the never-enabled elements.
++- Every run whose `ModelReader.read` returned `Ok`, or refused with a `Slice`, adds `slice`, with or without `-check`. A run that reaches TLC adds `never_enabled`. `slice` lists every element of the model once, in model order, as an object with `kind`, `element` and `status` (`translated`, `omitted` or `removed`). An omitted element adds `reason` (`not_checked`, `dead_declaration` or `not_run`). A removed element adds `code` and `message`, the code and the text of its first cause, or `depends`, the element it reads. `never_enabled` lists the never-enabled elements.
++- A model with annotations of other tools adds `other_annotations`, a list of `@<name> on <element>`, when `ModelReader.read` returned `Ok`. A reader of a `-q` run finds there an annotation that was meant for the plugin and that no refusal caught.
+ - A run with `-expect` adds `unexpected` and `expected_translated`.
+ - `RunVerdict` carries these fields as `Optional<Slice> slice` and the three lists of `RunScope`.
+ - A violation adds `violated`, the list of names that TLC prints (`PropertyViolated` carries a list), and `steps`.
+@@ -704,7 +708,7 @@ The verdict file is `tla-verdict.json` in the output folder of `tla`. It is one
+ - An internal error adds `message`, the throwable's class and message as `Throwable.toString()` gives them.
+ - A refusal or a timeout adds `refusals`, a list of objects with `code`, `site` and `message`.
+ 
+-The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error deletes `tla-verdict.json` in every word of the line that may name a folder, and writes none. An unwritable folder cannot hold the file, so the exit status alone gives the outcome in that case.
++The file is deleted when the command starts and written last, so a reader never sees the file of an earlier run. It is no generated spec, so a refused run still leaves no `.tla` or `.cfg` file. A usage error deletes `tla-verdict.json` in every word of the line that may name a folder, and writes none. The error line on stderr gives the reason. An unwritable folder cannot hold the file, so the exit status alone gives the outcome in that case.
+ 
+ `Source.of(Optional<MModel>, ConstantValues, Set<RefusalCode>)` in the USE adapter returns `Outcome<Source>` and raises `NO_MODEL` and `CONSTANTS_UNSET` itself. `SessionReader` calls it with the session's values, and `ReadTestPort.read` with the harness's values. No production port takes a hook. The claim harness enters through the two test ports (see "The check seam").
+ 
+diff --git a/plugins/TlaPlugin/README.md b/plugins/TlaPlugin/README.md
+index a7e9271..e72df08 100644
+--- a/plugins/TlaPlugin/README.md
++++ b/plugins/TlaPlugin/README.md
+@@ -2,6 +2,21 @@
+ 
+ To run the plugin in the CI of your own project, follow [Check a USE model in your CI](../docs/tla-plugin-in-ci/check-a-model-in-ci.md).
+ 
++The plugin adds one command to the USE shell:
++
++```
++tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>
++```
++
++- `-check` runs TLC on the generated spec. It needs `-tlc <jar>`, because the plugin brings no jar.
++- A relative path is resolved against the folder where USE was started. Put a path with a space in double quotes.
++- Every error is one line, `tla: <CODE> <element>: <message>`. A `-q` run prints these lines on stderr and nothing else.
++- A run with a correct line leaves `tla-verdict.json` in `<outDir>`. A usage error leaves none.
++- `exit_status` in that file is the plugin's own status. The `-q` process can end with another one: USE returns 2 when any
++  other command of the script failed, for example `constants K = 0` against `assume K > 0`.
++- `other_annotations` in that file lists each annotation that is not `@tla` and that the plugin left alone. Read it when you
++  expect a setting to act and it does not.
++
+ This folder holds the production code of the USE to TLA+ plugin. The production run in
+ `p2p/tla-plugin/` builds it from the handover in `p2p/tla-plugin/handover/`.
+ 
+diff --git a/plugins/TlaPlugin/model/tla-plugin.use b/plugins/TlaPlugin/model/tla-plugin.use
+index e3c2b56..6842f81 100644
+--- a/plugins/TlaPlugin/model/tla-plugin.use
++++ b/plugins/TlaPlugin/model/tla-plugin.use
+@@ -13,7 +13,7 @@ operations
+       modelReader : Port, readTestPort : Port, slicer : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
+       m : Method, r : Refusal, run : Run, o : VerdictOutcome, e : Entry;
+     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
+-    shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
++    shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log', 'org.tzi.use.util.USEWriter'};
+     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
+     read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};
+     slice := new Component; slice.name := 'slice'; slice.pkg := 'org.tzi.use.tla.read.slice'; slice.holdsConstants := false; slice.mayUse := Set{};
+@@ -51,10 +51,11 @@ operations
+     m := new Method; m.name := 'clear'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>'; m.params := 'java.lang.String,java.nio.file.Path'; insert (specWriter, m) into Declares;
+     m := new Method; m.name := 'check'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>'; m.params := 'org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions'; insert (tlcRunner, m) into Declares;
+     m := new Method; m.name := 'performCommand'; m.isStatic := false; m.returns := 'void'; m.params := 'org.tzi.use.main.shell.runtime.IPluginShellCmd'; insert (tlaCommand, m) into Declares;
+-    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>';
++    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>';
+     r := new Refusal; r.name := 'NO_MODEL'; r.template := 'no model is loaded';
+-    r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command first';
++    r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command, which sets none when it reports an error';
+     r := new Refusal; r.name := 'SETTING_UNKNOWN_KEY'; r.template := 'unknown @tla key \'{}\'';
++    r := new Refusal; r.name := 'SETTING_NOT_READ'; r.template := 'annotation \'@{}\' {}';
+     r := new Refusal; r.name := 'SETTING_BAD_VALUE'; r.template := '@tla key \'{}\' has the value \'{}\', expected {}';
+     r := new Refusal; r.name := 'SETTING_WRONG_ELEMENT'; r.template := '@tla key \'{}\' is not allowed on {}; it belongs on {}';
+     r := new Refusal; r.name := 'SETTING_UNRESOLVED'; r.template := '@tla key \'{}\' names \'{}\', which is not {} of the model';
+@@ -136,7 +137,7 @@ operations
+     o := new VerdictOutcome; o.name := 'property_violated'; o.status := 13;
+     o := new VerdictOutcome; o.name := 'evaluation_error'; o.status := 14;
+     e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaPlugin'; e.iface := 'org.tzi.use.runtime.IPlugin'; e.shellCmd := ''; e.label := 'TLA+ plugin'; e.help := ''; insert (shell, e) into Enters;
+-    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (shell, e) into Enters;
++    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>'; insert (shell, e) into Enters;
+     run := new Run; run.stage := 'idle'; run.loaded := false; run.constantsSet := false; run.writable := false;
+     run.generates := false; run.files := false; run.reported := false; run.exitCode := 0
+   end
+@@ -182,7 +183,7 @@ attributes
+   params : String
+ end
+ 
+-@tla(objects="72")
++@tla(objects="73")
+ class Refusal
+ attributes
+   name : String
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/ActionConstraint.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/ActionConstraint.java
+index eff0a24..78531bd 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/ActionConstraint.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/ActionConstraint.java
+@@ -2,4 +2,9 @@ package org.tzi.use.tla.api;
+ 
+ /** The checker explores only the steps whose after-state satisfies the Boolean query (ACTION_CONSTRAINT). */
+ public record ActionConstraint(OpRef query) implements StateReduction {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "actionConstraint=\"" + query + "\"";
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
+index d02b543..2c84691 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Always.java
+@@ -1,4 +1,9 @@
+ package org.tzi.use.tla.api;
+ 
+ public record Always(OpRef query) implements TemporalProperty {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "property=\"always\" on " + query;
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Eventually.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Eventually.java
+index 0af60af..aa1962f 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Eventually.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Eventually.java
+@@ -1,4 +1,9 @@
+ package org.tzi.use.tla.api;
+ 
+ public record Eventually(OpRef query) implements TemporalProperty {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "property=\"eventually\" on " + query;
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/InfinitelyOften.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/InfinitelyOften.java
+index ef59a37..0f8fcd1 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/InfinitelyOften.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/InfinitelyOften.java
+@@ -1,4 +1,9 @@
+ package org.tzi.use.tla.api;
+ 
+ public record InfinitelyOften(OpRef query) implements TemporalProperty {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "property=\"infinitelyOften\" on " + query;
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/LeadsTo.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/LeadsTo.java
+index 6e12f3a..f1d3d53 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/LeadsTo.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/LeadsTo.java
+@@ -2,4 +2,9 @@ package org.tzi.use.tla.api;
+ 
+ /** The property p leads to q. */
+ public record LeadsTo(OpRef from, OpRef to) implements TemporalProperty {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "leadsTo=\"" + to.name() + "\" on " + from;
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
+index 092e3d6..3b7c41e 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RefusalCode.java
+@@ -13,7 +13,7 @@ public enum RefusalCode {
+ 	AWAIT_NOT_FIRST("{} is not supported."),
+ 	BARE_POW("{} is not supported."),
+ 	CHOICE_OUTSIDE_PROCESS("{} is not supported."),
+-	CONSTANTS_UNSET("constants without values: {}. Set them with the constants command first"),
++	CONSTANTS_UNSET("constants without values: {}. Set them with the constants command, which sets none when it reports an error"),
+ 	DATA_TYPE("{} is not supported."),
+ 	DEADLOCK_ON_SLICE("TLC found a deadlock on a slice that removed {}; the full model may not deadlock"),
+ 	DERIVED_ATTRIBUTE("{} is not supported."),
+@@ -56,6 +56,7 @@ public enum RefusalCode {
+ 	RECURSIVE_PROCEDURE("{} is not supported."),
+ 	REFINES_NON_PROCESS_STEP("{} is not supported."),
+ 	SETTING_BAD_VALUE("@tla key '{}' has the value '{}', expected {}"),
++	SETTING_NOT_READ("annotation '@{}' {}"),
+ 	SETTING_READS_REMOVED("@tla setting {} reads {}, which the slice removed"),
+ 	SETTING_TWO_ROLES("operation has two roles: {} and {}"),
+ 	SETTING_UNKNOWN_KEY("unknown @tla key '{}'"),
+@@ -65,7 +66,7 @@ public enum RefusalCode {
+ 	SIGNAL("{} is not supported."),
+ 	SORT_STRING_KEY("{} is not supported."),
+ 	STATE_MACHINE("{} is not supported."),
+-	TLA_USAGE("usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>"),
++	TLA_USAGE("usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>"),
+ 	TLC_JAR_MISMATCH("TLC jar is missing or its sha256 is not df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"),
+ 	TLC_OUTPUT_UNKNOWN("unknown TLC message {}: {}"),
+ 	TLC_TIMEOUT("TLC ran past {} seconds"),
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RunVerdict.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RunVerdict.java
+index 0bb346a..d98ea85 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RunVerdict.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/RunVerdict.java
+@@ -7,14 +7,24 @@ import java.util.Optional;
+  * What tla-verdict.json holds for one run of tla: the outcome and the facts that back it. counts and actions are present
+  * when TLC found no error, violated and steps when TLC found a violation, message on an evaluation error, and refusals
+  * on a refusal or a timeout. slice is present when the model reader returned Ok, neverEnabled when TLC found no
+- * error, unexpected and expectedTranslated when the run had -expect.
++ * error, unexpected and expectedTranslated when the run had -expect. otherAnnotations lists the annotations of other tools
++ * that the model reader left alone.
+  */
+ public record RunVerdict(Optional<String> model, VerdictOutcome outcome, Optional<NoError> counts, List<String> actions,
+ 		List<String> violated, Optional<Integer> steps, Optional<String> message, List<Refusal> refusals, Optional<Slice> slice,
+-		Optional<List<ElementRef>> neverEnabled, Optional<List<ElementRef>> unexpected, Optional<List<String>> expectedTranslated) {
++		Optional<List<ElementRef>> neverEnabled, Optional<List<ElementRef>> unexpected, Optional<List<String>> expectedTranslated,
++		List<String> otherAnnotations) {
+ 	public RunVerdict {
+ 		actions = List.copyOf(actions);
+ 		violated = List.copyOf(violated);
+ 		refusals = List.copyOf(refusals);
++		otherAnnotations = List.copyOf(otherAnnotations);
++	}
++
++	/** The verdict of a run on a model that carries no annotation of another tool. */
++	public RunVerdict(Optional<String> model, VerdictOutcome outcome, Optional<NoError> counts, List<String> actions, List<String> violated,
++			Optional<Integer> steps, Optional<String> message, List<Refusal> refusals, Optional<Slice> slice, Optional<List<ElementRef>> neverEnabled,
++			Optional<List<ElementRef>> unexpected, Optional<List<String>> expectedTranslated) {
++		this(model, outcome, counts, actions, violated, steps, message, refusals, slice, neverEnabled, unexpected, expectedTranslated, List.of());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Settings.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Settings.java
+index bd99031..044a858 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Settings.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Settings.java
+@@ -3,14 +3,24 @@ package org.tzi.use.tla.api;
+ import java.util.List;
+ import java.util.Map;
+ 
+-/** What the @tla annotations request. A request only: CheckPlanner decides whether the requests fit together. */
++/**
++ * What the @tla annotations request. A request only: CheckPlanner decides whether the requests fit together.
++ * otherAnnotations: each annotation of another tool that the parser left alone, as "@name on element".
++ */
+ public record Settings(ModelSettings model, Map<ClassRef, ClassSettings> classes,
+ 		Map<OpRef, OpRole> ops, Map<String, InvariantSettings> invariants,
+-		List<TemporalProperty> properties) {
++		List<TemporalProperty> properties, List<String> otherAnnotations) {
+ 	public Settings {
+ 		classes = Map.copyOf(classes);
+ 		ops = Map.copyOf(ops);
+ 		invariants = Map.copyOf(invariants);
+ 		properties = List.copyOf(properties);
++		otherAnnotations = List.copyOf(otherAnnotations);
++	}
++
++	/** The settings of a model that carries no annotation of another tool. */
++	public Settings(ModelSettings model, Map<ClassRef, ClassSettings> classes, Map<OpRef, OpRole> ops, Map<String, InvariantSettings> invariants,
++			List<TemporalProperty> properties) {
++		this(model, classes, ops, invariants, properties, List.of());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/View.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/View.java
+index 6a7bbe9..386a684 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/View.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/View.java
+@@ -2,4 +2,9 @@ package org.tzi.use.tla.api;
+ 
+ /** The checker identifies the states with the same value of the query (VIEW). */
+ public record View(OpRef query) implements StateReduction {
++	/** The setting as the model writes it, for a refusal. */
++	@Override
++	public String toString() {
++		return "view=\"" + query + "\"";
++	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsDraft.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsDraft.java
+index a4c957c..cf31408 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsDraft.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsDraft.java
+@@ -4,6 +4,7 @@ import java.util.ArrayList;
+ import java.util.EnumMap;
+ import java.util.HashSet;
+ import java.util.LinkedHashMap;
++import java.util.LinkedHashSet;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
+@@ -83,6 +84,8 @@ final class SettingsDraft {
+ 	final Map<String, OpDraft> ops = new LinkedHashMap<>();
+ 	final Map<String, InvariantSettings> invariants = new LinkedHashMap<>();
+ 	final List<TemporalProperty> properties = new ArrayList<>();
++	/** The annotations of other tools, as "@name on element". An association class is walked twice and listed once. */
++	final Set<String> otherAnnotations = new LinkedHashSet<>();
+ 	private final List<Refusal> refusals = new ArrayList<>();
+ 	private Map<ClassRef, ClassSettings> builtClasses = Map.of();
+ 	private Map<OpRef, OpRole> builtOps = Map.of();
+@@ -95,6 +98,10 @@ final class SettingsDraft {
+ 		refusals.add(Refusal.of(code, Site.of(element), args));
+ 	}
+ 
++	boolean refused() {
++		return !refusals.isEmpty();
++	}
++
+ 	void operation(MClass cls, MOperation op) {
+ 		ops.put(cls.name() + "::" + op.name(), new OpDraft(cls, op));
+ 	}
+@@ -215,7 +222,7 @@ final class SettingsDraft {
+ 	Settings settings() {
+ 		ModelSettings m = new ModelSettings(Optional.ofNullable(init), InvariantScope.EVERY_STATE, domains, bounds,
+ 				Optional.ofNullable(reduction), Optional.ofNullable(checkDeadlock));
+-		return new Settings(m, builtClasses, builtOps, invariants, properties);
++		return new Settings(m, builtClasses, builtOps, invariants, properties, List.copyOf(otherAnnotations));
+ 	}
+ 
+ 	void invariantAt(Target target, At at) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsParser.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsParser.java
+index 4376a01..c875cba 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsParser.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsParser.java
+@@ -3,8 +3,12 @@ package org.tzi.use.tla.read;
+ import java.util.ArrayList;
+ import java.util.Comparator;
+ import java.util.List;
++import java.util.Locale;
+ import java.util.Map;
++import java.util.Optional;
+ import java.util.Set;
++import java.util.SortedMap;
++import java.util.TreeMap;
+ import org.tzi.use.tla.api.Ok;
+ import org.tzi.use.tla.api.Outcome;
+ import org.tzi.use.tla.api.Refusal;
+@@ -17,16 +21,21 @@ import org.tzi.use.uml.mm.MAssociationEnd;
+ import org.tzi.use.uml.mm.MAttribute;
+ import org.tzi.use.uml.mm.MClass;
+ import org.tzi.use.uml.mm.MClassInvariant;
++import org.tzi.use.uml.mm.MDataType;
+ import org.tzi.use.uml.mm.MElementAnnotation;
+ import org.tzi.use.uml.mm.MModel;
+ import org.tzi.use.uml.mm.MModelElement;
+ import org.tzi.use.uml.mm.MOperation;
+ import org.tzi.use.uml.mm.MPrePostCondition;
++import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
+ import org.tzi.use.uml.ocl.type.EnumType;
+ 
+ /**
+  * Turns the @tla annotations into typed settings. The meaning of each key is one row of {@link SettingsTable}; this
+- * class only walks the elements of the model, hands each key to its row and assembles the draft.
++ * class only walks the elements of the model, hands each key to its row and assembles the draft. An annotation with
++ * another name belongs to another tool. It is refused when its name is close to tla or when it holds a setting that the
++ * plugin would accept on that element, also with one typing error in the key. It is listed otherwise, so that no setting
++ * is lost without a message.
+  */
+ final class SettingsParser {
+ 	private static final String ANNOTATION = "tla";
+@@ -75,6 +84,21 @@ final class SettingsParser {
+ 		for (EnumType enumeration : model.enumTypes()) {
+ 			keys(draft, new Target(Target.Kind.ENUMERATION, enumeration.name(), null, null, null), enumeration);
+ 		}
++		for (MDataType type : model.dataTypes()) {
++			outside(draft, Target.Kind.DATA_TYPE, type.name(), type);
++			type.attributes().forEach(a -> outside(draft, Target.Kind.DATA_TYPE, type.name() + "::" + a.name(), a));
++			for (MOperation op : type.operations()) {
++				String element = type.name() + "::" + op.name();
++				outside(draft, Target.Kind.DATA_TYPE, element, op);
++				op.preConditions().forEach(c -> outside(draft, Target.Kind.DATA_TYPE, element + "::" + c.name(), c));
++				op.postConditions().forEach(c -> outside(draft, Target.Kind.DATA_TYPE, element + "::" + c.name(), c));
++			}
++		}
++		model.getSignals().stream().sorted(Comparator.comparing(MSignal::name)).forEach(signal -> {
++			outside(draft, Target.Kind.SIGNAL, signal.name(), signal);
++			signal.getAttributes().stream().sorted(Comparator.comparing(MAttribute::name))
++					.forEach(a -> outside(draft, Target.Kind.SIGNAL, signal.name() + "::" + a.name(), a));
++		});
+ 		List<Refusal> refusals = new ArrayList<>(draft.finish());
+ 		refusals.removeIf(r -> disabled.contains(r.code()));
+ 		if (!refusals.isEmpty()) {
+@@ -83,13 +107,36 @@ final class SettingsParser {
+ 		return new Ok<>(draft.settings());
+ 	}
+ 
++	/** An element that no key row accepts. */
++	private static void outside(SettingsDraft draft, Target.Kind kind, String name, MModelElement element) {
++		keys(draft, new Target(kind, name, null, null, null), element);
++	}
++
+ 	private static void keys(SettingsDraft draft, Target target, MModelElement element) {
+-		MElementAnnotation annotation = element.getAllAnnotations().get(ANNOTATION);
+-		if (annotation == null) {
+-			return;
+-		}
+-		for (Map.Entry<String, String> entry : annotation.getValues().entrySet()) {
+-			SettingsTable.apply(draft, target, entry.getKey(), entry.getValue());
++		for (MElementAnnotation annotation : new TreeMap<>(element.getAllAnnotations()).values()) {
++			String name = annotation.getName();
++			Map<String, String> values = annotation.getValues();
++			if (name.equals(ANNOTATION)) {
++				if (values.isEmpty()) {
++					draft.refuse(RefusalCode.SETTING_NOT_READ, target.element(), name, "holds no setting");
++				}
++				values.forEach((key, value) -> SettingsTable.apply(draft, target, key, value));
++				continue;
++			}
++			SortedMap<String, String> known = new TreeMap<>();
++			values.forEach((key, value) -> SettingsTable.known(draft.model, target, key, value).ifPresent(k -> known.put(key, k)));
++			Optional<String> setting = known.keySet().stream().filter(k -> known.get(k).equals(k)).findFirst();
++			if (name.toLowerCase(Locale.ROOT).startsWith(ANNOTATION) || SettingsTable.near(name, ANNOTATION)) {
++				draft.refuse(RefusalCode.SETTING_NOT_READ, target.element(), name, "is close to '@tla', the one annotation that the plugin reads");
++			} else if (setting.isPresent()) {
++				draft.refuse(RefusalCode.SETTING_NOT_READ, target.element(), name, "holds the setting " + setting.get() + "=\""
++						+ values.get(setting.get()) + "\", which the plugin reads in '@tla' only");
++			} else if (!known.isEmpty()) {
++				draft.refuse(RefusalCode.SETTING_NOT_READ, target.element(), name, "holds the key '" + known.firstKey() + "', which is close to '"
++						+ known.get(known.firstKey()) + "', a setting that the plugin reads in '@tla' only");
++			} else {
++				draft.otherAnnotations.add("@" + name + " on " + target.element());
++			}
+ 		}
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsTable.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsTable.java
+index aee0c7c..ac8c64c 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsTable.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsTable.java
+@@ -1,10 +1,13 @@
+ package org.tzi.use.tla.read;
+ 
+ import java.util.List;
++import java.util.Locale;
+ import java.util.Optional;
+ import java.util.regex.Matcher;
+ import java.util.regex.Pattern;
+ import java.util.stream.Collectors;
++import java.util.stream.IntStream;
++import java.util.stream.Stream;
+ import org.tzi.use.tla.api.ActionConstraint;
+ import org.tzi.use.tla.api.Always;
+ import org.tzi.use.tla.api.At;
+@@ -21,6 +24,7 @@ import org.tzi.use.tla.api.View;
+ import org.tzi.use.tla.read.SettingsDraft.OpDraft;
+ import org.tzi.use.tla.read.Target.Kind;
+ import org.tzi.use.uml.mm.MClass;
++import org.tzi.use.uml.mm.MModel;
+ import org.tzi.use.uml.mm.MOperation;
+ import org.tzi.use.uml.ocl.expr.VarDecl;
+ import org.tzi.use.uml.ocl.type.MapType;
+@@ -142,6 +146,49 @@ final class SettingsTable {
+ 		row.rule().apply(d, t, key, arg, value);
+ 	}
+ 
++	/**
++	 * The known key of this element that key names and whose row takes the value: key itself, else a key that is near
++	 * to it. For a row with a prefix, only the prefix may differ.
++	 */
++	static Optional<String> known(MModel model, Target t, String key, String value) {
++		Stream<String> near = ROWS.stream().filter(r -> r.kind() == t.kind()).flatMap(r -> {
++			if (!r.prefixed()) {
++				return near(key, r.key()) ? Stream.of(r.key()) : Stream.empty();
++			}
++			int n = r.key().length();
++			return IntStream.rangeClosed(n - 1, Math.min(n + 1, key.length())).filter(i -> near(key.substring(0, i), r.key()))
++					.mapToObj(i -> r.key() + key.substring(i));
++		});
++		return Stream.concat(Stream.of(key), near).filter(k -> accepts(model, t, k, value)).findFirst();
++	}
++
++	/** Whether the two words, in lower case, are equal or differ by one letter or by one swap of two neighbors. */
++	static boolean near(String first, String second) {
++		String a = first.toLowerCase(Locale.ROOT);
++		String b = second.toLowerCase(Locale.ROOT);
++		int i = 0;
++		while (i < a.length() && i < b.length() && a.charAt(i) == b.charAt(i)) {
++			i++;
++		}
++		String x = a.substring(i);
++		String y = b.substring(i);
++		String dropX = x.isEmpty() ? x : x.substring(1);
++		String dropY = y.isEmpty() ? y : y.substring(1);
++		boolean swap = x.length() > 1 && y.length() > 1 && x.charAt(0) == y.charAt(1) && x.charAt(1) == y.charAt(0)
++				&& x.substring(2).equals(y.substring(2));
++		return dropX.equals(dropY) || dropX.equals(y) || x.equals(dropY) || swap;
++	}
++
++	/** Whether the plugin would take this key with this value on this element without a refusal. */
++	private static boolean accepts(MModel model, Target t, String key, String value) {
++		SettingsDraft probe = new SettingsDraft(model);
++		if (t.op() != null) {
++			probe.operation(t.cls(), t.op());
++		}
++		apply(probe, t, key, value);
++		return !probe.refused();
++	}
++
+ 	// ---- shared helpers ----
+ 
+ 	private static void bad(SettingsDraft d, Target t, String key, String value, String expected) {
+@@ -207,7 +254,13 @@ final class SettingsTable {
+ 	// ---- model rows ----
+ 
+ 	private static void init(SettingsDraft d, Target t, String key, String arg, String value) {
+-		resolve(d, t, key, value, false, false).ifPresent(ref -> d.init = ref);
++		resolve(d, t, key, value, false, false).ifPresent(ref -> {
++			if (d.model.getClass(ref.cls().name()).operation(ref.name(), true).hasStatement()) {
++				d.init = ref;
++			} else {
++				d.refuse(RefusalCode.SETTING_UNRESOLVED, t.element(), key, value, "an operation with a body");
++			}
++		});
+ 	}
+ 
+ 	private static void invariants(SettingsDraft d, Target t, String key, String arg, String value) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Target.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Target.java
+index 79adee5..9aace08 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Target.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Target.java
+@@ -10,7 +10,8 @@ record Target(Kind kind, String element, MClass cls, MOperation op, MClassInvari
+ 	enum Kind {
+ 		MODEL("the model"), CLASS("a class"), OPERATION("an operation without result"), QUERY("a query"),
+ 		INVARIANT("an invariant"), ATTRIBUTE("an attribute"), PRECONDITION("a precondition"), POSTCONDITION("a postcondition"),
+-		ASSOCIATION("an association"), ASSOCIATION_END("an association end"), ENUMERATION("an enumeration");
++		ASSOCIATION("an association"), ASSOCIATION_END("an association end"), ENUMERATION("an enumeration"),
++		DATA_TYPE("a data type or its members"), SIGNAL("a signal or its attributes");
+ 
+ 		private final String text;
+ 
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Slicer.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Slicer.java
+index 8edd6f9..f479153 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Slicer.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/slice/Slicer.java
+@@ -370,7 +370,7 @@ public final class Slicer {
+ 		Map<String, InvariantSettings> invariants = new LinkedHashMap<>(s.invariants());
+ 		invariants.keySet().removeIf(removedInvariants::contains);
+ 		ModelSettings model = s.model();
+-		return new Settings(model, classes, ops, invariants, s.properties());
++		return new Settings(model, classes, ops, invariants, s.properties(), s.otherAnnotations());
+ 	}
+ 
+ 	/**
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+index 8aa0712..4c2d469 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java
+@@ -13,35 +13,55 @@ import org.tzi.use.tla.api.RefusalCode;
+ import org.tzi.use.tla.api.TlcVerdict;
+ import org.tzi.use.tla.api.VerdictOutcome;
+ import org.tzi.use.util.Log;
++import org.tzi.use.util.USEWriter;
+ 
+ /** The one module that writes to the console. */
+ final class Reporter {
+ 	private Reporter() {
+ 	}
+ 
++	/**
++	 * Prints one error line, also in a -q run, which drops everything written to System.err. The exit status alone
++	 * does not tell a CI job what went wrong, and a usage error writes no verdict file.
++	 */
++	private static void visible(Runnable line) {
++		USEWriter writer = USEWriter.getInstance();
++		boolean quiet = writer.isQuietMode();
++		writer.setQuietMode(false);
++		try {
++			line.run();
++		} finally {
++			writer.setQuietMode(quiet);
++		}
++	}
++
++	private static void error(String line, int status) {
++		visible(() -> Log.error(line, status));
++	}
++
+ 	static void refusals(List<Refusal> refusals) {
+ 		for (Refusal r : refusals) {
+ 			VerdictOutcome outcome = r.code() == RefusalCode.TLC_TIMEOUT ? VerdictOutcome.TIMEOUT : VerdictOutcome.REFUSED;
+-			Log.error("tla: " + r.code() + " " + r.site().element() + ": " + r.message(), outcome.status());
++			error("tla: " + r.code() + " " + r.site().element() + ": " + r.message(), outcome.status());
+ 		}
+ 	}
+ 
+ 	static void internal(String stage, Throwable error) {
+-		Log.error("tla: INTERNAL_ERROR " + stage + ": " + (error instanceof PluginError ? error.getMessage() : error.toString()));
++		visible(() -> Log.error("tla: INTERNAL_ERROR " + stage + ": " + (error instanceof PluginError ? error.getMessage() : error.toString())));
+ 	}
+ 
+ 	static void verdict(TlcVerdict verdict, VerdictOutcome outcome) {
+ 		int status = outcome.status();
+ 		if (verdict instanceof InvariantViolated v) {
+-			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps", status);
++			error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps", status);
+ 		} else if (verdict instanceof AssumptionFalse a) {
+-			Log.error("tla: ASSUMPTION_FALSE " + a.name(), status);
++			error("tla: ASSUMPTION_FALSE " + a.name(), status);
+ 		} else if (verdict instanceof org.tzi.use.tla.api.PropertyViolated p) {
+-			Log.error("tla: PROPERTY_VIOLATED " + String.join(", ", p.names()) + " after " + Math.max(0, p.trace().size() - 1) + " steps", status);
++			error("tla: PROPERTY_VIOLATED " + String.join(", ", p.names()) + " after " + Math.max(0, p.trace().size() - 1) + " steps", status);
+ 		} else if (verdict instanceof org.tzi.use.tla.api.Deadlock d) {
+-			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps", status);
++			error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps", status);
+ 		} else if (verdict instanceof EvaluationError e) {
+-			Log.error("tla: EVALUATION_ERROR " + e.message(), status);
++			error("tla: EVALUATION_ERROR " + e.message(), status);
+ 		}
+ 	}
+ 
+@@ -56,9 +76,16 @@ final class Reporter {
+ 		System.out.println("tla: slice " + slice.text());
+ 	}
+ 
++	/** The annotations of other tools, so that a reader sees each annotation that the plugin did not read. */
++	static void otherAnnotations(List<String> annotations) {
++		if (!annotations.isEmpty()) {
++			System.out.println("tla: other annotations " + names(annotations));
++		}
++	}
++
+ 	/** A spec written for a slice that is not whole: status 3. */
+ 	static void generatedPartial(org.tzi.use.tla.api.Slice slice) {
+-		Log.error("tla: GENERATED_PARTIAL the spec leaves out " + names(outside(slice)), VerdictOutcome.GENERATED_PARTIAL.status());
++		error("tla: GENERATED_PARTIAL the spec leaves out " + names(outside(slice)), VerdictOutcome.GENERATED_PARTIAL.status());
+ 	}
+ 
+ 	/** A partial pass: status 3, naming each element that the run did not cover and that -expect, if given, does not name. */
+@@ -70,7 +97,7 @@ final class Reporter {
+ 			left.addAll(outside(slice));
+ 			scope.neverEnabled().stream().map(Object::toString).filter(e -> !left.contains(e)).forEach(left::add);
+ 		}
+-		Log.error("tla: PARTIAL_PASS the run did not cover " + names(left), VerdictOutcome.PARTIAL_PASS.status());
++		error("tla: PARTIAL_PASS the run did not cover " + names(left), VerdictOutcome.PARTIAL_PASS.status());
+ 	}
+ 
+ 	/** An entry of the -expect file that the run covers: a plain line, which sets no status. */
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java
+index 934f7a4..1bbded0 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/TlaCommand.java
+@@ -33,9 +33,9 @@ import org.tzi.use.tla.store.SpecWriter;
+ import org.tzi.use.tla.tlc.TlcRunner;
+ 
+ /**
+- * The shell command {@code tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>}. It calls the ports in order and
+- * stops at the first refusal. On a refusal or an internal error it removes the spec files of the loaded model. Each run
+- * that names an output folder ends with tla-verdict.json in it, which names the run's outcome.
++ * The shell command {@code tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>}. It calls the ports
++ * in order and stops at the first refusal. On a refusal or an internal error it removes the spec files of the loaded
++ * model. Each run that names an output folder ends with tla-verdict.json in it, which names the run's outcome.
+  */
+ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 	private static final int TIMEOUT_SECONDS = 600;
+@@ -51,6 +51,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 	private Optional<List<org.tzi.use.tla.api.ElementRef>> neverEnabled = Optional.empty();
+ 	private Optional<List<org.tzi.use.tla.api.ElementRef>> unexpected = Optional.empty();
+ 	private Optional<List<String>> expectedTranslated = Optional.empty();
++	private List<String> otherAnnotations = List.of();
+ 
+ 	@Override
+ 	public void performCommand(IPluginShellCmd cmd) {
+@@ -60,7 +61,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 		try {
+ 			args = Args.parse(cmd.getCmdArgumentList());
+ 		} catch (IllegalArgumentException e) {
+-			List<Refusal> found = new ArrayList<>(List.of(usage()));
++			List<Refusal> found = new ArrayList<>(List.of(Refusal.of(RefusalCode.TLA_USAGE, Site.of(e.getMessage()))));
+ 			for (Path folder : Args.folders(cmd.getCmdArgumentList())) {
+ 				if (SpecWriter.deleteVerdict(folder) instanceof Refused<List<Path>> refused) {
+ 					found.addAll(refused.refusals().toList());
+@@ -89,7 +90,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 			return;
+ 		}
+ 		RunVerdict verdict = new RunVerdict(name, outcome, counts, actions, violated, steps, message, refusals, slice, neverEnabled, unexpected,
+-				expectedTranslated);
++				expectedTranslated, otherAnnotations);
+ 		if (SpecWriter.writeVerdict(verdict, args.outDir()) instanceof Refused<Path> refused) {
+ 			Reporter.refusals(refused.refusals().toList());
+ 		}
+@@ -107,6 +108,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 		neverEnabled = Optional.empty();
+ 		unexpected = Optional.empty();
+ 		expectedTranslated = Optional.empty();
++		otherAnnotations = List.of();
+ 	}
+ 
+ 	private void run(Session session, Optional<String> name, Args args) {
+@@ -119,6 +121,8 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 		LoweredModel lowered = ((Ok<LoweredModel>) read).value();
+ 		slice = Optional.of(lowered.slice());
+ 		Reporter.slice(lowered.slice());
++		otherAnnotations = lowered.settings().otherAnnotations();
++		Reporter.otherAnnotations(otherAnnotations);
+ 		Outcome<GeneratedSpec> generated = TlaGenerator.generate(lowered);
+ 		if (generated instanceof Refused<GeneratedSpec> refused) {
+ 			refuse(refused.refusals().toList(), name, args.outDir());
+@@ -145,7 +149,7 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 	private void checkWith(SpecFiles files, Args args, Optional<String> name, LoweredModel lowered, GeneratedSpec spec) {
+ 		Path jar = args.tlcJar().orElse(null);
+ 		if (jar == null) {
+-			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.none())), name, args.outDir());
++			refuse(List.of(Refusal.of(RefusalCode.TLC_JAR_MISMATCH, Site.of("no -tlc <jar> given"))), name, args.outDir());
+ 			return;
+ 		}
+ 		Outcome<TlcVerdict> verdict = TlcRunner.check(files, jar, new TlcRunOptions(true, args.timeout()));
+@@ -229,10 +233,6 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 		}
+ 	}
+ 
+-	private static Refusal usage() {
+-		return Refusal.of(RefusalCode.TLA_USAGE, Site.none());
+-	}
+-
+ 	/** The component whose frame is nearest the throw: read, core, store or tlc, else plugin. */
+ 	private static String stageOf(Throwable error) {
+ 		if (error instanceof PluginError) {
+@@ -260,37 +260,23 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 				String w = words[i];
+ 				switch (w) {
+ 					case "-check" -> check = true;
+-					case "-timeout" -> {
+-						if (i + 1 >= words.length) {
+-							throw new IllegalArgumentException(w);
+-						}
+-						timeout = Integer.parseInt(words[++i]);
+-						if (timeout < 1) {
+-							throw new IllegalArgumentException(w);
+-						}
+-					}
+-					case "-expect" -> {
+-						if (i + 1 >= words.length) {
+-							throw new IllegalArgumentException(w);
+-						}
+-						expected = Optional.of(expectFile(Path.of(words[++i])));
+-					}
+-					case "-tlc" -> {
+-						if (i + 1 >= words.length) {
+-							throw new IllegalArgumentException(w);
+-						}
+-						jar = Optional.of(Path.of(words[++i]));
+-					}
++					case "-timeout" -> timeout = seconds(value(words, i++));
++					case "-expect" -> expected = Optional.of(expectFile(Path.of(value(words, i++))));
++					// TLC runs in a folder of its own, so a relative path is resolved here, against the shell's folder.
++					case "-tlc" -> jar = Optional.of(Path.of(value(words, i++)).toAbsolutePath());
+ 					default -> {
+-						if (w.startsWith("-") || out != null) {
+-							throw new IllegalArgumentException(w);
++						if (w.startsWith("-")) {
++							throw new IllegalArgumentException("unknown option " + w);
++						}
++						if (out != null) {
++							throw new IllegalArgumentException("second output folder " + w);
+ 						}
+ 						out = Path.of(w);
+ 					}
+ 				}
+ 			}
+ 			if (out == null) {
+-				throw new IllegalArgumentException("no output directory");
++				throw new IllegalArgumentException("no output folder");
+ 			}
+ 			if (expected.isPresent() && !check) {
+ 				throw new IllegalArgumentException("-expect without -check");
+@@ -298,13 +284,36 @@ public final class TlaCommand implements IPluginShellCmdDelegate {
+ 			return new Args(out, check, jar, timeout, expected);
+ 		}
+ 
++		/** The word after the option at i. An option there means that the value was left out. */
++		private static String value(String[] words, int i) {
++			if (i + 1 >= words.length) {
++				throw new IllegalArgumentException(words[i] + " without a value");
++			}
++			if (words[i + 1].startsWith("-")) {
++				throw new IllegalArgumentException(words[i] + " followed by " + words[i + 1] + ", not by a value");
++			}
++			return words[i + 1];
++		}
++
++		private static int seconds(String word) {
++			try {
++				int seconds = Integer.parseInt(word);
++				if (seconds >= 1) {
++					return seconds;
++				}
++			} catch (NumberFormatException e) {
++				// refused below, as a number under 1 is
++			}
++			throw new IllegalArgumentException("-timeout " + word + " is not an integer of at least 1");
++		}
++
+ 		/** The non-blank lines of the -expect file, stripped, each naming one element as the verdict file names it. */
+ 		private static org.tzi.use.tla.api.ExpectedSlice expectFile(Path file) {
+ 			try {
+ 				return new org.tzi.use.tla.api.ExpectedSlice(java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8).stream()
+ 						.map(String::strip).filter(l -> !l.isEmpty()).toList());
+ 			} catch (java.io.IOException | java.io.UncheckedIOException e) {
+-				throw new IllegalArgumentException("-expect " + file, e);
++				throw new IllegalArgumentException("-expect " + file + " cannot be read", e);
+ 			}
+ 		}
+ 
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java
+index 191fe02..f45a571 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/store/SpecWriter.java
+@@ -157,7 +157,8 @@ public final class SpecWriter {
+ 		return head + switch (e.status()) {
+ 			case org.tzi.use.tla.api.Translated x -> quote("translated");
+ 			case org.tzi.use.tla.api.Omitted o -> quote("omitted") + ",\"reason\":" + quote(o.reason().name().toLowerCase(java.util.Locale.ROOT));
+-			case org.tzi.use.tla.api.RemovedByCode c -> quote("removed") + ",\"code\":" + quote(c.causes().head().code().name());
++			case org.tzi.use.tla.api.RemovedByCode c -> quote("removed") + ",\"code\":" + quote(c.causes().head().code().name())
++					+ ",\"message\":" + quote(c.causes().head().message());
+ 			case org.tzi.use.tla.api.RemovedByDependency d -> quote("removed") + ",\"depends\":" + quote(d.reads().toString());
+ 		} + "}";
+ 	}
+@@ -172,6 +173,9 @@ public final class SpecWriter {
+ 		v.neverEnabled().ifPresent(n -> out.append(",\"never_enabled\":").append(quoteAll(n.stream().map(Object::toString).toList())));
+ 		v.unexpected().ifPresent(n -> out.append(",\"unexpected\":").append(quoteAll(n.stream().map(Object::toString).toList())));
+ 		v.expectedTranslated().ifPresent(n -> out.append(",\"expected_translated\":").append(quoteAll(n)));
++		if (!v.otherAnnotations().isEmpty()) {
++			out.append(",\"other_annotations\":").append(quoteAll(v.otherAnnotations()));
++		}
+ 		if (!v.violated().isEmpty()) {
+ 			out.append(",\"violated\":").append(quoteAll(v.violated()));
+ 		}
+diff --git a/plugins/TlaPlugin/src/test/resources/components.tsv b/plugins/TlaPlugin/src/test/resources/components.tsv
+index 70b0ab2..05970ac 100644
+--- a/plugins/TlaPlugin/src/test/resources/components.tsv
++++ b/plugins/TlaPlugin/src/test/resources/components.tsv
+@@ -2,7 +2,7 @@ component	package	ports_used	may_use
+ api	org.tzi.use.tla.api		
+ core	org.tzi.use.tla.core		
+ read	org.tzi.use.tla.read	org.tzi.use.tla.read.slice.Slicer	com.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..
+-shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log
++shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log,org.tzi.use.util.USEWriter
+ slice	org.tzi.use.tla.read.slice		
+ store	org.tzi.use.tla.store		
+ tlc	org.tzi.use.tla.tlc		
+diff --git a/plugins/TlaPlugin/src/test/resources/effect-jdk.tsv b/plugins/TlaPlugin/src/test/resources/effect-jdk.tsv
+index 7d4fa17..53e3a47 100644
+--- a/plugins/TlaPlugin/src/test/resources/effect-jdk.tsv
++++ b/plugins/TlaPlugin/src/test/resources/effect-jdk.tsv
+@@ -13,6 +13,7 @@ none	class	java.security.MessageDigest
+ none	class	java.security.NoSuchAlgorithmException
+ console	class	java.io.PrintStream
+ console	class	org.tzi.use.util.Log
++console	class	org.tzi.use.util.USEWriter
+ console	member	java.lang.System.out
+ console	member	java.lang.System.err
+ fs	package	java.io
+diff --git a/plugins/TlaPlugin/src/test/resources/entries.tsv b/plugins/TlaPlugin/src/test/resources/entries.tsv
+index 54352f4..cd16f18 100644
+--- a/plugins/TlaPlugin/src/test/resources/entries.tsv
++++ b/plugins/TlaPlugin/src/test/resources/entries.tsv
+@@ -1,3 +1,3 @@
+ class	interface	shellcmd	label	help
+-org.tzi.use.tla.shell.TlaCommand	org.tzi.use.runtime.shell.IPluginShellCmdDelegate	tla	Generate a TLA+ spec	tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>
++org.tzi.use.tla.shell.TlaCommand	org.tzi.use.runtime.shell.IPluginShellCmdDelegate	tla	Generate a TLA+ spec	tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>
+ org.tzi.use.tla.shell.TlaPlugin	org.tzi.use.runtime.IPlugin		TLA+ plugin	
+diff --git a/plugins/TlaPlugin/useplugin.xml b/plugins/TlaPlugin/useplugin.xml
+index 7bcdbe3..71ca92d 100644
+--- a/plugins/TlaPlugin/useplugin.xml
++++ b/plugins/TlaPlugin/useplugin.xml
+@@ -4,7 +4,7 @@
+ 	<commands>
+ 		<command class="org.tzi.use.tla.shell.TlaCommand"
+ 			id="org.tzi.use.tla.shell.TlaCommand" shellcmd="tla"
+-			label="Generate a TLA+ spec" help="tla [-check] [-tlc &lt;jar&gt;] [-timeout &lt;seconds&gt;] &lt;outDir&gt;">
++			label="Generate a TLA+ spec" help="tla [-check] [-tlc &lt;jar&gt;] [-timeout &lt;seconds&gt;] [-expect &lt;file&gt;] &lt;outDir&gt;">
+ 		</command>
+ 	</commands>
+ </plugin>

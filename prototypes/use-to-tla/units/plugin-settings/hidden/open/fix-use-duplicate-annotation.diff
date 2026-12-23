@@ -1,0 +1,264 @@
+diff --git a/use-core/src/main/java/org/tzi/use/parser/ocl/ASTEnumTypeDefinition.java b/use-core/src/main/java/org/tzi/use/parser/ocl/ASTEnumTypeDefinition.java
+index 4a84db6..b1e4e0f 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/ocl/ASTEnumTypeDefinition.java
++++ b/use-core/src/main/java/org/tzi/use/parser/ocl/ASTEnumTypeDefinition.java
+@@ -62,7 +62,7 @@ public class ASTEnumTypeDefinition extends ASTClassifier {
+         }
+         
+         res.setPositionInModel(fName.getLine());
+-        this.genAnnotations(res);
++        this.genAnnotations(ctx, res);
+         
+         return res;
+     }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotatable.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotatable.java
+index b5dc8e2..804ed7d 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotatable.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotatable.java
+@@ -19,9 +19,12 @@
+ package org.tzi.use.parser.use;
+ 
+ import java.util.Collections;
++import java.util.HashSet;
+ import java.util.Set;
+ 
+-import org.tzi.use.parser.AST;
++import org.tzi.use.parser.AST;
++import org.tzi.use.parser.Context;
++import org.tzi.use.parser.SemanticException;
+ import org.tzi.use.uml.mm.Annotatable;
+ 
+ /**
+@@ -37,11 +40,17 @@ public abstract class ASTAnnotatable extends AST {
+ 		this.annotations = annotations; 
+ 	}
+ 	
+-	public void genAnnotations(Annotatable element) {
++	public void genAnnotations(Context ctx, Annotatable element) {
+ 		if (this.annotations == null || element == null) return;
+ 		
++		Set<String> names = new HashSet<String>();
+ 		for (ASTAnnotation an : this.annotations) {
+-			element.addAnnotation(an.gen());
++			if (!names.add(an.getName().getText())) {
++				ctx.reportError(new SemanticException(an.getName(), "Annotation `@" + an.getName().getText()
++						+ "' is given twice for the same element. Write its values in one annotation."));
++				continue;
++			}
++			element.addAnnotation(an.gen(ctx));
+ 		}
+ 	}
+ }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotation.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotation.java
+index 5b791d8..eae2f28 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotation.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAnnotation.java
+@@ -22,7 +22,9 @@ import java.util.HashMap;
+ import java.util.Map;
+ 
+ import org.antlr.runtime.Token;
+-import org.tzi.use.parser.AST;
++import org.tzi.use.parser.AST;
++import org.tzi.use.parser.Context;
++import org.tzi.use.parser.SemanticException;
+ import org.tzi.use.uml.mm.MElementAnnotation;
+ 
+ /**
+@@ -44,7 +46,11 @@ public class ASTAnnotation extends AST {
+ 		this.values = values;
+ 	}
+ 	
+-	public MElementAnnotation gen() {
++	public Token getName() {
++		return name;
++	}
++
++	public MElementAnnotation gen(Context ctx) {
+ 		if (values != null && !values.isEmpty()) {
+ 			Map<String, String> annotationValues = new HashMap<String, String>(); 
+ 			String annoName, annoValue;
+@@ -53,7 +59,10 @@ public class ASTAnnotation extends AST {
+ 				annoName = value.getKey().getText();
+ 				annoValue = value.getValue().getText();
+ 				annoValue = annoValue.substring(1, annoValue.length() - 1);
+-				annotationValues.put(annoName, annoValue);
++				if (annotationValues.put(annoName, annoValue) != null) {
++					ctx.reportError(new SemanticException(value.getKey(), "Key `" + annoName
++							+ "' is given twice in the annotation `@" + name.getText() + "'."));
++				}
+ 			}
+ 			
+ 			return new MElementAnnotation(name.getText(), annotationValues);
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociation.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociation.java
+index 5091ba7..8b54e34 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociation.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociation.java
+@@ -59,7 +59,7 @@ public class ASTAssociation extends ASTClassifier {
+     	checkDerive();
+ 
+         MAssociation assoc = ctx.modelFactory().createAssociation(fName.getText());
+-        this.genAnnotations(assoc);
++        this.genAnnotations(ctx, assoc);
+ 
+         // sets the line position of the USE-Model in this association
+         assoc.setPositionInModel( fName.getLine() );
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
+index ccd642c..e8ef613 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
+@@ -66,6 +66,7 @@ public class ASTAssociationClass extends ASTClass {
+         // makes sure we have a unique class name
+         ctx.typeTable().add( fName, fAssocClass );
+         fClass = fAssocClass;
++        this.genAnnotations(ctx, fAssocClass);
+         
+         return fAssocClass;
+     }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationEnd.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationEnd.java
+index 0b767fd..25938be 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationEnd.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationEnd.java
+@@ -263,7 +263,7 @@ public class ASTAssociationEnd extends ASTAnnotatable {
+         mAend.setUnion(this.isUnion);
+         mAend.setDerived(this.derivedExpression != null);
+         
+-        this.genAnnotations(mAend);
++        this.genAnnotations(ctx, mAend);
+         
+         return mAend;
+     }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAttribute.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAttribute.java
+index 637e04b..8728d3e 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAttribute.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAttribute.java
+@@ -59,7 +59,7 @@ public class ASTAttribute extends ASTAnnotatable {
+         // sets the line position of the USE-Model in this attribute
+         attribute.setPositionInModel( fName.getLine() );
+         
+-        this.genAnnotations(attribute);
++        this.genAnnotations(ctx, attribute);
+         
+         return attribute;
+     }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTClass.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTClass.java
+index 899a523..23bc567 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTClass.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTClass.java
+@@ -58,7 +58,7 @@ public class ASTClass extends ASTClassifier {
+         fClass = ctx.modelFactory().createClass(fName.getText(), fIsAbstract);
+         // sets the line position of the USE-Model in this class
+         fClass.setPositionInModel( fName.getLine() );
+-        this.genAnnotations(fClass);
++        this.genAnnotations(ctx, fClass);
+         // makes sure we have a unique class name
+         ctx.typeTable().add(fName, fClass);
+         return fClass;
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTDataType.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTDataType.java
+index e8c7dd1..0bf3a98 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTDataType.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTDataType.java
+@@ -49,7 +49,7 @@ public class ASTDataType extends ASTClassifier {
+         fDataType = ctx.modelFactory().createDataType(fName.getText(), fIsAbstract);
+         // sets the line position of the USE-Model in this data type
+         fDataType.setPositionInModel(fName.getLine());
+-        this.genAnnotations(fDataType);
++        this.genAnnotations(ctx, fDataType);
+         // makes sure we have a unique data type name
+         ctx.typeTable().add(fName, fDataType);
+         return fDataType;
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTInvariantClause.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTInvariantClause.java
+index 3087310..e114bb7 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTInvariantClause.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTInvariantClause.java
+@@ -85,7 +85,7 @@ public class ASTInvariantClause extends ASTAnnotatable {
+             
+             inv = onCreateMClassInvariant(ctx, cf, varNames, expr, invName);
+             
+-            this.genAnnotations(inv);
++            this.genAnnotations(ctx, inv);
+             
+             // sets the line position of the USE-Model in this  invariant
+             inv.setPositionInModel( fExpr.getStartToken().getLine() );
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java
+index fae9d2e..8dddf52 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java
+@@ -267,7 +267,7 @@ public class ASTModel extends ASTAnnotatable {
+         model.setFilename(ctx.filename());
+         ctx.setModel(model);
+ 
+-        this.genAnnotations(model);
++        this.genAnnotations(ctx, model);
+ 
+         // (0) import external models
+         for (ASTImportStatement imp : importStatements) {
+@@ -293,7 +293,7 @@ public class ASTModel extends ASTAnnotatable {
+         model.setFilename(localContext.filename());
+         localContext.setModel(model);
+ 
+-        this.genAnnotations(model);
++        this.genAnnotations(localContext, model);
+ 
+         // (0) import external models
+         for (ASTImportStatement imp : importStatements) {
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java
+index 973a1e4..5891cf6 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java
+@@ -146,7 +146,7 @@ public class ASTOperation extends ASTAnnotatable {
+         	fOperation.setStatement(MEmptyStatement.getInstance());
+         }
+         
+-        this.genAnnotations(fOperation);
++        this.genAnnotations(ctx, fOperation);
+         
+         return fOperation;
+     }
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTPrePostClause.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTPrePostClause.java
+index 6e67daf..758c962 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTPrePostClause.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTPrePostClause.java
+@@ -78,7 +78,7 @@ public class ASTPrePostClause extends ASTAnnotatable {
+             	ppc.setPositionInModel( fToken.getLine() );
+             }
+             
+-            this.genAnnotations(ppc);
++            this.genAnnotations(ctx, ppc);
+             
+             ctx.model().addPrePostCondition(ppc);
+         } catch (MInvalidModelException ex) {
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/statemachines/ASTSignal.java b/use-core/src/main/java/org/tzi/use/parser/use/statemachines/ASTSignal.java
+index 601ece4..5375b73 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/statemachines/ASTSignal.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/statemachines/ASTSignal.java
+@@ -73,7 +73,7 @@ public class ASTSignal extends ASTClassifier {
+ 
+         signal.setPositionInModel( fName.getLine() );
+         
+-        this.genAnnotations(signal);
++        this.genAnnotations(ctx, signal);
+         
+         // makes sure we have a unique class name
+         ctx.typeTable().add(fName, TypeFactory.mkMessageType(signal));
+diff --git a/use-core/src/main/resources/grammars/base/USEBase.gpart b/use-core/src/main/resources/grammars/base/USEBase.gpart
+index 227c881..6d5369f 100644
+--- a/use-core/src/main/resources/grammars/base/USEBase.gpart
++++ b/use-core/src/main/resources/grammars/base/USEBase.gpart
+@@ -502,7 +502,7 @@ prePostClause returns [ASTPrePostClause n]
+ ;
+ 
+ annotationSet returns [Set<ASTAnnotation> annotations]
+-@init{ $annotations = new HashSet<ASTAnnotation>(); }
++@init{ $annotations = new java.util.LinkedHashSet<ASTAnnotation>(); }
+ :
+ 	(an=annotation { $annotations.add($an.n); } )*
+ ;
+@@ -515,7 +515,7 @@ annotation returns [ASTAnnotation n]:
+ ;
+ 
+ annotationValues returns [Map<Token, Token> annoValues]
+-@init{ $annoValues = new HashMap<Token, Token>(); }
++@init{ $annoValues = new java.util.LinkedHashMap<Token, Token>(); }
+ :
+ 	(firstVal = annotationValue { $annoValues.put($firstVal.name, $firstVal.value); })?
+ 	(COMMA val=annotationValue { $annoValues.put($val.name, $val.value); })*
