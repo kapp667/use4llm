@@ -11,6 +11,7 @@ import org.tzi.use.uml.mm.ModelFactory;
 import org.tzi.use.uml.sys.MOperationCall;
 import org.tzi.use.uml.sys.MSystem;
 import org.tzi.use.uml.sys.MSystemException;
+import org.tzi.use.uml.sys.ppcHandling.ExpressionPPCHandler;
 import org.tzi.use.uml.sys.ppcHandling.OpEnterOpExitPPCHandler;
 import org.tzi.use.uml.sys.ppcHandling.SoilPPCHandler;
 import org.tzi.use.uml.sys.soil.MEnterOperationStatement;
@@ -97,6 +98,8 @@ public class FailedCallStackTest extends TestCase {
             "  end",
             "  legacyPre()",
             "    pre nested: self.q(0) > 0",
+            "  legacyFalse()",
+            "    pre no: false",
             "  legacyPost()",
             "    post nested: self.q(0) > 0",
             "end",
@@ -425,6 +428,15 @@ public class FailedCallStackTest extends TestCase {
 
     public void testQueryRefusedByOpenterLeavesNoCall() throws Exception {
         assertStatementRefused("openter c legacyPre()");
+        assertNoStaleCallOrFrame();
+    }
+
+    public void testHandlerOfQueriesRefusesACallWithAFalsePrecondition() throws Exception {
+        system.registerPPCHandlerOverride(new ExpressionPPCHandler(new PrintWriter(new StringWriter(), true)));
+
+        assertReport("precondition false in operation call `C::legacyFalse(self:c)'.",
+                "openter c legacyFalse()", () -> run("openter c legacyFalse()"));
+
         assertNoStaleCallOrFrame();
     }
 
