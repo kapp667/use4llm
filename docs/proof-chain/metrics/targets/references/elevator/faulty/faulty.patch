@@ -1,0 +1,8 @@
+--- a/Elevator.tla
++++ b/Elevator.tla
+@@ -144,5 +144,4 @@
+     LET eState == ElevatorState[e] IN
+     /\ ~ENABLED EnterElevator(e)
+-    /\ ~ENABLED ExitElevator(e)
+     /\ eState.doorsOpen
+     /\ ElevatorState' = [ElevatorState EXCEPT ![e] = [@ EXCEPT !.doorsOpen = FALSE]]

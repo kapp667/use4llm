@@ -1,0 +1,4 @@
+-> OrderedSet{c3,c2,c1} : OrderedSet(Client)
+Error: Await `self.allocator.canAllocate(self.client, resources)' is false: the chosen branch is disabled. The step of granting1 is undone.
+-> Tuple{wanted=Set{r1},held=Set{},list=OrderedSet{c1}} : Tuple(wanted:Set(Resource),held:Set(Resource),list:OrderedSet(Client))
+checked 4 invariants, 0 failures.

@@ -1,0 +1,7 @@
+checked 7 invariants, 0 failures.
+-> Tuple{p=-1,c=Sequence{-1,-1,-1},slots=Sequence{0,null,null,null},w=Sequence{Set{p},Set{},Set{},Set{}},r=Sequence{Set{},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+-> Tuple{p=0,c=Sequence{-1,-1,-1},slots=Sequence{0,null,null,null},w=Sequence{Set{},Set{},Set{},Set{}},r=Sequence{Set{c1},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+checked 7 invariants, 0 failures.
+-> Tuple{p=5,c=Sequence{5,5,5},slots=Sequence{4,5,2,3},w=Sequence{Set{},Set{},Set{},Set{}},r=Sequence{Set{},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+-> Sequence{Tuple{t=c1,v=Sequence{0,1,2,3,4,5}},Tuple{t=c2,v=Sequence{0,1,2,3,4,5}},Tuple{t=c3,v=Sequence{0,1,2,3,4,5}}} : Sequence(Tuple(t:Consumer,v:Sequence(Integer)))
+checked 7 invariants, 0 failures.

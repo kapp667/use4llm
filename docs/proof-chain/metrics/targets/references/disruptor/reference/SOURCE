@@ -1,0 +1,13 @@
+repository	https://github.com/tlaplus/Examples
+commit	59fd4c8af32d7e4d6787a5547a8955a0e0aa893e
+license	MIT, LICENSE.md of the repository: All these TLA+ examples are licensed under the MIT License. The module headers name no other license.
+module	MCDisruptor_SPMC
+configuration	specifications/Disruptor/MCDisruptor_SPMC.cfg
+distinct	8496
+generated	28049
+init	Init
+next	BoundedNext
+file	specifications/Disruptor/MCDisruptor_SPMC.tla	be3f2a2d60d4a6067b2d815822570a2f8c163b2b9b3a06b43d9a7c1f3eec4e39
+file	specifications/Disruptor/MCDisruptor_SPMC.cfg	54a8668fa7ca5b6aacfb5f00f0d864d366daa8b0b51366d4ef74609d7a9e754e
+file	specifications/Disruptor/Disruptor_SPMC.tla	88a5f2bdfeed1f4954d5be6eedfdaac44d5b8a8c88589dffd6ae6694220eda0b
+file	specifications/Disruptor/RingBuffer.tla	7284bbd3653341a7762b4842f32e54c54ba5d892bf3f719e4918aa81c71b181a

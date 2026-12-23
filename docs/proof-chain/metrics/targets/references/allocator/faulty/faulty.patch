@@ -1,0 +1,8 @@
+--- a/SchedulingAllocator.tla
++++ b/SchedulingAllocator.tla
+@@ -80,5 +80,4 @@
+   /\ \E i \in DOMAIN sched :
+         /\ sched[i] = c
+-        /\ \A j \in 1..i-1 : unsat[sched[j]] \cap S = {}
+         /\ sched' = IF S = unsat[c] THEN Drop(sched,i) ELSE sched
+   /\ alloc' = [alloc EXCEPT ![c] = @ \cup S]

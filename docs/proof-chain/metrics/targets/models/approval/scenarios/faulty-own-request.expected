@@ -1,0 +1,4 @@
+checked 8 invariants, 0 failures.
+-> RequestStatus::approved : RequestStatus
+checking invariant (7) `Request::NoSelfDecision': FAILED.
+checked 8 invariants, 1 failure.

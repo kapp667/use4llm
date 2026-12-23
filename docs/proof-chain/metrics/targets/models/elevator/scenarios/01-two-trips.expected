@@ -1,0 +1,8 @@
+checked 4 invariants, 0 failures.
+checked 4 invariants, 0 failures.
+-> Set{down2} : Set(Call)
+-> Tuple{b1=Set{f2},b2=Set{f1}} : Tuple(b1:Set(Floor),b2:Set(Floor))
+checked 4 invariants, 0 failures.
+-> Sequence{Tuple{at=f2,waits=false},Tuple{at=f1,waits=false}} : Sequence(Tuple(at:Floor,waits:Boolean))
+-> Sequence{Direction::stationary,Direction::stationary} : Sequence(Direction)
+checked 4 invariants, 0 failures.

@@ -1,0 +1,92 @@
+-- The whole bounded run: ten events, then the producer writes event 10 and no thread can go on.
+open ../start.cmd
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+step p
+step p
+step c1
+step c1
+step c2
+step c2
+step c3
+step c3
+? Sequence{p.oclIsEnabled(), c1.oclIsEnabled(), c2.oclIsEnabled(), c3.oclIsEnabled()}
+check
+step p
+? Tuple{p = p.cursor, c = Sequence{c1, c2, c3}->collect(cursor), slots = Sequence{s0, s1, s2, s3}->collect(value), w = Sequence{s0, s1, s2, s3}->collectNested(writers), r = Sequence{s0, s1, s2, s3}->collectNested(readers)}
+? Sequence{p.oclIsEnabled(), c1.oclIsEnabled(), c2.oclIsEnabled(), c3.oclIsEnabled()}
+? Sequence{c1, c2, c3}->collect(c | Tuple{t = c, v = c.readValues})
+step p
+step c1
+check
+exit

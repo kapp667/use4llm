@@ -1,0 +1,9 @@
+repository	https://github.com/tlaplus/Examples
+commit	59fd4c8af32d7e4d6787a5547a8955a0e0aa893e
+license	MIT, LICENSE.md of the repository: All these TLA+ examples are licensed under the MIT License.
+module	SchedulingAllocator
+configuration	specifications/allocator/SchedulingAllocator.cfg
+distinct	1690
+generated	5854
+file	specifications/allocator/SchedulingAllocator.tla	2079cbb8770147eff672f1f3fddd759064e63c0e2c31bfa6a08de57d2d3bac79
+file	specifications/allocator/SchedulingAllocator.cfg	48f07c633652ba7fe8509fc8950f04789efb5491e56119923623de91375a11b6
