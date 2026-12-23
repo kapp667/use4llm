@@ -113,12 +113,12 @@ The broken jar does not show the fault of #344. A jar built from `4d714d42`, whi
 | `use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionPrintVisitor.java` | The print of the paths above |
 | `use-core/src/main/java/org/tzi/use/uml/sys/MSystemState.java` | `getNavigableObject`, the end of a link object |
 
-Sync commit: `05450edc`.
+Sync commit: `0500c553`. The check passed on the jar built from it.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 05450edc -- use-core/src/main/java/org/tzi/use/parser/ocl/ASTExpression.java use-core/src/main/java/org/tzi/use/parser/ocl/ASTOperationExpression.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpNavigation.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpNavigationClassifierSource.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpAttrOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpObjOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpTupleSelectOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionPrintVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystemState.java
+git diff 0500c553 -- use-core/src/main/java/org/tzi/use/parser/ocl/ASTExpression.java use-core/src/main/java/org/tzi/use/parser/ocl/ASTOperationExpression.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpNavigation.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpNavigationClassifierSource.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpAttrOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpObjOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpTupleSelectOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionPrintVisitor.java use-core/src/main/java/org/tzi/use/uml/sys/MSystemState.java
 ```
 
 When it shows a change, read the change and confirm that the property above still describes it. Then run the check and see it pass. Move the sync commit forward only after both steps. When a change gives `@pre` another meaning, such as for a tuple part or a link object, rewrite the Python model before you run the check again.

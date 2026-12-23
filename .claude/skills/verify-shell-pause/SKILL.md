@@ -102,12 +102,12 @@ The broken jar gives `FAIL 1008 findings over 2268 scripts`, exit 1. The unbroke
 | `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java` | `run`, `readline`, `ppcShell`, `cmdOpen` and `cmdRead`: which input each line is read from. `processLineSafely`: an internal error at the pause |
 | `use-gui/src/main/java/org/tzi/use/main/shell/ReadlineStack.java` | The stack of inputs |
 
-Sync commit: `05450edc`.
+Sync commit: `0500c553`. The check passed on the jar built from it.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 05450edc -- use-gui/src/main/java/org/tzi/use/main/shell/Shell.java use-gui/src/main/java/org/tzi/use/main/shell/ReadlineStack.java
+git diff 0500c553 -- use-gui/src/main/java/org/tzi/use/main/shell/Shell.java use-gui/src/main/java/org/tzi/use/main/shell/ReadlineStack.java
 ```
 
 When it shows a change, read the change and confirm that the property above still describes it. Then run the check and see it pass. Move the sync commit forward only after both steps. `Shell.java` also changes for reasons unrelated to the pause. When a diff leaves `run`, `readline`, `ppcShell`, `processLineSafely`, `cmdOpen` and `cmdRead` alone, rerun the check and move the sync commit.

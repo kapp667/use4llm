@@ -106,12 +106,12 @@ The broken jar gives `FAIL 128 findings over 530 cases`, the first being ``runs/
 | `use-core/src/main/java/org/tzi/use/uml/ocl/expr/RefusedQueryException.java` | The exception that a refused query raises |
 | `use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java` | `execute` and `runCall`: the exit of a failed SOIL call |
 
-Sync commit: `05450edc`. The check passed on the jar built from it.
+Sync commit: `0500c553`. The check passed on the jar built from it.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 05450edc -- use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpObjOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/RefusedQueryException.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+git diff 0500c553 -- use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpObjOp.java use-core/src/main/java/org/tzi/use/uml/ocl/expr/RefusedQueryException.java use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
 ```
 
 When it shows a change, read the change and confirm that the rules above still describe it. Then run the check and see it pass. Move the sync commit forward only after both steps. `MSystem.java` also changes for reasons unrelated to failed calls. When a diff leaves the functions above alone, rerun the check and move the sync commit.
