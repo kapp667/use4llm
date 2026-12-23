@@ -151,6 +151,7 @@ java_library(
         "src/test/java/org/tzi/use/graph/GraphTest.java",
         "src/test/java/org/tzi/use/parser/AllTests.java",
         "src/test/java/org/tzi/use/parser/ModelConstantsTest.java",
+        "src/test/java/org/tzi/use/parser/PrintedExpressionTest.java",
         "src/test/java/org/tzi/use/parser/USECompilerTest.java",
         "src/test/java/org/tzi/use/parser/shell/ASTConstructionTest.java",
         "src/test/java/org/tzi/use/parser/shell/AllTests.java",
@@ -353,6 +354,17 @@ java_library(
     testonly = True,
     srcs = [
         "src/test/java/org/tzi/use/parser/ModelConstantsTest.java",
+    ],
+    deps = [
+        ":test_lib",
+    ],
+)
+
+java_library(
+    name = "test_PrintedExpressionTest",
+    testonly = True,
+    srcs = [
+        "src/test/java/org/tzi/use/parser/PrintedExpressionTest.java",
     ],
     deps = [
         ":test_lib",
@@ -1209,6 +1221,28 @@ junit5_test(
     name = "unit_ModelConstantsTest",
     test_lib = ":test_ModelConstantsTest",
     test_class = "org.tzi.use.parser.ModelConstantsTest",
+    console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
+    sysprops = {
+        "java.io.tmpdir": "$TEST_TMPDIR",
+        "java.util.prefs.userRoot": "$TEST_TMPDIR",
+        "use.test.resources": "$TEST_SRCDIR/_main/use-core/src/test/resources/org/tzi/use/parser",
+        "use.examples": "$TEST_SRCDIR/_main/use-core/src/main/resources/examples",
+    },
+    inputs = glob([
+        "src/test/resources/org/tzi/use/parser/**",
+        "src/main/resources/examples/**",
+    ]),
+    workdir = "use-core",
+    size = "small",
+    tags = [
+        "gate-pr",
+    ],
+)
+
+junit5_test(
+    name = "unit_PrintedExpressionTest",
+    test_lib = ":test_PrintedExpressionTest",
+    test_class = "org.tzi.use.parser.PrintedExpressionTest",
     console = "@m2_core//:org_junit_platform_junit_platform_console_standalone",
     sysprops = {
         "java.io.tmpdir": "$TEST_TMPDIR",
@@ -2291,6 +2325,7 @@ test_suite(
         ":unit_UserPrefsLocationTest",
         ":unit_GraphTest",
         ":unit_ModelConstantsTest",
+        ":unit_PrintedExpressionTest",
         ":unit_USECompilerTest",
         ":unit_org_tzi_use_parser_shell_ASTConstructionTest",
         ":unit_org_tzi_use_parser_shell_StatementGenerationTest",

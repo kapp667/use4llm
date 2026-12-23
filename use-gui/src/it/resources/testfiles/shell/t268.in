@@ -1,0 +1,65 @@
+# What prints and evaluates the same before and after
+!new A('a1')
+!new B('b1')
+!new L('l1') between (a1,b1)
+!openter a1 run(7)
+!set a1.x := 13
+!set b1.x := 11
+!opexit
+*postcondition `Attr' is false
+*  self : A = a1
+*  self.x : Integer = 13
+*  self : A = a1
+*  self.x@pre : Integer = 3
+*  (self.x = self.x@pre) : Boolean = false
+*postcondition `Nav' is false
+*  self : A = a1
+*  self.b@pre : Set(B) = Set{b1}
+*  self.b@pre->isEmpty : Boolean = false
+*postcondition `NavNow' is false
+*  self : A = a1
+*  self.b : Set(B) = Set{b1}
+*  self.b->isEmpty : Boolean = false
+*postcondition `LinkObj' is false
+*  self : A = a1
+*  self.l : Set(L) = Set{l1}
+*  k : L = l1
+*  k.b : B = b1
+*  k.b.x : Integer = 11
+*  0 : Integer = 0
+*  (k.b.x = 0) : Boolean = false
+*  self.l->forAll(k : L | (k.b.x = 0)) : Boolean = false
+*postcondition `ObjOp' is false
+*  self : A = a1
+*  self : A = a1
+*  self.x : Integer = 3
+*  2 : Integer = 2
+*  (self.x * 2) : Integer = 6
+*  self.twice@pre() : Integer = 6
+*  self : A = a1
+*  self : A = a1
+*  self.x : Integer = 13
+*  2 : Integer = 2
+*  (self.x * 2) : Integer = 26
+*  self.twice() : Integer = 26
+*  (self.twice@pre() = self.twice()) : Boolean = false
+*postcondition `All' is false
+*  A.allInstances@pre : Set(A) = Set{a1}
+*  A.allInstances@pre->isEmpty : Boolean = false
+*postcondition `Param' is false
+*  i@pre : Integer = 7
+*  8 : Integer = 8
+*  (i@pre = 8) : Boolean = false
+*postcondition `StdOp' is false
+*  self : A = a1
+*  self.x : Integer = 13
+*  self.x.abs@pre : Integer = 13
+*  99 : Integer = 99
+*  (self.x.abs@pre = 99) : Boolean = false
+*postcondition `ByUse' is false
+*  'a1' : String = 'a1'
+*  A.byUseId('a1')@pre : A = a1
+*  A.byUseId('a1')@pre.isUndefined : Boolean = false
+*postcondition `Before' is true
+*Error: postcondition false in operation call `A::run(self:a1, i:7)'.
+exit

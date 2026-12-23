@@ -526,6 +526,7 @@ public class ShellIT {
                 exitCodeTest("suite with a passing class assert exits 0", 0, q, "invmodel.use", "sClass.cmd"),
                 exitCodeTest("open of a missing suite exits 2", 2, q, "invmodel.use", "sMissing.cmd"),
                 exitCodeTest("false postcondition of opexit exits 2", 2, q, "opmodel.use", "post.cmd"),
+                exitCodeTest("false postcondition over a collected @pre call exits 2", 2, q, "prestate.use", "prestate.cmd"),
                 exitCodeTest("no valid transition after opexit exits 2", 2, q, "opmodel.use", "trans.cmd"),
                 exitCodeTest("false precondition of openter exits 2", 2, q, "opmodel.use", "pre.cmd"),
                 exitCodeTest("valid operation call exits 0", 0, q, "opmodel.use", "opok.cmd"),

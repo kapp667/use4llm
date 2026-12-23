@@ -1,0 +1,28 @@
+model AtPreKept
+class A
+attributes
+  x : Integer init: 3
+operations
+  twice() : Integer = self.x * 2
+  run(i : Integer)
+    post Attr: self.x = self.x@pre
+    post Nav: self.b@pre->isEmpty
+    post NavNow: self.b->isEmpty
+    post LinkObj: self.l->forAll(k | k.b.x = 0)
+    post ObjOp: self.twice@pre() = self.twice()
+    post All: A.allInstances@pre->isEmpty
+    post Param: i@pre = 8
+    post StdOp: self.x.abs@pre() = 99
+    post ByUse: A.byUseId('a1')@pre.isUndefined
+    post Before: self.b.x@pre = Bag{1}
+end
+
+class B
+attributes
+  x : Integer init: 1
+end
+
+associationclass L between
+  A[*] role a
+  B[*] role b
+end
