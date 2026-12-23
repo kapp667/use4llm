@@ -1,12 +1,12 @@
 diff --git a/use-assembly/BUILD.bazel b/use-assembly/BUILD.bazel
-index 82acc6b..dfb3a50 100644
+index 68a8d397..eafad0cd 100644
 --- a/use-assembly/BUILD.bazel
 +++ b/use-assembly/BUILD.bazel
-@@ -98,7 +98,6 @@ use_home(
+@@ -100,7 +100,6 @@ use_home(
  use_home(
      name = "use_home_tla",
      gui = ":use_gui_bin.jar",
 -    named_plugins = TLA_PLUGIN,
      named_libs = {"//use-core:use-core": "use-core-7.5.0.jar"},
      resources = HOME_RESOURCES,
-     visibility = ["//plugins/TlaPlugin:__pkg__", "//plugins/TlaPlugin/checks:__pkg__", "//prototypes/use-to-tla/ci:__pkg__"],
+     visibility = ["//docs:__pkg__", "//plugins/TlaPlugin:__pkg__", "//plugins/TlaPlugin/checks:__pkg__", "//prototypes/use-to-tla/ci:__pkg__"],
