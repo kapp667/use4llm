@@ -100,7 +100,7 @@ public final class ExpInstanceConstructor extends ExpInstanceOp {
         } finally {
             try {
                 if (operationCall.enteredSuccessfully()) {
-                    system.exitQueryOperation(ctx);
+                    system.exitQueryOperation(ctx, operationCall);
                 }
             } catch (MSystemException ignored) {
             }
