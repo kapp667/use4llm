@@ -1,0 +1,31 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> !create o : Order
+run.cmd> !set o.paid := true
+run.cmd> check
+checking structure...
+Multiplicity constraint violation in association `Has':
+  Object `o' of class `Order' is connected to 0 objects of class `Item'
+  at association end `items' but the multiplicity is specified as `1..*'.
+checked structure in 12ms.
+checking invariants...
+checking invariant (1) `Item::AlwaysTrue': OK.
+checking invariant (2) `Order::AlwaysTrue': OK.
+checking invariant (3) `Order::NotEmptyWhenPaid': FAILED.
+  -> false : Boolean
+checked 3 invariants in 0.009s, 1 failure, 1 structure violation.
+run.cmd> check
+checking structure...
+Multiplicity constraint violation in association `Has':
+  Object `o' of class `Order' is connected to 0 objects of class `Item'
+  at association end `items' but the multiplicity is specified as `1..*'.
+checked structure in 1ms.
+checking invariants...
+checking invariant (1) `Item::AlwaysTrue': OK.
+checking invariant (2) `Order::AlwaysTrue': OK.
+checking invariant (3) `Order::NotEmptyWhenPaid': FAILED.
+  -> false : Boolean
+checked 3 invariants in 0.003s, 1 failure, 1 structure violation.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 
