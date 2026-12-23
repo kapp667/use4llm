@@ -559,7 +559,9 @@ public class ShellIT {
                 exitCodeTest("suite with an assert on a refused query exits 2", 2, q,
                         "refusedquery.use", "refusedquerysuite.cmd"),
                 // a value that cannot be computed is an answer of the query, not an error
-                exitCodeTest("query over the powerset limit exits 0", 0, q, "refusedquery.use", "violation.cmd")
+                exitCodeTest("query over the powerset limit exits 0", 0, q, "refusedquery.use", "violation.cmd"),
+                exitCodeTest("query with a postcondition that cannot be evaluated exits 2", 2, q,
+                        "refusedquery.use", "refusedquerypost.cmd")
         );
     }
 }

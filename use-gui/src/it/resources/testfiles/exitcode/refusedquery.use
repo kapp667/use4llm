@@ -9,6 +9,8 @@ operations
   legacy(k : Integer)
   never() : Integer = 7
     pre no: false
+  postThrows() : Integer = 3
+    post nested: self.q(0) > 0
   store()
   begin
     self.n := self.q(0)

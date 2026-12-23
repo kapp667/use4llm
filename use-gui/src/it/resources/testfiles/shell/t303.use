@@ -1,0 +1,21 @@
+model T303
+
+class C
+attributes
+  n : Integer init: 1
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  postThrows() : Integer = 3
+    post nested: self.q(0) > 0
+  postFalse(k : Integer) : Integer = k
+    post more: result > k
+  postPre(k : Integer) : Integer = self.n + k
+    post same: result = self.n@pre + k
+  postPreFalse(k : Integer) : Integer = self.n + k
+    post diff: result = self.n@pre
+end
+
+constraints
+
+context C inv Post: self.postThrows() = 3
