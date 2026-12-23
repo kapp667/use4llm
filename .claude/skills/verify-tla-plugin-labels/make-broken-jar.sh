@@ -19,7 +19,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"
 patched=$scratch/src/$rel
-sed 's|out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(new Ir.LabelRef(label)))));|out.add(new Ir.Goto(new Ir.LabelRef(label)));|' "$src" >"$patched"
+sed 's|out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(label))));|out.add(new Ir.Goto(label));|' "$src" >"$patched"
 if cmp -s "$src" "$patched"; then
 	echo "the line to break is gone from $rel: update this script" >&2
 	exit 1

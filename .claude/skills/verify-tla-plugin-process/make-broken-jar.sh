@@ -29,11 +29,11 @@ trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/src/$(dirname "$rel")" "$scratch/classes"
 patched=$scratch/src/$rel
 case "$variant" in
-terminating) sed '/actionNames.add("Terminating");/d' "$src" >"$patched" ;;
+terminating) sed '/actionNames.add(terminating);/d' "$src" >"$patched" ;;
 await) awk '/String await = step.await\(\).map\(e -> truth\(e, st\)/ && !done { print "\t\t\tString await = \"\";"; done = 1; next } { print }' "$src" >"$patched" ;;
 either) sed 's/for (Ir.Branch b : e.branches()) {/for (Ir.Branch b : e.branches().subList(0, 1)) {/' "$src" >"$patched" ;;
 branch-await) sed 's/String await = b.await().map(x -> truth(x, st) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
-return-done) sed 's/next.put(c.rec() + "_pc", head + ".pc");/next.put(c.rec() + "_pc", quote("Done"));/' "$src" >"$patched" ;;
+return-done) sed 's/next\.put(pcVar(c\.rec()), head + "\.pc");/next.put(pcVar(c.rec()), quote("Done"));/' "$src" >"$patched" ;;
 with-await) sed 's/String await = w.await().map(x -> truth(x, inner) + " \/\\\\ ").orElse("");/String await = "";/' "$src" >"$patched" ;;
 choice-call) sed 's/if (callsProcedure(body)) {/if (false \&\& callsProcedure(body)) {/' "$src" >"$patched" ;;
 enabled-true) sed 's/case Ir.EnabledOf en -> "(ENABLED " + base(en.process()) + "(" + ex(en.receiver(), st) + "))";/case Ir.EnabledOf en -> "TRUE";/' "$src" >"$patched" ;;

@@ -8,7 +8,8 @@ The command reads the session, checks it, lowers the model, and writes the spec.
 - `ref-constants-unset` prints `tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first` when the model declares constants and the `constants` command did not run.
 - `ref-slice` names each removed element with its refusal code, or with the removed element that it depends on.
 - `ref-process` removes a process whose shape the plugin does not lower. The codes are `AWAIT_NOT_FIRST` for an `await` that does not open its step, `PROCESS_WITHOUT_INIT` for a process operation in a model with no `init` operation, and `LATE_PROCESS_CREATION` for a step that creates an instance of a process class.
-- `ref-name` refuses a name of the model that no TLA+ module can declare with `NAME_RESERVED` and its element.
+- `ref-name` refuses a name of the model that no TLA+ module can declare with `NAME_RESERVED` and its element. An invariant named with a word of TLC's configuration file is refused too, because TLC would not check it.
+- `ref-built-types` removes an element that compares two values with `=` when the types that can build them do not conform. USE's `=` is false for such values, and TLA+ compares contents only. The code is `UNKNOWN_OPERATION`.
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,9 @@ Preconditions: doctor passes.
 - **The plugin on its own model.** Run `scripts/drive.sh ... journeys/self-model-refused <evidence>`. The journey loads `plugins/TlaPlugin/model/tla-plugin.use` and runs `tla out`. The slice line names each element that the plugin does not lower, the run ends with `GENERATED_PARTIAL`, and `out/` holds the spec of the rest. `drive.sh` reads the model from the repository, so a change to the model changes this journey's expectation.
 - **The slice reaches TLC.** Run `scripts/drive.sh ... journeys/check-stops-before-tlc <evidence> <tla2tools.jar>`. The same model under `tla -check` prints the slice line and the scope line, then `PARTIAL_PASS`, and exits 3.
 - **A reserved name.** Run `scripts/drive.sh ... journeys/reserved-name-refused <evidence>`. The journey loads `reserved-name.use` from its `in/` folder, with an invariant named `WF_a`. The transcript has `Error: tla: NAME_RESERVED C::WF_a: C::WF_a has the reserved name WF_a is not supported.`, the run exits 4, and no spec file is written.
+
+- **An invariant named with a TLC configuration word.** Run `scripts/drive.sh ... journeys/configuration-word-refused <evidence> <tla2tools.jar>`. The journey loads `configuration-word.use` from its `in/` folder, with an invariant named `CONSTRAINT` that USE's `check` fails after `bump`. The transcript has `Error: tla: NAME_RESERVED C::CONSTRAINT: C::CONSTRAINT has the reserved name CONSTRAINT is not supported.`, the run exits 4, and no spec file is written.
+- **An equality that the built types make false.** Run `scripts/drive.sh ... journeys/runtime-type-refused <evidence> <tla2tools.jar>`. The journey loads `runtime-type.use` from its `in/` folder. Two attributes of one tuple type hold `Tuple{p = null, q = self.n}` and `Tuple{p = self.n, q = null}`, and USE's `check` fails `self.t = self.k`. The transcript has `tla: slice removed=C::I(UNKNOWN_OPERATION) omitted=none`, a scope line with `invariants=none`, and `Error: tla: PARTIAL_PASS the run did not cover C::I`. The run exits 3.
 
 - **An await in a nested block.** Run `scripts/drive.sh ... journeys/await-in-block-refused <evidence> <tla2tools.jar>`. The journey loads `u8-block.use` from `p2p/tla-plugin/handover/models/b/`, whose operation `Buf::blockwait` awaits inside a `begin ... end` block. The slice line names `Buf::blockwait(AWAIT_IN_NESTED_BLOCK)`, and the run ends with `PARTIAL_PASS`, status 3.
 

@@ -1,0 +1,30 @@
+@tla(init="C::setup", invariants="every-state")
+model InitLinkTwice
+
+@tla(objects="1")
+class C
+attributes
+	x : Integer init: 0
+operations
+	setup()
+	begin
+		self.x := 1;
+		insert (self, self) into B;
+		insert (self, self) into B
+	end
+	@tla(step="call")
+	bump()
+	begin
+		self.x := self.x + 1
+	end
+		pre two: self.x < 2
+end
+
+association B between
+	C[*] role f
+	C[*] role g
+end
+
+constraints
+-- USE refuses the second insert and undoes setup.
+context C inv I: self.x <> 0

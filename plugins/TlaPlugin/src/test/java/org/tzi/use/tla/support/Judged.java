@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * One USE run that builds a state, runs USE's own check on it, then runs {@code tla -check} on the same model, so that the
@@ -47,6 +48,11 @@ public record Judged(UseShell.Run run, Path cwd) {
 	/** The invariants that {@code tla -check} reports violated. */
 	public static List<String> violated(UseShell.Run run) {
 		return run.matching("Error:").stream().map(VIOLATED::matcher).filter(Matcher::matches).map(m -> m.group(1)).toList();
+	}
+
+	/** The line that refuses an element whose name the generated spec cannot use. */
+	public static String nameReserved(String element, String name) {
+		return "Error: tla: NAME_RESERVED " + element + ": " + element + " has the reserved name " + name + " is not supported.";
 	}
 
 	/** Runs the state commands (they end in {@code check}), then {@code tla -check} into {@code out}. */
@@ -86,6 +92,12 @@ public record Judged(UseShell.Run run, Path cwd) {
 		assertExitStatus(12);
 	}
 
+	/** USE's check rejects exactly these invariants. */
+	public Judged assertRejects(String... invariants) {
+		assertEquals(sorted(List.of(invariants)), sorted(rejected(run)), "USE's check\n" + run.transcript());
+		return this;
+	}
+
 	/** USE's check passes, and the run prints no error and passes. */
 	public void assertPassAsInUse() {
 		assertEquals(List.of(), rejected(run), "USE's check\n" + run.transcript());
@@ -98,6 +110,35 @@ public record Judged(UseShell.Run run, Path cwd) {
 	public void assertStopsWhereUseRejects(String line, int status) {
 		assertEquals(List.of("Lt"), rejected(run), "USE's check\n" + run.transcript());
 		assertStops(line, status);
+	}
+
+	/**
+	 * The plugin removes exactly these elements from the slice for this cause, and the run does not pass. The order of the
+	 * elements in the two lines is free.
+	 */
+	public void assertNotCovered(String cause, String... elements) {
+		assertEquals(sorted(Stream.of(elements).map(e -> e + "(" + cause + ")").toList()),
+				listed("tla: slice removed=", " omitted=none"), run.transcript());
+		assertEquals(sorted(List.of(elements)), listed("Error: tla: PARTIAL_PASS the run did not cover ", ""), run.transcript());
+		assertEquals(1, errors().size(), run.transcript());
+		assertExitStatus(3);
+	}
+
+	/** The comma-separated entries of the one line that starts and ends this way, sorted. */
+	private List<String> listed(String start, String end) {
+		List<String> lines = run.lines().stream().filter(l -> l.startsWith(start) && l.endsWith(end)).toList();
+		assertEquals(1, lines.size(), () -> "one line " + start + "..." + end + "\n" + run.transcript());
+		return sorted(List.of(lines.get(0).substring(start.length(), lines.get(0).length() - end.length()).split(",")));
+	}
+
+	private static List<String> sorted(List<String> list) {
+		return list.stream().sorted().toList();
+	}
+
+	/** The run stops with exactly these error lines, in any order, and this exit status. */
+	public void assertStopsWithEach(List<String> lines, int status) {
+		assertEquals(sorted(lines), sorted(errors()), run.transcript());
+		assertExitStatus(status);
 	}
 
 	/** The run stops with exactly this line and this exit status. */

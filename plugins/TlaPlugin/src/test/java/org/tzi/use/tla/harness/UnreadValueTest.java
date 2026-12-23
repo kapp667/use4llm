@@ -23,7 +23,7 @@ class UnreadValueTest {
 	/** USE refuses the call that evaluates f(7) and keeps x at 0, and the run stops at the same query. */
 	private static void assertStopsWhereUseRefuses(CModel model, String... calls) {
 		List<String> commands = new ArrayList<>(List.of(calls));
-		commands.add("? self.x");
+		commands.add("? p.x");
 		Judged run = Judged.of(model.text(), commands.toArray(String[]::new));
 		assertEquals(1, run.run().matching(REFUSED_F).size(), "USE refuses the call\n" + run.run().transcript());
 		assertEquals(List.of("-> 0 : Integer"), run.run().matching("-> "), "x stays 0 in USE\n" + run.run().transcript());

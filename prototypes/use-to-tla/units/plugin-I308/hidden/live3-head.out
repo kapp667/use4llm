@@ -1,0 +1,73 @@
+FAIL 1-unread: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 1 steps
+FAIL 1-unread
+FAIL 1-unread-pass: USE OK; plugin pass
+FAIL 1-unread-pass
+FAIL 1-overwritten: USE OK; plugin pass
+FAIL 1-overwritten
+FAIL 1-init: USE OK; plugin pass
+FAIL 1-init
+ok   1-unread-defined: USE OK; plugin pass
+FAIL 1-map-pair: USE NOT OK; plugin pass
+FAIL 1-map-pair
+FAIL 1-map-order: USE OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+FAIL 1-map-order
+FAIL 1-sorted: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 2147: TLC was unable to fingerprint.
+FAIL 1-sorted
+FAIL 1-formula: USE NOT OK; plugin pass
+FAIL 1-formula
+ok   1-nested: USE OK; plugin pass
+FAIL 2-label-done: USE OK; plugin pass
+FAIL 2-label-done
+FAIL 2-label-done-ends: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 3 steps
+FAIL 2-label-done-ends
+FAIL 2-label-await: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 3 steps
+FAIL 2-label-await
+FAIL 2-label-idle: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 2144: The EXCEPT was applied to non-existing fields of the value at
+FAIL 2-label-idle
+FAIL 2-label-next-pc: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-label-next-pc
+FAIL 2-label-local: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-label-local
+FAIL 2-label-twice: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-label-twice
+FAIL 2-label-twice-pass: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-label-twice-pass
+FAIL 2-argument: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-argument
+FAIL 2-shadow-let: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-shadow-let
+FAIL 2-shadow-quantifier: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-shadow-quantifier
+FAIL 2-shadow-with: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-shadow-with
+FAIL 2-implicit: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-implicit
+FAIL 2-constant-a: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-constant-a
+FAIL 2-tuple-field: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 2-tuple-field
+FAIL 2-attribute-frame: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 1000: TLC threw an unexpected exception.
+FAIL 2-attribute-frame
+FAIL 3-newline: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 3-newline
+FAIL 3-newline-size: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 3002: Parsing or semantic analysis failed.
+FAIL 3-newline-size
+FAIL 3-constant-string: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5007: TLC found an error in the configuration file:
+FAIL 3-constant-string
+FAIL 3-constant-negative: USE NOT OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5006: TLC found an error in the configuration file at line 6
+FAIL 3-constant-negative
+FAIL 3-constant-set: USE OK; plugin tla: TLC_OUTPUT_UNKNOWN M: unknown TLC message 5006: TLC found an error in the configuration file at line 6
+FAIL 3-constant-set
+FAIL 4-bag-sequence: USE NOT OK; plugin pass
+FAIL 4-bag-sequence
+FAIL 4-empty: USE OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+FAIL 4-empty
+FAIL 4-map-sequence: USE NOT OK; plugin pass
+FAIL 4-map-sequence
+ok   4-undefined: USE OK; plugin pass
+FAIL 4-mixed: USE NOT OK; plugin pass
+FAIL 4-mixed
+FAIL 4-element: USE NOT OK; plugin pass
+FAIL 4-element
+ok   4-same: USE OK; plugin pass
+34 of 38 cases differ
