@@ -47,7 +47,8 @@ Delegate = ["Employee::delegate", "Employee::run"]
 Revoke = ["Employee::revoke", "Employee::run"]
 
 [order]
-pools = { Order = 2, OrderLine = 4 }
+# OrderLine is an association class. The plugin takes no bound for it and refuses `objects` there.
+pools = { Order = 2 }
 
 [order.operations]
 OpenOrder = ["Shop::openOrder", "Customer::run"]
