@@ -1,0 +1,4 @@
+2da869bee412b21c90ad3d7b8e7b4a5d135c40f2a7c1d81b1880974b10dfe3d2  out/listed/Listed.cfg
+fa67e99c04509c7e1cdfe4c96f8d55721b9b929cd9e1faed42a465fad5b2858f  out/listed/Listed.tla
+24f30982e399434491ab3636e5f1a02822cf8a78b32387d3186ef666c23b919c  out/listed/tla-verdict.json
+851994cde9b11877221cd7b734b9f7aad778715dab4b410da5a983362133870f  out/refused/tla-verdict.json

@@ -185,7 +185,7 @@ If you write your own script, keep the conditions that `check-model.sh` requires
 USE can also fail outside the check. The script then runs USE again without `-q` and prints its output, which gives the reason:
 
 - **Exit status 1, no verdict file.** USE cannot parse the model.
-- **Exit status 4, no verdict file.** The plugin refused the `tla` line. The output of both runs holds its `TLA_USAGE` line, which names the wrong word. For example, `-timeout abc is not an integer of at least 1` means that `TIME_LIMIT` is `abc`.
+- **Exit status 4, no verdict file.** The plugin refused the `tla` line. The output of both runs holds its `TLA_USAGE` line, which quotes the word that the plugin could not read. For example, `-timeout abc is not an integer of at least 1` means that `TIME_LIMIT` is `abc`.
 - **Exit status 2, with another `exit_status` in the verdict file.** USE rejected `CONSTANTS`, for example because a value makes an `assume` false, and set no constant. USE then exits 2, whatever the plugin reports. The verdict file gives the outcome of the `tla` line alone: `refused` with `exit_status` 4 and the code `CONSTANTS_UNSET`, or `pass` with `exit_status` 0 when the model declares no constants.
 
 ### Read the verdict file

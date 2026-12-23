@@ -1,6 +1,6 @@
 # The tla command
 
-`tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>` generates the TLA+ spec of the loaded model into `outDir`. Any other argument list gives one usage line that names the wrong word, writes no file and exits 4 under `-q`. It deletes a stale `tla-verdict.json` in each folder that the line may name, so no verdict of an earlier run survives it.
+`tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>` generates the TLA+ spec of the loaded model into `outDir`. Any other argument list gives one usage line that quotes the word it could not read or says what is missing, writes no file and exits 4 under `-q`. It deletes a stale `tla-verdict.json` in each folder that the line may name, so no verdict of an earlier run survives it.
 
 ## Sub-features
 
@@ -17,7 +17,7 @@
 
 Preconditions: doctor passes.
 
-- **Usage.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/usage <evidence>`. Each of `tla`, `tla -x out` and `tla -tlc` prints one line `Error: tla: TLA_USAGE <reason>: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>`. The reasons are `no output folder`, `unknown option -x` and `-tlc without a value`, in this order. No `out/` folder appears, because the journey starts with no folder. The deleted verdict file, which needs a stale file in place, is judged by `verify-tla-plugin-pipeline`.
+- **Usage.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/usage <evidence>`. Each of `tla`, `tla -x out` and `tla -tlc` prints one line `Error: tla: TLA_USAGE <reason>: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>`. The reasons are `no output folder`, `unknown option -x` and `-tlc without a value`, in this order. No `out/` folder appears, because the journey starts with no folder. The deleted verdict file, which needs a stale file in place, and the same line in a `-q` run, are judged by `verify-tla-plugin-pipeline`.
 
 - **Internal error.** Run `scripts/drive.sh <USE home> <plugin jar> journeys/internal-error <evidence>`. The invariant of the model is a sum of 1501 literals, and `jvm-flags` sets `-Xss1m`, so lowering it overflows the stack. The run prints `Error: tla: INTERNAL_ERROR read: java.lang.StackOverflowError`, deletes the `out/Deep.tla` of an earlier run and leaves `out/tla-verdict.json` alone. The other two inputs, a small heap and a missing temporary folder, are judged by `verify-tla-plugin-pipeline`.
 

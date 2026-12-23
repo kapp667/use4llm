@@ -1,0 +1,26 @@
+-- Three annotations that are not @tla. @tal has a name close to tla. @atl holds a setting with a misspelled key.
+-- @Monitor belongs to another tool, and it is no reason to refuse.
+@tla(init="C::start")
+model NotRead
+@tla(objects="1")
+class C
+attributes
+  n : Integer init: 0
+operations
+  start()
+  begin
+    self.n := 0
+  end
+  @Monitor(name="x", ignore="true")
+  @tal(property="eventually")
+  done() : Boolean = self.n <= 2
+  @atl(stpe="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre small: self.n < 2
+end
+constraints
+context C
+  inv ok: self.n >= 0

@@ -1,0 +1,3 @@
+tla out/refused
+open @RUN@/listed.use
+tla -check -tlc @TLC_JAR@ out/listed
