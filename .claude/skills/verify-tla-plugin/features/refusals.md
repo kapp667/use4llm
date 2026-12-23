@@ -5,7 +5,7 @@ The command reads the session, checks it, lowers the model, and stops at the fir
 ## Sub-features
 
 - `ref-no-model` prints `tla: NO_MODEL -: no model is loaded` when no model is loaded, for example after `open` of a file that fails to parse.
-- `ref-constants-unset` prints `tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first` when the model declares constants and the `constants` command did not run.
+- `ref-constants-unset` prints `tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command, which sets none when it reports an error` when the model declares constants and the `constants` command did not run.
 - `ref-lowering` prints one `tla: UNKNOWN_MODEL_ELEMENT <element>: <kind> <element> is not lowered yet` line per element. Until a later unit lowers a construct, `Lowering` refuses every element.
 
 - `ref-process` prints a refusal that names the process shape the plugin does not lower. The codes are `AWAIT_NOT_FIRST` for an `await` that does not open its step, `PROCESS_WITHOUT_INIT` for a process operation in a model with no `init` operation, and `LATE_PROCESS_CREATION` for a step that creates an instance of a process class.

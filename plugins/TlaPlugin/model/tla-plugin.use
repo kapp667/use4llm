@@ -13,7 +13,7 @@ operations
       modelReader : Port, readTestPort : Port, slicer : Port, tlaGenerator : Port, coreTestPort : Port, specWriter : Port, tlcRunner : Port, tlaCommand : Port,
       m : Method, r : Refusal, run : Run, o : VerdictOutcome, e : Entry;
     shell := new Component; shell.name := 'shell'; shell.pkg := 'org.tzi.use.tla.shell'; shell.holdsConstants := false;
-    shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log'};
+    shell.mayUse := Set{'org.tzi.use.runtime..', 'org.tzi.use.main..', 'org.tzi.use.util.Log', 'org.tzi.use.util.USEWriter'};
     read := new Component; read.name := 'read'; read.pkg := 'org.tzi.use.tla.read'; read.holdsConstants := false;
     read.mayUse := Set{'org.tzi.use.uml..', 'org.tzi.use.main..', 'com.google.common.base.Optional'};
     slice := new Component; slice.name := 'slice'; slice.pkg := 'org.tzi.use.tla.read.slice'; slice.holdsConstants := false; slice.mayUse := Set{};
@@ -51,10 +51,11 @@ operations
     m := new Method; m.name := 'clear'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>'; m.params := 'java.lang.String,java.nio.file.Path'; insert (specWriter, m) into Declares;
     m := new Method; m.name := 'check'; m.isStatic := true; m.returns := 'org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>'; m.params := 'org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions'; insert (tlcRunner, m) into Declares;
     m := new Method; m.name := 'performCommand'; m.isStatic := false; m.returns := 'void'; m.params := 'org.tzi.use.main.shell.runtime.IPluginShellCmd'; insert (tlaCommand, m) into Declares;
-    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>';
+    r := new Refusal; r.name := 'TLA_USAGE'; r.template := 'usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>';
     r := new Refusal; r.name := 'NO_MODEL'; r.template := 'no model is loaded';
-    r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command first';
+    r := new Refusal; r.name := 'CONSTANTS_UNSET'; r.template := 'constants without values: {}. Set them with the constants command, which sets none when it reports an error';
     r := new Refusal; r.name := 'SETTING_UNKNOWN_KEY'; r.template := 'unknown @tla key \'{}\'';
+    r := new Refusal; r.name := 'SETTING_NOT_READ'; r.template := 'annotation \'@{}\' {}';
     r := new Refusal; r.name := 'SETTING_BAD_VALUE'; r.template := '@tla key \'{}\' has the value \'{}\', expected {}';
     r := new Refusal; r.name := 'SETTING_WRONG_ELEMENT'; r.template := '@tla key \'{}\' is not allowed on {}; it belongs on {}';
     r := new Refusal; r.name := 'SETTING_UNRESOLVED'; r.template := '@tla key \'{}\' names \'{}\', which is not {} of the model';
@@ -136,7 +137,7 @@ operations
     o := new VerdictOutcome; o.name := 'property_violated'; o.status := 13;
     o := new VerdictOutcome; o.name := 'evaluation_error'; o.status := 14;
     e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaPlugin'; e.iface := 'org.tzi.use.runtime.IPlugin'; e.shellCmd := ''; e.label := 'TLA+ plugin'; e.help := ''; insert (shell, e) into Enters;
-    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>'; insert (shell, e) into Enters;
+    e := new Entry; e.name := 'org.tzi.use.tla.shell.TlaCommand'; e.iface := 'org.tzi.use.runtime.shell.IPluginShellCmdDelegate'; e.shellCmd := 'tla'; e.label := 'Generate a TLA+ spec'; e.help := 'tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>'; insert (shell, e) into Enters;
     run := new Run; run.stage := 'idle'; run.loaded := false; run.constantsSet := false; run.writable := false;
     run.generates := false; run.files := false; run.reported := false; run.exitCode := 0
   end
@@ -182,7 +183,7 @@ attributes
   params : String
 end
 
-@tla(objects="72")
+@tla(objects="73")
 class Refusal
 attributes
   name : String

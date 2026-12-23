@@ -13,6 +13,7 @@ none	class	java.security.MessageDigest
 none	class	java.security.NoSuchAlgorithmException
 console	class	java.io.PrintStream
 console	class	org.tzi.use.util.Log
+console	class	org.tzi.use.util.USEWriter
 console	member	java.lang.System.out
 console	member	java.lang.System.err
 fs	package	java.io

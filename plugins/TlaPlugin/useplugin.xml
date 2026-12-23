@@ -4,7 +4,7 @@
 	<commands>
 		<command class="org.tzi.use.tla.shell.TlaCommand"
 			id="org.tzi.use.tla.shell.TlaCommand" shellcmd="tla"
-			label="Generate a TLA+ spec" help="tla [-check] [-tlc &lt;jar&gt;] [-timeout &lt;seconds&gt;] &lt;outDir&gt;">
+			label="Generate a TLA+ spec" help="tla [-check] [-tlc &lt;jar&gt;] [-timeout &lt;seconds&gt;] [-expect &lt;file&gt;] &lt;outDir&gt;">
 		</command>
 	</commands>
 </plugin>
