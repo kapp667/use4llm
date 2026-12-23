@@ -3,14 +3,17 @@ package org.tzi.use.main.shell;
 import com.github.difflib.text.DiffRow;
 import com.github.difflib.text.DiffRowGenerator;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.tzi.use.config.Options;
 import org.tzi.use.main.gui.Main;
 import org.tzi.use.util.USEWriter;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +27,9 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
@@ -308,6 +314,15 @@ public class ShellIT {
      * @return A {@code List} of strings. Each string is one line of output.
      */
     private Stream<String> runUSE(Path useFile, Path cmdFile) {
+        return runInProcess(List.of("-t", "-it", "-q"), useFile, cmdFile).filter(l -> !l.isBlank());
+    }
+
+    /**
+     * Runs USE inside this JVM and returns the lines of the protocol, which the user can save to a file.
+     *
+     * @param options The command line options in front of the home, the model and the commands file.
+     */
+    private Stream<String> runInProcess(List<String> options, Path useFile, Path cmdFile) {
 
         // We need to specify a concrete locale to always get the same formatted result
         Locale.setDefault(Locale.forLanguageTag("en-US"));
@@ -322,12 +337,9 @@ public class ShellIT {
             throw new RuntimeException(e);
         }
 
-        String[] args = new String[] {
-                "-nogui",
-                "-nr",
-                "-t",
-                "-it",
-                "-q",
+        List<String> args = new java.util.ArrayList<>(List.of("-nogui", "-nr"));
+        args.addAll(options);
+        args.addAll(List.of(
                 "-oclAnyCollectionsChecks:E",
                 "-extendedTypeSystemChecks:E",
                 /* This is currently an unstable workaround
@@ -339,14 +351,13 @@ public class ShellIT {
                  */
                 "-H=" + homeDir,
                 useFile.toString(),
-                cmdFile.toString()};
+                cmdFile.toString()));
 
-        Main.main(args);
+        Main.main(args.toArray(String[]::new));
 
         try (ByteArrayOutputStream protocol = new ByteArrayOutputStream()) {
             USEWriter.getInstance().writeProtocolFile(protocol);
-            String output = protocol.toString();
-            return  output.lines().filter(l -> !l.isBlank());
+            return protocol.toString().lines();
         } catch (IOException e) {
             fail(e);
         }
@@ -354,14 +365,18 @@ public class ShellIT {
         return Stream.empty();
     }
 
+    /** How a run of USE as a process ended, and what it showed on its output and error streams. */
+    private record ProcessRun(int exitCode, String output) {
+    }
+
     /**
-     * Runs USE as its own process, as a script or a CI job does, and returns
-     * its exit code. Output is discarded: only the code is observed.
+     * Runs USE as its own process, as a script or a CI job does.
      *
      * @param args The command line arguments in front of the model and script files.
+     * @param console What the user types: the standard input of the process.
      * @param files The model and script file names, relative to {@code testfiles/exitcode}.
      */
-    private int exitCodeOfUSE(List<String> args, String... files) throws Exception {
+    private ProcessRun runProcess(List<String> args, String console, String... files) throws Exception {
         Path dir = testFolder("exitcode");
         String homeDir = useHome(dir);
 
@@ -384,16 +399,90 @@ public class ShellIT {
             cmd.add(dir.resolve(f).toString());
         }
 
-        Process p = new ProcessBuilder(cmd)
-                .redirectInput(ProcessBuilder.Redirect.from(new java.io.File("/dev/null")))
-                .redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                .start();
-        if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) {
-            p.destroyForcibly();
-            fail("USE did not end: " + cmd);
+        Path in = Files.createTempFile("use-console-", ".in");
+        Path out = Files.createTempFile("use-console-", ".out");
+        try {
+            Files.writeString(in, console);
+            Process p = new ProcessBuilder(cmd)
+                    .redirectInput(in.toFile())
+                    .redirectErrorStream(true)
+                    .redirectOutput(out.toFile())
+                    .start();
+            if (!p.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                fail("USE did not end: " + cmd);
+            }
+            return new ProcessRun(p.exitValue(), new String(Files.readAllBytes(out), StandardCharsets.UTF_8));
+        } finally {
+            Files.delete(in);
+            Files.delete(out);
         }
-        return p.exitValue();
+    }
+
+    /** Fails unless each text occurs in the output, each one after the one before it. */
+    private static void assertInOrder(String output, String... texts) {
+        int from = 0;
+        for (String text : texts) {
+            int at = output.indexOf(text, from);
+            assertTrue(at >= 0, "missing `" + text + "' in this order, output:\n" + output);
+            from = at + text.length();
+        }
+    }
+
+    /**
+     * Without {@code -q} the console stays behind the start script. A call that is refused as the first
+     * console command pauses the shell, like any later one.
+     */
+    @Test
+    public void refusedFirstConsoleCommandPausesTheShell() throws Exception {
+        ProcessRun run = runProcess(List.of(), "!c1.op()\n? self.x\nc\n? 1+1\nexit\n",
+                "pause.use", "pause_setup.cmd");
+
+        assertInOrder(run.output(),
+                "Evaluation is paused",
+                "-> 0 : Integer",
+                "Error: precondition false in operation call `C::op(self:c1)'.",
+                "-> 2 : Integer");
+        assertFalse(run.output().contains("Unknown command"), run.output());
+        assertEquals(0, run.exitCode(), run.output());
+    }
+
+    /** The input ends inside a multi-line block: the block runs, and the shell ends without a crash. */
+    @Test
+    public void inputThatEndsInsideABlockEndsTheShell() throws Exception {
+        ProcessRun run = runProcess(List.of(), "", "pause.use", "pause_block.cmd");
+
+        assertInOrder(run.output(), "Error: precondition false in operation call `C::op(self:c1)'.");
+        assertFalse(run.output().contains("EmptyStackException"), run.output());
+        assertEquals(0, run.exitCode(), run.output());
+    }
+
+    /** The saved protocol holds every console command, the first one after the start script included. */
+    @Test
+    public void savedProtocolHoldsTheFirstConsoleCommand() throws Exception {
+        Path dir = testFolder("exitcode");
+        InputStream console = System.in;
+        List<String> protocol;
+        System.setIn(new ByteArrayInputStream("? 1+1\n? 2+2\nexit\n".getBytes(StandardCharsets.UTF_8)));
+        try {
+            protocol = runInProcess(List.of("-it"), dir.resolve("pause.use"), dir.resolve("pause_setup.cmd"))
+                    .collect(Collectors.toList());
+        } finally {
+            System.setIn(console);
+        }
+
+        assertInOrder(String.join("\n", protocol),
+                "use> ? 1+1", "-> 2 : Integer", "use> ? 2+2", "-> 4 : Integer");
+    }
+
+    /**
+     * Runs USE as its own process and returns its exit code.
+     *
+     * @param args The command line arguments in front of the model and script files.
+     * @param files The model and script file names, relative to {@code testfiles/exitcode}.
+     */
+    private int exitCodeOfUSE(List<String> args, String... files) throws Exception {
+        return runProcess(args, "", files).exitCode();
     }
 
     private DynamicTest exitCodeTest(String name, int expected, List<String> args, String... files) {
@@ -417,6 +506,8 @@ public class ShellIT {
                 exitCodeTest("check of an unknown invariant name exits 2", 2, q, "m.use", "badinv.cmd"),
                 exitCodeTest("refused command beats a failing check", 2, q, "m.use", "refusedviolating.cmd"),
                 exitCodeTest("unknown shell command exits 2", 2, q, "m.use", "unknowncmd.cmd"),
+                exitCodeTest("input that ends inside a block with a refused call exits 2", 2, q, "pause.use", "pause_block.cmd"),
+                exitCodeTest("input that ends during the pause of a refused call exits 2", 2, q, "pause.use", "pause_open.cmd"),
                 // 7: the codes that were right stay
                 exitCodeTest("valid state exits 0", 0, q, "m.use", "ok.cmd"),
                 exitCodeTest("failing invariant exits 1", 1, q, "m.use", "fail.cmd"),
