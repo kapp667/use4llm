@@ -77,7 +77,9 @@ public class ExpressionPPCHandler implements PPCHandler {
 	public void handlePreConditions(
 			MSystem system,
 			MOperationCall operationCall) throws PreConditionCheckFailedException {
-		// Never called: MSystem.enterQueryOperation refuses a query whose precondition is not true
+		if (!operationCall.getFailedPreConditions().isEmpty()) {
+			throw new PreConditionCheckFailedException(operationCall);
+		}
 	}
 
 	@Override
