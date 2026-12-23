@@ -26,6 +26,8 @@ The bundled plugins live under [`plugins/`](plugins/). They came from kapp667/us
 
 The [proof-chain roadmap](docs/proof-chain-roadmap.md) explains how USE, the ModelValidator, Filmstrip, the TLA+ plugin, TLAPS and Lean are meant to judge agent-written code without a human review. It has nine stages. Stage 0 rests on measured results, and each later stage is a hypothesis with the result that would confirm or invalidate it. Its [gap annex](docs/proof-chain/chain-gaps.md) lists, for each tool, what the tool handles and what is missing, with evidence that a script checks.
 
+The [model status history](https://github.com/kapp667/use4llm/blob/model-status/history.md) shows, for each night with a new commit, how many of the repository's USE models pass or fail with USE, the ModelValidator, Filmstrip and the TLA+ plugin, and which ones changed.
+
 The [open issues](https://github.com/kapp667/use4llm/issues) list what is left. For example, `!opexit` on a postcondition that fails to evaluate still exits the operation ([#18](https://github.com/kapp667/use4llm/issues/18)).
 
 ## Builds
