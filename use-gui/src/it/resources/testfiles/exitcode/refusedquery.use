@@ -6,6 +6,9 @@ attributes
 operations
   q(k : Integer) : Integer = k * 2
     pre positive: k > 0
+  legacy(k : Integer)
+  never() : Integer = 7
+    pre no: false
   store()
   begin
     self.n := self.q(0)

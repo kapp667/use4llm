@@ -1,6 +1,7 @@
 package org.tzi.use.parser.soil;
 
 import junit.framework.TestCase;
+import org.tzi.use.api.UseApiException;
 import org.tzi.use.api.UseSystemApi;
 import org.tzi.use.config.Options;
 import org.tzi.use.parser.shell.ShellCommandCompiler;
@@ -10,6 +11,8 @@ import org.tzi.use.uml.mm.ModelFactory;
 import org.tzi.use.uml.sys.MOperationCall;
 import org.tzi.use.uml.sys.MSystem;
 import org.tzi.use.uml.sys.MSystemException;
+import org.tzi.use.uml.sys.ppcHandling.OpEnterOpExitPPCHandler;
+import org.tzi.use.uml.sys.ppcHandling.SoilPPCHandler;
 import org.tzi.use.uml.sys.soil.MEnterOperationStatement;
 import org.tzi.use.uml.sys.soil.MExitOperationStatement;
 import org.tzi.use.uml.sys.soil.MProcessStep;
@@ -21,13 +24,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tests that a call that fails with a run-time exception leaves the call stack
- * of USE, and leaves no variable frame and no half-applied statement behind.
- * A test runs shell commands and reads what a user reads: the exception, the
- * values of expressions, the open calls and whether the next command works.
+ * Tests that a call that fails leaves the call stack of USE, and leaves no
+ * variable frame and no half-applied statement behind. A test runs shell
+ * commands and reads what a user reads: the exception, the values of
+ * expressions, the open calls and whether the next command works.
  *
  * <p>Most failures here come from the query {@code q(0)}. Its precondition is
- * false and names the parameter, so the report of the failure throws.</p>
+ * false, so USE refuses the query.</p>
  */
 public class FailedCallStackTest extends TestCase {
 
@@ -171,7 +174,8 @@ public class FailedCallStackTest extends TestCase {
             "end",
             "");
 
-    private static final String REFUSED = "unbound variable `k'.";
+    private static final String REFUSED =
+            "Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).";
 
     private boolean oldExplicit;
 
@@ -237,6 +241,18 @@ public class FailedCallStackTest extends TestCase {
         void execute() throws Exception;
     }
 
+    /** The command must fail with a report of USE, not with a run-time exception. Returns the report. */
+    private String reportOf(String what, Command command) {
+        try {
+            command.execute();
+        } catch (MSystemException | UseApiException e) {
+            return e.getMessage();
+        } catch (Exception e) {
+            throw new AssertionError("`" + what + "' must fail with a report of USE, but failed with: " + e, e);
+        }
+        throw new AssertionError("`" + what + "' must fail");
+    }
+
     /** The command must fail with a run-time exception, not with a report of USE. */
     private RuntimeException crashOf(String what, Command command) {
         try {
@@ -249,13 +265,28 @@ public class FailedCallStackTest extends TestCase {
         throw new AssertionError("`" + what + "' must fail");
     }
 
+    private void assertReport(String expected, String what, Command command) {
+        String report = reportOf(what, command);
+        assertTrue("the report of `" + what + "': " + report, report.contains(expected));
+    }
+
     /** The command must fail because the query {@code q(0)} is refused. */
     private void assertRefusedQuery(String what, Command command) {
-        assertEquals("the real cause of `" + what + "'", REFUSED, crashOf(what, command).getMessage());
+        assertReport(REFUSED, what, command);
     }
 
     private void assertStatementRefused(String command) {
         assertRefusedQuery(command, () -> run(command));
+    }
+
+    /**
+     * The command must fail on the false postcondition of the operation, and the report of
+     * the postcondition, which a handler wrote to {@code report}, must name the refused query.
+     */
+    private void assertPostconditionRefused(String operation, StringWriter report, String command) {
+        assertReport("postcondition false in operation call `C::" + operation + "(self:c)'.",
+                command, () -> run(command));
+        assertTrue("the report of the postcondition: " + report, report.toString().contains(REFUSED));
     }
 
     private List<String> openCalls() {
@@ -311,7 +342,8 @@ public class FailedCallStackTest extends TestCase {
         run("create w : W");
         run("set w.n := 1");
 
-        assertRefusedQuery("?w.safe(0)", () -> value("w.safe(0)"));
+        assertReport("Precondition `positive' of operation call `W::safe(self:w, k:0)' does not hold: (k > 0).",
+                "?w.safe(0)", () -> value("w.safe(0)"));
 
         assertEquals("open calls", List.of(), openCalls());
         assertEquals("true", value("w.oclIsEnabled()"));
@@ -344,6 +376,10 @@ public class FailedCallStackTest extends TestCase {
     private void assertFailedStatementIsUndone(String command) throws Exception {
         assertStatementRefused(command);
 
+        assertUndone(command);
+    }
+
+    private void assertUndone(String command) throws Exception {
         assertNoStaleCallOrFrame();
         assertEquals("the effects of `" + command + "' are undone", "1", value("c.n"));
         run("set c.n := 8");
@@ -379,7 +415,12 @@ public class FailedCallStackTest extends TestCase {
     }
 
     public void testQueryRefusedInAnOperationPostcondition() throws Exception {
-        assertFailedStatementIsUndone("c.postThrowsOp()");
+        StringWriter report = new StringWriter();
+        system.registerPPCHandlerOverride(new SoilPPCHandler(new PrintWriter(report, true)));
+
+        assertPostconditionRefused("postThrowsOp", report, "c.postThrowsOp()");
+
+        assertUndone("c.postThrowsOp()");
     }
 
     public void testQueryRefusedByOpenterLeavesNoCall() throws Exception {
@@ -388,8 +429,10 @@ public class FailedCallStackTest extends TestCase {
     }
 
     public void testQueryRefusedByOpexitLeavesNoCall() throws Exception {
+        StringWriter report = new StringWriter();
+        system.registerPPCHandlerOverride(new OpEnterOpExitPPCHandler(new PrintWriter(report, true)));
         run("openter c legacyPost()");
-        assertStatementRefused("opexit");
+        assertPostconditionRefused("legacyPost", report, "opexit");
         assertNoStaleCallOrFrame();
     }
 

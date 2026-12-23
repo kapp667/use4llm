@@ -546,12 +546,20 @@ public class ShellIT {
                 // 9: without -q the exit code is unchanged
                 exitCodeTest("without -q refused commands still exit 0", 0, List.of(), "m.use", "refused.cmd"),
                 exitCodeTest("without -q a failing check still exits 0", 0, List.of(), "m.use", "fail.cmd"),
-                // a query with a false precondition that the shell cannot report ends in an error
+                // a query with a false precondition is refused, which is an error
                 exitCodeTest("refused query exits 2", 2, q, "refusedquery.use", "refusedquery.cmd"),
                 exitCodeTest("refused query in an operation exits 2", 2, q, "refusedquery.use", "refusedqueryinop.cmd"),
                 // a property of an object that does not exist in the state read is undefined
                 exitCodeTest("postcondition over the end of a missing link object exits 0", 0, q, "missingend.use", "missingend.cmd"),
-                exitCodeTest("postcondition over a navigation from a missing object exits 2", 2, q, "missingobject.use", "missingobject.cmd")
+                exitCodeTest("postcondition over a navigation from a missing object exits 2", 2, q, "missingobject.use", "missingobject.cmd"),
+                exitCodeTest("refused query during an open call with the same parameter name exits 2", 2, q,
+                        "refusedquery.use", "refusedqueryopen.cmd"),
+                exitCodeTest("refused query with a precondition without variables exits 2", 2, q,
+                        "refusedquery.use", "refusedquerynever.cmd"),
+                exitCodeTest("suite with an assert on a refused query exits 2", 2, q,
+                        "refusedquery.use", "refusedquerysuite.cmd"),
+                // a value that cannot be computed is an answer of the query, not an error
+                exitCodeTest("query over the powerset limit exits 0", 0, q, "refusedquery.use", "violation.cmd")
         );
     }
 }
