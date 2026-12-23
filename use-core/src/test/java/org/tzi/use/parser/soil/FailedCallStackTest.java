@@ -272,8 +272,6 @@ public class FailedCallStackTest extends TestCase {
         assertEquals("P::p", "p", value("p").replace("@", ""));
     }
 
-    // claim 14
-
     /** Runs {@code ?c.loop2(0)} again and again in a thread of its own, and fails at the first stale call. */
     private void assertStackOverflowLeavesNoCall(long stackSize) throws Throwable {
         Throwable[] failure = new Throwable[1];
@@ -309,8 +307,6 @@ public class FailedCallStackTest extends TestCase {
         assertEquals("true", value("p.oclIsEnabled()"));
     }
 
-    // claim 7
-
     public void testRefusedQueryWithAParameterLeavesNoCall() throws Exception {
         run("create w : W");
         run("set w.n := 1");
@@ -322,8 +318,6 @@ public class FailedCallStackTest extends TestCase {
         step("w");
         assertEquals("2", value("w.n"));
     }
-
-    // claim 8
 
     private void assertRefusedQueryLeavesNoCall(String expression) throws Exception {
         assertRefusedQuery("?" + expression, () -> value(expression));
@@ -346,8 +340,6 @@ public class FailedCallStackTest extends TestCase {
     public void testQueryRefusedInAConstructorPrecondition() throws Exception {
         assertRefusedQueryLeavesNoCall("Pok(9)");
     }
-
-    // claim 9
 
     private void assertFailedStatementIsUndone(String command) throws Exception {
         assertStatementRefused(command);
@@ -401,8 +393,6 @@ public class FailedCallStackTest extends TestCase {
         assertNoStaleCallOrFrame();
     }
 
-    // claim 10
-
     public void testUndoAfterAFailedStatementUndoesTheStatementBeforeIt() throws Exception {
         run("c.n := 4");
         assertStatementRefused("c.soilExpr()");
@@ -412,8 +402,6 @@ public class FailedCallStackTest extends TestCase {
 
         assertEquals("1", value("c.n"));
     }
-
-    // claim 11
 
     private void start(String className, String name) throws Exception {
         run("create " + name + " : " + className);
@@ -475,8 +463,6 @@ public class FailedCallStackTest extends TestCase {
         assertFailedStepChangesNothing("h");
     }
 
-    // claim 12
-
     public void testQueryRefusedInAResumedCall() throws Exception {
         run("c.waitsBody()");
         run("set c.n := 2");
@@ -488,8 +474,6 @@ public class FailedCallStackTest extends TestCase {
         assertEquals("2", value("c.n"));
         step("p");
     }
-
-    // claim 13
 
     public void testResumedOperationWithoutItsResultLeavesNoCall() throws Exception {
         run("c.noResWaits()");
@@ -508,7 +492,7 @@ public class FailedCallStackTest extends TestCase {
         step("p");
     }
 
-    // claim 15: the call that openter opened stays open, and no other call
+    // The call that openter opened stays open, and no other call.
 
     public void testOpenCallSurvivesARefusedQueryAndAFailingCall() throws Exception {
         run("openter c legacyPost()");
