@@ -1,0 +1,26 @@
+@tla(init="C::setup", invariants="every-state")
+model QueryPrecondition
+
+@tla(objects="2")
+class C
+attributes
+	x : Integer init: 0
+operations
+	setup()
+	begin
+		declare d : C;
+		d := new C
+	end
+	@tla(step="call")
+	bump()
+	begin
+		self.x := self.x + 1
+	end
+		pre small: self.x < 2
+	f() : Integer = 0
+		pre never: self.x > 5
+end
+
+constraints
+-- USE answers N/A: the precondition of f() is false in every state.
+context C inv Lt: self.f() < 5

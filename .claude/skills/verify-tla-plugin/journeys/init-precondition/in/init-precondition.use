@@ -1,0 +1,24 @@
+@tla(init="C::setup", invariants="every-state")
+model InitPrecondition
+
+@tla(objects="2")
+class C
+attributes
+	x : Integer init: 0
+operations
+	setup()
+	begin
+		declare d : C;
+		d := new C
+	end
+		pre never: self.x = 9
+	@tla(step="call")
+	bump()
+	begin
+		self.x := self.x + 1
+	end
+		pre small: self.x < 2
+end
+
+constraints
+context C inv Lt: self.x < 9

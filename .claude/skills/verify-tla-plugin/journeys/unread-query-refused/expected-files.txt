@@ -1,0 +1,3 @@
+2f6bc777cb24812f061c57276495d1495dfb5d9a1d590dbbbab93c008f3cbfda  out/UnreadQuery.cfg
+2b1919f2c1c323975fbc6b655ea50f1a1c79bbd3dbe7b498d284ba8ae016a18d  out/UnreadQuery.tla
+0069e13580ce0b86b8b30907b635cb17b2ff4141e5de481d2fdc3fb4848efc7b  out/tla-verdict.json

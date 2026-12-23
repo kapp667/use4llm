@@ -114,6 +114,9 @@ final class ExprLowering {
 		if (parts.length == 1 && parts[0] instanceof ExpRange r) {
 			return all(List.of(r.getStart(), r.getEnd())).map(x -> new Ir.Range(x.get(0), x.get(1), !set));
 		}
+		if (set && !alike(lit.type(), parts)) {
+			return Optional.empty();
+		}
 		List<Ir.Expr> elements = new ArrayList<>();
 		for (Expression x : parts) {
 			if (x instanceof ExpRange) {
@@ -127,6 +130,20 @@ final class ExprLowering {
 			elements.add(one.get());
 		}
 		return Optional.of(set ? new Ir.SetLit(elements) : new Ir.SeqLit(elements));
+	}
+
+	/** The values, which a Set, a Bag or the keys of a Map compare with one another, are alike two by two. If not, a refusal. */
+	private boolean alike(Type whole, Expression[] values) {
+		List<Type> types = java.util.Arrays.stream(values).map(x -> x instanceof ExpRange r ? r.getStart().type() : x.type()).distinct().toList();
+		for (Type a : types) {
+			for (Type b : types) {
+				if (!Kinds.alike(a, b)) {
+					refusals.refuse(RefusalCode.UNKNOWN_EXPRESSION, element, "expression literal of type " + whole + " that compares " + a + " with " + b);
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	private Optional<Ir.Expr> forAll(ExpForAll f) {
@@ -300,13 +317,17 @@ final class ExprLowering {
 		if (name.equals("pow")) {
 			return barePow(s);
 		}
+		if (!comparesAlike(name, args)) {
+			return unknownOperation(s);
+		}
 		if (collectionRow(name, args)) {
 			return collection(name, args);
 		}
 		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
 				&& c.getVariableDeclarations().size() == 1) {
 			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
-					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
+					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)))
+					.map(x -> flattened(c.getQueryExpression().type(), x));
 		}
 		if (name.equals("-") && args.length == 1 && isInt(args[0])) {
 			return lower(args[0]).map(x -> new Ir.Arith(Ir.ArithOp.SUB, new Ir.IntLit(0), x));
@@ -328,6 +349,9 @@ final class ExprLowering {
 			fits = args.length == 2 && isInt(args[0]) && isInt(args[1]);
 		} else if (cmp != null) {
 			boolean equality = cmp == Ir.CompareOp.EQ || cmp == Ir.CompareOp.NE;
+			if (equality && args.length == 2 && !Kinds.comparable(args[0].type(), args[1].type())) {
+				return Kinds.apart(args[0].type(), args[1].type()) ? bothUndefined(cmp, args) : unknownOperation(s);
+			}
 			fits = args.length == 2 && (equality || (isInt(args[0]) && isInt(args[1])));
 		} else if (name.equals("and") || name.equals("or") || name.equals("implies") || name.equals("xor")) {
 			fits = args.length == 2;
@@ -366,6 +390,33 @@ final class ExprLowering {
 			case "isUndefined" -> new Ir.IsUndef(lowered.get(0));
 			default -> new Ir.SetOp(Ir.SetKind.IN, lowered.get(1), lowered.get(0));
 		});
+	}
+
+	/** = or <> between two kinds: equal only when both are undefined. Both are read, as in USE. */
+	private Optional<Ir.Expr> bothUndefined(Ir.CompareOp cmp, Expression[] args) {
+		return all(List.of(args)).map(x -> new Ir.Compare(cmp, new Ir.SeqLit(List.of(new Ir.IsUndef(x.get(0)), new Ir.IsUndef(x.get(1)))),
+				new Ir.SeqLit(List.of(new Ir.BoolLit(true), new Ir.BoolLit(true)))));
+	}
+
+	/** The values that the operation compares inside a collection are alike. */
+	private static boolean comparesAlike(String name, Expression[] args) {
+		if (args.length == 0) {
+			return true;
+		}
+		Type a = args[0].type();
+		Type b = args.length > 1 ? args[1].type() : null;
+		Type of = a instanceof CollectionType c ? c.elemType() : a instanceof MapType m ? m.keyType() : null;
+		if (of == null) {
+			return true;
+		}
+		return switch (name) {
+			case "includes", "including", "excludes", "count", "get", "put" -> b == null || Kinds.alike(of, b);
+			case "union", "intersection", "includesAll", "-" -> a.isTypeOfSequence() || !(b instanceof CollectionType c) || Kinds.alike(of, c.elemType());
+			case "asSet", "flatten" -> Kinds.alike(of, of);
+			case "product" -> List.of(args).stream().map(Expression::type).filter(Type::isTypeOfSequence)
+					.map(t -> ((CollectionType) t).elemType()).allMatch(t -> Kinds.alike(t, t));
+			default -> true;
+		};
 	}
 
 	private static Optional<Ir.UnaryOp> unaryOp(String name, Type t) {
@@ -426,17 +477,13 @@ final class ExprLowering {
 		if (name.equals("floor") || name.equals("round")) {
 			return all(List.of(((ExpStdOp) args[0]).args())).map(x -> new Ir.Binary(Ir.BinaryOp.POW, x.get(0), x.get(1)));
 		}
-		if (name.equals("flatten") && !elem(args[0]).isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID)) {
-			return lower(args[0]);
-		}
 		return all(List.of(args)).map(x -> switch (name) {
 			case "subSequence" -> new Ir.SubSeq(x.get(0), x.get(1), x.get(2));
 			case "union" -> args[0].type().isTypeOfSequence() ? new Ir.Binary(Ir.BinaryOp.CONCAT, x.get(0), x.get(1))
 					: new Ir.Binary(Ir.BinaryOp.BAG_UNION, x.get(0), args[1].type().isTypeOfSet() ? new Ir.Unary(Ir.UnaryOp.SET_TO_BAG, x.get(1)) : x.get(1));
 			case "count" -> new Ir.Binary(Ir.BinaryOp.BAG_COUNT, x.get(0), x.get(1));
 			case "size" -> new Ir.Unary(Ir.UnaryOp.BAG_SIZE, x.get(0));
-			case "flatten" -> new Ir.Unary(elem(args[0]).isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS
-					: elem(args[0]).isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, x.get(0));
+			case "flatten" -> flattened(elem(args[0]), x.get(0));
 			case "powerset" -> new Ir.Unary(Ir.UnaryOp.POWERSET, x.get(0));
 			case "functions" -> new Ir.Binary(Ir.BinaryOp.FUNCTIONS, x.get(0), x.get(1));
 			case "product" -> new Ir.Binary(Ir.BinaryOp.PRODUCT, asSet(args[0], x.get(0)), asSet(args[1], x.get(1)));
@@ -444,6 +491,12 @@ final class ExprLowering {
 			case "keys" -> new Ir.Unary(Ir.UnaryOp.MAP_KEYS, x.get(0));
 			default -> new Ir.MapPut(x.get(0), x.get(1), x.get(2));
 		});
+	}
+
+	/** The Set flattened once when its elements are collections. USE's collect flattens the values of its body so. */
+	private static Ir.Expr flattened(Type elem, Ir.Expr set) {
+		return !elem.isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID) ? set
+				: new Ir.Unary(elem.isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS : elem.isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, set);
 	}
 
 	private static Ir.Expr asSet(Expression e, Ir.Expr lowered) {
@@ -465,6 +518,9 @@ final class ExprLowering {
 
 	/** Bag{...} as BagOf of the Sequence of its elements, a range part as Sequence{lo..hi}. */
 	private Optional<Ir.Expr> bag(ExpBagLiteral b) {
+		if (!alike(b.type(), b.getElemExpr())) {
+			return Optional.empty();
+		}
 		Ir.Expr seq = new Ir.SeqLit(List.of());
 		boolean first = true;
 		for (Expression part : b.getElemExpr()) {
@@ -480,6 +536,9 @@ final class ExprLowering {
 	}
 
 	private Optional<Ir.Expr> mapLiteral(ExpMapLiteral m) {
+		if (!alike(m.type(), m.getKeys())) {
+			return Optional.empty();
+		}
 		return all(List.of(m.getKeys())).flatMap(k -> all(List.of(m.getValues())).map(v -> new Ir.MapLit(k, v)));
 	}
 

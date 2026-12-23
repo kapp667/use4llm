@@ -59,7 +59,7 @@ public final class TlcRunner {
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
 	private static final Pattern DOT_LABEL = Pattern.compile("^.*\\[label=\"([^\"]+)\".*$");
 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
-	/** TLC names the refinement property by its definition, Abs!Spec, which the cfg checks as PROPERTY Refines. */
+	/** TLC names the refinement property by its definition, Abs!Spec or 1_Abs!Spec, which the cfg checks as PROPERTY Refines. */
 	private static final Pattern ACTION_PROPERTY = Pattern.compile("^Action property (.+) is violated\\.$");
 	private static final Pattern PROPERTY = Pattern.compile("^Temporal propert(?:y|ies) (.+) (?:was|were) violated\\.$");
 	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
@@ -77,7 +77,7 @@ public final class TlcRunner {
 			Map.entry(2194, Kind.INFO), Map.entry(2199, Kind.COUNTS), Map.entry(2200, Kind.INFO),
 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
-			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION),
+			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION), Map.entry(1000, Kind.INVARIANT_EVALUATION),
 			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
 			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2112, Kind.ACTION_PROPERTY), Map.entry(2264, Kind.INFO),
 			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
@@ -223,7 +223,7 @@ public final class TlcRunner {
 				case ACTION_PROPERTY -> {
 					Matcher name = ACTION_PROPERTY.matcher(first);
 					if (name.matches()) {
-						property = Optional.of(List.of(name.group(1).equals("Abs!Spec") ? "Refines" : name.group(1)));
+						property = Optional.of(List.of(name.group(1).endsWith("Abs!Spec") ? "Refines" : name.group(1)));
 					}
 				}
 				case PROPERTY -> {
@@ -242,7 +242,7 @@ public final class TlcRunner {
 				}
 				case ASSERT -> assertMessage = Optional.of(assertText(body));
 				case INVARIANT_EVALUATION -> {
-					// A guard's Assert inside an invariant: the message follows TLC's Assert line. Any other failure stays unknown.
+					// A guard's Assert inside an invariant, or in the initial state (code 1000): the message follows TLC's Assert line. Any other failure stays unknown.
 					int at = body.indexOf("The first argument of Assert evaluated to FALSE; the second argument was:");
 					if (at >= 0) {
 						assertMessage = Optional.of(assertText(body.subList(at, body.size())));

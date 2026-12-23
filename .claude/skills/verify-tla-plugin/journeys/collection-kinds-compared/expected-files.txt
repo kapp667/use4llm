@@ -1,0 +1,3 @@
+1aff06cb786c91df5c03819891a08782ddc4e1eadef74f88801d24ad516d7d2a  out/CollectionKinds.cfg
+0a5999df87a5a0b878c40b7abc2faf43b603183a06ade8625a95baf0edd06f81  out/CollectionKinds.tla
+8ea95bf42c4026b250863bc4b21057616e95574e6c68027ae2f22fc9f856f9bd  out/tla-verdict.json

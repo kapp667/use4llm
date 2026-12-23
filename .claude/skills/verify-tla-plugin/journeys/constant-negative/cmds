@@ -1,0 +1,2 @@
+constants N = -3
+tla -check -tlc @TLC_JAR@ out

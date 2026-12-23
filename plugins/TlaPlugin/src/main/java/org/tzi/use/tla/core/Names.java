@@ -1,6 +1,7 @@
 package org.tzi.use.tla.core;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,17 +14,44 @@ import org.tzi.use.tla.api.Site;
 /** The identifiers that the module defines at its top level, each with the USE element it comes from. Never renames. */
 public record Names(Map<String, String> top) {
 	/** Names that the module itself defines, and every TLA+ keyword. */
-	private static final Set<String> OWN = Set.of("Init", "Next", "Spec", "vars", "Undef", "FirstFree", "UOr", "UAnd", "UNot");
+	private static final Set<String> OWN = Set.of("Init", "Next", "Spec", "vars", "Undef", "FirstFree", "UOr", "UAnd", "UNot", "UXor",
+			"UseDiv", "UseMod", "AnyOf", "UsePow", "UseSubSeq", "SortByKeys", "MapGet", "BagOf", "BagCount", "BagSize", "BagUnion",
+			"PowersetGuard", "FunsOver", "FunctionsGuard");
 	private static final Set<String> KEYWORDS = Set.of("ASSUME", "ASSUMPTION", "AXIOM", "BOOLEAN", "CASE", "CHOOSE", "CONSTANT",
 			"CONSTANTS", "COROLLARY", "DOMAIN", "ELSE", "ENABLED", "EXCEPT", "EXTENDS", "FALSE", "IF", "IN", "INSTANCE", "LEMMA", "LET",
 			"LOCAL", "MODULE", "OTHER", "SUBSET", "THEN", "THEOREM", "TRUE", "UNCHANGED", "UNION", "VARIABLE", "VARIABLES", "WITH");
 	/** Operators of the extended modules, and the bound variables of the emitted text. */
 	private static final Set<String> LIBRARY = Set.of("Int", "Nat", "Seq", "Len", "Append", "Head", "Tail", "SubSeq", "SelectSeq",
 			"Cardinality", "IsFiniteSet", "Print", "PrintT", "Assert", "JavaTime", "TLCGet", "TLCSet", "ToString", "Permutations",
-			"SortSeq", "RandomElement", "Any", "STRING", "self", "i", "j", "o", "x", "y");
+			"SortSeq", "RandomElement", "Any", "STRING", "TLCEval", "self", "i", "j", "o", "x", "y");
 
 	public Names {
 		top = Map.copyOf(top);
+	}
+
+	/** The identifiers that no other name of the module may be: those of the model, and those that TLA+ or the module defines. */
+	Set<String> taken() {
+		Set<String> all = new HashSet<>(top.keySet());
+		all.addAll(OWN);
+		all.addAll(KEYWORDS);
+		all.addAll(LIBRARY);
+		all.add("r");
+		return all;
+	}
+
+	/** The name without the $ that USE allows at its start and TLA+ does not. No USE name has a digit there. */
+	static String plain(String name) {
+		return name.replace('$', '0');
+	}
+
+	/** The record field of a tuple part. */
+	static String field(String part) {
+		return identifier(part) ? part : "1f" + plain(part);
+	}
+
+	/** TLA+ reads the text as one identifier. */
+	private static boolean identifier(String s) {
+		return s.matches("\\w*[A-Za-z]\\w*") && !s.startsWith("WF_") && !s.startsWith("SF_") && !KEYWORDS.contains(s);
 	}
 
 	static String pool(String cls) {
@@ -59,7 +87,9 @@ public record Names(Map<String, String> top) {
 	static Result of(Ir.Model m) {
 		Map<String, String> top = new LinkedHashMap<>();
 		List<Refusal> refusals = new ArrayList<>();
-		Registry reg = new Registry(top, refusals);
+		// The steps of the call records and of the processes have the parameter r.
+		boolean records = m.actions().stream().anyMatch(a -> a instanceof Ir.CallRecords || a instanceof Ir.Processes);
+		Registry reg = new Registry(top, refusals, records);
 		for (Ir.Pool p : m.state().pools()) {
 			String c = p.cls().name();
 			reg.add(c, c, c, true);
@@ -100,9 +130,9 @@ public record Names(Map<String, String> top) {
 	record Result(Names names, List<Refusal> refusals) {
 	}
 
-	private record Registry(Map<String, String> top, List<Refusal> refusals) {
+	private record Registry(Map<String, String> top, List<Refusal> refusals, boolean records) {
 		void add(String ident, String element, String raw, boolean checkRaw) {
-			boolean reserved = OWN.contains(ident) || KEYWORDS.contains(ident) || LIBRARY.contains(ident);
+			boolean reserved = !identifier(ident) || OWN.contains(ident) || LIBRARY.contains(ident) || (records && ident.equals("r"));
 			if (checkRaw) {
 				reserved = reserved || OWN.contains(raw) || KEYWORDS.contains(raw);
 			}
