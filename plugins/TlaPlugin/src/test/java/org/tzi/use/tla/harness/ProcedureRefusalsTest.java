@@ -2,6 +2,7 @@ package org.tzi.use.tla.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -10,10 +11,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.tzi.use.tla.api.LoweredModel;
+import org.tzi.use.tla.api.Outcome;
 import org.tzi.use.tla.api.Refusal;
 import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.support.Env;
 import org.tzi.use.tla.support.Removals;
+import org.tzi.use.tla.support.Steps;
 import org.tzi.use.tla.support.UseShell;
 
 /**
@@ -112,8 +116,9 @@ class ProcedureRefusalsTest {
 
 	@Test
 	void P10_aProcedureThatBreaksALabellingRuleOfUseIsRefusedWithUsesReason() {
-		List<Refusal> refusals = ProcedureClaims.refusalsOf(Env.resource("models/refuse-label-after-if.use"), Set.of());
-		assertTrue(refusals.stream().anyMatch(r -> r.code() == RefusalCode.UNKNOWN_STATEMENT && r.site().element().equals("P::go")
-				&& r.message().contains("the statement after an if that holds a label or a goto must be labelled")), refusals.toString());
+		Outcome<LoweredModel> read = Steps.read(Env.resource("models/refuse-label-after-if.use"));
+		Refusal refusal = Steps.find(read, RefusalCode.UNKNOWN_STATEMENT, "P::go");
+		assertNotNull(refusal, read.toString());
+		assertTrue(refusal.message().contains("the statement after an if that holds a label or a goto must be labelled"), refusal.message());
 	}
 }

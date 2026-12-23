@@ -204,14 +204,21 @@ class UndefinedValueTest {
 				class c
 				attributes
 				  _a : Integer init: 0
+				  x : Integer init: 0
 				operations
 				  setup()
 				  begin
 				    self._a := self._a
 				  end
+				  @tla(step="call")
+				  bump()
+				  begin
+				    self.x := self.x + 1
+				  end
+				    pre small: self.x < 1
 				end
 				constraints
 				context a : c inv Lt: a._a = 0
-				""", "!new c('k')", "!k.setup()", "check").assertPassAsInUse();
+				""", "!new c('k')", "!k.setup()", "!k.bump()", "check").assertPassAsInUse();
 	}
 }
