@@ -221,4 +221,11 @@ class UndefinedValueTest {
 				context a : c inv Lt: a._a = 0
 				""", "!new c('k')", "!k.setup()", "!k.bump()", "check").assertPassAsInUse();
 	}
+
+	/** Not an undefined value: USE keeps the backslash of 'a\\tb' apart from the tab of 'a\tb', and so must the spec. */
+	@Test
+	void V15_aBackslashInAStringIsNotReadAsAnEscape() {
+		single("  s : String init: 'a\\\\tb'\n  u : String init: 'a\\tb'", "self.x := self.x + 1", "self.s = self.u", ONE_OBJECT)
+				.assertViolatedAsInUse(0);
+	}
 }

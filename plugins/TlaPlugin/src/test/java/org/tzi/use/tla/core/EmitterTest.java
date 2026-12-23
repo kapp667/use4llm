@@ -113,4 +113,11 @@ class EmitterTest {
 				Gen.operator(module, "C_add"));
 		assertTrue(module.contains("(\\E self \\in {C_Pool[i] : i \\in 1..Len(C_Pool)} : \\E p__p \\in {1, 2} : C_add(self, p__p))"), module);
 	}
+
+	/** The four characters a, backslash, t, b are one TLA+ string that reads the same four characters. */
+	@Test
+	void C16_aBackslashInAStringLiteralIsDoubled() {
+		String module = Gen.module(spec(Steps.withOp(Steps.stepOp("tick", "if 'a\\\\tb' = '' then self.n := self.n + 1 end"))));
+		assertTrue(module.contains("\"a\\\\tb\""), module);
+	}
 }
