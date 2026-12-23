@@ -91,7 +91,7 @@ At the sync commit, the broken jar gives `FAIL 457 findings over 708 postconditi
 ## Not covered
 
 - A mark on a tuple part whose tuple has none, `self.t.n@pre`. USE prints it and reads the tuple after the call, because a tuple part has no state of its own. The check judges the text and not the verdict. Write `self.t@pre.n`.
-- An end of a link object that the state read lacks. USE answers the end of the link object, where a property of a missing object is undefined in OCL. After a call that creates the link object `l1`, `self.l->forAll(k | k.lb@pre.isUndefined)` is false. After a call that destroys it, `self.l@pre->forAll(k | k.lb.isUndefined)` is false. The check judges the text of these cases and not the verdict.
+- #344: an end of a link object that the state read lacks. USE answers the end of the link object, where a property of a missing object is undefined in OCL. After a call that creates the link object `l1`, `self.l->forAll(k | k.lb@pre.isUndefined)` is false. After a call that destroys it, `self.l@pre->forAll(k | k.lb.isUndefined)` is false. The check judges the text of these cases and not the verdict.
 - Destroyed objects.
 - `@pre` on a model constant, a data type constructor, `allInstances`, `byUseId`, a parameter and a standard operation. `PrintedExpressionTest` and the ShellIT pairs `t266` to `t268` cover them.
 - Paths with more steps, other expression contexts such as `select` or `let`, invariants and preconditions, and the evaluation browser.
