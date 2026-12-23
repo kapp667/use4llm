@@ -262,8 +262,17 @@ public final class Ir {
 		}
 	}
 
-	/** The label of a step. */
-	public record LabelRef(String name) {
+	/** The label of a step. user: the model writes it; a label that the lowering makes never equals one that the model writes. */
+	public record LabelRef(String name, boolean user) {
+		/** The label at which a call record, a process or a procedure ends. */
+		public static final LabelRef DONE = new LabelRef("Done");
+		/** The label of a call record that runs no call. */
+		public static final LabelRef IDLE = new LabelRef("Idle");
+
+		/** A label that the lowering makes. */
+		public LabelRef(String name) {
+			this(name, false);
+		}
 	}
 
 	/** An atomic step: an optional await, then statements. */

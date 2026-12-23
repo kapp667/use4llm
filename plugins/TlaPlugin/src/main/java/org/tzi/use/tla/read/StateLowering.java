@@ -529,7 +529,7 @@ final class StateLowering {
 			for (MPrePostCondition pre : op.preConditions()) {
 				exprs.lower(pre.expression()).ifPresent(pres::add);
 			}
-			Ir.LabelRef end = cc.reuse() ? new Ir.LabelRef("Idle") : BodyLowering.DONE;
+			Ir.LabelRef end = cc.reuse() ? Ir.LabelRef.IDLE : Ir.LabelRef.DONE;
 			return Optional.of(new Ir.CallRecords(ref, cc.records(), pres, params, BodyLowering.lowerSteps(refusals, ref, op.getStatement(), end)));
 		}
 		if (role instanceof ProcessBody && op.hasStatement()) {

@@ -59,7 +59,7 @@ public final class TlcRunner {
 	private static final Pattern DOT_EDGE = Pattern.compile("^(-?\\d+) -> (-?\\d+) \\[.*$");
 	private static final Pattern DOT_LABEL = Pattern.compile("^.*\\[label=\"([^\"]+)\".*$");
 	private static final Pattern ASSUMPTION = Pattern.compile("^Assumption line (\\d+), col \\d+ to line \\d+, col \\d+ of module (\\S+) is false\\.$");
-	/** TLC names the refinement property by its definition, Abs!Spec, which the cfg checks as PROPERTY Refines. */
+	/** TLC names the refinement property by its definition, Abs!Spec or 1_Abs!Spec, which the cfg checks as PROPERTY Refines. */
 	private static final Pattern ACTION_PROPERTY = Pattern.compile("^Action property (.+) is violated\\.$");
 	private static final Pattern PROPERTY = Pattern.compile("^Temporal propert(?:y|ies) (.+) (?:was|were) violated\\.$");
 	private static final Pattern INVARIANT_STEPS = Pattern.compile("^Invariant (\\S+) is violated\\.$");
@@ -223,7 +223,7 @@ public final class TlcRunner {
 				case ACTION_PROPERTY -> {
 					Matcher name = ACTION_PROPERTY.matcher(first);
 					if (name.matches()) {
-						property = Optional.of(List.of(name.group(1).equals("Abs!Spec") ? "Refines" : name.group(1)));
+						property = Optional.of(List.of(name.group(1).endsWith("Abs!Spec") ? "Refines" : name.group(1)));
 					}
 				}
 				case PROPERTY -> {
