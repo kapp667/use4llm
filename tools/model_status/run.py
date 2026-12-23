@@ -22,6 +22,8 @@ import classify
 import history
 
 HOME_RUNFILES = "_main/use-assembly/use_home"
+# The runfiles file of build/rules/junit.bzl test_tools: its first line is the bin folder of the hermetic JDK.
+JDK_LISTING = "_main/tools/model_status/tools.txt"
 SENTINEL = classify.SENTINEL_COMMAND
 HEADER = "path\ttool\tstatus\tdetail\n"
 COMMAND_FILE = "run.cmd"
@@ -70,14 +72,27 @@ def command_file(root, model, tool, tmp):
     return "\n".join(lines + [SENTINEL]) + "\n"
 
 
-def run_jvm(home, root, model, tool, timeout):
+def java_path(rf):
+    """The java of the hermetic JDK. The CI container has none on PATH, so the runner starts this one by its path."""
+    listing = rf.Rlocation(JDK_LISTING)
+    if not listing or not os.path.isfile(listing):
+        sys.exit("model_status: the JDK listing is not in the runfiles")
+    with open(listing, encoding="utf-8") as f:
+        bin_dir = f.readline().strip()
+    java = rf.Rlocation(f"{bin_dir}/java")
+    if not java or not os.path.isfile(java):
+        sys.exit("model_status: the java of the JDK is not in the runfiles")
+    return java
+
+
+def run_jvm(java, home, root, model, tool, timeout):
     """One run in its own temporary folder. Returns (transcript, timed_out)."""
     tmp = tempfile.mkdtemp(prefix="model-status-")
     try:
         with open(os.path.join(tmp, COMMAND_FILE), "w", encoding="utf-8") as f:
             f.write(command_file(root, model, tool, tmp))
         argv = [
-            "java", "-Djava.awt.headless=true", f"-Djava.io.tmpdir={tmp}",
+            java, "-Djava.awt.headless=true", f"-Djava.io.tmpdir={tmp}",
             "-jar", os.path.join(home, "lib", "use-gui.jar"), f"-H={home}",
             "-nogui", "-nr", os.path.join(root, model), COMMAND_FILE,
         ]
@@ -91,23 +106,23 @@ def run_jvm(home, root, model, tool, timeout):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def judge(home, root, model, tool, timeout):
-    transcript, timed_out = run_jvm(home, root, model, tool, timeout)
+def judge(java, home, root, model, tool, timeout):
+    transcript, timed_out = run_jvm(java, home, root, model, tool, timeout)
     if timed_out:
         # A timeout is retried once: a loaded runner is not a verdict on the model.
-        transcript, timed_out = run_jvm(home, root, model, tool, timeout)
+        transcript, timed_out = run_jvm(java, home, root, model, tool, timeout)
     return transcript, classify.classify(tool, transcript, timed_out)
 
 
-def judge_model(home, root, model, timeout):
+def judge_model(java, home, root, model, timeout):
     """Four rows for one model. `use` goes first: a model that does not load is skipped by the other tools."""
-    transcript, verdict = judge(home, root, model, "use", timeout)
+    transcript, verdict = judge(java, home, root, model, "use", timeout)
     rows = [(model, "use", *verdict)]
     for tool in classify.TOOLS[1:]:
         if classify.is_load_failure(transcript):
             rows.append((model, tool, *classify.classify(tool, transcript, False)))
         else:
-            rows.append((model, tool, *judge(home, root, model, tool, timeout)[1]))
+            rows.append((model, tool, *judge(java, home, root, model, tool, timeout)[1]))
     return rows
 
 
@@ -144,9 +159,11 @@ def main():
     args = parser.parse_args()
 
     root = workspace()
-    home = runfiles.Create().Rlocation(HOME_RUNFILES)
+    rf = runfiles.Create()
+    home = rf.Rlocation(HOME_RUNFILES)
     if not home or not os.path.isfile(os.path.join(home, "lib", "use-gui.jar")):
         sys.exit("model_status: the USE home is not in the runfiles")
+    java = java_path(rf)
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
     previous_tsv = read_text(args.previous or os.path.join(out, "latest.tsv"))
@@ -156,7 +173,7 @@ def main():
     started = time.monotonic()
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
-        for model_rows in pool.map(lambda m: judge_model(home, root, m, args.timeout), models):
+        for model_rows in pool.map(lambda m: judge_model(java, home, root, m, args.timeout), models):
             rows.extend(model_rows)
     current_tsv = render_tsv(rows)
     entry = history.history_entry(previous_tsv, current_tsv, heading)
