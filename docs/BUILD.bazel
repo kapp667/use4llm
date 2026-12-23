@@ -37,7 +37,7 @@ test_tools(name = "tools")
 # models rerun it.
 sh_test(
     name = "target_scenarios_test",
-    size = "medium",
+    size = "small",
     srcs = ["proof-chain/metrics/targets/bazel-env.sh"],
     args = ["./models/run-scenarios.sh"],
     data = [":targets", ":tools", "//build/junit:tool_path.sh", "//use-assembly:use_home_core"],
@@ -59,6 +59,7 @@ py_test(
 )
 
 # `tla -check` on each model gives the committed table. `bazel run //docs:target_table_test -- --write` regenerates it.
+# Medium, because targets.py gives each run 240 s and reports a longer one as the outcome `timeout`.
 sh_test(
     name = "target_table_test",
     size = "medium",
