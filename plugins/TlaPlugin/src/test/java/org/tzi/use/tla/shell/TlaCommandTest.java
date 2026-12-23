@@ -56,7 +56,7 @@ class TlaCommandTest {
 		Run run = UseShell.run(cwd, Optional.of(probeConstants()), false, "tla out");
 		assertEquals(
 				java.util.List.of(
-						"tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first"),
+						"tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command, which sets none when it reports an error"),
 				run.lines().stream().filter(l -> l.contains("tla: ")).map(l -> l.substring(l.indexOf("tla: "))).toList(),
 				run.transcript());
 		assertEquals(2, UseShell.exitCode(cwd, probeConstants(), "tla out"));
@@ -79,7 +79,7 @@ class TlaCommandTest {
 	void S3_wrongArgumentsGiveTheUsageLine(String command) {
 		Path cwd = Env.tempDir("s3");
 		Run run = UseShell.run(cwd, Optional.empty(), false, command);
-		assertEquals(1, run.matching("tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>").size(), run.transcript());
+		assertEquals(1, run.matching("usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>").size(), run.transcript());
 		// With a loaded model the same input exits 2 under -q.
 		assertEquals(2, UseShell.exitCode(cwd, probeConstants(), command));
 	}
@@ -104,7 +104,7 @@ class TlaCommandTest {
 		Path cwd = Env.tempDir("p20");
 		Path model = Env.model("b/u3a-undef.use");
 		Run run = UseShell.run(cwd, Optional.of(model), false, "tla -check out");
-		assertEquals(1, run.matching("tla: TLC_JAR_MISMATCH -: " + RefusalCode.TLC_JAR_MISMATCH.format()).size(), run.transcript());
+		assertEquals(1, run.matching("tla: TLC_JAR_MISMATCH no -tlc <jar> given: " + RefusalCode.TLC_JAR_MISMATCH.format()).size(), run.transcript());
 		assertEquals(4, UseShell.exitCode(cwd, model, "tla -check out"));
 	}
 

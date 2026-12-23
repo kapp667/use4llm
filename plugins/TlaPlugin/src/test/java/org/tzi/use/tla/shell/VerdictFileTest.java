@@ -396,7 +396,7 @@ class VerdictFileTest {
 		assertEquals(2, quiet(model, check(), "!create x : NoSuchClass"));
 	}
 
-	private static final String USAGE_LINE = "Error: tla: TLA_USAGE -: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>";
+	private static final String USAGE_LINE = "Error: tla: TLA_USAGE %s: usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>";
 
 	/** A working folder with inv.use, after a passing run of fire.use into each folder. Returns inv.use. */
 	private static Path stagePass(String... folders) throws IOException {
@@ -451,7 +451,7 @@ class VerdictFileTest {
 		assertEquals(List.of("Fire.cfg", "Fire.tla", VERDICT), files(cwd, "out"));
 		assertEquals("pass", verdict(cwd, "out").get("outcome"));
 		Run loud = UseShell.run(cwd, Optional.of(inv), false, line);
-		assertEquals(List.of(USAGE_LINE), consoleErrors(loud), loud.transcript());
+		assertEquals(List.of(USAGE_LINE.formatted("no output folder")), consoleErrors(loud), loud.transcript());
 	}
 
 	@Test
@@ -471,7 +471,7 @@ class VerdictFileTest {
 		assertEquals(4, quiet(inv, "tla -bogus out"));
 		assertTrue(Files.isDirectory(cwd.resolve("out").resolve(VERDICT).resolve("x")), "the folder named like the verdict file is kept");
 		Run loud = UseShell.run(cwd, Optional.of(inv), false, "tla -bogus out");
-		assertEquals(List.of(USAGE_LINE, "Error: tla: OUTPUT_UNWRITABLE out: output directory cannot be written"), consoleErrors(loud),
+		assertEquals(List.of(USAGE_LINE.formatted("unknown option -bogus"), "Error: tla: OUTPUT_UNWRITABLE out: output directory cannot be written"), consoleErrors(loud),
 				loud.transcript());
 	}
 
