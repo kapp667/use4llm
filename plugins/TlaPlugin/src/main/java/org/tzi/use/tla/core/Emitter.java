@@ -225,7 +225,7 @@ final class Emitter {
 		return out;
 	}
 
-	/** The locals of a process, each a frame variable [pool -> value]. */
+	/** The locals that a statement of the body assigns, each a frame variable. */
 	private static Set<String> frames(Ir.Body body) {
 		Set<String> out = new java.util.TreeSet<>();
 		body.steps().forEach(s -> locals(s.stmts(), out));
@@ -347,8 +347,10 @@ final class Emitter {
 			St st = base();
 			st.locals.put("self", new Loc("self", false));
 			declare(r.body(), st);
+			// The domain of a parameter holds no undefined value, so one that no statement assigns stays defined.
+			Set<String> assigned = frames(r.body());
 			for (String f : frames(r)) {
-				st.locals.put(f, new Loc(frameVar(base(r), f) + "[r]", !r.params().containsKey(f)));
+				st.locals.put(f, new Loc(frameVar(base(r), f) + "[r]", assigned.contains(f)));
 			}
 			List<String> parts = new ArrayList<>();
 			String body;
@@ -499,7 +501,7 @@ final class Emitter {
 		}
 		St base = base();
 		for (Ir.Constant c : m.constants()) {
-			if (inCfg(c.value())) {
+			if (inCfg(c)) {
 				s.append("  ").append(c.name()).append(" = ").append(ex(c.value(), base)).append('\n');
 			}
 		}
@@ -508,6 +510,10 @@ final class Emitter {
 		plan.properties().forEach(pc -> s.append("PROPERTY ").append(propertyName(pc)).append('\n'));
 		s.append("CHECK_DEADLOCK ").append(safety.checkDeadlock() ? "TRUE" : "FALSE").append('\n');
 		return s.toString();
+	}
+
+	private static boolean inCfg(Ir.Constant c) {
+		return Names.inCfg(c.name()) && inCfg(c.value());
 	}
 
 	/** The grammar of the cfg holds the value. It has no negative number and no escape in a string. */
@@ -543,7 +549,7 @@ final class Emitter {
 		// A constant with the name of a parameter of the prelude comes after the prelude, where it cannot meet the parameter.
 		Set<String> words = new LinkedHashSet<>(List.of(p.prelude().text().split("\\W+")));
 		List<String> after = new ArrayList<>();
-		m.constants().stream().filter(c -> inCfg(c.value())).forEach(c -> (words.contains(c.name()) ? after : consts).add(c.name()));
+		m.constants().stream().filter(Emitter::inCfg).forEach(c -> (words.contains(c.name()) ? after : consts).add(c.name()));
 		s.append("CONSTANTS ").append(String.join(", ", consts)).append('\n');
 		for (Ir.Pool pool : m.state().pools()) {
 			String c = pool.cls().name();
@@ -557,7 +563,7 @@ final class Emitter {
 		if (!after.isEmpty()) {
 			s.append("CONSTANTS ").append(String.join(", ", after)).append('\n');
 		}
-		m.constants().stream().filter(c -> !inCfg(c.value())).forEach(c -> s.append(c.name()).append(" == ").append(ex(c.value(), base())).append('\n'));
+		m.constants().stream().filter(c -> !inCfg(c)).forEach(c -> s.append(c.name()).append(" == ").append(ex(c.value(), base())).append('\n'));
 	}
 
 	private String actionsAndChecks(Program p, StringBuilder s) {
@@ -976,7 +982,8 @@ final class Emitter {
 		if (s instanceof Ir.AssignAttr a) {
 			String var = Names.attr(a.attr());
 			String value = "[" + cur(st, var) + " EXCEPT ![" + ex(a.receiver(), st) + "] = " + ex(a.value(), st) + "]";
-			String enabled = c.closed() ? null : definedGuard(st, a.receiver());
+			String enabled = Optional.ofNullable(definedGuard(st, a.receiver()))
+					.map(g -> refusable(g, "assignment to " + a.attr().name() + " of an undefined object", c)).orElse(null);
 			String body = bind(st, var, value, c, rest);
 			return enabled == null ? body : "(" + enabled + " /\\ " + body + ")";
 		}
@@ -1003,19 +1010,24 @@ final class Emitter {
 		}
 		if (s instanceof Ir.LinkInsert l) {
 			String pair = "<<" + ex(l.first(), st) + ", " + ex(l.second(), st) + ">>";
-			List<String> known = st.elems.get(l.assoc());
-			if (c.closed() && known != null) {
+			String before = cur(st, l.assoc());
+			List<String> guards = new ArrayList<>();
+			Optional.ofNullable(definedGuard(st, l.first(), l.second())).ifPresent(g -> guards.add(refusable(g, "insert of an undefined object into " + l.assoc(), c)));
+			if (!before.equals("{}")) {
+				guards.add(refusable("(" + pair + " \\notin " + before + ")", "insert of a link that exists into " + l.assoc(), c));
+			}
+			String body;
+			if (c.closed()) {
+				List<String> known = st.elems.get(l.assoc());
 				known.add(pair);
 				st.cur.put(l.assoc(), "{" + String.join(", ", known) + "}");
 				st.written.add(l.assoc());
-				return run(rest, st, c);
+				body = run(rest, st, c);
+			} else {
+				body = bind(st, l.assoc(), "(" + before + " \\cup {" + pair + "})", c, rest);
 			}
-			String before = cur(st, l.assoc());
-			String enabled = definedGuard(st, l.first(), l.second());
-			String fresh = "(" + pair + " \\notin " + before + ")";
-			String guard = enabled == null ? fresh : "(" + enabled + " /\\ " + fresh + ")";
-			String body = bind(st, l.assoc(), "(" + before + " \\cup {" + pair + "})", c, rest);
-			return "(" + guard + " /\\ " + body + ")";
+			String guard = guards.size() == 2 ? "(" + String.join(" /\\ ", guards) + ")" : String.join("", guards);
+			return guard.isEmpty() ? body : "(" + guard + " /\\ " + body + ")";
 		}
 		if (s instanceof Ir.Create cr) {
 			return create(cr, st, c, rest);
@@ -1116,6 +1128,11 @@ final class Emitter {
 			st.written.add(v);
 		});
 		return finish(st, c);
+	}
+
+	/** The condition without which USE refuses the call. In a step it disables the step. The init operation has no other way, so the run stops. */
+	private static String refusable(String cond, String what, Ctx c) {
+		return c.closed() ? "Assert(" + cond + ", " + quote(c.op() + ": " + what) + ")" : cond;
 	}
 
 	/** A conjunct that is false when one of the expressions can be undefined and is, or null when none can be. */
