@@ -7,8 +7,9 @@ The check generates every expression of the grammar below (depth 2 or less) and 
 operation of a small model: one object whose Integer attribute `n` runs from -3 to 3 through `inc`, and a Boolean
 attribute `p` that `inc` sets. Per model (a chunk of at most CHUNK queries), one USE run prints the value of every
 query in each of the seven states, and one TLC run prints the value of the generated operator of every query in the
-same states. The check passes when both runs print the same value for every query in every state. SKILL.md has the
-grammar and the scope.
+same states. The check passes when both runs print the same value for every query in every state. Invariants over a
+class with two objects are judged the same way, by USE's `check` against the generated invariant operators. SKILL.md
+has the grammar and the scope.
 """
 import argparse
 import os
@@ -61,6 +62,135 @@ LIMIT_OVER = [
     "Set{1..17}->functions(Set{1, 2})->size()",
     "Set{1}->functions(Set{1..65537})->size()",
 ]
+
+
+# Operands that are undefined in every state (an attribute that is never set, a division by 0) and one defined control.
+DEEP_LEAVES = ["self.z", "(self.n div 0)", "2"]
+# One operation per level, so that the operand sits at each depth from 1 to 6 under a different guard.
+DEEP_INT = ["(2 + {0})", "({0} * self.n)", "(-({0}))", "(7 - {0})", "(({0}).mod(5))", "({0} div 2)"]
+DEEP_BOOL = ["(true and {0})", "(false or {0})", "(not {0})", "({0} xor false)", "(true implies {0})", "({0} or true)"]
+
+
+def nested(first, ops, leaves):
+    """Each leaf under 1 to len(ops) operations."""
+    out = []
+    for leaf in leaves:
+        text = first.format(leaf)
+        for op in ops:
+            text = op.format(text)
+            out.append(text)
+    return out
+
+
+DEEP = {"I": nested("{0}", DEEP_INT, DEEP_LEAVES), "B": nested("({0} > 0)", DEEP_BOOL, DEEP_LEAVES)}
+
+# Invariants over a class with two objects, as (context variables, name, body). A name that starts with H holds in every
+# reachable state, and one that starts with V is violated in at least one.
+INVARIANTS = [
+    ("", "H0", "self.n <= 3"), ("", "V0", "self.n < 2"),
+    ("a : ", "H1", "a.n <= 3"), ("a : ", "V1", "a.n < 2"),
+    ("a, b : ", "H2", "a.n + b.n <= 6"), ("a, b : ", "V2", "a.n + b.n < 4"),
+    ("a, b, d : ", "H3", "a.n + b.n + d.n <= 9"), ("a, b, d : ", "V3", "a.n + b.n + d.n < 7"),
+    ("a, b : ", "HSame", "a = b or a <> b"), ("a, b : ", "VSame", "a <> b"),
+    ("self : ", "HSelf", "self.n <= 3"), ("self : ", "VSelf", "self.n < 2"),
+    ("a : ", "HBare", "n <= 3"), ("a : ", "VBare", "n < 2"),
+    ("n : ", "HAttr", "n.n <= 3"), ("n : ", "VAttr", "n.n < 2"),
+    ("a, b : ", "HQuery", "a.over(b)"), ("a, b : ", "VQuery", "a.under(b)"),
+    ("a : ", "HIter", "Set{1, 2}->forAll(a | a > 0) and a.n <= 3"), ("a : ", "VIter", "Set{1, 2}->forAll(a | a > 0) and a.n < 2"),
+    ("a, b : ", "HLong", "a.n + b.n + a.n + b.n + a.n + b.n >= 0"), ("a, b : ", "VLong", "a.n + b.n + a.n + b.n + a.n + b.n < 12"),
+    ("a, b : ", "HUndef", "(a.z + b.n + a.n + 1).isUndefined()"), ("a, b : ", "VUndef", "a.n + b.n + a.z + 1 > 0"),
+]
+COUNTERS = range(4)  # the values of `n` of each object in the invariant model
+
+
+def invariant_model():
+    lines = "\n".join(f"context {v}C inv {name}: {body}" for v, name, body in INVARIANTS)
+    return f"""@tla(invariants="every-state")
+model InvN
+
+@tla(objects="2", step="new")
+class C
+attributes
+  n : Integer init: 0
+  z : Integer
+operations
+  over(a : C) : Boolean = a.n <= self.n + 3
+  under(a : C) : Boolean = a.n < self.n + 2
+  @tla(step="call")
+  inc()
+  begin
+    self.n := self.n + 1
+  end
+  pre below: self.n < {COUNTERS[-1]}
+end
+
+constraints
+{lines}
+"""
+
+
+def run_invariants(home, tlc_jar, folder):
+    """USE's `check` and the generated invariant operators, in the states with no object, one object and two objects."""
+    os.makedirs(folder, exist_ok=True)
+    model = os.path.join(folder, "InvN.use")
+    with open(model, "w", encoding="utf-8") as fh:
+        fh.write(invariant_model())
+    # A state is (n of the first object, n of the second), with -1 for an object that does not exist.
+    cmds, states = ["check", "!create c1 : C"], [(-1, -1)]
+    for a in COUNTERS:
+        cmds += [f"!c1.n := {a}", "check"]
+        states.append((a, -1))
+    cmds.append("!create c2 : C")
+    for a in COUNTERS:
+        for b in COUNTERS:
+            cmds += [f"!c1.n := {a}", f"!c2.n := {b}", "check"]
+            states.append((a, b))
+    for name, text in (("use.cmd", "\n".join(cmds) + "\n"), ("gen.cmd", "tla out\n")):
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+    gen = run_use(home, model, os.path.join(folder, "gen.cmd"), folder)
+    spec = os.path.join(folder, "out", "InvN.tla")
+    if not os.path.exists(spec):
+        refusals = [ln for ln in gen.splitlines() if "Error" in ln]
+        return [f"InvN: the plugin wrote no spec: {' | '.join(refusals[:3]) or gen[-300:]}"], 0
+    names = [name for _, name, _ in INVARIANTS]
+    verdicts = re.findall(r"^checking invariant \(\d+\) `C::(\w+)': (\w+)", run_use(home, model, os.path.join(folder, "use.cmd"), folder), re.M)
+    if len(verdicts) != len(names) * len(states):
+        return [f"InvN: USE printed {len(verdicts)} verdicts for {len(names) * len(states)} checks"], 0
+    use = {(states[i // len(names)], name): word == "OK" for i, (name, word) in enumerate(verdicts)}
+    findings = []
+    for name in names:
+        holds = all(use[s, name] for s in states)
+        if holds != name.startswith("H"):
+            findings.append(f"InvN {name}: USE says it {'holds' if holds else 'is violated'}, against the name of this check")
+    cfg = open(os.path.join(folder, "out", "InvN.cfg"), encoding="utf-8").read()
+    findings += [f"InvN {name}: the configuration does not check it" for name in names if f"INVARIANT {name}\n" not in cfg]
+    alive = " , ".join(f"IF C_{k} \\in C THEN C_n[C_{k}] ELSE -1" for k in (1, 2))
+    row = f'Row == PrintT(<<"row", {alive}, <<{", ".join(names)}>>>>)\n'
+    tla = open(spec, encoding="utf-8").read().replace("\n====", "\n" + row + "====")
+    os.makedirs(os.path.join(folder, "tlc"), exist_ok=True)
+    for name, text in (("InvN.tla", tla), ("InvN.cfg", re.sub(r"^INVARIANT .*\n", "", cfg, flags=re.M) + "INVARIANT Row\n")):
+        with open(os.path.join(folder, "tlc", name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+    run = subprocess.run(["java", "-XX:+UseParallelGC", f"-Djava.io.tmpdir={folder}", "-cp", tlc_jar, "tlc2.TLC", "-workers", "1",
+                          "-metadir", os.path.join(folder, "tlc", "meta"), "-config", "InvN.cfg", "InvN.tla"],
+                         cwd=os.path.join(folder, "tlc"), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, timeout=900)
+    if "No error has been found" not in run.stdout:
+        return findings + [f"InvN: TLC did not finish clean: {run.stdout[-400:]!r}"], 0
+    seen = {}
+    for m in re.finditer(r'^<<\s*"row",\s*(-?\d+),\s*(-?\d+),\s*<<(.*?)>>\s*>>$', re.sub(r"\n[ \t]+", " ", run.stdout), re.M):
+        seen[int(m.group(1)), int(m.group(2))] = [v.strip() == "TRUE" for v in m.group(3).split(",")]
+    count = 0
+    for s in states:
+        if s not in seen:
+            findings.append(f"InvN n={s}: TLC did not reach this state")
+            continue
+        for name, got in zip(names, seen[s]):
+            count += 1
+            if got != use[s, name]:
+                findings.append(f"InvN {name} n={s}: USE {'OK' if use[s, name] else 'FAILED'}, TLC {got}")
+    return findings, count
 
 
 class Template(NamedTuple):
@@ -208,6 +338,7 @@ attributes
   n : Integer init: -3
   p : Boolean init: false
   u : Set(Integer)
+  z : Integer
 operations
 {ops}
   @tla(step="call")
@@ -413,7 +544,7 @@ def main():
     ap.add_argument("tlc_jar")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--keep")
-    ap.add_argument("--only", choices=sorted(TYPES) + ["L"], help="one type, or L for the limits")
+    ap.add_argument("--only", choices=sorted(TYPES) + ["L", "N"], help="one type, L for the limits, or N for the invariants and the deep nests")
     ap.add_argument("--count", action="store_true", help="print the number of expressions and stop")
     args = ap.parse_args()
     exprs = expressions()
@@ -427,6 +558,10 @@ def main():
     plan = chunks(exprs, args.only)
     if args.only in (None, "L"):
         plan.append(("I", len(plan), LIMIT_VALUES))  # one state: each query is a constant
+    inv = args.only in (None, "N")
+    if inv:
+        for kind, deep in DEEP.items():
+            plan.append((kind, len(plan), deep))
     work = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="expr-")
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work, "main")
@@ -438,6 +573,7 @@ def main():
             jobs_over = [pool.submit(run_over, home, tlc, os.path.join(work, f"over{j}"), e) for j, e in enumerate(over)]
             jobs = [pool.submit(run_chunk, home, tlc, os.path.join(work, f"m{idx}"), kind, idx, ex,
                                 STATES if kind != "I" or ex is not LIMIT_VALUES else STATES[:1]) for kind, idx, ex in plan]
+            job_inv = pool.submit(run_invariants, home, tlc, os.path.join(work, "inv")) if inv else None
             for (kind, idx, ex), job in zip(plan, jobs):
                 f, c = job.result()
                 findings += f
@@ -447,7 +583,12 @@ def main():
                 f = jobs_over[j].result()
                 findings += f
                 print(f"Over{j}: limit plus one, {len(f)} differences  [{expr}]")
-        total = sum(len(ex) for _, _, ex in plan) + len(over)
+            if job_inv:
+                f, c = job_inv.result()
+                findings += f
+                compared += c
+                print(f"InvN: {len(INVARIANTS)} invariants, {c} values compared, {len(f)} differences")
+        total = sum(len(ex) for _, _, ex in plan) + len(over) + (len(INVARIANTS) if inv else 0)
         if findings:
             print("\n".join(findings[:40]))
             print(f"FAIL {len(findings)} findings in {total} expressions")
