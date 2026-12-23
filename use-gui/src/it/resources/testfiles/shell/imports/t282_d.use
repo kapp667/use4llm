@@ -1,0 +1,6 @@
+import Y from "t282_y.use"
+
+model t282_d
+
+class D
+end

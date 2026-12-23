@@ -1,0 +1,6 @@
+import B from "imports/t280_import.use"
+
+model t280 -- a cycle of two files
+
+class A
+end

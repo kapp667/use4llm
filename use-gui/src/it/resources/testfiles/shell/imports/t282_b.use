@@ -1,0 +1,8 @@
+import X from "t282_x.use"
+
+model t282_b
+
+class B
+attributes
+  x : X
+end

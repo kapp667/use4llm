@@ -1,0 +1,11 @@
+import Day from "t284_day.use"
+
+model t284_c
+
+class C
+end
+
+association RC between
+  C[*] role owner
+  Day[*] role dayC
+end
