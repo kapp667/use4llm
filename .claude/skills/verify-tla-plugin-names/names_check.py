@@ -6,16 +6,17 @@ Usage: python3 -I names_check.py <USE home> <plugin jar> <tla2tools.jar> [--jobs
 Each seed makes one model: one or two objects that run a `process`, or one call of an operation with `calls="1"`. The
 names come from one small set, so that they meet each other and the names that the plugin makes. USE runs every
 schedule and every choice step by step, with no merge of states, because USE does not print a local. TLC dumps the
-graph of the generated spec. A run fails on:
+graph of the generated spec. A seed from 1000 on makes a call whose labelled body assigns its parameters, some of them
+an undefined value, and reads them in conditions. A run fails on:
   STATE    the values of the attributes that USE and the spec reach differ (the last state of a run, for a call)
   ENDS     the states where nothing can step differ, or a run that ends in one is blocked in the other
   SILENT   USE fails a step and TLC does not stop
   STOPPED  TLC stops and USE does not fail a step
   REFUSED  the plugin writes no spec or leaves something out of it, other than a call that ends a procedure body
   UNREADABLE the run gives nothing to compare
-It also fails when it compares fewer models, states or ends than the floors of the committed batch, so it cannot pass by
-comparing nothing. The committed batch is fixed: the seeds below and no clock or unseeded randomness. SKILL.md has the
-grammar.
+It also fails when it compares fewer models, states, ends or calls of the second kind than the floors of the committed
+batch, so it cannot pass by comparing nothing. The committed batch is fixed: the seeds below and no clock or unseeded
+randomness. SKILL.md has the grammar.
 """
 import argparse
 import os
@@ -28,9 +29,12 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 BATCH = (0, 119)
-FLOOR_MODELS = 106
-FLOOR_STATES = 540
-FLOOR_ENDS = 137
+# The seeds of the calls whose body assigns its parameters, see Assigned.
+ASSIGNED = (1000, 1039)
+FLOOR_ASSIGNED = 38
+FLOOR_MODELS = 144
+FLOOR_STATES = 720
+FLOOR_ENDS = 204
 NAMES = ["Done", "Idle", "pc", "next", "x", "v", "self_", "stack", "r", "await_1", "await_2", "run", "go", "a", "o",
          "s", "i", "Terminating", "C_y", "P_run_pc", "P"]
 # A run is compared up to this many steps and this many states of a level.
@@ -137,19 +141,78 @@ class Generator:
                 "extra": rnd.sample(attributes, rnd.randint(0, 2))}
 
 
+class Assigned:
+    """A call whose labelled body assigns its parameters, some of them a value that is undefined, and reads them in
+    conditions, in the same step and in later ones. Every outcome of a condition adds a digit to y, so a parameter that
+    is read as another value changes the last state."""
+
+    def __init__(self, seed):
+        self.rnd = random.Random(seed)
+
+    def assign(self, p, flag):
+        if flag:
+            return f"{p} := {self.rnd.choice(['self.f', 'self.f', 'self.u > 1', 'not ' + p, 'true'])}"
+        return f"{p} := {self.rnd.choice(['self.u', 'self.u', 'self.y', p + ' + 1', p + ' + self.u', '2'])}"
+
+    def condition(self, p, flag):
+        if flag:
+            return self.rnd.choice([p, f"not {p}", f"{p} = false", f"{p} <> true", f"{p}.isUndefined()",
+                                    f"{p} and self.w > 0", f"{p} or self.w > 9", f"{p} implies self.w > 9"])
+        return self.rnd.choice([f"{p} < 2", f"{p} = 1", f"{p} <> 1", f"{p}.isUndefined()", f"not ({p}.isUndefined())",
+                                f"{p} = self.u", f"{p} + 1 > 2"])
+
+    def read(self, p, flag):
+        c = self.condition(p, flag)
+        if self.rnd.random() < .7:
+            return f"self.y := self.y * 10 + (if {c} then 1 else 2 endif)"
+        return f"if {c} then self.z := self.z * 10 + 3 else self.z := self.z * 10 + 4 end"
+
+    def model(self):
+        rnd = self.rnd
+        names = rnd.sample([z for z in NAMES if z not in ("P", "self_")], 7)
+        operation, args, labels = names[0], names[1:1 + rnd.randint(1, 2)], names[3:3 + rnd.randint(2, 3)]
+        flags = [z for z in args if rnd.random() < .6]
+        steps = []
+        for i, label in enumerate(labels):
+            st = ["self.w := self.w + 1"]
+            for _ in range(rnd.randint(1, 2)):
+                p = rnd.choice(args)
+                if i < len(labels) - 1 and rnd.random() < .6:
+                    st.append(self.assign(p, p in flags))
+                else:
+                    st.append(self.read(p, p in flags))
+            if i == len(labels) - 1:
+                st += [self.read(p, p in flags) for p in args]
+                st += [f"self.z := {p}" for p in args if p not in flags and rnd.random() < .5]
+            steps.append((label, st))
+        return {"call": True, "two": False, "args": args, "flags": flags, "assigned": True, "extra": [],
+                "operations": [{"name": operation, "params": args, "own": [], "pre": "", "steps": steps}]}
+
+
+def generate(seed):
+    return (Assigned if seed >= ASSIGNED[0] else Generator)(seed).model()
+
+
+def settings(m, parameter):
+    """The values that the setting of a parameter of the call gives."""
+    return ("true", "false") if parameter in m.get("flags", ()) else ("1", "2")
+
+
 def render(m):
     text = ""
     for i, op in enumerate(m["operations"]):
         main = i == len(m["operations"]) - 1
         if main and m["call"]:
-            text += "  @tla(calls=\"1\"" + "".join(f", param_{z}=\"1 2\"" for z in m["args"]) + ")\n"
+            text += "  @tla(calls=\"1\"" + "".join(f", param_{z}=\"{' '.join(settings(m, z))}\"" for z in m["args"]) + ")\n"
         head = "process " if main and not m["call"] else ""
-        params = ", ".join(z + " : Integer" for z in op["params"])
+        params = ", ".join(z + (" : Boolean" if z in m.get("flags", ()) else " : Integer") for z in op["params"])
         declare = f"    declare {', '.join(z + ' : Integer' for z in op['own'])};\n" if op["own"] else ""
         body = ";\n    ".join(f"label {label}: " + "; ".join(st) for label, st in op["steps"])
         pre = f"\n    pre ok: {op['pre']}" if op["pre"] else ""
         text += f"  {head}{op['name']}({params})\n  begin\n{declare}    {body}\n  end{pre}\n\n"
     extra = "".join(f"  {z} : Integer init: 7\n" for z in m["extra"])
+    if m.get("assigned"):
+        extra += "  u : Integer\n  f : Boolean\n"  # no statement gives them a value
     setup = "p := new P; " if m["two"] else ""
     return f"""@tla(init="World::setup", invariants="every-state")
 model M
@@ -245,8 +308,8 @@ def explore(run, m):
     if m["call"]:
         names = m["args"]
         combos = [()]
-        for _ in names:
-            combos = [c + (a,) for c in combos for a in "12"]
+        for name in names:
+            combos = [c + (a,) for c in combos for a in settings(m, name)]
         name = m["operations"][-1]["name"]
         runs = level(run, m, objects, [(f"!p1.{name}({', '.join(c)})",) for c in combos])
         ran = [(said, values) for said, values, _ in runs if values and values != first]
@@ -422,14 +485,15 @@ def main():
         if not os.path.exists(path):
             print(f"missing input: {path}")
             return 2
-    first, last = map(int, args.seeds.split("-")) if args.seeds else BATCH
+    batches = [tuple(map(int, args.seeds.split("-")))] if args.seeds else [BATCH, ASSIGNED]
+    seeds = [seed for first, last in batches for seed in range(first, last + 1)]
     work = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="names-")
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work)
     tlc_jar = os.path.abspath(args.tlc_jar)
 
     def one(seed):
-        m = Generator(seed).model()
+        m = generate(seed)
         folder = os.path.join(work, str(seed))
         try:
             finding, counts = judge(home, tlc_jar, folder, m)
@@ -441,14 +505,15 @@ def main():
 
     try:
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            results = list(pool.map(one, range(first, last + 1)))
+            results = list(pool.map(one, seeds))
         total = {k: sum(c.get(k, 0) for *_, c in results) for k in ("models", "states", "ends", "skipped", "refused")}
         failing = [(seed, m, finding) for seed, m, finding, _ in results if finding]
         for seed, _, (kind, detail) in failing[:20]:
             print(f"seed {seed} {kind}: {detail[:300]}")
-        print(f"{last - first + 1} seeds: {total['models']} models compared with {total['states']} states and "
-              f"{total['ends']} ends, {total['refused']} refused for a call that ends a procedure, "
-              f"{total['skipped']} that USE cannot run to the bound")
+        assigned = sum(c.get("models", 0) for seed, *_, c in results if seed >= ASSIGNED[0])
+        print(f"{len(seeds)} seeds: {total['models']} models compared with {total['states']} states and "
+              f"{total['ends']} ends, {assigned} of them calls that assign their parameters, {total['refused']} refused "
+              f"for a call that ends a procedure, {total['skipped']} that USE cannot run to the bound")
         if failing:
             seed, m, (kind, detail) = min(failing, key=lambda x: (len(render(x[1])), x[0]))
             # Each try on a model whose spec has no end of states would take the whole timeout.
@@ -456,9 +521,10 @@ def main():
             print(f"smallest failing model, seed {seed}, {kind}: {detail[:600]}")
             print(render(small))
         floor_ok = bool(args.seeds) or (total["models"] >= FLOOR_MODELS and total["states"] >= FLOOR_STATES
-                                        and total["ends"] >= FLOOR_ENDS)
+                                        and total["ends"] >= FLOOR_ENDS and assigned >= FLOOR_ASSIGNED)
         if not floor_ok:
-            print(f"FAIL below the floor of {FLOOR_MODELS} models, {FLOOR_STATES} states and {FLOOR_ENDS} ends")
+            print(f"FAIL below the floor of {FLOOR_MODELS} models, {FLOOR_STATES} states, {FLOOR_ENDS} ends and "
+                  f"{FLOOR_ASSIGNED} calls that assign their parameters")
         if failing or not floor_ok:
             print(f"FAIL {len(failing)} findings")
             return 1

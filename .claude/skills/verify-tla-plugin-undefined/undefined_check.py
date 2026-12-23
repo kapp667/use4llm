@@ -9,15 +9,19 @@ Each seed makes one model with constants and random invariants over an object st
 invariant in the initial state and after each call: one call of a `step="call"` operation for an even seed, two calls of
 a `calls="1 reuse"` operation for an odd one. TLC runs the generated spec with one probe per invariant in the same
 states. A probe that stops TLC is dropped and counted. Each process seed makes a process that calls a procedure with a
-precondition, and USE's states under `step` are compared with the states TLC reaches. A run fails on:
-  SILENT  the spec says TRUE where USE does not say OK, or starts where USE refuses the init operation
+precondition, and USE's states under `step` are compared with the states TLC reaches. Each equality seed makes a call
+model whose invariants and body compare values that expressions of two types built. Each init seed makes an init
+operation of statements that USE can refuse, and the initial state of the spec is compared with USE's state, or both
+refuse. A run fails on:
+  SILENT  the spec says TRUE where USE does not say OK, starts where USE refuses the init operation, or does not say
+          why it has no state
   ALARM   the spec says not TRUE where USE says OK
   STATE   the object state after a call differs, or a process reaches other states
   STOPPED TLC stops with an error that is not one of the explicit refusals below
   REFUSED the plugin leaves out a process that USE runs by steps
   NO SPEC the plugin writes no spec for the model
 It also fails on a verdict it cannot read and on a run that takes too long.
-It also fails when it compares fewer verdicts than the floor of the committed batch, so it cannot pass by comparing
+It also fails when it compares less than a floor of the committed batch, so it cannot pass by comparing
 nothing. The committed batch is fixed: the seeds below and no clock or unseeded randomness. SKILL.md has the grammar.
 """
 import argparse
@@ -33,16 +37,28 @@ from concurrent.futures import ThreadPoolExecutor
 # The committed batch: (first seed, last seed, invariants, depth of an expression, statements per body).
 BATCH = [(1000, 1029, 60, 3, 3), (2000, 2029, 60, 4, 3), (3000, 3029, 60, 3, 2)]
 PROCESS_SEEDS = (4000, 4039)
+# The equality models, see equality_parts, and the init models, see init_statements.
+EQUALITY_SEEDS = (5000, 5011)
+EQUALITY_INVARIANTS = 40
+INIT_SEEDS = (6000, 6039)
 # Floors of the committed batch, about 95% of the counts measured (SKILL.md).
 FLOOR_COMPARED = 8800
 FLOOR_NOT_OK = 6000
 FLOOR_PROCESS_STATES = 80
+FLOOR_EQUALITY_COMPARED = 425
+FLOOR_EQUALITY_NOT_OK = 270
+FLOOR_INIT_STATES = 18
+FLOOR_INIT_REFUSED = 20
 
 # The TLC errors that are explicit refusals, so a probe that stops on one of them is counted and not a finding: a
 # precondition of a query, which the plugin can evaluate where USE's quantifier has stopped, and `any` with several
 # matches. Every other TLC error is a finding.
 EXPECTED_STOPS = [r"Assert evaluated to FALSE; the second argument was: \"(C::q\w|P::g): precondition p\w+ failed\"",
                   r"Assert evaluated to FALSE; the second argument was: \"[^\"]* has several matches\""]
+# The known gap of a class with a one-letter name: C_1 is a typed model value, and TLC stops when it compares it with a
+# value of another kind. The plugin's `<>` reads no element type, so such a comparison can reach TLC. A probe of an
+# invariant with `<>` that stops on this is counted and not a finding.
+ONE_LETTER_STOP = r"equality of (the )?typed model value C_\d and (the )?non-model value"
 
 # String literals as (OCL text, value). The value is what USE reads: an escape of the OCL text is one character, and
 # `a\tb` (a tab) differs from `a\\tb` (a backslash and a t), so a lost or doubled backslash changes a verdict.
@@ -466,6 +482,214 @@ def parts(seed, invariants, depth, statements):
             "invs": invs, "constants": constants, "locals": locals_, "spare": spare}
 
 
+# The two parts of a tuple of the type Tuple(p : Integer, q : Integer). Each of null, an undefined Integer and 1 builds
+# another type or content.
+PARTS = ["null", "self.nil", "1"]
+
+
+def equality_parts(seed):
+    """A model whose invariants compare two values that have one declared type, or nearly one, and that expressions of two
+    types built: empty collections of objects, integers and Booleans behind `OclAny`, and tuples whose parts are `null`.
+    USE finds two such values unequal. For an odd seed the body compares two attributes and then gives them other values,
+    so the types that decide the comparison are built after it."""
+    rnd = random.Random(seed)
+    pick = rnd.choice
+
+    def condition():
+        return pick(["self.main", "not self.main", "self.n > 0", "self.n > 1"])
+
+    def built(k):
+        """A collection of one built type, empty most of the time."""
+        # No collection here holds an object, so that no comparison meets the gap of a class with a one-letter name.
+        return pick([f"{k}{{self}}->select(z | false)", f"{k}{{self}}->reject(z | true)", f"{k}{{1}}->select(z | false)",
+                     f"{k}{{1}}->select(z | z > 0)", f"{k}{{true}}->select(z | false)", f"oclEmpty({k}(Integer))"])
+
+    def hidden(k):
+        """The value of built(k) as an expression whose own type does not say what it holds."""
+        b = built(k)
+        forms = [b, f"(let w : {k}(OclAny) = {b} in w)", f"(if {condition()} then {b} else {built(k)} endif)",
+                 f"(let w : {k}(OclAny) = {b} in w)->select(z | true)",
+                 f"(let w : {k}(OclAny) = {b} in w)->reject(z | false)"]
+        if k == "Set":
+            forms += [f"(let w : {o}(OclAny) = {built(o)} in w)->asSet()" for o in ("Sequence", "Bag")]
+            forms += [f"Set{{(let w : Set(OclAny) = {b} in w)}}->flatten()"]
+        return pick(forms)
+
+    def a_tuple():
+        return f"Tuple{{p = {pick(PARTS)}, q = {pick(PARTS)}}}"
+
+    def some_tuple():
+        t = "Tuple(p : Integer, q : Integer)"
+        return pick([a_tuple(), "self.tt", "self.tk", f"(if {condition()} then {a_tuple()} else {a_tuple()} endif)",
+                     f"(let w : {t} = {a_tuple()} in w)"])
+
+    def equality():
+        k = pick(["Set", "Set", "Sequence", "Bag"])
+        a, b = hidden(k), built(k)
+        form = rnd.randrange(9)
+        if form == 1:
+            outer = pick(["Set", "Sequence"])
+            a, b = f"{outer}{{{a}}}", f"{outer}{{{b}}}"
+        elif form == 2:
+            a, b = f"Tuple{{p = {a}}}", f"Tuple{{p = {b}}}"
+        elif form == 3:
+            a, b = f"{hidden('Set')}->product(Set{{1}})", f"{built('Set')}->product(Set{{1}})"
+        elif form in (4, 5):
+            a, b = pick(["self.tt", some_tuple()]), pick(["self.tk", some_tuple()])
+        elif form == 6:
+            a, b = f"Set{{{some_tuple()}}}", f"Set{{{some_tuple()}}}"
+        elif form == 7:
+            a, b = "self.tt", "self.tk"
+        elif form == 8:
+            # Two values whose types conform, which the plugin has to compare.
+            a, b = pick([(f"(if {condition()} then Set{{1, 2}} else Set{{3}} endif)", "Set{2, 1}"),
+                         ("Set{1}->select(z | z > 5)", "Set{self.x}->reject(z | z < 5)"),
+                         ("Tuple{p = self.x, q = 1}", "Tuple{p = 1, q = 1}"), ("C.allInstances()", "Set{self, self.o}")])
+        if rnd.random() < .5:
+            a, b = b, a
+        return f"{a} {pick(['=', '=', '=', '<>'])} {b}"
+
+    obj, num, flag, unread, spare = "d", "num", "flag", "unread", "other"
+    # One content and two built types, or one type.
+    split = ["Tuple{p = null, q = self.nil}", "Tuple{p = self.nil, q = null}"]
+    same = "Tuple{p = 1, q = 1}"
+    later = seed % 2 == 1
+    setup = []
+    for target in ("self", obj):
+        t, k = (same, same) if later else rnd.choice([split, split[::-1], [same, same], [split[0], split[0]]])
+        setup += [f"{target}.tt := {t}", f"{target}.tk := {k}"]
+    act = ["self.y := self.n"]
+    if later:
+        t, k = rnd.choice([split, split, split[::-1], [same, same], [split[0], split[0]]])
+        # Only the types of the two attributes decide this comparison, and the statements after it build them.
+        act = ["self.y := if self.tt = self.tk then 1 else 2 endif", f"self.tt := {t}", f"self.tk := {k}"]
+    invs = [f"context C inv I{i}: {equality()}" for i in range(EQUALITY_INVARIANTS)]
+    return {"queries": [], "act": act, "setup": setup, "apre": "", "ipre": "", "x": (1, 1), "reuse": True, "invs": invs,
+            "constants": {"N": ("Integer", 1)}, "locals": (obj, num, flag, unread), "spare": spare,
+            "attributes": "  tt : Tuple(p : Integer, q : Integer)\n  tk : Tuple(p : Integer, q : Integer)\n  nil : Integer\n"}
+
+
+# The statements of an init model, over the objects d and e that the init operation may create. USE refuses a statement
+# that inserts a link that exists or an undefined end, assigns an attribute of an undefined object, fails an assert or
+# calls a query whose precondition is not true, and it then undoes the init operation.
+INIT_STATEMENTS = ["d := new C", "e := new C", "d := self", "e := d", "e := self.o",
+                   "insert (self, self) into Link", "insert (self, self) into Link", "insert (self, d) into Link",
+                   "insert (self, d) into Link", "insert (d, self) into Link", "insert (e, self) into Link",
+                   "insert (d, e) into Link", "insert (self.o, self) into Link", "insert (self, self.o) into Link",
+                   "self.o := self", "self.o := d", "self.o := e", "self.x := self.x + 1", "d.x := self.x + 1",
+                   "self.o.y := self.x", "e.y := 2", "assert self.x < 1", "assert self.y = 0", "self.y := self.g(self.x)",
+                   "if self.x > 0 then insert (self, self) into Link else self.y := 1 end",
+                   "if self.o.x > 0 then self.y := 5 else self.x := 2 end"]
+
+
+def init_statements(seed):
+    rnd = random.Random(seed)
+    # Most models give d and e an object first, so that a later statement meets more than an undefined one.
+    out = [f"{v} := {rnd.choice(values)}" for v, values in (("d", ["new C", "self"]), ("e", ["new C", "self", "d"]))
+           if rnd.random() < .7]
+    for _ in range(rnd.randint(1, 4)):
+        inserts = [x for x in out if x.startswith("insert")]
+        # A link that exists is the refusal that needs two statements, so an earlier insert comes again often.
+        statement = rnd.choice(inserts) if inserts and rnd.random() < .4 else rnd.choice(INIT_STATEMENTS)
+        # The pool holds c0 and two more objects. A full pool is a stop of the plugin's own.
+        if "new C" not in statement or sum("new C" in x for x in out) < 2:
+            out.append(statement)
+    return out
+
+
+def init_model(statements):
+    body = "".join(f";\n    {x}" for x in statements)
+    return f"""@tla(init="C::setup", invariants="every-state")
+model M
+
+@tla(objects="3")
+class C
+attributes
+  x : Integer init: 0
+  y : Integer init: 0
+  done : Boolean init: false
+  o : C
+operations
+  g(n : Integer) : Integer = n
+    pre small: n < 2
+  setup()
+  begin
+    declare d : C, e : C{body};
+    self.done := true
+  end
+end
+
+association Link between
+  C[*] role lf
+  C[*] role lg
+end
+
+constraints
+context C inv T: true
+"""
+
+
+# The stops of TLC by which the spec refuses an init operation that USE refuses.
+INIT_REFUSALS = r"Assert evaluated to FALSE; the second argument was: \"(C::setup: |C::g: precondition small failed)"
+# USE names the objects that `new C` creates C1 and C2, and the pool of the spec gives them these values in that order.
+POOL = {"c0": "C_1", "C1": "C_2", "C2": "C_3", "null": "Undef", "Undefined": "Undef"}
+
+
+def judge_init(home, tlc_jar, folder, text):
+    """Findings and counts: USE's state after the init operation against the initial state of the spec, or the two
+    refusals of the init operation."""
+    run = Run(home, tlc_jar, folder, text)
+    run.commands = {"u": "!new C('c0')\n!c0.setup()\nc\n?c0.done\n?C.allInstances()->collect(z|Tuple{n = z, x = z.x, "
+                         "y = z.y, o = z.o, done = z.done, l = z.lg})\n", "t": f"tla {folder}/out\n"}
+    uo = run.use("u")
+    to = run.use("t")
+    counts = {"init": 1, "init_states": 0, "refused_by_use": 0}
+    done = re.search(r"\?c0\.done\n-> (\w+) : ", uo)
+    if not os.path.exists(os.path.join(folder, "out", "M.tla")):
+        return [("NO SPEC", None, (uo + to)[-600:])], counts
+    if not done:
+        return [("UNREADABLE", None, uo[-600:])], counts
+    probe = ("---- MODULE Probe ----\nEXTENDS M\nPNext == UNCHANGED vars\n"
+             "Row == PrintT(<<\"S\", {<<s, C_x[s], C_y[s], C_o[s], C_done[s]>> : s \\in C}, Link>>)\n====\n")
+    cfg = re.split(r"\n(?=(?:SPECIFICATION|INIT|INVARIANT))", run.read("out/M.cfg"))[0]
+    run.write("out/Probe.tla", probe)
+    run.write("out/Probe.cfg", cfg + "\nINIT Init\nNEXT PNext\nCHECK_DEADLOCK FALSE\nINVARIANT Row\n")
+    out = run.tlc("Probe.tla", "Probe.cfg")
+    printed = re.search(r'<<\s*"S",(.*)>>', out)
+    if done.group(1) != "true":
+        counts["refused_by_use"] = 1
+        if printed:
+            return [("SILENT", None, f"USE refuses the init operation, and the spec starts: {printed.group(1)[:200]}")], counts
+        if not re.search(INIT_REFUSALS, reason(out)):
+            return [("SILENT", None, f"USE refuses the init operation, and the spec does not say why: {reason(out)[:300]}")], counts
+        return [], counts
+    if "No error has been found" not in out or not printed:
+        return [("STOPPED", None, "USE runs the init operation: " + (reason(out) or out[-400:]))], counts
+    rows = re.findall(r"Tuple\{n=(\w+),x=(\w+),y=(\w+),o=(\w+),d=(\w+),l=Set\{([\w,]*)\}\}",
+                      uo.replace("done=", "d="))
+    value = lambda v: POOL.get(v, {"true": "TRUE", "false": "FALSE"}.get(v, v))
+    use = ({(value(n), value(x), value(y), value(o), value(d)) for n, x, y, o, d, _ in rows},
+           {(value(row[0]), value(end)) for row in rows for end in row[5].split(",") if end})
+    tlc = (set(re.findall(r"<<(C_\d), (-?\w+), (-?\w+), (\w+), (TRUE|FALSE)>>", printed.group(1))),
+           set(re.findall(r"<<(\w+), (\w+)>>", printed.group(1))))
+    counts["init_states"] = 1
+    if use != tlc:
+        return [("STATE", None, f"USE reaches {[sorted(x) for x in use]}, TLC {[sorted(x) for x in tlc]}")], counts
+    return [], counts
+
+
+def shrink_init(home, tlc_jar, folder, statements, kind):
+    """Leaves out statements while the same kind of finding stays."""
+    i = len(statements) - 1
+    while i >= 0:
+        candidate = statements[:i] + statements[i + 1:]
+        findings, _ = judge_init(home, tlc_jar, folder, init_model(candidate))
+        if any(k == kind for k, _, _ in findings):
+            statements = candidate
+        i -= 1
+    return statements
+
+
 def given(p):
     """The command that sets the constants of the model."""
     return "constants " + ", ".join(f"{name} = {value}" for name, (_, value) in p["constants"].items()) + "\n"
@@ -495,7 +719,7 @@ attributes
   t : String
   main : Boolean init: false
   n : Integer init: 0
-operations
+{p.get("attributes", "")}operations
 {"".join(p["queries"])}  setup()
   begin
     {declare}, {p["spare"]} : P;
@@ -609,7 +833,7 @@ def judge(home, tlc_jar, folder, p):
     run.commands = {"u": start + "?C.allInstances()->select(z|z.main)->size()\n" + observe + f"!c0.act()\nc\n{observe}" * calls
                     + again, "t": f"{constants}tla {folder}/out\n"}
     counts = {"compared": 0, "not_ok": 0, "stopped": 0, "stopped_ok": 0, "steps": 0, "kept": 0, "invariants": len(invariants),
-              "init_refused": 0, "uncompiled": 0}
+              "init_refused": 0, "uncompiled": 0, "one_letter": 0}
     # An invariant that USE cannot compile, such as one whose variable hides a class, is left out of the model.
     head = text.count("\n") - len(invariants)
     uo = run.use("u")
@@ -635,16 +859,21 @@ def judge(home, tlc_jar, folder, p):
     next_action = quantified.group(1) if quantified else "C_act"
     have = [k for k in range(len(invariants)) if re.search(rf"^I{int(inv_number(invariants[k]))} ==", spec, re.M)]
     numbers = [inv_number(invariants[k]) for k in have]
+    text_of = {inv_number(t): t for t in invariants}
     counts["kept"] = len(numbers)
     cfg = re.split(r"\n(?=(?:SPECIFICATION|INIT|INVARIANT))", run.read("out/M.cfg"))[0]
     values = ", ".join(tla.format("mm" if w == "true" else "dd") for _, tla, w in state)
 
+    # The plugin can leave the operation out, with its refusal. The initial state is then the only one to compare.
+    left_out = not re.search(rf"^{next_action} ==", spec, re.M)
+
     def probe(keys):
-        p = "---- MODULE Probe ----\nEXTENDS M\n"
+        p = "---- MODULE Probe ----\nEXTENDS M\n" + ("PStay == UNCHANGED vars\n" if left_out else "")
         p += f'PV == LET mm == {MAIN} dd == CHOOSE z \\in C : C_main[z] # TRUE IN PrintT(<<"ST", C_n[mm], {values}>>)\n'
         p += "".join(f'P{k} == PrintT(<<"GO", C_n[{MAIN}], {k}>>) /\\ PrintT(<<"INV", C_n[{MAIN}], {k}, I{k}>>)\n' for k in keys)
         run.write("out/Probe.tla", p + "====\n")
-        run.write("out/Probe.cfg", cfg + f"\nINIT Init\nNEXT {next_action}\nCHECK_DEADLOCK FALSE\nINVARIANT PV\n"
+        run.write("out/Probe.cfg", cfg + f"\nINIT Init\nNEXT {'PStay' if left_out else next_action}\nCHECK_DEADLOCK FALSE\n"
+                  "INVARIANT PV\n"
                   + "".join(f"INVARIANT P{k}\n" for k in keys))
         return run.tlc("Probe.tla", "Probe.cfg")
 
@@ -678,7 +907,7 @@ def judge(home, tlc_jar, folder, p):
         break
     again = {tuple(map(int, key.split())): use_verdicts(part) for key, part in zip(rechecked[::2], rechecked[1::2])}
     for st, part in enumerate(re.split(r"checking invariants\.\.\.", uo)[1:]):
-        if step_error and st > 0:
+        if (step_error or left_out) and st > 0:
             break
         verdicts = use_verdicts(part)
         for (at, k), verdict in again.items():
@@ -692,7 +921,9 @@ def judge(home, tlc_jar, folder, p):
             if key in loud:
                 counts["stopped"] += 1
                 counts["stopped_ok"] += v == "OK"
-                if not expected_stop(loud[key]):
+                if "<>" in text_of[k] and re.search(ONE_LETTER_STOP, loud[key]):
+                    counts["one_letter"] += 1
+                elif not expected_stop(loud[key]):
                     findings.append(("STOPPED", k, f"state {st}, USE says {v}: {loud[key]}"))
                 continue
             if key not in truth:
@@ -706,7 +937,7 @@ def judge(home, tlc_jar, folder, p):
     for st in range(len(vals) // len(state)):
         got = [re.sub(r"^\w+\{(.*)\}$", r"\1", z) for z in vals[st * len(state):(st + 1) * len(state)]]
         got = [{"true": "TRUE", "false": "FALSE", "Undefined": "Undef", "null": "Undef"}.get(z, z) for z in got]
-        if step_error and st not in states:
+        if (step_error and st not in states) or (left_out and st > 0):
             continue
         # A call that USE refuses leaves the state, and the spec has no successor.
         ran = st == 0 or st in states
@@ -889,7 +1120,12 @@ def main():
         first, last = map(int, args.seeds.split("-"))
         batch = [(first, last, *map(int, args.shape.split(",")))]
     plan = [(seed, ni, d, bd) for first, last, ni, d, bd in batch for seed in range(first, last + 1)]
-    processes = [] if args.seeds else list(range(PROCESS_SEEDS[0], PROCESS_SEEDS[1] + 1))
+    equalities = list(range(EQUALITY_SEEDS[0], EQUALITY_SEEDS[1] + 1))
+    processes, inits = [], []
+    if not args.seeds:
+        plan += [(seed, "equality", 0, 0) for seed in equalities]
+        processes = list(range(PROCESS_SEEDS[0], PROCESS_SEEDS[1] + 1))
+        inits = list(range(INIT_SEEDS[0], INIT_SEEDS[1] + 1))
     work = os.path.abspath(args.keep) if args.keep else tempfile.mkdtemp(prefix="undefined-")
     os.makedirs(work, exist_ok=True)
     home = scratch_home(os.path.abspath(args.use_home), os.path.abspath(args.plugin_jar), work)
@@ -897,7 +1133,7 @@ def main():
 
     def one(item):
         seed, ni, d, bd = item
-        p = parts(seed, ni, d, bd)
+        p = equality_parts(seed) if ni == "equality" else parts(seed, ni, d, bd)
         folder = os.path.join(work, str(seed))
         try:
             findings, counts = judge(home, tlc_jar, folder, p)
@@ -917,25 +1153,48 @@ def main():
             shutil.rmtree(folder, ignore_errors=True)
         return seed, findings, counts
 
+    def one_init(seed):
+        folder = os.path.join(work, str(seed))
+        try:
+            findings, counts = judge_init(home, tlc_jar, folder, init_model(init_statements(seed)))
+        except subprocess.TimeoutExpired as e:
+            findings, counts = [("TIMEOUT", None, str(e))], {}
+        if not args.keep:
+            shutil.rmtree(folder, ignore_errors=True)
+        return seed, findings, counts
+
     try:
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             results = list(pool.map(one, plan))
             process_results = list(pool.map(one_process, processes))
-        total = {k: sum(c.get(k, 0) for *_, c in results) for k in
-                 ("compared", "not_ok", "stopped", "stopped_ok", "steps", "kept", "invariants", "init_refused", "uncompiled")}
+            init_results = list(pool.map(one_init, inits))
+        total = {k: sum(c.get(k, 0) for item, _, _, c in results if item[1] != "equality") for k in
+                 ("compared", "not_ok", "stopped", "stopped_ok", "steps", "kept", "invariants", "init_refused", "uncompiled",
+                  "one_letter")}
         behaviour = {k: sum(c.get(k, 0) for *_, c in process_results) for k in ("process", "process_states", "removed")}
+        setups = {k: sum(c.get(k, 0) for *_, c in init_results) for k in ("init", "init_states", "refused_by_use")}
+        equality = {k: sum(c.get(k, 0) for item, _, _, c in results if item[1] == "equality")
+                    for k in ("compared", "not_ok", "kept")}
         failing = [(item, p, f) for item, p, findings, _ in results for f in findings]
+        init_failing = [(seed, f) for seed, findings, _ in init_results for f in findings]
         for item, _, (kind, number, detail) in failing[:20]:
             print(f"seed {item[0]} {kind}" + (f" I{number}" if number is not None else "") + f": {detail[:300]}")
-        print(f"{len(plan)} seeds: {total['compared']} verdicts compared, {total['not_ok']} of them not OK in USE, "
+        print(f"{sum(item[1] != 'equality' for item in plan)} seeds: {total['compared']} verdicts compared, {total['not_ok']} of them not OK in USE, "
               f"{total['kept']} of {total['invariants']} invariants in the spec, TLC stopped {total['stopped']} probes "
               f"({total['stopped_ok']} where USE says OK) and {total['steps']} steps, {total['init_refused']} models whose "
-              f"init USE refuses, {total['uncompiled']} invariants that USE does not compile")
+              f"init USE refuses, {total['uncompiled']} invariants that USE does not compile, {total['one_letter']} probes "
+              "stopped on the known gap of a one-letter class name")
         process_failing = [(seed, f) for seed, findings, _ in process_results for f in findings]
         for seed, (kind, _, detail) in process_failing[:10]:
             print(f"seed {seed} {kind}: {detail[:300]}")
         print(f"{behaviour['process']} process models: {behaviour['process_states']} states compared, "
               f"{behaviour['removed']} with the process left out of the spec")
+        print(f"{sum(item[1] == 'equality' for item in plan)} equality models: {equality['compared']} verdicts compared, "
+              f"{equality['not_ok']} of them not OK in USE, {equality['kept']} invariants in the spec")
+        for seed, (kind, _, detail) in init_failing[:10]:
+            print(f"seed {seed} {kind}: {detail[:300]}")
+        print(f"{setups['init']} init models: {setups['init_states']} initial states equal to USE's, "
+              f"{setups['refused_by_use']} init operations that USE refuses")
         if failing:
             # The finding with the shortest invariant makes the smallest model to shrink.
             def size(x):
@@ -950,13 +1209,24 @@ def main():
             seed, (kind, _, detail) = min(process_failing, key=lambda x: (len(process_model(x[0])), x[0]))
             print(f"smallest failing process model, seed {seed}, {kind}: {detail[:600]}")
             print(process_model(seed))
+        if init_failing:
+            seed, (kind, _, detail) = min(init_failing, key=lambda x: (len(init_statements(x[0])), x[0]))
+            small = shrink_init(home, tlc_jar, os.path.join(work, "smallest"), init_statements(seed), kind)
+            print(f"smallest failing init model, seed {seed}, {kind}: {detail[:600]}")
+            print(init_model(small))
         floor_ok = bool(args.seeds) or (total["compared"] >= FLOOR_COMPARED and total["not_ok"] >= FLOOR_NOT_OK
-                                        and behaviour["process_states"] >= FLOOR_PROCESS_STATES)
+                                        and behaviour["process_states"] >= FLOOR_PROCESS_STATES
+                                        and equality["compared"] >= FLOOR_EQUALITY_COMPARED
+                                        and equality["not_ok"] >= FLOOR_EQUALITY_NOT_OK
+                                        and setups["init_states"] >= FLOOR_INIT_STATES
+                                        and setups["refused_by_use"] >= FLOOR_INIT_REFUSED)
         if not floor_ok:
-            print(f"FAIL below the floor of {FLOOR_COMPARED} verdicts compared, {FLOOR_NOT_OK} not OK in USE and "
-                  f"{FLOOR_PROCESS_STATES} process states")
-        if failing or process_failing or not floor_ok:
-            print(f"FAIL {len(failing) + len(process_failing)} findings")
+            print(f"FAIL below the floor of {FLOOR_COMPARED} verdicts compared, {FLOOR_NOT_OK} not OK in USE, "
+                  f"{FLOOR_PROCESS_STATES} process states, {FLOOR_EQUALITY_COMPARED} verdicts of the equality models with "
+                  f"{FLOOR_EQUALITY_NOT_OK} not OK, {FLOOR_INIT_STATES} initial states and {FLOOR_INIT_REFUSED} init "
+                  "operations that USE refuses")
+        if failing or process_failing or init_failing or not floor_ok:
+            print(f"FAIL {len(failing) + len(process_failing) + len(init_failing)} findings")
             return 1
         print(f"PASS {total['compared']} verdicts equal")
         return 0

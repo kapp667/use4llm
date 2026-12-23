@@ -1,6 +1,6 @@
 ---
 name: verify-tla-plugin-undefined
-description: Check that the TLA+ the plugin generates gives USE's verdict where a value is undefined, a precondition is not true, a value is never read, two names meet, a constant cannot go into the cfg, or two kinds of value are compared. Seeded random models (constants, invariants over tuples, collections, maps, strings, objects and query calls with preconditions, `oclIsEnabled()` formulas, one or two calls of an operation, an init operation with a precondition) are judged by USE's `check` and by TLC on the generated spec, and seeded process models that call a procedure with a precondition are compared state by state with `step`. Use after any change to Emitter, Names, Prelude, ExprLowering, Kinds, BodyLowering, StateLowering, Ir, or when asked whether a generated spec can pass where USE fails.
+description: Check that the TLA+ the plugin generates gives USE's verdict where a value is undefined, a precondition is not true, a value is never read, two names meet, a constant cannot go into the cfg, two kinds or two built types of value are compared, or the init operation is one that USE refuses. Seeded random models (constants, invariants over tuples, collections, maps, strings, objects and query calls with preconditions, `oclIsEnabled()` formulas, one or two calls of an operation, an init operation with a precondition) are judged by USE's `check` and by TLC on the generated spec, further models compare values that expressions of two types built or run an init operation with statements that USE can refuse, and seeded process models that call a procedure with a precondition are compared state by state with `step`. Use after any change to Emitter, Names, Prelude, ExprLowering, Kinds, BodyLowering, StateLowering, Ir, or when asked whether a generated spec can pass where USE fails.
 ---
 
 # Verify the verdicts around undefined values and preconditions
@@ -9,9 +9,9 @@ The USE home is `bazel-bin/use-assembly/use_home_tla`, built by `bazel build //u
 
 ## The promise
 
-In a state that USE reaches, an invariant of the generated spec is TRUE exactly when USE's `check` says OK. When it is not OK, the spec says not TRUE or TLC stops with a refusal that names the reason. A call that USE refuses has no successor in the spec, and a call that USE runs reaches the same object state.
+In a state that USE reaches, an invariant of the generated spec is TRUE exactly when USE's `check` says OK. When it is not OK, the spec says not TRUE or TLC stops with a refusal that names the reason. A call that USE refuses has no successor in the spec, and a call that USE runs reaches the same object state. An init operation that USE refuses stops TLC in the initial state, and one that USE runs starts the spec in USE's state.
 
-The dangerous side is a spec that says TRUE where USE says FAILED or N/A. The user checks the model, gets a pass, and nothing on the console says that the pass is wrong. It happens when the spec gives a value to something that is undefined in USE, drops a precondition that USE checks, does not evaluate a value that USE evaluates, takes one name for two things, writes a constant or a string as another value, or finds two values of different kinds equal.
+The dangerous side is a spec that says TRUE where USE says FAILED or N/A. The user checks the model, gets a pass, and nothing on the console says that the pass is wrong. It happens when the spec gives a value to something that is undefined in USE, drops a precondition that USE checks, does not evaluate a value that USE evaluates, takes one name for two things, writes a constant or a string as another value, finds equal two values of different kinds or of two built types, or starts from a state that USE never reaches.
 
 ## Tools and why
 
@@ -42,14 +42,25 @@ Exit status 0 means that every verdict agrees, 1 that the check found a differen
 | 2000 to 2029 | 60 | 4 | 3 |
 | 3000 to 3029 | 60 | 3 | 2 |
 | 4000 to 4039, process models | 1 | none | none |
+| 5000 to 5011, equality models | 40 | none | none |
+| 6000 to 6039, init models | 1 | none | 1 to 6 |
 
-On this batch the check compares 9,282 verdicts, 6,299 of them not OK in USE, and 85 states of the process models. It fails below 8,800 verdicts, 6,000 not OK, or 80 process states, so a run that compares nothing cannot pass. Alone on 4 cores the batch took 161 s, and up to 300 s when other programs loaded the cores. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+On this batch the check compares these counts.
 
-An invariant counts only where USE compiles it and the plugin keeps it in the spec. The plugin refuses some comparisons across kinds, and USE compiles no comparison of a collection with a value that is not one. The batch prints both counts: 5,117 of 5,335 invariants are in the spec, and USE does not compile 74.
+| Models | Compared | Floor |
+|---|---|---|
+| seeds 1000 to 3029 | 9,289 verdicts, 6,301 of them not OK in USE | 8,800, of which 6,000 not OK |
+| process models | 85 states | 80 |
+| equality models | 448 verdicts, 288 of them not OK in USE | 425, of which 270 not OK |
+| init models | 19 initial states, and 21 init operations that USE refuses | 18 initial states and 20 refused |
+
+A run below a floor fails, so a run that compares nothing cannot pass. Alone on 4 cores the batch took 225 s. When the grammar or a seed changes, measure again and set each floor about 5% under the count.
+
+An invariant counts only where USE compiles it and the plugin keeps it in the spec. The plugin refuses some comparisons across kinds, and USE compiles no comparison of a collection with a value that is not one. The batch prints both counts: 5,124 of 5,335 invariants of seeds 1000 to 3029 are in the spec, and USE does not compile 74.
 
 ### Larger batches
 
-Run a larger batch by hand after a change to how the plugin treats a value that is undefined, a name, a constant or an equality. Give other seeds and a shape, and keep the floors out: with `--seeds` the check runs no process model and applies no floor.
+Run a larger batch by hand after a change to how the plugin treats a value that is undefined, a name, a constant or an equality. Give other seeds and a shape, and keep the floors out: with `--seeds` the check runs no process, equality or init model and applies no floor.
 
 ```sh
 for first in 1 101 201 301; do
@@ -73,6 +84,10 @@ A call model has a class `C` with the operations under test, and a class `P` wit
 
 A process model has one process that calls a procedure twice. The seed draws the arguments, the precondition of the procedure and its body, among them a body whose label is not first. USE refuses that call, so the plugin must leave the process out and say so. `verify-tla-plugin-names` compares the states of richer processes and calls.
 
+An equality model has 40 invariants that compare two values of one declared type, or nearly one, built by expressions of two types: empty collections of integers, Booleans or objects behind `OclAny`, in a `let`, an `if`, a `select` or a `reject`, after `asSet`, `flatten` or `product`, and two attributes of a tuple type whose parts are `null`. An odd seed also compares the two attributes in the body and then assigns them, so that the types which decide the comparison are built after it.
+
+An init model has one init operation of 1 to 6 statements that USE can refuse: `insert` of a link that exists or with an undefined end, an assignment to an attribute of an undefined object, a false `assert`, and a query call whose precondition is not true. When USE runs the operation, the judge compares the initial state of the spec with USE's state. When USE refuses it, TLC has to stop on an `Assert` of the init operation and print no state.
+
 A refused query stays on the call stack of USE, and `oclIsEnabled()` is then N/A in every later `check`. So the harness checks each formula again after a `reset`, in a state that it builds anew.
 
 ## Read a failure
@@ -87,7 +102,9 @@ A refused query stays on the call stack of USE, and `oclIsEnabled()` is then N/A
 | `NO SPEC` | The plugin writes no spec, or USE does not run the model. |
 | `UNREADABLE` | The check cannot read every verdict of USE. |
 
-Two TLC errors are explicit refusals and are counted, not reported. One is the precondition of a query or an operation that TLC evaluates for an element that USE never reaches. The other is `any` with several matches.
+Two TLC errors are explicit refusals and are counted, not reported. One is the precondition of a query or an operation that TLC evaluates for an element that USE never reaches. The other is `any` with several matches. A probe of an invariant with `<>` that stops because TLC compares `C_1` with a value of another kind is also counted, not reported: it is the known gap of a one-letter class name. The batch counts 2 such probes.
+
+For an init model, `SILENT` also means that the spec has no initial state and does not say which statement USE refuses.
 
 A finding is a defect of the plugin until the smallest model shows that USE and the spec were asked different questions. Fix the harness only in that second case.
 
@@ -121,10 +138,15 @@ A finding is a defect of the plugin until the smallest model shows that USE and 
 
 ## Known gaps
 
-The grammar keeps these out. Each one stops loudly: none gives a wrong verdict.
+The grammar keeps these out, except where an entry says otherwise. Each one stops or refuses loudly: none gives a wrong verdict.
 
-- `sortedBy` with a key or an element that can be undefined, `includes` of an undefined value in a `powerset()`, and `flatten` of a set with an undefined element: TLC stops with an evaluation error.
-- A comparison between an object of a class with a one-letter name, such as `C`, and a value that is not an object: `C_1` is a typed model value of TLC, and `tla -check` says `TLC_OUTPUT_UNKNOWN`.
+- `sortedBy` with a key or an element that can be undefined, `includes` of an undefined value in a `powerset()`, and `flatten`, or `collect` with a collection as its body, over an undefined element: TLC stops with an evaluation error. So does an undefined value in a set of sets.
+- A comparison between an object of a class with a one-letter name, such as `C`, and a value that is not an object: `C_1` is a typed model value of TLC, and `tla -check` says `TLC_OUTPUT_UNKNOWN`. The plugin's `<>` reads no element type, so `Set{'a'} <> C.allInstances()` reaches TLC. The seeds 1013 and 3003 of the committed batch have one such invariant each, and the check counts their probes apart.
+- `<>` between two basic kinds behind `OclAny`: TLC stops where USE says true.
+- A refused query in a statement: USE warns and goes on, and TLC stops.
+- The plugin refuses an equality that involves a variable of a type over `OclAny`, such as `let q : Set(OclAny) = Set{1, 2} in q = Set{1, 2}`, although USE and a spec would agree. It does not follow a variable to its value.
+- The plugin refuses an equality between two values of one declared tuple, map or collection type when the model also builds values of that type which do not conform to each other, such as `Tuple{p = null, q = 1}` and `Tuple{p = 1, q = null}`.
+- The plugin refuses `union` of a set over `OclAny` with itself, although USE gives a value.
 - A formula with `oclIsEnabled()` grows with each nested `and`, `or` or `implies` whose operand can stop the run. The grammar bounds the depth at 3.
 - A local that a later step of a process reads before it has a value: USE stops with an internal error, so there is nothing to compare.
 
@@ -142,7 +164,8 @@ The grammar keeps these out. Each one stops loudly: none gives a wrong verdict.
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Names.java` | the spelling of the names |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java` | the three-valued operators and `AnyOf` |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java` | the lowering of the expressions of the grammar, the refusals of comparisons across kinds |
-| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Kinds.java` | which two types are one kind |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Kinds.java` | which two types are one kind, and which types a value can have |
+| `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java` | the second reading of the model |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java` | the lowering of the bodies, `let` and declared variables |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the asserts of the init operation, the labelling rules of a procedure |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | the expressions, statements and calls of the grammar |
@@ -150,7 +173,7 @@ The grammar keeps these out. Each one stops loudly: none gives a wrong verdict.
 Sync commit: `62dd3355`. The check was written at `40bbf2d4` and extended at this commit, where the code evaluates lazy values, names generated text once, writes values by kind and compares kinds by the static types. The committed batch passes there. To see whether the covered code changed since, run this command.
 
 ```sh
-git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Names.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Kinds.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Names.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Kinds.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
 ```
 
 When it shows a change, read the change and run the check. Extend the grammar if the change adds a rule. Move the sync commit only after the check passes on the new commit, or after every finding is known.
