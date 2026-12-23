@@ -37,7 +37,7 @@ test_tools(name = "tools")
 # models rerun it.
 sh_test(
     name = "target_scenarios_test",
-    size = "small",
+    size = "medium",
     srcs = ["proof-chain/metrics/targets/bazel-env.sh"],
     args = ["./models/run-scenarios.sh"],
     data = [":targets", ":tools", "//build/junit:tool_path.sh", "//use-assembly:use_home_core"],
