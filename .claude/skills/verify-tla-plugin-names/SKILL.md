@@ -142,7 +142,7 @@ A broken plugin can write a spec with no end of states. The check gives TLC 60 s
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the lowering of a process and of a `calls` operation |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | labels and their origin |
 
-Sync commit: `62dd3355`. The check was written at this commit, and the committed batch passes there. To see whether the covered code changed since, run this command.
+Sync commit: `902730b8`. `a1433271` and `c585efaa` extended the check for `613c6113`: `words_check.py` compares the reserved words with the word lists of the pinned jar, and the seeds 1000 to 1039 draw calls that assign their parameters. The broken variants of these rules fail the check. The committed batch passes. To see whether the covered code changed since, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Names.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

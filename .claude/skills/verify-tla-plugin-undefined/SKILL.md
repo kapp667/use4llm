@@ -178,7 +178,7 @@ The grammar keeps these out, except where an entry says otherwise. Each one stop
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java` | the asserts of the init operation, the labelling rules of a procedure |
 | `plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java` | the expressions, statements and calls of the grammar |
 
-Sync commit: `62dd3355`. The check was written at `40bbf2d4` and extended at this commit, where the code evaluates lazy values, names generated text once, writes values by kind and compares kinds by the static types. The committed batch passes there. To see whether the covered code changed since, run this command.
+Sync commit: `902730b8`. `a1433271` and `c585efaa` extended the check for `613c6113`: the seeds 5000 to 5011 compare equalities of values with built types, and the seeds 6000 to 6039 compare init operations that USE refuses. The broken variants of these rules fail the check. The committed batch passes. To see whether the covered code changed since, run this command.
 
 ```sh
 git diff <sync commit> -- plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Names.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Prelude.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/ExprLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Kinds.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/Lowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java

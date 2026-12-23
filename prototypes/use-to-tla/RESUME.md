@@ -4,6 +4,10 @@ Read this file after `TLA-PROTOCOL.md` and the last rows of `tla-protocol-log.ts
 hold the plan, the ticked steps and every decision. This file holds what a new session needs
 to run the work again.
 
+## What a pass of the TLA+ plugin means
+
+The plugin gives USE's verdict or an explicit refusal for every form that its checks cover. One false pass is known: a process statement that USE cannot run only disables its step (issue #341). Issues #320, #321, #375 and #376 hold the other known findings, and each of them ends with an explicit outcome. The order of the next units is in the last `replan` row of `p2p/tla-plugin/decisions.tsv`.
+
 ## P13 Bazel prototype (2026-12-11), result ready
 
 The plan's section P13 holds the question, the four experiments and the cost to measure. The log rows of 2026-12-11 hold the owner's decisions.
