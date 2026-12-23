@@ -111,7 +111,7 @@ public final class Shell implements Runnable, PPCHandler {
 	private ReadlineStack fReadlineStack = null;
 
 	/**
-	 * Actual readline that is used.
+	 * The readline that the last line was read from.
 	 */
 	private Readline fReadline = null;
 
@@ -193,14 +193,15 @@ public final class Shell implements Runnable, PPCHandler {
 
 			String line = "";
 
-			if(Options.quiet && !fReadlineStack.hasReadline()){
-				// nothing to run (e.g. the script could not be opened): still
-				// check and exit with the code of the run
-				processLineSafely("check");
+			if (!fReadlineStack.hasReadline()) {
+				// nothing to run (e.g. the script could not be opened, or the
+				// input ended inside a multi-line block): a quiet run still
+				// checks and exits with the code of the run
+				if (Options.quiet) {
+					processLineSafely("check");
+				}
 				break;
 			}
-			// get current readline (may be e.g. console or file)
-			fReadline = fReadlineStack.getCurrentReadline();
 			try {
 				line = readline(PROMPT);
 			} catch (IOException ex) {
@@ -229,7 +230,8 @@ public final class Shell implements Runnable, PPCHandler {
 		final StringBuilder multiSB = new StringBuilder();
 		do {
 			String usedPrompt = multiLine ? CONTINUE_PROMPT : prompt;
-			line = fReadlineStack.getCurrentReadline().readline(usedPrompt);
+			fReadline = fReadlineStack.getCurrentReadline();
+			line = fReadline.readline(usedPrompt);
 			
 			if(line == null){
 				boolean readlineStackEmpty = fReadlineStack.popCurrentReadline();
