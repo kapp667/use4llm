@@ -57,3 +57,28 @@ py_test(
     main = "proof-chain/metrics/targets/references/check_requirements.py",
     tags = ["gate-pr"],
 )
+
+# `tla -check` on each model gives the committed table. `bazel run //docs:target_table_test -- --write` regenerates it.
+sh_test(
+    name = "target_table_test",
+    size = "medium",
+    srcs = ["proof-chain/metrics/targets/bazel-env.sh"],
+    args = ["python3", "-I", "targets.py"],
+    data = [":targets", ":tools", "//build/junit:tool_path.sh", "//use-assembly:use_home_tla", "@tla2tools//file"],
+    env = {
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+        "TLA_TOOLS": "$(rlocationpath @tla2tools//file)",
+        "USE_HOME": "_main/use-assembly/use_home_tla",
+    },
+    tags = ["gate-pr"],
+)
+
+# The broken variants of a run: each one makes targets.py fail or withhold the verdict.
+py_test(
+    name = "target_bench_test",
+    size = "small",
+    srcs = ["proof-chain/metrics/targets/targets_test.py"],
+    data = [":targets"],
+    main = "proof-chain/metrics/targets/targets_test.py",
+    tags = ["gate-pr"],
+)
