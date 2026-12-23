@@ -1,0 +1,9 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> filmstrip fs.use
+Transforming model ...
+An error occured while transforming the model.
+No valid transformation method chosen
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use>

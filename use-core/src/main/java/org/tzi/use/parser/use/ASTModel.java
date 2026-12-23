@@ -42,8 +42,10 @@ import org.tzi.use.uml.ocl.type.Type;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Node of the abstract syntax tree constructed by the parser.
@@ -270,10 +272,11 @@ public class ASTModel extends ASTAnnotatable {
         this.genAnnotations(model);
 
         // (0) import external models
+        Set<String> modelsWithErrors = new HashSet<>();
         for (ASTImportStatement imp : importStatements) {
             if (imp != null) {
                 try {
-                    ImportContext importContext = new ImportContext(ctx.getfFileUri().toString());
+                    ImportContext importContext = new ImportContext(ctx.getfFileUri().toString(), modelsWithErrors);
                     imp.resolveAndImport(importContext, ctx, model);
                 } catch (SemanticException ex) {
                     ctx.reportError(ex);

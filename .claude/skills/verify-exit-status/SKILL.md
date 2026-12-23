@@ -99,12 +99,12 @@ The journeys `quiet-exit` and `quiet-exit-only` of `verify-use` fail on the jar 
 | `use-core/src/main/java/org/tzi/use/util/Log.java` | `error(String, int)`, `quietExitStatus` and the flag of `error(String)`: the rule |
 | `use-gui/src/main/java/org/tzi/use/main/shell/Shell.java` | `cmdExit` and the exit branch of `processLine`: the final check at `exit`, `q` and `quit` under `-q`, and the status that it passes to `System.exit` |
 
-Sync commit: `91ebaa76`. This commit only drops comments from the covered files, so the check was not rerun on it. The sync commit before it was `7b68a35d`. The check passed on the head of U15 at `7b68a35d`.
+Sync commit: `05450edc`. The pause change (#302) makes the loop of `Shell.run` end on an empty input stack with or without `-q`, and leaves the final check to `-q`. It does not change `cmdExit` or the exit branch of `processLine`. The check passed on its jar: PASS 585 scripts. The sync commit before it was `91ebaa76`. That commit only drops comments from the covered files, so the check was not rerun on it. The sync commit before it was `7b68a35d`. The check passed on the head of U15 at `7b68a35d`.
 
 To see whether the covered code changed since then, run this command.
 
 ```sh
-git diff 91ebaa76 -- use-core/src/main/java/org/tzi/use/util/Log.java use-gui/src/main/java/org/tzi/use/main/shell/Shell.java
+git diff 05450edc -- use-core/src/main/java/org/tzi/use/util/Log.java use-gui/src/main/java/org/tzi/use/main/shell/Shell.java
 ```
 
 When it shows a change, read the change and confirm that the rule above still describes it. Then run the check and see it pass. Move the sync commit forward only after both steps. `Shell.java` also changes for reasons unrelated to the exit status. When a diff leaves `cmdExit` and the exit branch alone, rerun the check and move the sync commit. If a change gives the exit status another meaning, rewrite the rule and the Python model before you run the check again.

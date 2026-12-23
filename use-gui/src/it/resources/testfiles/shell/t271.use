@@ -1,0 +1,17 @@
+model T271
+
+class W
+attributes
+  n : Integer
+operations
+  never() : Integer = 7
+    pre no: false
+  refused()
+  begin
+    self.n := 9
+  end
+    pre no: self.n > 100
+  legacy(k : Integer) : Integer
+    pre positive: k > 0
+    post r: result > 0
+end

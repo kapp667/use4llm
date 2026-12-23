@@ -1,0 +1,7 @@
+import B from "imports/t284_b.use"
+import C from "imports/t284_c.use"
+
+model t284 -- each imported file gives the shared class the same role name
+
+class A
+end

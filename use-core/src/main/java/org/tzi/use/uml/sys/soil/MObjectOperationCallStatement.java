@@ -204,7 +204,7 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             operationCall.setExecutionFailed(true);
             throw new EvaluationFailedException("Call `" + shellCommand() + "' blocked at `" + b.getAwait()
                     + "' inside another call or a compound command. Only a call that is a whole shell command can block.");
-        } catch (EvaluationFailedException e) {
+        } catch (EvaluationFailedException | RuntimeException e) {
             operationCall.setExecutionFailed(true);
             throw e;
         } finally {
@@ -222,6 +222,10 @@ public class MObjectOperationCallStatement extends MOperationCallStatement {
             try {
                 context.getSystem().exitNonQueryOperation(context, result, resultValue);
             } catch (MSystemException e) {
+                // A missing result leaves an operation open for another opexit, but the body of this call has ended.
+                if (!operationCall.exited()) {
+                    context.getSystem().exitCurrentNonQueryOperation(context, result);
+                }
                 throw new EvaluationFailedException(e);
             }
             

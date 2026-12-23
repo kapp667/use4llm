@@ -45,6 +45,22 @@ py_test(
     deps = [":lib"],
 )
 
+# run_jvm(java, home, root, model, tool, timeout): the folder each tool starts in, with a shell script as `java`.
+py_test(
+    name = "run_test",
+    size = "small",
+    srcs = [
+        "run.py",
+        "run_test.py",
+    ],
+    main = "run_test.py",
+    tags = ["gate-pr"],
+    deps = [
+        ":lib",
+        "@rules_python//python/runfiles",
+    ],
+)
+
 # history_entry(previous_tsv, current_tsv, heading) -> the entry appended to history.md.
 py_test(
     name = "history_test",

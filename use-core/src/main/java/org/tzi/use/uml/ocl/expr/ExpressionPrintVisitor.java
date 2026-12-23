@@ -20,8 +20,6 @@ package org.tzi.use.uml.ocl.expr;
 
 import java.io.PrintWriter;
 
-import org.tzi.use.uml.mm.MAssociation;
-import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.ocl.type.Type.VoidHandling;
 
 /**
@@ -293,19 +291,17 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 		exp.getObjectExpression().processWithVisitor(this);
 		writer.write('.');
 		writer.write(exp.getDestination().nameAsRolename());
-		
-		MAssociation assoc = exp.getDestination().association();
-		MClass src = exp.getSource().cls();
-		MClass dest = exp.getDestination().cls();
-		int endsRequired = src.equals(dest) ? 2 : 1;
-		
-		if(assoc.associationEndsAt(src).size() > endsRequired){
-			// check necessity for specifying the source role
+		visitSourceRoleAndQualifiers(exp);
+		atPre(exp);
+	}
+
+	protected final void visitSourceRoleAndQualifiers(ExpNavigation exp) {
+		if(exp.needsSourceRolename()){
 			writer.write('[');
 			writer.write(exp.getSource().nameAsRolename());
 			writer.write(']');
 		}
-		else if(exp.getQualifierExpression().length > 0){
+		if(exp.getQualifierExpression().length > 0){
 			// qualifier values
 			writer.write('[');
 			boolean first = true;
@@ -319,7 +315,6 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 			}
 			writer.write(']');
 		}
-		atPre(exp);
 	}
 
 	@Override
@@ -513,6 +508,7 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 		exp.getTupleExp().processWithVisitor(this);
 		writer.write(".");
 		writer.write(exp.getPart().name());
+		atPre(exp);
 	}
 
 	@Override
@@ -523,6 +519,7 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 	@Override
 	public void visitConstant(ExpConstant exp) {
 		writer.write(exp.getName());
+		atPre(exp);
 	}
 
 	@Override
@@ -571,7 +568,7 @@ public class ExpressionPrintVisitor implements ExpressionVisitor {
 		writer.write(".");
 		writer.write(operation(expObjectByUseId.name(), expObjectByUseId));
 		writer.write(operator("(", expObjectByUseId));
-		expObjectByUseId.processWithVisitor(this);
+		expObjectByUseId.getIdExpression().processWithVisitor(this);
 		writer.write(operator(")", expObjectByUseId));
 		atPre(expObjectByUseId);
 	}

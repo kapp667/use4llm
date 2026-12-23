@@ -128,7 +128,7 @@ public final class ExpObjOp extends ExpInstanceOp {
     	} finally {
     		try {
 	    		if (operationCall.enteredSuccessfully()) {
-	    			system.exitQueryOperation(ctx);
+	    			system.exitQueryOperation(ctx, operationCall);
 	    		}
     		} catch (Exception e){ }
     		ctx.popVarBindings(fArgs.length);

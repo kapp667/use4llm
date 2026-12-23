@@ -101,7 +101,7 @@ public class ExpNavigationClassifierSource extends Expression {
 
 	@Override
 	public StringBuilder toString(StringBuilder sb) {
-		return this.source.toString(sb).append(".").append(destination.nameAsRolename());
+		return this.source.toString(sb).append(".").append(destination.nameAsRolename()).append(atPre());
 	}
 
 	@Override

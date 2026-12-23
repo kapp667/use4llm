@@ -1,0 +1,57 @@
+name: Check models
+
+# Checks the USE models with TLC. A step passes only when check-model.sh exits 0.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check-models:
+    runs-on: ubuntu-24.04
+    # More than the time limits of all the models together, plus the build of the tools.
+    timeout-minutes: 30
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # get-tools.sh runs Bazel, whose sandbox creates user namespaces. Without --init, no process
+      # reaps the stopped Bazel server, and its shutdown waits for one minute.
+      options: --privileged --init
+    steps:
+      - name: Install the packages that the scripts need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git jq openjdk-21-jdk-headless unzip
+
+      - uses: actions/checkout@v4.2.2
+
+      - uses: actions/cache/restore@v4.2.3
+        id: tools
+        with:
+          path: tools
+          key: tools-${{ hashFiles('get-tools.sh') }}
+
+      - name: Get USE and TLC
+        run: ./get-tools.sh
+
+      # Saved here and not at the end of the job, because a red model would skip the save.
+      - uses: actions/cache/save@v4.2.3
+        if: ${{ steps.tools.outputs.cache-hit != 'true' }}
+        with:
+          path: tools
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+
+      # One step per model. With !cancelled(), a step runs after a failed one, and the job stays red.
+      - name: Check booking.use
+        if: ${{ !cancelled() }}
+        run: ./check-model.sh models/booking.use
+
+      - name: Check booking-price.use, except the elements in its expect file
+        if: ${{ !cancelled() }}
+        run: ./check-model.sh models/booking-price.use models/booking-price.expect
+
+      - name: Keep the verdicts and the TLA+ files
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: check-models
+          path: out

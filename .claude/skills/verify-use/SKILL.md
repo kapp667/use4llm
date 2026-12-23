@@ -33,14 +33,16 @@ A journey is a folder in `.claude/skills/verify-use/journeys/` with these files:
 
 - `model.use` is the model that USE loads.
 - `commands.cmd` holds USE shell commands, one per line, ending with `exit`.
+- Any other `.cmd` file is a file that `commands.cmd` opens.
 - `expected.txt` is the whole normalized transcript, reviewed by hand.
 - `exit-status` is optional and holds USE's expected exit status. The default is `0`.
+- Any other `.use` file is optional, for a file that the model imports or that the command `open` reads.
 
 Run one journey:
 
 `.claude/skills/verify-use/scripts/drive.sh .claude/skills/verify-use/journeys/<journey> <evidence>/<name>`
 
-`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
+`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. It drops the path of the `run` folder, so an absolute path to a file of the journey shows as the file name. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
 
 To write a new journey, write `model.use` and `commands.cmd`, then run `drive.sh` with an empty `expected.txt`. The run fails. Read `<evidence>/<name>/transcript.txt` line by line and check every value and every message against the model by hand. Only then copy the transcript to `expected.txt`. A copied transcript that nobody checked proves only that USE prints the same thing twice.
 

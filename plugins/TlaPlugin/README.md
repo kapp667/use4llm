@@ -1,5 +1,7 @@
 # TlaPlugin
 
+To run the plugin in the CI of your own project, follow [Check a USE model in your CI](../docs/tla-plugin-in-ci/check-a-model-in-ci.md).
+
 This folder holds the production code of the USE to TLA+ plugin. The production run in
 `p2p/tla-plugin/` builds it from the handover in `p2p/tla-plugin/handover/`.
 

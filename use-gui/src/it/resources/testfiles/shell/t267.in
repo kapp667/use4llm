@@ -1,0 +1,36 @@
+# A false postcondition over a collected @pre call refuses the call
+!new A('a1')
+!a1.run()
+*[Error] 1 postcondition in operation call `A::run(self:a1)' does not hold:
+*  Same: (Set {self}->collect($e : A | $e.twice@pre()) = Set {self}->collect($e : A | $e.twice()))
+*    self : A = a1
+*    Set {self} : Set(A) = Set{a1}
+*    $e : A = a1
+*    self : A = a1
+*    self.x : Integer = 3
+*    2 : Integer = 2
+*    (self.x * 2) : Integer = 6
+*    $e.twice@pre() : Integer = 6
+*    Set {self}->collect($e : A | $e.twice@pre()) : Bag(Integer) = Bag{6}
+*    self : A = a1
+*    Set {self} : Set(A) = Set{a1}
+*    $e : A = a1
+*    self : A = a1
+*    self.x : Integer = 13
+*    2 : Integer = 2
+*    (self.x * 2) : Integer = 26
+*    $e.twice() : Integer = 26
+*    Set {self}->collect($e : A | $e.twice()) : Bag(Integer) = Bag{26}
+*    (Set {self}->collect($e : A | $e.twice@pre()) = Set {self}->collect($e : A | $e.twice())) : Boolean = false
+*  call stack at the time of evaluation:
+*    1. A::run(self:a1) [caller: a1.run()@<input>:1:0]
+c
+# and a true one holds
+*Error: postcondition false in operation call `A::run(self:a1)'.
+reset
+!new A('a1')
+!openter a1 grow()
+!set a1.x := 13
+!opexit
+*postcondition `Before' is true
+exit
