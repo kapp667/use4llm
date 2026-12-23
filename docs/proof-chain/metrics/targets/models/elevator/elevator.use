@@ -1,0 +1,336 @@
+model Elevators
+
+enum Direction { up, down, stationary }
+
+-- A person is on a floor or in an elevator, never both and never nowhere.
+abstract class Place
+end
+
+class Floor < Place
+attributes
+  number : Integer
+operations
+  directionTo(other : Floor) : Direction =
+    if other.number > self.number then Direction::up else Direction::down endif
+
+  waitingGroup(d : Direction) : Set(Person) =
+    self.occupants->select(p | p.waiting and self.directionTo(p.destination) = d)
+end
+
+class Person
+attributes
+  waiting : Boolean init: false
+operations
+  onFloor() : Boolean = self.place.oclIsTypeOf(Floor)
+
+  floor() : Floor = self.place.oclAsType(Floor)
+
+  canPickNewDestination(f : Floor) : Boolean =
+    self.onFloor() and not self.waiting and f <> self.place
+
+  pickNewDestination(f : Floor)
+  begin
+    delete (self, self.destination) from Destination;
+    insert (self, f) into Destination
+  end
+    pre permitted: self.canPickNewDestination(f)
+    post Picked: self.destination = f
+
+  canCallElevator() : Boolean =
+    self.onFloor() and not self.waiting and self.destination <> self.place
+
+  callElevator()
+  begin
+    declare call : Call;
+    self.waiting := true;
+    call := self.floor().calls->any(c | c.direction = self.floor().directionTo(self.destination));
+    if not call.servedWithOpenDoors() then call.active := true end
+  end
+    pre permitted: self.canCallElevator()
+    post Waits: self.waiting
+    post CallKnown: self.floor().calls->exists(c |
+      c.direction = self.floor().directionTo(self.destination) and (c.active or c.servedWithOpenDoors()))
+
+  process run()
+  begin
+    label Act: while true do
+      with f in Floor.allInstances() do
+        await self.canPickNewDestination(f);
+        self.pickNewDestination(f)
+      end
+    end
+  end
+end
+
+class Elevator < Place
+attributes
+  number : Integer
+  direction : Direction init: Direction::stationary
+  doorsOpen : Boolean init: false
+operations
+  inPlaceFor(c : Call) : Boolean = self.floor = c.floor and self.direction = c.direction
+
+  -- The empty set means that the next floor does not exist.
+  nextFloor() : Set(Floor) =
+    Floor.allInstances()->select(f |
+      f.number = self.floor.number + (if self.direction = Direction::up then 1 else -1 endif))
+
+  distanceTo(f : Floor) : Integer = (self.floor.number - f.number).abs()
+
+  arrivals() : Set(Person) = self.occupants->select(p | p.destination = self.floor)
+
+  canOpenDoors() : Boolean =
+    not self.doorsOpen
+    and (Call.allInstances()->exists(c | c.active and self.inPlaceFor(c)) or self.buttons->includes(self.floor))
+
+  openDoors()
+  begin
+    self.doorsOpen := true;
+    if self.buttons->includes(self.floor) then delete (self, self.floor) from PressedButton end;
+    for c in self.floor.calls->select(c | self.inPlaceFor(c)) do c.active := false end
+  end
+    pre permitted: self.canOpenDoors()
+    post Open: self.doorsOpen
+    post Served: self.buttons = self.buttons@pre->excluding(self.floor)
+      and self.floor.calls->forAll(c | c.active = (c.active@pre and c.direction <> self.direction))
+
+  canEnter() : Boolean =
+    self.doorsOpen and self.direction <> Direction::stationary
+    and self.floor.waitingGroup(self.direction)->notEmpty()
+
+  enter()
+  begin
+    for p in self.floor.waitingGroup(self.direction) do
+      delete (p, self.floor) from Location;
+      insert (p, self) into Location;
+      if self.buttons->excludes(p.destination) then insert (self, p.destination) into PressedButton end
+    end
+  end
+    pre permitted: self.canEnter()
+    post GroupIsInside: self.floor.waitingGroup(self.direction)->isEmpty()
+      and self.occupants->includesAll(self.occupants@pre)
+    post ButtonsPressed: self.buttons
+      = self.buttons@pre->union((self.occupants - self.occupants@pre)->collect(p | p.destination)->asSet())
+
+  canExit() : Boolean = self.doorsOpen and self.arrivals()->notEmpty()
+
+  exit()
+  begin
+    for p in self.arrivals() do
+      delete (p, self) from Location;
+      insert (p, self.floor) into Location;
+      p.waiting := false
+    end
+  end
+    pre permitted: self.canExit()
+    post Arrived: self.arrivals()->isEmpty()
+      and (self.occupants@pre - self.occupants)->forAll(p | p.place = self.floor and not p.waiting)
+
+  canCloseDoors() : Boolean = self.doorsOpen and not self.canEnter() and not self.canExit()
+
+  closeDoors()
+  begin
+    self.doorsOpen := false
+  end
+    pre permitted: self.canCloseDoors()
+    post Closed: not self.doorsOpen
+
+  canMove() : Boolean =
+    self.direction <> Direction::stationary
+    and not self.doorsOpen
+    and self.buttons->excludes(self.floor)
+    and self.nextFloor()->notEmpty()
+    and Call.allInstances()->forAll(c | c.active and self.inPlaceFor(c) implies
+      Elevator.allInstances()->exists(e | e <> self and e.inPlaceFor(c)))
+
+  move()
+  begin
+    declare next : Floor;
+    next := self.nextFloor()->any(true);
+    delete (self, self.floor) from ElevatorPosition;
+    insert (self, next) into ElevatorPosition
+  end
+    pre permitted: self.canMove()
+    post OneFloorFurther: self.floor.number
+      = self.floor@pre.number + (if self.direction = Direction::up then 1 else -1 endif)
+
+  canStop() : Boolean =
+    not self.doorsOpen and not self.canOpenDoors() and self.nextFloor()->isEmpty()
+
+  stop()
+  begin
+    self.direction := Direction::stationary
+  end
+    pre permitted: self.canStop()
+    post Stationary: self.direction = Direction::stationary
+end
+
+-- A call is a pair of a floor and a direction. All pairs exist from the start,
+-- and the set of active calls is the set of the calls whose attribute active is true.
+class Call
+attributes
+  direction : Direction
+  active : Boolean init: false
+operations
+  servedWithOpenDoors() : Boolean =
+    Elevator.allInstances()->exists(e | e.doorsOpen and e.inPlaceFor(self))
+
+  candidates() : Set(Elevator) =
+    Elevator.allInstances()->select(e |
+      e.direction = Direction::stationary
+      or (e.direction = self.direction
+        and (e.floor = self.floor or e.floor.directionTo(self.floor) = self.direction)))
+
+  picked() : Elevator =
+    self.candidates()->any(e | self.candidates()->forAll(o |
+      e.distanceTo(self.floor) < o.distanceTo(self.floor)
+      or (e.distanceTo(self.floor) = o.distanceTo(self.floor) and e.number <= o.number)))
+
+  canDispatch() : Boolean = self.active and self.candidates()->notEmpty()
+
+  dispatch()
+  begin
+    declare e : Elevator;
+    e := self.picked();
+    if e.direction = Direction::stationary then
+      delete (e, e.floor) from ElevatorPosition;
+      insert (e, self.floor) into ElevatorPosition;
+      e.direction := self.direction
+    end
+  end
+    pre permitted: self.canDispatch()
+    post StillActive: self.active
+    post OnlyStationaryMoves: Elevator.allInstances()->forAll(e |
+      e.direction@pre <> Direction::stationary implies e.floor = e.floor@pre and e.direction = e.direction@pre)
+
+  fair+ process run()
+  begin
+    label Act: while true do
+      await self.canDispatch();
+      self.dispatch()
+    end
+  end
+end
+
+-- USE attaches fairness to a process, and a class has one process. Each fairness
+-- assumption about one person or one elevator is therefore a small process object.
+class Calling
+operations
+  fair process run()
+  begin
+    label Act: while true do await self.person.canCallElevator(); self.person.callElevator() end
+  end
+end
+
+abstract class ElevatorTask
+end
+
+class Opening < ElevatorTask
+operations
+  fair process run()
+  begin
+    label Act: while true do await self.elevator.canOpenDoors(); self.elevator.openDoors() end
+  end
+end
+
+class Entering < ElevatorTask
+operations
+  fair process run()
+  begin
+    label Act: while true do await self.elevator.canEnter(); self.elevator.enter() end
+  end
+end
+
+class Exiting < ElevatorTask
+operations
+  fair process run()
+  begin
+    label Act: while true do await self.elevator.canExit(); self.elevator.exit() end
+  end
+end
+
+class Stopping < ElevatorTask
+operations
+  fair process run()
+  begin
+    label Act: while true do await self.elevator.canStop(); self.elevator.stop() end
+  end
+end
+
+class Closing < ElevatorTask
+operations
+  fair+ process run()
+  begin
+    label Act: while true do await self.elevator.canCloseDoors(); self.elevator.closeDoors() end
+  end
+end
+
+class Moving < ElevatorTask
+operations
+  fair+ process run()
+  begin
+    label Act: while true do await self.elevator.canMove(); self.elevator.move() end
+  end
+end
+
+association Location between
+  Person[*] role occupants
+  Place[1] role place
+end
+
+association Destination between
+  Person[*] role travellers
+  Floor[1] role destination
+end
+
+association ElevatorPosition between
+  Elevator[*] role elevators
+  Floor[1] role floor
+end
+
+association PressedButton between
+  Elevator[*] role pressedIn
+  Floor[*] role buttons
+end
+
+association CallOfFloor between
+  Call[2] role calls
+  Floor[1] role floor
+end
+
+association CallingOfPerson between
+  Calling[1] role calling
+  Person[1] role person
+end
+
+association TaskOfElevator between
+  ElevatorTask[6] role tasks
+  Elevator[1] role elevator
+end
+
+constraints
+
+context Floor
+  inv OneCallPerDirection:
+    self.calls->collect(c | c.direction)->asSet() = Set{Direction::up, Direction::down}
+
+  inv NoDeadlock:
+    Person.allInstances()->exists(p |
+      p.canCallElevator() or Floor.allInstances()->exists(f | p.canPickNewDestination(f)))
+    or Elevator.allInstances()->exists(e |
+      e.canOpenDoors() or e.canEnter() or e.canExit() or e.canCloseDoors() or e.canMove() or e.canStop())
+    or Call.allInstances()->exists(c | c.canDispatch())
+
+  inv TypeInvariant:
+    self.number.isDefined()
+    and Person.allInstances()->forAll(p | p.place.isDefined() and p.destination.isDefined() and p.waiting.isDefined())
+    and Elevator.allInstances()->forAll(e | e.floor.isDefined() and e.direction.isDefined() and e.doorsOpen.isDefined())
+    and Call.allInstances()->forAll(c | c.active.isDefined())
+
+  inv SafetyInvariant:
+    Elevator.allInstances()->forAll(e |
+      e.buttons->forAll(f | e.occupants->exists(p | p.destination = f))
+      and e.occupants->forAll(p |
+        p.destination <> e.floor implies e.direction = e.floor.directionTo(p.destination)))
+    and Call.allInstances()->forAll(c |
+      c.active implies c.floor.waitingGroup(c.direction)->notEmpty())

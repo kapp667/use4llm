@@ -1,0 +1,187 @@
+model SchedulingAllocator
+
+class Resource
+end
+
+class Client
+operations
+  canRequest(resources : Set(Resource)) : Boolean =
+    resources->notEmpty() and self.wanted->isEmpty() and self.held->isEmpty()
+
+  request(resources : Set(Resource))
+  begin
+    for r in resources do insert (self, r) into Wants end
+  end
+    pre permitted: self.canRequest(resources)
+    post WantsTheSet: self.wanted = resources
+    post ListUnchanged: Allocator.allInstances()->forAll(a | a.waitingList = a.waitingList@pre)
+
+  canReturn(resources : Set(Resource)) : Boolean =
+    resources->notEmpty() and self.held->includesAll(resources)
+
+  return(resources : Set(Resource))
+  begin
+    for r in resources do delete (self, r) from Holds end
+  end
+    pre permitted: self.canReturn(resources)
+    post HoldsTheRest: self.held = self.held@pre - resources
+    post WantsTheSame: self.wanted = self.wanted@pre
+
+  -- The duty to return everything is fair and has its own process, Returning.
+  -- This process leaves that one call to it, so that no call belongs to two processes.
+  process run()
+  begin
+    label Act: while true do
+      either
+        with resources in Resource.allInstances()->powerset() do
+          await self.canRequest(resources);
+          self.request(resources)
+        end
+      |
+        with resources in Resource.allInstances()->powerset() do
+          await self.canReturn(resources) and not (self.wanted->isEmpty() and resources = self.held);
+          self.return(resources)
+        end
+      end
+    end
+  end
+end
+
+class Allocator
+operations
+  freeResources() : Set(Resource) =
+    Resource.allInstances()->select(r | r.holder.isUndefined())
+
+  newcomers() : Set(Client) =
+    Client.allInstances()->select(c | c.wanted->notEmpty() and self.waitingList->excludes(c))
+
+  earlierThan(c : Client) : Set(Client) =
+    self.waitingList->select(e | self.waitingList->indexOf(e) < self.waitingList->indexOf(c))->asSet()
+
+  -- The parameter is the order that the requirements leave free.
+  canSchedule(order : Sequence(Client)) : Boolean =
+    order->notEmpty() and order->asSet() = self.newcomers() and order->size() = self.newcomers()->size()
+
+  schedule(order : Sequence(Client))
+  begin
+    for c in order do insert (self, c) into WaitingList end
+  end
+    pre permitted: self.canSchedule(order)
+    post JoinAtTheEnd: self.waitingList->asSequence() = self.waitingList@pre->asSequence()->union(order)
+
+  canAllocate(c : Client, resources : Set(Resource)) : Boolean =
+    resources->notEmpty()
+    and self.freeResources()->includesAll(resources)
+    and c.wanted->includesAll(resources)
+    and self.waitingList->includes(c)
+
+  allocate(c : Client, resources : Set(Resource))
+  begin
+    for r in resources do
+      delete (c, r) from Wants;
+      insert (c, r) into Holds
+    end;
+    if c.wanted->isEmpty() then delete (self, c) from WaitingList end
+  end
+    pre permitted: self.canAllocate(c, resources)
+    post Granted: c.held = c.held@pre->union(resources) and c.wanted = c.wanted@pre - resources
+    post ServedLeaves: self.waitingList =
+      if c.wanted->isEmpty() then self.waitingList@pre->excluding(c) else self.waitingList@pre endif
+
+  fair process run()
+  begin
+    label Act: while true do
+      with place in Set{1..self.newcomers()->size()}->functions(self.newcomers()) do
+        await self.canSchedule(Sequence{1..self.newcomers()->size()}->collect(i | place->get(i)));
+        self.schedule(Sequence{1..self.newcomers()->size()}->collect(i | place->get(i)))
+      end
+    end
+  end
+end
+
+-- USE attaches fairness to a process, and a class has one process. Each fairness
+-- assumption about one client is therefore a small process object of that client.
+class Returning
+operations
+  fair process run()
+  begin
+    label Act: while true do
+      await self.client.wanted->isEmpty() and self.client.held->notEmpty();
+      self.client.return(self.client.held)
+    end
+  end
+end
+
+class Granting
+operations
+  fair process run()
+  begin
+    label Act: while true do
+      with resources in Resource.allInstances()->powerset() do
+        await self.allocator.canAllocate(self.client, resources);
+        self.allocator.allocate(self.client, resources)
+      end
+    end
+  end
+end
+
+association Wants between
+  Client[*] role claimants
+  Resource[*] role wanted
+end
+
+association Holds between
+  Client[0..1] role holder
+  Resource[*] role held
+end
+
+association WaitingList between
+  Allocator[0..1] role queue
+  Client[*] role waitingList ordered
+end
+
+association ReturningOfClient between
+  Returning[1] role returning
+  Client[1] role client
+end
+
+association GrantingOfClient between
+  Granting[1] role granting
+  Client[1] role client
+end
+
+association GrantingByAllocator between
+  Granting[*] role grantings
+  Allocator[1] role allocator
+end
+
+constraints
+
+context a : Allocator
+  inv NoDeadlock:
+    a.newcomers()->notEmpty()
+    or Client.allInstances()->exists(c | Resource.allInstances()->powerset()->exists(s |
+      c.canRequest(s) or c.canReturn(s) or a.canAllocate(c, s)))
+
+  inv TypeInvariant:
+    Client.allInstances()->forAll(c |
+      Resource.allInstances()->includesAll(c.wanted) and Resource.allInstances()->includesAll(c.held))
+    and Client.allInstances()->includesAll(a.waitingList)
+
+  inv AllocatorInvariant:
+    a.waitingList->forAll(c | c.wanted->notEmpty())
+    and a.newcomers()->forAll(c | c.wanted->notEmpty())
+    and a.waitingList->forAll(c | a.earlierThan(c)->forAll(e | c.held->intersection(e.wanted)->isEmpty()))
+    and a.waitingList->forAll(c |
+      let earlier : Set(Client) = a.earlierThan(c) in
+      let unlisted : Set(Client) = Client.allInstances()->select(u | a.waitingList->excludes(u)) in
+      a.freeResources()
+        ->union(earlier->collect(e | e.wanted)->flatten()->asSet())
+        ->union(earlier->collect(e | e.held)->flatten()->asSet())
+        ->union(unlisted->collect(u | u.held)->flatten()->asSet())
+        ->includesAll(c.wanted))
+
+-- The multiplicity of holder says the same. The invariant gives the property its own verdict.
+context c1, c2 : Client
+  inv ResourceMutex:
+    c1 <> c2 implies c1.held->intersection(c2.held)->isEmpty()

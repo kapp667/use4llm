@@ -1,0 +1,6 @@
+checked 4 invariants, 0 failures.
+-> OrderedSet{c1,c2} : OrderedSet(Client)
+checked 4 invariants, 0 failures.
+-> Tuple{wanted=Set{},held=Set{r1,r2},list=OrderedSet{c2}} : Tuple(wanted:Set(Resource),held:Set(Resource),list:OrderedSet(Client))
+-> Tuple{held1=Set{},held2=Set{r1},list=OrderedSet{}} : Tuple(held1:Set(Resource),held2:Set(Resource),list:OrderedSet(Client))
+checked 4 invariants, 0 failures.

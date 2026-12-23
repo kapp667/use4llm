@@ -1,0 +1,13 @@
+model	version	outcome	exit	codes	distinct	reference_distinct	operations	reference_operations	properties	reference_properties	postconditions	all_postconditions	violated	reference_violated	full_verdict
+twophase	reference	refused	4	ONLY_INITIAL_STATES	1	288	0	7	0	4	0	14	-	-	no
+twophase	faulty	refused	4	ONLY_INITIAL_STATES	1	72	0	6	0	4	0	12	-	NoDeadlock	no
+allocator	reference	refused	4	ONLY_INITIAL_STATES	1	1690	0	4	0	7	0	7	-	-	no
+allocator	faulty	refused	4	ONLY_INITIAL_STATES	1	2134	0	4	0	7	0	7	-	AllocatorInvariant,ClientsWillObtain,InfOftenSatisfied	no
+disruptor	reference	refused	4	ONLY_INITIAL_STATES	1	8496	0	4	0	4	0	8	-	NoDeadlock	no
+disruptor	faulty	refused	4	ONLY_INITIAL_STATES	1	11305	0	4	0	4	0	8	-	NoDataRaces,NoDeadlock	no
+elevator	reference	refused	4	ABSTRACT_CLASS,AWAIT_NOT_FIRST,EMPTY_SLICE,ENUM_TYPE,GENERALIZATION,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_MODEL_ELEMENT,UNKNOWN_OPERATION,UNKNOWN_STATEMENT	-	4122	0	9	0	4	0	13	-	-	no
+elevator	faulty	refused	4	ABSTRACT_CLASS,AWAIT_NOT_FIRST,EMPTY_SLICE,ENUM_TYPE,GENERALIZATION,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_MODEL_ELEMENT,UNKNOWN_OPERATION,UNKNOWN_STATEMENT	-	7418	0	9	0	4	0	13	-	NoDeadlock,SafetyInvariant,TemporalInvariant	no
+approval	reference	refused	4	AWAIT_NOT_FIRST,EMPTY_SLICE,ENUM_TYPE,ORDERED_END,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_STATEMENT	-	10161	0	5	0	10	0	18	-	-	no
+approval	faulty	refused	4	AWAIT_NOT_FIRST,EMPTY_SLICE,ENUM_TYPE,ORDERED_END,POSTCONDITION,UNKNOWN_EXPRESSION,UNKNOWN_OPERATION,UNKNOWN_STATEMENT	-	16911	0	5	0	10	0	18	-	NoSelfDecision	no
+order	reference	refused	4	ONLY_INITIAL_STATES	1	3281	0	8	0	10	0	26	-	-	no
+order	faulty	refused	4	ONLY_INITIAL_STATES	1	3951	0	8	0	10	0	26	-	StockAccounted	no

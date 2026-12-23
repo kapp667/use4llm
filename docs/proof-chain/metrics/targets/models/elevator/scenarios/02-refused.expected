@@ -1,0 +1,8 @@
+checked 4 invariants, 0 failures.
+Error: precondition false in operation call `Elevator::openDoors(self:e1)'.
+Error: precondition false in operation call `Person::callElevator(self:p1)'.
+Error: precondition false in operation call `Elevator::closeDoors(self:e1)'.
+Error: precondition false in operation call `Elevator::move(self:e1)'.
+Error: precondition false in operation call `Elevator::move(self:e1)'.
+Error: precondition false in operation call `Elevator::closeDoors(self:e1)'.
+checked 4 invariants, 0 failures.
