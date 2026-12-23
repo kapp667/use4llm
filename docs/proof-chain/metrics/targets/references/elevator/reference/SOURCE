@@ -1,0 +1,9 @@
+repository	https://github.com/tlaplus/Examples
+commit	59fd4c8af32d7e4d6787a5547a8955a0e0aa893e
+license	MIT, LICENSE.md of the repository: All these TLA+ examples are licensed under the MIT License.
+module	Elevator
+configuration	specifications/MultiCarElevator/ElevatorLivenessMedium.cfg
+distinct	4122
+generated	14296
+file	specifications/MultiCarElevator/Elevator.tla	5072f010b6c90284f61e2d6d2ecb1927e150e734a1d6971639ac2493d94a2b52
+file	specifications/MultiCarElevator/ElevatorLivenessMedium.cfg	3e6d67656512a5d2e4795c7de9c13d510096608e506c56f31f0fa4eb618d9290

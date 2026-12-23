@@ -1,0 +1,60 @@
+# What targets.py needs to know about each model and cannot read from its files.
+#
+# pools       the bound of a class whose objects the run creates. The other pools are counted in start.cmd.
+# operations  one line per action of the reference. The list names the called operation first, then every process that
+#             calls it. An action is reached only when the plugin translates every element of its list.
+
+[twophase.operations]
+RMPrepare = ["ResourceManager::prepare", "ResourceManager::run"]
+RMChooseToAbort = ["ResourceManager::chooseToAbort", "ResourceManager::run"]
+RMRcvCommitMsg = ["ResourceManager::rcvCommitMsg", "ResourceManager::run"]
+RMRcvAbortMsg = ["ResourceManager::rcvAbortMsg", "ResourceManager::run"]
+TMRcvPrepared = ["TransactionManager::rcvPrepared", "TransactionManager::run"]
+TMCommit = ["TransactionManager::commit", "TransactionManager::run"]
+TMAbort = ["TransactionManager::abort", "TransactionManager::run"]
+
+[allocator.operations]
+Request = ["Client::request", "Client::run"]
+Return = ["Client::return", "Client::run", "Returning::run"]
+Schedule = ["Allocator::schedule", "Allocator::run"]
+Allocate = ["Allocator::allocate", "Granting::run"]
+
+[disruptor.operations]
+BeginWrite = ["Producer::beginWrite", "Producer::run"]
+Publish = ["Producer::publish", "Producer::run"]
+BeginRead = ["Consumer::beginRead", "Consumer::run"]
+EndRead = ["Consumer::endRead", "Consumer::run"]
+
+[elevator.operations]
+PickNewDestination = ["Person::pickNewDestination", "Person::run"]
+CallElevator = ["Person::callElevator", "Calling::run"]
+OpenElevatorDoors = ["Elevator::openDoors", "Opening::run"]
+EnterElevator = ["Elevator::enter", "Entering::run"]
+ExitElevator = ["Elevator::exit", "Exiting::run"]
+CloseElevatorDoors = ["Elevator::closeDoors", "Closing::run"]
+MoveElevator = ["Elevator::move", "Moving::run"]
+StopElevator = ["Elevator::stop", "Stopping::run"]
+DispatchElevator = ["Call::dispatch", "Call::run"]
+
+[approval]
+pools = { Request = 2, Decision = 4 }
+
+[approval.operations]
+Submit = ["Employee::submit", "Employee::run"]
+Withdraw = ["Request::withdraw", "Employee::run"]
+Decide = ["Employee::decide", "Request::beDecided"]
+Delegate = ["Employee::delegate", "Employee::run"]
+Revoke = ["Employee::revoke", "Employee::run"]
+
+[order]
+pools = { Order = 2, OrderLine = 4 }
+
+[order.operations]
+OpenOrder = ["Shop::openOrder", "Customer::run"]
+AddLine = ["Order::addLine", "Customer::run"]
+RemoveLine = ["Order::removeLine", "Customer::run"]
+Place = ["Order::place", "Customer::run"]
+Pay = ["Order::pay", "Order::settle"]
+Ship = ["Order::ship", "Order::settle"]
+Cancel = ["Order::cancel", "Customer::run", "Order::settle"]
+Finished = ["Shop::finished", "Shop::run"]

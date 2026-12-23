@@ -1,0 +1,4 @@
+checked 6 invariants, 0 failures.
+-> Tuple{book=1,bob=2} : Tuple(book:Integer,bob:Integer)
+checking invariant (4) `Product::StockAccounted': FAILED.
+checked 6 invariants, 1 failure.

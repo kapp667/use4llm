@@ -9,7 +9,7 @@ A test runs every command and command table of this guide, except the commands t
 The plugin translates a growing part of USE's language, and it refuses most existing models today.
 
 - With the smallest possible settings, it refused 43 of 44 models and gave the last one a partial pass. No model passed ([corpus.tsv](../../../docs/proof-chain/metrics/corpus.tsv)). The set is the USE examples that have operations, plus the plugin's own model.
-- Of six complete models with a TLA+ reference, none reached the verdict of its reference ([plan, unit U18b](../../../p2p/tla-plugin/plan.md#u18b-the-constructs-of-the-first-target-model)).
+- It refused all six complete models that have a hand-written TLA+ reference, each in a correct and a faulty version ([targets.tsv](../../../docs/proof-chain/metrics/targets/targets.tsv)).
 
 Real numbers, enumerations, generalization, postconditions, step parameters that are objects, and navigation of an association in any form, such as `self.loans->size()` or `self.loan.days`, are typical refusals. For the full list, read [the allow-list of model elements](../../../p2p/tla-plugin/shape.md#the-allow-list-of-model-elements), [the category table](../../../p2p/tla-plugin/shape.md#the-category-table) and [the queries that it translates](../../../p2p/tla-plugin/shape.md#stdops-operations-and-queries).
 

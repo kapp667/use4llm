@@ -1,0 +1,292 @@
+model ExpenseApproval
+
+constants
+  MaxRequests : Integer
+
+assume AtLeastOneRequest: MaxRequests > 0
+
+enum Role { clerk, manager, director }
+enum Category { hardware, travel }
+enum RequestStatus { pending, approved, rejected, withdrawn }
+enum Answer { yes, no }
+
+class Budget
+attributes
+  total : Integer
+  spent : Integer init: 0
+end
+
+class Employee
+attributes
+  role : Role
+  limit : Integer
+operations
+  -- The closure also yields null for the employee at the top, who has no manager.
+  superiors() : Set(Employee) =
+    Set{self.manager}->closure(e | e.manager)->select(e | e.isDefined())
+
+  hasAuthorityOver(r : Request) : Boolean =
+    self.limit >= r.amount and (r.category = Category::travel implies self.role = Role::director)
+
+  canSubmit(amount : Integer) : Boolean =
+    Set{1, 2}->includes(amount)
+    and Request.allInstances()->size() < MaxRequests
+    and self.manager.isDefined()
+
+  submit(amount : Integer, category : Category)
+  begin
+    declare r : Request;
+    r := new Request;
+    r.amount := amount;
+    r.category := category;
+    insert (self, r) into Requester;
+    insert (self.manager, r) into Assignment;
+    insert (Budget.allInstances()->any(true), r) into Funding
+  end
+    pre permitted: self.canSubmit(amount)
+    post NewPending: Request.allInstances()->select(r | r.oclIsNew())->size() = 1
+      and Request.allInstances()->forAll(r | r.oclIsNew() implies
+        r = r.budget.requests->last()
+        and r.status = RequestStatus::pending and r.decisions->isEmpty()
+        and r.requester = self and r.assignee = self.manager
+        and r.amount = amount and r.category = category)
+
+  canDecide(r : Request, answer : Answer) : Boolean =
+    r.status = RequestStatus::pending
+    and (self = r.assignee or self = r.assignee.deputy)
+    and (answer = Answer::yes and r.assignee.hasAuthorityOver(r)
+      implies r.budget.spent + r.amount <= r.budget.total)
+
+  -- Only a director has no manager, and the limit of a director covers every request.
+  -- A request that is passed on therefore always has a next assignee.
+  decide(r : Request, answer : Answer)
+  begin
+    declare d : Decision, next : Employee;
+    d := new Decision;
+    d.answer := answer;
+    insert (self, d) into DecidedBy;
+    insert (r.assignee, d) into OnBehalfOf;
+    insert (r, d) into DecisionOnRequest;
+    if answer = Answer::no then
+      r.status := RequestStatus::rejected
+    else
+      if r.assignee.hasAuthorityOver(r) then
+        r.status := RequestStatus::approved;
+        r.budget.spent := r.budget.spent + r.amount
+      else
+        next := r.assignee.manager;
+        delete (r.assignee, r) from Assignment;
+        insert (next, r) into Assignment
+      end
+    end
+  end
+    pre permitted: self.canDecide(r, answer)
+    post Recorded: r.decisions->last().oclIsNew()
+      and r.decisions->last().decider = self
+      and r.decisions->last().onBehalfOf = r.assignee@pre
+      and r.decisions->last().answer = answer
+    post NoRejects: answer = Answer::no implies
+      r.status = RequestStatus::rejected and r.assignee = r.assignee@pre
+    post YesWithAuthorityApproves: answer = Answer::yes and r.assignee@pre.hasAuthorityOver(r) implies
+      r.status = RequestStatus::approved and r.assignee = r.assignee@pre
+      and r.budget.spent = r.budget.spent@pre + r.amount
+    post YesWithoutAuthorityPassesOn: answer = Answer::yes and not r.assignee@pre.hasAuthorityOver(r) implies
+      r.status = RequestStatus::pending and r.assignee = r.assignee@pre.manager
+
+  canDelegate(e : Employee) : Boolean =
+    self.role = Role::manager and self.deputy.isUndefined() and e <> self
+
+  delegate(e : Employee)
+  begin
+    insert (self, e) into Deputy
+  end
+    pre permitted: self.canDelegate(e)
+    post HasDeputy: self.deputy = e
+
+  canRevoke() : Boolean = self.role = Role::manager and self.deputy.isDefined()
+
+  revoke()
+  begin
+    delete (self, self.deputy) from Deputy
+  end
+    pre permitted: self.canRevoke()
+    post NoDeputy: self.deputy.isUndefined()
+
+  process run()
+  begin
+    label Act: while true do
+      either
+        with amount in Set{1, 2} do
+          with category in Set{Category::hardware, Category::travel} do
+            await self.canSubmit(amount);
+            self.submit(amount, category)
+          end
+        end
+      | with r in self.requests do await r.status = RequestStatus::pending; r.withdraw() end
+      | with e in Employee.allInstances() do await self.canDelegate(e); self.delegate(e) end
+      | await self.canRevoke(); self.revoke()
+      end
+    end
+  end
+end
+
+class Request
+attributes
+  amount : Integer
+  category : Category
+  status : RequestStatus init: RequestStatus::pending
+operations
+  withdraw()
+  begin
+    self.status := RequestStatus::withdrawn
+  end
+    pre isPending: self.status = RequestStatus::pending
+    post Withdrawn: self.status = RequestStatus::withdrawn
+
+  -- The fairness assumption: a request that can be decided forever is decided, by anybody and with any answer.
+  fair process beDecided()
+  begin
+    label Act: while true do
+      with e in Employee.allInstances() do
+        with answer in Set{Answer::yes, Answer::no} do
+          await e.canDecide(self, answer);
+          e.decide(self, answer)
+        end
+      end
+    end
+  end
+end
+
+class Decision
+attributes
+  answer : Answer
+end
+
+association Management between
+  Employee[*] role reports
+  Employee[0..1] role manager
+end
+
+association Deputy between
+  Employee[*] role principals
+  Employee[0..1] role deputy
+end
+
+association Requester between
+  Employee[1] role requester
+  Request[*] role requests
+end
+
+association Assignment between
+  Employee[1] role assignee
+  Request[*] role assigned
+end
+
+-- The sequence of creation is the sequence of this end.
+association Funding between
+  Budget[1] role budget
+  Request[*] role requests ordered
+end
+
+association DecisionOnRequest between
+  Request[1] role request
+  Decision[*] role decisions ordered
+end
+
+association DecidedBy between
+  Employee[1] role decider
+  Decision[*] role decisionsMade
+end
+
+association OnBehalfOf between
+  Employee[1] role onBehalfOf
+  Decision[*] role decisionsAnsweredFor
+end
+
+constraints
+
+context e : Employee
+  inv DeputyIsAnother:
+    e.deputy <> e
+
+context b : Budget
+  inv NoDeadlock:
+    Employee.allInstances()->exists(e |
+      Set{1, 2}->exists(amount | e.canSubmit(amount))
+      or Employee.allInstances()->exists(d | e.canDelegate(d))
+      or e.canRevoke())
+    or b.requests->exists(r | r.status = RequestStatus::pending)
+
+  inv BudgetRespected:
+    b.spent <= b.total
+    and b.spent = b.requests->select(r | r.status = RequestStatus::approved)->collect(r | r.amount)->sum()
+
+context r : Request
+  inv NoSelfDecision:
+    r.decisions->forAll(d | d.decider <> r.requester)
+
+  inv ApprovedWithAuthority:
+    r.status = RequestStatus::approved implies
+      r.decisions->exists(d | d.answer = Answer::yes and d.onBehalfOf.hasAuthorityOver(r))
+
+  inv RejectedOnce:
+    r.decisions->select(d | d.answer = Answer::no)->size()
+      = (if r.status = RequestStatus::rejected then 1 else 0 endif)
+
+  inv DecidedAbove:
+    r.decisions->forAll(d | r.requester.superiors()->includes(d.onBehalfOf))
+
+  inv EachDecidesOnce:
+    r.decisions->isUnique(d | d.onBehalfOf)
+
+-- DecisionsKept and ClosedStays are properties of every step, so they are postconditions of every operation.
+
+context Employee::submit(amount : Integer, category : Category)
+  post DecisionsKept:
+    Request.allInstances@pre()->forAll(q | q.decisions <> q.decisions@pre implies
+      q.status@pre = RequestStatus::pending
+      and q.decisions = q.decisions@pre->append(q.decisions->last()))
+  post ClosedStays:
+    Request.allInstances@pre()->forAll(q | q.status@pre <> RequestStatus::pending implies
+      q.status = q.status@pre and q.amount = q.amount@pre and q.category = q.category@pre
+      and q.requester = q.requester@pre and q.assignee = q.assignee@pre)
+
+context Employee::decide(r : Request, answer : Answer)
+  post DecisionsKept:
+    Request.allInstances@pre()->forAll(q | q.decisions <> q.decisions@pre implies
+      q.status@pre = RequestStatus::pending
+      and q.decisions = q.decisions@pre->append(q.decisions->last()))
+  post ClosedStays:
+    Request.allInstances@pre()->forAll(q | q.status@pre <> RequestStatus::pending implies
+      q.status = q.status@pre and q.amount = q.amount@pre and q.category = q.category@pre
+      and q.requester = q.requester@pre and q.assignee = q.assignee@pre)
+
+context Employee::delegate(e : Employee)
+  post DecisionsKept:
+    Request.allInstances@pre()->forAll(q | q.decisions <> q.decisions@pre implies
+      q.status@pre = RequestStatus::pending
+      and q.decisions = q.decisions@pre->append(q.decisions->last()))
+  post ClosedStays:
+    Request.allInstances@pre()->forAll(q | q.status@pre <> RequestStatus::pending implies
+      q.status = q.status@pre and q.amount = q.amount@pre and q.category = q.category@pre
+      and q.requester = q.requester@pre and q.assignee = q.assignee@pre)
+
+context Employee::revoke()
+  post DecisionsKept:
+    Request.allInstances@pre()->forAll(q | q.decisions <> q.decisions@pre implies
+      q.status@pre = RequestStatus::pending
+      and q.decisions = q.decisions@pre->append(q.decisions->last()))
+  post ClosedStays:
+    Request.allInstances@pre()->forAll(q | q.status@pre <> RequestStatus::pending implies
+      q.status = q.status@pre and q.amount = q.amount@pre and q.category = q.category@pre
+      and q.requester = q.requester@pre and q.assignee = q.assignee@pre)
+
+context Request::withdraw()
+  post DecisionsKept:
+    Request.allInstances@pre()->forAll(q | q.decisions <> q.decisions@pre implies
+      q.status@pre = RequestStatus::pending
+      and q.decisions = q.decisions@pre->append(q.decisions->last()))
+  post ClosedStays:
+    Request.allInstances@pre()->forAll(q | q.status@pre <> RequestStatus::pending implies
+      q.status = q.status@pre and q.amount = q.amount@pre and q.category = q.category@pre
+      and q.requester = q.requester@pre and q.assignee = q.assignee@pre)

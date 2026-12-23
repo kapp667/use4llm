@@ -1,0 +1,3 @@
+checked 4 invariants, 0 failures.
+checking invariant (3) `Floor::SafetyInvariant': FAILED.
+checked 4 invariants, 1 failure.

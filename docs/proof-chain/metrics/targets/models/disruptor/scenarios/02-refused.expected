@@ -1,0 +1,10 @@
+checked 7 invariants, 0 failures.
+Error: precondition false in operation call `Producer::publish(self:p)'.
+Error: precondition false in operation call `Consumer::beginRead(self:c1)'.
+Error: precondition false in operation call `Consumer::endRead(self:c1)'.
+Error: precondition false in operation call `Producer::beginWrite(self:p)'.
+Error: precondition false in operation call `Consumer::beginRead(self:c1)'.
+Error: precondition false in operation call `Producer::beginWrite(self:p)'.
+-> Tuple{p=3,c=Sequence{0,-1,-1},slots=Sequence{0,1,2,3},w=Sequence{Set{},Set{},Set{},Set{}},r=Sequence{Set{},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+-> Sequence{false,true,true,true} : Sequence(Boolean)
+checked 7 invariants, 0 failures.
