@@ -1,0 +1,78 @@
+@A(k="model") @B() @A(k="model")
+model Kinds
+@A(k="enum") @B() @A(k="enum")
+enum Colour { red, green }
+@A(k="datatype") @B() @A(k="datatype")
+dataType Point
+operations
+  Point(px : Integer, py : Integer)
+  @A(k="datatype-op") @B() @A(k="datatype-op")
+  sum() : Integer = self.px + self.py
+constraints
+  @A(k="datatype-inv") @B() @A(k="datatype-inv")
+  inv dti: self.px >= 0
+end
+@A(k="signal") @B() @A(k="signal")
+signal Sig
+attributes
+  @A(k="signal-attr") @B() @A(k="signal-attr")
+  a : Integer
+constraints
+  @A(k="signal-inv") @B() @A(k="signal-inv")
+  inv sigi: self.a > 0
+end
+@A(k="class") @B() @A(k="class")
+abstract class C
+attributes
+  @A(k="attr") @B() @A(k="attr")
+  n : Integer init: 0
+operations
+  @A(k="op") @B() @A(k="op")
+  q() : Integer = self.n
+    @A(k="post-inline") @B() @A(k="post-inline")
+    post r: result = self.n
+  @A(k="op-soil") @B() @A(k="op-soil")
+  s()
+  begin
+    self.n := 1
+  end
+    @A(k="pre-inline") @B() @A(k="pre-inline")
+    pre p: self.n = 0
+constraints
+  @A(k="class-inv") @B() @A(k="class-inv")
+  inv ci: self.n >= 0
+end
+class D
+end
+@A(k="assocclass") @B() @A(k="assocclass")
+associationclass AC between
+  @A(k="ac-end1") @B() @A(k="ac-end1")
+  C[*] role ac1
+  @A(k="ac-end2") @B() @A(k="ac-end2")
+  D[*] role ac2
+attributes
+  @A(k="ac-attr") @B() @A(k="ac-attr")
+  w : Integer
+operations
+  @A(k="ac-op") @B() @A(k="ac-op")
+  aq() : Integer = self.w
+constraints
+  @A(k="ac-inv") @B() @A(k="ac-inv")
+  inv aci: self.w > 0
+end
+@A(k="assoc") @B() @A(k="assoc")
+association R between
+  @A(k="end1") @B() @A(k="end1")
+  C[1] role r1
+  @A(k="end2") @B() @A(k="end2")
+  D[*] role r2
+end
+constraints
+context C
+  @A(k="ctx-inv") @B() @A(k="ctx-inv")
+  inv xi: self.n < 9
+context C::s()
+  @A(k="ctx-pre") @B() @A(k="ctx-pre")
+  pre cp: true
+  @A(k="ctx-post") @B() @A(k="ctx-post")
+  post cq: true

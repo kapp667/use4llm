@@ -25,8 +25,11 @@ import junit.framework.TestCase;
 import org.tzi.use.config.Options;
 import org.tzi.use.parser.ocl.OCLCompiler;
 import org.tzi.use.parser.use.USECompiler;
+import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MDataType;
 import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.mm.ModelFactory;
+import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.value.Value;
@@ -37,10 +40,13 @@ import org.tzi.use.util.SuffixFileFilter;
 
 import java.io.*;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -155,6 +161,173 @@ public class USECompilerTest extends TestCase {
                 System.err.println(e.getMessage());
             }
         }
+    }
+
+    public void testRepeatedAnnotationNameIsRefused() {
+        assertRefused("name.use", """
+                model Name
+                @view(colour="red") @view(colour="blue") @doc() @view()
+                class Lamp
+                attributes
+                  lit : Boolean
+                end
+                """,
+                "name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.",
+                "name.use:2:49: Annotation `@view' is repeated. An element takes each annotation once.");
+    }
+
+    public void testRepeatedAnnotationKeyIsRefused() {
+        assertRefused("key.use", """
+                model Key
+                class Lamp
+                attributes
+                  @view(colour="red", size="2", colour="red")
+                  lit : Boolean
+                end
+                """,
+                "key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.");
+
+        // different values are refused like equal ones
+        assertRefused("key.use", """
+                model Key
+                class Lamp
+                attributes
+                  @view(colour="red", colour="blue")
+                  lit : Boolean
+                end
+                """,
+                "key.use:4:22: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.");
+
+        // two copies of the same annotation are a repeated name
+        assertRefused("key.use", """
+                model Key
+                class Lamp
+                attributes
+                  @tla(a="1") @tla(a="1")
+                  lit : Boolean
+                end
+                """,
+                "key.use:4:15: Annotation `@tla' is repeated. An element takes each annotation once.");
+    }
+
+    /** The model repeats an annotation at each of the 27 places where the grammar accepts one. */
+    public void testRepeatedAnnotationNameIsRefusedOnEveryKindOfElement() throws IOException {
+        assertRefusedAsListed("kinds-repeat");
+    }
+
+    /** The model repeats a key in an annotation at each of the 27 places where the grammar accepts one. */
+    public void testRepeatedAnnotationKeyIsRefusedOnEveryKindOfElement() throws IOException {
+        assertRefusedAsListed("kinds-repeatkey");
+    }
+
+    public void testAnnotationNamesAndKeysThatDifferInCaseAreKept() {
+        MModel model = assertAccepted("""
+                model Valid
+                @view(colour="red") @Doc(text="a") @doc(text="b")
+                class Lamp
+                end
+                @view(colour="red", Colour="blue")
+                class Room
+                end
+                """);
+
+        MClass lamp = model.getClass("Lamp");
+        assertEquals(Set.of("view", "Doc", "doc"), lamp.getAllAnnotations().keySet());
+        assertEquals("a", lamp.getAnnotationValue("Doc", "text"));
+        assertEquals("b", lamp.getAnnotationValue("doc", "text"));
+        assertEquals(Map.of("colour", "red", "Colour", "blue"),
+                model.getClass("Room").getAnnotation("view").getValues());
+    }
+
+    public void testSameAnnotationOnDifferentElementsIsKept() {
+        MModel model = assertAccepted("""
+                model Valid
+                dataType Point
+                operations
+                  Point(px : Integer)
+                  @view(colour="datatype operation")
+                  twice() : Integer = self.px + self.px
+                end
+                @view(colour="datatype")
+                dataType Empty
+                end
+                @view(colour="signal")
+                signal Ping
+                attributes
+                  @view(colour="signal attribute")
+                  a : Integer
+                end
+                @view(colour="class") @doc(colour="same key")
+                class Lamp
+                attributes
+                  @view(colour="lit")
+                  lit : Boolean
+                  @view(colour="dim")
+                  dim : Boolean
+                end
+                """);
+
+        MClass lamp = model.getClass("Lamp");
+        assertEquals("class", lamp.getAnnotationValue("view", "colour"));
+        assertEquals("same key", lamp.getAnnotationValue("doc", "colour"));
+        assertEquals("lit", lamp.attribute("lit", false).getAnnotationValue("view", "colour"));
+        assertEquals("dim", lamp.attribute("dim", false).getAnnotationValue("view", "colour"));
+
+        // `info model' prints neither data types nor signals, so they are read from the model
+        MDataType point = model.getDataType("Point");
+        assertEquals("datatype operation", point.operation("twice", false).getAnnotationValue("view", "colour"));
+        assertEquals("datatype", model.getDataType("Empty").getAnnotationValue("view", "colour"));
+        MSignal ping = model.getSignal("Ping");
+        assertEquals("signal", ping.getAnnotationValue("view", "colour"));
+        assertEquals("signal attribute", ping.getAttribute("a").getAnnotationValue("view", "colour"));
+    }
+
+    public void testEmptyAnnotationIsKept() {
+        MModel model = assertAccepted("""
+                model Valid
+                @doc()
+                class Lamp
+                end
+                """);
+
+        assertNotNull("@doc", model.getClass("Lamp").getAnnotation("doc"));
+        assertEquals(Map.of(), model.getClass("Lamp").getAnnotation("doc").getValues());
+    }
+
+    private void assertRefused(String fileName, String source, String... errors) {
+        assertRefused(fileName, source, List.of(errors));
+    }
+
+    /** Compiles {@code annotations/<name>.use} and expects the errors of {@code annotations/<name>.fail}. */
+    private void assertRefusedAsListed(String name) throws IOException {
+        File folder = new File(TEST_PATH, "annotations");
+        assertRefused(name + ".use",
+                Files.readString(new File(folder, name + ".use").toPath()),
+                Files.readAllLines(new File(folder, name + ".fail").toPath()));
+    }
+
+    private void assertRefused(String fileName, String source, List<String> errors) {
+        StringWriter actual = new StringWriter();
+        MModel model = compileText(fileName, source, actual);
+
+        assertEquals(errors, actual.toString().lines().toList());
+        assertNull("a refused model", model);
+    }
+
+    private MModel assertAccepted(String source) {
+        StringWriter errors = new StringWriter();
+        MModel model = compileText("valid.use", source, errors);
+
+        assertEquals("", errors.toString());
+        assertNotNull("model", model);
+        return model;
+    }
+
+    private MModel compileText(String fileName, String source, StringWriter errors) {
+        return USECompiler.compileSpecification(
+                new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8)),
+                fileName, new File(TEST_PATH, fileName).toURI(),
+                new PrintWriter(errors, true), new ModelFactory());
     }
 
     public void testExpression() throws IOException {

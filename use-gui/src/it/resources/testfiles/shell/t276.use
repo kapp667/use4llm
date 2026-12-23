@@ -1,0 +1,26 @@
+@view(colour="red") @Doc(text="a")
+model Valid
+
+@view(colour="red", Colour="blue") @doc()
+associationclass Pair between
+  @view(colour="red")
+  Lamp[*] role l
+  @view(colour="red")
+  Room[*] role r
+end
+
+@view(colour="green")
+class Lamp
+attributes
+  @view(colour="red") lit : Boolean
+  @view(colour="red") dim : Boolean
+operations
+  @view(colour="red") on() : Boolean = lit
+    @view(colour="red") post p: true
+constraints
+  @view(colour="red") inv i: true
+end
+
+@view(colour="green")
+class Room
+end
