@@ -1,0 +1,74 @@
+name: Model status
+
+# Runs every USE model of the checkout through USE, the ModelValidator, Filmstrip and the TLA+ plugin, and commits the
+# verdicts and their history to the branch model-status. Started by a dispatch only. The setup steps are those of job
+# full in full.yml; the reasons for each step are there.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model-status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      issues: write
+    # One run at a time, so that two runs do not race for the branch.
+    concurrency:
+      group: model-status
+      cancel-in-progress: false
+    container:
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The sandbox needs the privileges of a container that may create namespaces.
+      options: --privileged
+    steps:
+      - name: Install the tools that checkout and the Bazelisk download need
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl git unzip
+
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: TLA+
+          fetch-depth: 0
+
+      - name: Trust the checkout for git in the container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # Restore only: a run that writes a cache would hand its results to the next pull request.
+      - name: Restore the Bazel disk and repository caches
+        uses: actions/cache/restore@v4.2.3
+        with:
+          path: |
+            /var/cache/bazel/disk
+            /var/cache/bazel/repo
+          key: bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'build/*_install.json', '.bazelrc') }}-
+            bazel-${{ runner.os }}-168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391-
+
+      - name: Install the pinned Bazelisk as bazel
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/bazelisk" \
+            "https://github.com/bazelbuild/bazelisk/releases/download/v1.26.0/bazelisk-linux-amd64"
+          echo "6539c12842ad76966f3d493e8f80d67caa84ec4a000e220d5459833c967c12bc  $RUNNER_TEMP/bazelisk" | sha256sum --check --strict
+          install -m 0755 "$RUNNER_TEMP/bazelisk" /usr/local/bin/bazel
+
+      # Sets skip=true when the branch already reports HEAD, so that the two steps below do not run.
+      - name: Read the branch model-status
+        id: prior
+        run: bazel run --config=ci //tools/model_status:publish -- prepare --out "$RUNNER_TEMP/model-status"
+
+      - name: Run every model
+        if: steps.prior.outputs.skip != 'true'
+        run: bazel run --config=ci //tools/model_status -- --out "$RUNNER_TEMP/model-status"
+
+      # The push writes to the branch and opens or comments on an issue. The token needs both permissions above.
+      - name: Commit and push the two files
+        if: steps.prior.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bazel run --config=ci //tools/model_status:publish -- publish --out "$RUNNER_TEMP/model-status"
