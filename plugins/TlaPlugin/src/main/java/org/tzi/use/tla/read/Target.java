@@ -10,7 +10,8 @@ record Target(Kind kind, String element, MClass cls, MOperation op, MClassInvari
 	enum Kind {
 		MODEL("the model"), CLASS("a class"), OPERATION("an operation without result"), QUERY("a query"),
 		INVARIANT("an invariant"), ATTRIBUTE("an attribute"), PRECONDITION("a precondition"), POSTCONDITION("a postcondition"),
-		ASSOCIATION("an association"), ASSOCIATION_END("an association end"), ENUMERATION("an enumeration");
+		ASSOCIATION("an association"), ASSOCIATION_END("an association end"), ENUMERATION("an enumeration"),
+		DATA_TYPE("a data type or its members"), SIGNAL("a signal or its attributes");
 
 		private final String text;
 

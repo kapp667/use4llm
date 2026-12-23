@@ -25,7 +25,7 @@ import org.tzi.use.tla.support.UseShell.Run;
  * process table.
  */
 class TimeoutShellTest {
-	private static final String USAGE = "usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] <outDir>";
+	private static final String USAGE = "usage: tla [-check] [-tlc <jar>] [-timeout <seconds>] [-expect <file>] <outDir>";
 
 	private static Path model(String name) throws IOException {
 		Path cwd = Env.tempDir("timeout-" + name);
@@ -73,7 +73,7 @@ class TimeoutShellTest {
 		Path cwd = model.getParent();
 		String command = "tla -check " + option + " -tlc " + Env.tlcJar() + " out";
 		Run loud = UseShell.run(cwd, Optional.of(model), false, command);
-		assertEquals(1, loud.matching("tla: TLA_USAGE -: " + USAGE).size(), loud.transcript());
+		assertEquals(1, loud.matching(USAGE).size(), loud.transcript());
 		assertEquals(4, UseShell.exitCode(model.getParent(), model, command));
 		assertEquals(0, count(cwd), "a usage error writes no spec");
 	}

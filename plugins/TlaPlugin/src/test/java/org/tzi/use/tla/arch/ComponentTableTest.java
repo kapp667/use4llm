@@ -19,7 +19,7 @@ class ComponentTableTest {
 		assertEquals(7, rows.size());
 		assertEquals(Set.of("org.tzi.use.tla.read.ModelReader", "org.tzi.use.tla.core.TlaGenerator",
 				"org.tzi.use.tla.store.SpecWriter", "org.tzi.use.tla.tlc.TlcRunner"), row(rows, "shell").portsUsed());
-		assertEquals(Set.of("org.tzi.use.runtime..", "org.tzi.use.main..", "org.tzi.use.util.Log"), row(rows, "shell").mayUse());
+		assertEquals(Set.of("org.tzi.use.runtime..", "org.tzi.use.main..", "org.tzi.use.util.Log", "org.tzi.use.util.USEWriter"), row(rows, "shell").mayUse());
 		assertEquals(Set.of("org.tzi.use.uml..", "org.tzi.use.main..", "com.google.common.base.Optional"), row(rows, "read").mayUse());
 		assertEquals("org.tzi.use.tla.read", row(rows, "read").pkg());
 		assertEquals(Set.of("org.tzi.use.tla.read.slice.Slicer"), row(rows, "read").portsUsed());

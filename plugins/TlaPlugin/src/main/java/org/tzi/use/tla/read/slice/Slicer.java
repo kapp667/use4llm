@@ -370,7 +370,7 @@ public final class Slicer {
 		Map<String, InvariantSettings> invariants = new LinkedHashMap<>(s.invariants());
 		invariants.keySet().removeIf(removedInvariants::contains);
 		ModelSettings model = s.model();
-		return new Settings(model, classes, ops, invariants, s.properties());
+		return new Settings(model, classes, ops, invariants, s.properties(), s.otherAnnotations());
 	}
 
 	/**

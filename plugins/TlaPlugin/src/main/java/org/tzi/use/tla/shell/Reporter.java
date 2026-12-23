@@ -13,35 +13,55 @@ import org.tzi.use.tla.api.RefusalCode;
 import org.tzi.use.tla.api.TlcVerdict;
 import org.tzi.use.tla.api.VerdictOutcome;
 import org.tzi.use.util.Log;
+import org.tzi.use.util.USEWriter;
 
 /** The one module that writes to the console. */
 final class Reporter {
 	private Reporter() {
 	}
 
+	/**
+	 * Prints one error line, also in a -q run, which drops everything written to System.err. The exit status alone
+	 * does not tell a CI job what went wrong, and a usage error writes no verdict file.
+	 */
+	private static void visible(Runnable line) {
+		USEWriter writer = USEWriter.getInstance();
+		boolean quiet = writer.isQuietMode();
+		writer.setQuietMode(false);
+		try {
+			line.run();
+		} finally {
+			writer.setQuietMode(quiet);
+		}
+	}
+
+	private static void error(String line, int status) {
+		visible(() -> Log.error(line, status));
+	}
+
 	static void refusals(List<Refusal> refusals) {
 		for (Refusal r : refusals) {
 			VerdictOutcome outcome = r.code() == RefusalCode.TLC_TIMEOUT ? VerdictOutcome.TIMEOUT : VerdictOutcome.REFUSED;
-			Log.error("tla: " + r.code() + " " + r.site().element() + ": " + r.message(), outcome.status());
+			error("tla: " + r.code() + " " + r.site().element() + ": " + r.message(), outcome.status());
 		}
 	}
 
 	static void internal(String stage, Throwable error) {
-		Log.error("tla: INTERNAL_ERROR " + stage + ": " + (error instanceof PluginError ? error.getMessage() : error.toString()));
+		visible(() -> Log.error("tla: INTERNAL_ERROR " + stage + ": " + (error instanceof PluginError ? error.getMessage() : error.toString())));
 	}
 
 	static void verdict(TlcVerdict verdict, VerdictOutcome outcome) {
 		int status = outcome.status();
 		if (verdict instanceof InvariantViolated v) {
-			Log.error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps", status);
+			error("tla: INVARIANT_VIOLATED " + v.name() + " after " + Math.max(0, v.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof AssumptionFalse a) {
-			Log.error("tla: ASSUMPTION_FALSE " + a.name(), status);
+			error("tla: ASSUMPTION_FALSE " + a.name(), status);
 		} else if (verdict instanceof org.tzi.use.tla.api.PropertyViolated p) {
-			Log.error("tla: PROPERTY_VIOLATED " + String.join(", ", p.names()) + " after " + Math.max(0, p.trace().size() - 1) + " steps", status);
+			error("tla: PROPERTY_VIOLATED " + String.join(", ", p.names()) + " after " + Math.max(0, p.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof org.tzi.use.tla.api.Deadlock d) {
-			Log.error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps", status);
+			error("tla: DEADLOCK after " + Math.max(0, d.trace().size() - 1) + " steps", status);
 		} else if (verdict instanceof EvaluationError e) {
-			Log.error("tla: EVALUATION_ERROR " + e.message(), status);
+			error("tla: EVALUATION_ERROR " + e.message(), status);
 		}
 	}
 
@@ -56,9 +76,16 @@ final class Reporter {
 		System.out.println("tla: slice " + slice.text());
 	}
 
+	/** The annotations of other tools, so that a reader sees each annotation that the plugin did not read. */
+	static void otherAnnotations(List<String> annotations) {
+		if (!annotations.isEmpty()) {
+			System.out.println("tla: other annotations " + names(annotations));
+		}
+	}
+
 	/** A spec written for a slice that is not whole: status 3. */
 	static void generatedPartial(org.tzi.use.tla.api.Slice slice) {
-		Log.error("tla: GENERATED_PARTIAL the spec leaves out " + names(outside(slice)), VerdictOutcome.GENERATED_PARTIAL.status());
+		error("tla: GENERATED_PARTIAL the spec leaves out " + names(outside(slice)), VerdictOutcome.GENERATED_PARTIAL.status());
 	}
 
 	/** A partial pass: status 3, naming each element that the run did not cover and that -expect, if given, does not name. */
@@ -70,7 +97,7 @@ final class Reporter {
 			left.addAll(outside(slice));
 			scope.neverEnabled().stream().map(Object::toString).filter(e -> !left.contains(e)).forEach(left::add);
 		}
-		Log.error("tla: PARTIAL_PASS the run did not cover " + names(left), VerdictOutcome.PARTIAL_PASS.status());
+		error("tla: PARTIAL_PASS the run did not cover " + names(left), VerdictOutcome.PARTIAL_PASS.status());
 	}
 
 	/** An entry of the -expect file that the run covers: a plain line, which sets no status. */

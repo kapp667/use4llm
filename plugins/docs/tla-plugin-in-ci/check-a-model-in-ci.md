@@ -48,7 +48,7 @@ It prints the verdict file, then one line:
 PASS: models/booking.use: 5 distinct states; checked: NotOversold, NotNegative
 ```
 
-Read what `checked` names: the invariants, the temporal properties, and `deadlock` when TLC looks for it. USE ignores a misspelled annotation name, such as `@tal(property="eventually")`. The check still passes, and only this list shows that the property is missing. The job also stays green when a change weakens the check: a deleted invariant, fewer objects, smaller constants or a longer expect file.
+Read what `checked` names: the invariants, the temporal properties, and `deadlock` when TLC looks for it. The plugin refuses a misspelled annotation name, such as `@tal(property="eventually")`, with the code `SETTING_NOT_READ`. It leaves the annotations of other tools alone and lists them in `other_annotations` in the verdict file. A setting with several typing errors, such as `@atl(property="evntually")`, can end up in that list, and the check still passes. Look there when `checked` lacks a property. The job also stays green when a change weakens the check: a deleted invariant, fewer objects, smaller constants or a longer expect file.
 
 The four example models show the outcomes that you meet first:
 
@@ -62,7 +62,7 @@ The four example models show the outcomes that you meet first:
 
 TLC stops after 300 seconds. To change the limit, set `TIME_LIMIT` to a number of seconds.
 
-The script wraps this USE command. The path of the TLC jar must be absolute:
+The script wraps this USE command. The command gives the TLC jar by its absolute path, which works from any folder:
 
 ```sh
 printf 'tla -check -tlc "%s" -timeout 300 out/raw\n' "$PWD/tools/tla2tools.jar" > out/raw.txt
@@ -176,7 +176,7 @@ If you write your own script, keep the conditions that `check-model.sh` requires
 | `generated_partial` | 3 | As `generated`, and part of the model was left out | Add `-check` |
 | `refused` | 4 | The plugin gives no verdict on the model | [Read the refusal](#resolve-a-refusal) |
 | `timeout` | 5 | TLC reached the time limit | [Make the model smaller](#resolve-a-timeout) |
-| `assumption_false` | 10 | TLC found an `assume` false that USE accepted | [Report it](#report-a-plugin-defect) |
+| `assumption_false` | 10 | TLC found an `assume` false. USE's `constants` command keeps no value that makes an `assume` false, so the plugin translated the `assume` wrongly | [Report it](#report-a-plugin-defect) |
 | `deadlock` | 11 | A state has no next step. A model with only `step` settings needs `checkDeadlock="true"` for this check | [Read the counterexample](#read-a-counterexample) |
 | `invariant_violated` | 12 | A reachable state breaks an invariant | [Read the counterexample](#read-a-counterexample) |
 | `property_violated` | 13 | A run breaks a temporal property | [Read the counterexample](#read-a-counterexample) |
@@ -185,8 +185,8 @@ If you write your own script, keep the conditions that `check-model.sh` requires
 USE can also fail outside the check. The script then runs USE again without `-q` and prints its output, which gives the reason:
 
 - **Exit status 1, no verdict file.** USE cannot parse the model.
-- **Exit status 4, no verdict file.** USE did not accept the `tla` line, for example because `TIME_LIMIT` is not a positive number.
-- **Exit status 2, with another outcome in the verdict file.** USE rejected `CONSTANTS`. When a value makes an `assume` false, the outcome is `refused` with the code `CONSTANTS_UNSET`.
+- **Exit status 4, no verdict file.** The plugin refused the `tla` line. The output of both runs holds its `TLA_USAGE` line, which quotes the word that the plugin could not read. For example, `-timeout abc is not an integer of at least 1` means that `TIME_LIMIT` is `abc`.
+- **Exit status 2, with another `exit_status` in the verdict file.** USE rejected `CONSTANTS`, for example because a value makes an `assume` false, and set no constant. USE then exits 2, whatever the plugin reports. The verdict file gives the outcome of the `tla` line alone: `refused` with `exit_status` 4 and the code `CONSTANTS_UNSET`, or `pass` with `exit_status` 0 when the model declares no constants.
 
 ### Read the verdict file
 
@@ -214,13 +214,13 @@ jq . out/booking-price/tla-verdict.json
 		{"kind": "class", "element": "Show", "status": "translated"},
 		{"kind": "attribute", "element": "Show::seats", "status": "translated"},
 		{"kind": "attribute", "element": "Show::sold", "status": "translated"},
-		{"kind": "attribute", "element": "Show::price", "status": "removed", "code": "REAL_TYPE"},
+		{"kind": "attribute", "element": "Show::price", "status": "removed", "code": "REAL_TYPE", "message": "type Real of Show::price is not supported."},
 		{"kind": "operation", "element": "Show::book", "status": "translated"},
 		{"kind": "operation", "element": "Show::cancel", "status": "translated"},
-		{"kind": "operation", "element": "Show::reprice", "status": "removed", "code": "UNKNOWN_OPERATION"},
+		{"kind": "operation", "element": "Show::reprice", "status": "removed", "code": "UNKNOWN_OPERATION", "message": "operation *(Real, Real) is not supported."},
 		{"kind": "invariant", "element": "Show::NotOversold", "status": "translated"},
 		{"kind": "invariant", "element": "Show::NotNegative", "status": "translated"},
-		{"kind": "invariant", "element": "Show::PricePositive", "status": "removed", "code": "UNKNOWN_OPERATION"}
+		{"kind": "invariant", "element": "Show::PricePositive", "status": "removed", "code": "UNKNOWN_OPERATION", "message": "operation >(Real, Real) is not supported."}
 	],
 	"never_enabled": []
 }
@@ -229,6 +229,7 @@ jq . out/booking-price/tla-verdict.json
 - `slice` gives every element of the model one status. Only a `translated` element was checked.
 - `never_enabled` names the steps that never ran, for example because a precondition is always false.
 - `violated` and `steps` name what a violation broke and count the steps that lead to it.
+- `message` of a removed element gives the reason for its `code`.
 - `refusals` gives the `code`, `site` and `message` of each refusal.
 
 [Outcomes and the verdict file](../../../p2p/tla-plugin/shape.md#outcomes-and-the-verdict-file) defines every field.
@@ -269,7 +270,7 @@ The `FAIL` line names each element that was not checked. For each one, choose a 
 
 - **Fix the model.** Find the cause with the `code` of the element:
 	- `UNKNOWN_MODEL_ELEMENT` most often means a missing `objects` or `param_` setting.
-	- `UNKNOWN_EXPRESSION` and `UNKNOWN_OPERATION` mean that the plugin does not translate an expression in the element. The verdict does not say which one. Shorten the element until its status is `translated`, then write the removed part in another way.
+	- `UNKNOWN_EXPRESSION` and `UNKNOWN_OPERATION` mean that the plugin does not translate an expression in the element. The `message` of the element names the operation or the kind of expression. Write that part in another way.
 	- Any other code names the construct. For `REAL_TYPE`, store an amount in cents as an `Integer`.
 	- `depends` instead of `code` names another element. Fix that one first.
 - **Accept the gap.** Write one element per line in an expect file, spelled as in the verdict file, and pass the file as the second argument.

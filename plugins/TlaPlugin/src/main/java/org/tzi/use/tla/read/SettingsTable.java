@@ -1,10 +1,13 @@
 package org.tzi.use.tla.read;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.tzi.use.tla.api.ActionConstraint;
 import org.tzi.use.tla.api.Always;
 import org.tzi.use.tla.api.At;
@@ -21,6 +24,7 @@ import org.tzi.use.tla.api.View;
 import org.tzi.use.tla.read.SettingsDraft.OpDraft;
 import org.tzi.use.tla.read.Target.Kind;
 import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.mm.MOperation;
 import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.ocl.type.MapType;
@@ -142,6 +146,49 @@ final class SettingsTable {
 		row.rule().apply(d, t, key, arg, value);
 	}
 
+	/**
+	 * The known key of this element that key names and whose row takes the value: key itself, else a key that is near
+	 * to it. For a row with a prefix, only the prefix may differ.
+	 */
+	static Optional<String> known(MModel model, Target t, String key, String value) {
+		Stream<String> near = ROWS.stream().filter(r -> r.kind() == t.kind()).flatMap(r -> {
+			if (!r.prefixed()) {
+				return near(key, r.key()) ? Stream.of(r.key()) : Stream.empty();
+			}
+			int n = r.key().length();
+			return IntStream.rangeClosed(n - 1, Math.min(n + 1, key.length())).filter(i -> near(key.substring(0, i), r.key()))
+					.mapToObj(i -> r.key() + key.substring(i));
+		});
+		return Stream.concat(Stream.of(key), near).filter(k -> accepts(model, t, k, value)).findFirst();
+	}
+
+	/** Whether the two words, in lower case, are equal or differ by one letter or by one swap of two neighbors. */
+	static boolean near(String first, String second) {
+		String a = first.toLowerCase(Locale.ROOT);
+		String b = second.toLowerCase(Locale.ROOT);
+		int i = 0;
+		while (i < a.length() && i < b.length() && a.charAt(i) == b.charAt(i)) {
+			i++;
+		}
+		String x = a.substring(i);
+		String y = b.substring(i);
+		String dropX = x.isEmpty() ? x : x.substring(1);
+		String dropY = y.isEmpty() ? y : y.substring(1);
+		boolean swap = x.length() > 1 && y.length() > 1 && x.charAt(0) == y.charAt(1) && x.charAt(1) == y.charAt(0)
+				&& x.substring(2).equals(y.substring(2));
+		return dropX.equals(dropY) || dropX.equals(y) || x.equals(dropY) || swap;
+	}
+
+	/** Whether the plugin would take this key with this value on this element without a refusal. */
+	private static boolean accepts(MModel model, Target t, String key, String value) {
+		SettingsDraft probe = new SettingsDraft(model);
+		if (t.op() != null) {
+			probe.operation(t.cls(), t.op());
+		}
+		apply(probe, t, key, value);
+		return !probe.refused();
+	}
+
 	// ---- shared helpers ----
 
 	private static void bad(SettingsDraft d, Target t, String key, String value, String expected) {
@@ -207,7 +254,13 @@ final class SettingsTable {
 	// ---- model rows ----
 
 	private static void init(SettingsDraft d, Target t, String key, String arg, String value) {
-		resolve(d, t, key, value, false, false).ifPresent(ref -> d.init = ref);
+		resolve(d, t, key, value, false, false).ifPresent(ref -> {
+			if (d.model.getClass(ref.cls().name()).operation(ref.name(), true).hasStatement()) {
+				d.init = ref;
+			} else {
+				d.refuse(RefusalCode.SETTING_UNRESOLVED, t.element(), key, value, "an operation with a body");
+			}
+		});
 	}
 
 	private static void invariants(SettingsDraft d, Target t, String key, String arg, String value) {

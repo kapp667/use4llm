@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,6 +84,8 @@ final class SettingsDraft {
 	final Map<String, OpDraft> ops = new LinkedHashMap<>();
 	final Map<String, InvariantSettings> invariants = new LinkedHashMap<>();
 	final List<TemporalProperty> properties = new ArrayList<>();
+	/** The annotations of other tools, as "@name on element". An association class is walked twice and listed once. */
+	final Set<String> otherAnnotations = new LinkedHashSet<>();
 	private final List<Refusal> refusals = new ArrayList<>();
 	private Map<ClassRef, ClassSettings> builtClasses = Map.of();
 	private Map<OpRef, OpRole> builtOps = Map.of();
@@ -93,6 +96,10 @@ final class SettingsDraft {
 
 	void refuse(RefusalCode code, String element, Object... args) {
 		refusals.add(Refusal.of(code, Site.of(element), args));
+	}
+
+	boolean refused() {
+		return !refusals.isEmpty();
 	}
 
 	void operation(MClass cls, MOperation op) {
@@ -215,7 +222,7 @@ final class SettingsDraft {
 	Settings settings() {
 		ModelSettings m = new ModelSettings(Optional.ofNullable(init), InvariantScope.EVERY_STATE, domains, bounds,
 				Optional.ofNullable(reduction), Optional.ofNullable(checkDeadlock));
-		return new Settings(m, builtClasses, builtOps, invariants, properties);
+		return new Settings(m, builtClasses, builtOps, invariants, properties, List.copyOf(otherAnnotations));
 	}
 
 	void invariantAt(Target target, At at) {

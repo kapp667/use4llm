@@ -1,5 +1,5 @@
 case	model	cmds	require	forbid
-init	real	init.cmd	checked 20 invariants in [0-9.]+s, 0 failures\.;;-> 7 : Integer;;-> 72 : Integer;;-> 14 : Integer;;-> 2 : Integer	FAILED
+init	real	init.cmd	checked 20 invariants in [0-9.]+s, 0 failures\.;;-> 7 : Integer;;-> 73 : Integer;;-> 14 : Integer;;-> 2 : Integer	FAILED
 steps	real	steps.cmd	checked 20 invariants in [0-9.]+s, 0 failures\.;;-> Bag\{'4','false','refused'\} : Bag\(String\);;-> Bag\{'0','done','true'\} : Bag\(String\)	FAILED
 sat	no-r14+no-r10-usage	mv-sat.cmd	INFO: SATISFIABLE;;Component +: +3;;Uses +: +2;;checked 20 invariants in [0-9.]+s, 0 failures\.	FAILED;;UNSATISFIABLE
 unsat	no-r14+no-r10-usage	mv-unsat.cmd	INFO: UNSATISFIABLE	INFO: SATISFIABLE

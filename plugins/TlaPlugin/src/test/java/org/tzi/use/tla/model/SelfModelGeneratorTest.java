@@ -80,7 +80,7 @@ class SelfModelGeneratorTest {
 
 	@Test
 	void aHelpTextWithAnAmpersandIsEscapedInThePluginXml() {
-		Path model = Generated.editedModel(t -> t.replace("[-timeout <seconds>] <outDir>'", "[-timeout <seconds>] <outDir> & more'"));
+		Path model = Generated.editedModel(t -> t.replace("[-timeout <seconds>] [-expect <file>] <outDir>'", "[-timeout <seconds>] [-expect <file>] <outDir> & more'"));
 		Generated.Run run = Generated.generate(model, Env.tempDir("escape"));
 		assertEquals(0, run.exit(), () -> "stderr: " + run.stderr());
 		assertTrue(run.file("useplugin.xml").contains("&lt;outDir&gt; &amp; more\""), run.file("useplugin.xml"));

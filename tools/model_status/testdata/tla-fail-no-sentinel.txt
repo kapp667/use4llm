@@ -1,6 +1,6 @@
 USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
 run.cmd> tla out
-Error: tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first
+Error: tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command, which sets none when it reports an error
 run.cmd> ? 'END-OF-RUN'
 Error: The model constants N, K have no values. Give them first with the command `constants'.
 run.cmd> 

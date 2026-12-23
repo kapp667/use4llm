@@ -44,7 +44,7 @@ class ModelReaderTest {
 		Refusal r = Out.onlyRefusal(ReadTestPort.read(Optional.of(model), new NoConstants(), Set.of()));
 		assertEquals(RefusalCode.CONSTANTS_UNSET, r.code());
 		assertEquals("ConstProbe", r.site().element());
-		assertEquals("constants without values: N, K. Set them with the constants command first", r.message());
+		assertEquals("constants without values: N, K. Set them with the constants command, which sets none when it reports an error", r.message());
 	}
 
 	@Test
@@ -52,7 +52,7 @@ class ModelReaderTest {
 		var model = Models.compile(TWO_CONSTANTS);
 		Refusal r = Out.onlyRefusal(Source.of(Optional.of(model), new Valued(Map.of("A", IntegerValue.valueOf(1))), Set.of()));
 		assertEquals(RefusalCode.CONSTANTS_UNSET, r.code());
-		assertEquals("constants without values: B. Set them with the constants command first", r.message());
+		assertEquals("constants without values: B. Set them with the constants command, which sets none when it reports an error", r.message());
 	}
 
 	@Test

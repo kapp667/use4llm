@@ -8,7 +8,7 @@
 set -euo pipefail
 
 use=tools/use-7.5.0/bin/use
-jar="$PWD/tools/tla2tools.jar"   # TLC runs in another folder, so its path is absolute
+jar="$PWD/tools/tla2tools.jar"   # absolute, because older versions of the plugin accept no relative path
 
 if [ $# -lt 1 ] || [ $# -gt 2 ] || [[ $1 != *.use ]] || [[ ${2-.expect} != *.expect ]]; then
 	echo "usage: ./check-model.sh <model>.use [<name>.expect]" >&2
@@ -41,8 +41,9 @@ status=0
 
 if [ -f "$verdict" ]; then jq . "$verdict" || true; fi
 
-# With -q, USE hides its own errors. When the verdict does not explain the status, a second run prints
-# them. It writes to a temporary folder, so out/ keeps the files of the first run.
+# With -q, USE hides its own errors, and older versions of the plugin hide theirs too. When the verdict does
+# not explain the status, a second run without -q prints them all. It writes to a temporary folder, so out/
+# keeps the files of the first run.
 if ! jq -e --argjson status "$status" '.exit_status == $status' "$verdict" >/dev/null 2>&1; then
 	again=$(mktemp -d)
 	commands "$again" > "$again/commands.txt"
