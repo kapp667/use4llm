@@ -1,0 +1,8 @@
+model Repeated
+
+@view(colour="red") @view(colour="blue") @doc() @view()
+class Lamp
+attributes
+  @view(colour="red", size="2", colour="red")
+  lit : Boolean
+end

@@ -1,0 +1,7 @@
+-- Two imported files declare a constant of the same name. One value cannot stand for both.
+import A from "imports/t294_a.use"
+import B from "imports/t294_b.use"
+model t294
+
+class Z
+end

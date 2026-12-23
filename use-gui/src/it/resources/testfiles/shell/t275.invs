@@ -1,0 +1,2 @@
+context Lamp
+  @view(a="1") @view(a="2") inv extra: true

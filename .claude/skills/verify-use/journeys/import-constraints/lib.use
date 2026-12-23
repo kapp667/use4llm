@@ -1,0 +1,9 @@
+model Lib
+class P
+attributes
+  n : Integer
+end
+class A < P
+end
+constraints
+context P inv pos: self.n > 0

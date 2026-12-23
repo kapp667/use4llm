@@ -18,9 +18,15 @@
 package org.tzi.use.uml.mm;
 
 import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
+import org.tzi.use.uml.ocl.expr.Expression;
 import org.tzi.use.uml.ocl.type.EnumType;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,6 +40,7 @@ public class MImportedModel extends MModelElementImpl {
     private final MModel model;
     private final Boolean isWildcard;
     private final Set<String> elementIdentifiers;
+    private ImportedInstances instances;
 
     public MImportedModel(MModel model, Boolean isWildcard, Set<String> elementIdentifiers) {
         super(model.name());
@@ -214,10 +221,7 @@ public class MImportedModel extends MModelElementImpl {
      */
     public Collection<MAssociation> getAssociations() {
         return model.associations().stream()
-                .filter(c -> isElementImported(c.name()) &&
-                        c.associationEnds().stream()
-                                .allMatch(ae -> getClass(ae.cls().name()) != null
-                                && isElementImported(ae.cls().name())))
+                .filter(c -> isElementImported(c.name()) && missingEnd(c) == null)
                 .toList();
     }
 
@@ -229,15 +233,17 @@ public class MImportedModel extends MModelElementImpl {
      * @return the MAssociation object with the specified name if it meets the criteria, otherwise null
      */
     public MAssociation getAssociation(String name) {
-        if (isWildcard || elementIdentifiers.contains(name)) {
-            return model.associations().stream()
-                    .filter(c -> c.name().equals(name)
-                            && c.associationEnds().stream()
-                            .allMatch(ae -> getClass(ae.cls().name()) != null
-                                    && isElementImported(ae.cls().name())))
-                    .findFirst().orElse(null);
-        }
-        return null;
+        return getAssociations().stream().filter(c -> c.name().equals(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * Returns the class of the first association end that this import does not bring in, or null if it brings in
+     * the class of every end. An end can be a class that the imported file imports itself. Such a class is not
+     * part of this import.
+     */
+    public MClass missingEnd(MAssociation association) {
+        return association.associationEnds().stream().map(MAssociationEnd::cls)
+                .filter(c -> c.model() != model || !isElementImported(c.name())).findFirst().orElse(null);
     }
 
     /**
@@ -250,24 +256,72 @@ public class MImportedModel extends MModelElementImpl {
      */
     public MAssociationClass getAssociationClass(String name) {
         MClass cls = getClass(name);
-        if (cls instanceof MAssociationClass associationClass) {
-            if (associationClass.associationEnds().stream().allMatch(ae -> getClass(ae.cls().name()) != null
-                            && isElementImported(ae.cls().name()))) {
-                return associationClass;
-            }
-        }
-        return null;
+        return cls instanceof MAssociationClass c && missingEnd(c) == null ? c : null;
     }
 
     /**
-     * Returns a collection of class invariants that match the import criteria.
-     * Filters the class invariants based on whether they belong to classes explicitly imported
-     * by name or included via a wildcard import.
+     * Returns the invariants of every class and data type that can have instances because of this import.
+     * The context of an invariant can be a superclass or another class that the import does not name, and
+     * it can be declared in a file that the imported file imports.
      *
-     * @return collection of MClassInvariant objects filtered based on the import criteria.
+     * @return collection of MClassInvariant objects, each once.
      */
     public Collection<MClassInvariant> getClassInvariants() {
-        return model.classInvariants().stream().filter(c -> isElementImported(c.cls().name())).toList();
+        Set<MClassifier> classifiers = instances().classifiers();
+        Set<MClassInvariant> invariants = new LinkedHashSet<>();
+        for (MClassifier c : classifiers) {
+            c.model().classInvariants().stream().filter(inv -> inv.cls().equals(c)).forEach(invariants::add);
+        }
+        return invariants;
+    }
+
+    /**
+     * Returns the names of the constants of the model that this import brings in. A wildcard brings in every
+     * constant. Any other import brings in the constants that the code of its instances reads, and those that
+     * share an assumption with them.
+     */
+    public Set<String> getConstants() {
+        if (isWildcard) {
+            return model.constants().keySet();
+        }
+        Set<String> constants = new LinkedHashSet<>(instances().constants());
+        boolean grows = !constants.isEmpty();
+        while (grows) {
+            grows = false;
+            for (Expression e : model.assumptions().values()) {
+                Set<String> read = ImportedInstances.constantsReadBy(e);
+                grows |= !Collections.disjoint(read, constants) && constants.addAll(read);
+            }
+        }
+        return constants;
+    }
+
+    /**
+     * Returns the names of the assumptions of the model that this import brings in: all of them for a wildcard,
+     * otherwise those that read a constant of {@link #getConstants()}.
+     */
+    public Collection<String> getAssumptions() {
+        Set<String> constants = getConstants();
+        return model.assumptions().keySet().stream().filter(name -> isWildcard || !Collections.disjoint(
+                ImportedInstances.constantsReadBy(model.assumptions().get(name)), constants)).toList();
+    }
+
+    private ImportedInstances instances() {
+        if (instances == null) {
+            List<MClassifier> creatable = new ArrayList<>();
+            addCreatable(creatable, Collections.newSetFromMap(new IdentityHashMap<>()));
+            instances = new ImportedInstances(creatable);
+        }
+        return instances;
+    }
+
+    /** Collects what the importing model can name: a qualified name reaches the imports of an imported model. */
+    private void addCreatable(List<MClassifier> creatable, Set<MImportedModel> visited) {
+        if (visited.add(this)) {
+            creatable.addAll(getClasses());
+            creatable.addAll(getDataTypes());
+            model.getImportedModels().forEach(i -> i.addCreatable(creatable, visited));
+        }
     }
 
     /**
@@ -281,16 +335,12 @@ public class MImportedModel extends MModelElementImpl {
     }
 
     /**
-     * Retrieves the class invariant with the specified qualified name (cls::inv) that matches the import criteria.
-     * Filters the class invariants based on whether the classes they belong to are explicitly included
-     * via imported symbols or a wildcard import.
+     * Retrieves the class invariant with the specified qualified name (cls::inv) from {@link #getClassInvariants()}.
      *
-     * @return MClassInvariant with the specified name if it meets the criteria, otherwise null.
+     * @return MClassInvariant with the specified name if this import brings it in, otherwise null.
      */
     public MClassInvariant getClassInvariant(String name) {
-        return model.classInvariants().stream().filter(c ->
-                (isElementImported(c.cls().name()))
-                && c.qualifiedName().equals(name)).findFirst().orElse(null);
+        return getClassInvariants().stream().filter(c -> c.qualifiedName().equals(name)).findFirst().orElse(null);
     }
 
     /**
@@ -350,12 +400,7 @@ public class MImportedModel extends MModelElementImpl {
     }
 
     private boolean isImportableIfAssociationClass(MClass cls) {
-        if (cls instanceof MAssociationClass associationClass) {
-            return associationClass.associationEnds().stream()
-                    .allMatch(ae -> getClass(ae.cls().name()) != null
-                    && isElementImported(ae.cls().name()));
-        }
-        return true;
+        return !(cls instanceof MAssociationClass c) || missingEnd(c) == null;
     }
 
     public MModel getModel() {

@@ -171,6 +171,7 @@
         ".claude/skills/verify-shell-pause/**",
         ".claude/skills/verify-printed-expression/**",
         ".claude/skills/verify-imports/**",
+        ".claude/skills/verify-annotations/**",
         "ci/journeys/use-home.sh"
       ],
       "javacopts": [],

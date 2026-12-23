@@ -1,0 +1,25 @@
+model t297_item
+
+enum Hue { red, blue }
+
+constants
+  Max : Integer
+
+class Item
+attributes
+  n : Integer
+  hue : Hue init: Hue::red
+end
+
+class Tag
+end
+
+association Tags between
+  Item[1] role item
+  Tag[1] role tag
+end
+
+assume maxPositive: Max > 0
+
+constraints
+context Item inv small: self.n < Max

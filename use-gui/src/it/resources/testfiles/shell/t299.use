@@ -1,0 +1,6 @@
+-- An association that the import names together with both of its end classes loads, and its links work.
+import {Owner, Car, Owns} from "imports/t292_lib.use"
+model t299
+
+class Garage
+end

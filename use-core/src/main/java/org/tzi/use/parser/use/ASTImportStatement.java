@@ -21,6 +21,8 @@ import org.tzi.use.parser.AST;
 import org.tzi.use.parser.Context;
 import org.tzi.use.parser.ImportContext;
 import org.tzi.use.parser.SemanticException;
+import org.tzi.use.uml.mm.MAssociation;
+import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.mm.MClassifier;
 import org.tzi.use.uml.mm.MImportedModel;
 import org.tzi.use.uml.mm.MInvalidModelException;
@@ -112,6 +114,7 @@ public class ASTImportStatement extends AST {
                         throw new SemanticException("Could not find element for imported symbol: " + symbol
                                 + " in model " + importedModel.name() + ".");
                     }
+                    checkIsImported(importedModel, element);
                     if (symbol.contains("#")) {
                         element.setQualifiedAccess(true);
                     }
@@ -135,6 +138,22 @@ public class ASTImportStatement extends AST {
 
         } catch (IOException e) {
             throw new IOException("Could not import model at specified file path: " + artifact + ".");
+        }
+    }
+
+    /** An element that the import names is brought in, or the import has an error. */
+    private void checkIsImported(MImportedModel importedModel, MClassifier element) throws MInvalidModelException {
+        String prefix = "Could not import `" + element.name() + "' from model " + importedModel.name() + ": ";
+        if (element.model() != importedModel.getModel()) {
+            throw new MInvalidModelException(prefix + "it is declared in model " + element.model().name() + ".");
+        }
+        if (element instanceof MAssociation association) {
+            MClass end = importedModel.missingEnd(association);
+            if (end != null) {
+                throw new MInvalidModelException(prefix + "its association end `" + end.name() + "' "
+                        + (end.model() == association.model() ? "is not imported."
+                        : "is declared in model " + end.model().name() + "."));
+            }
         }
     }
 

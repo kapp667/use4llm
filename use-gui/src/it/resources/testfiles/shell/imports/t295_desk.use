@@ -1,0 +1,14 @@
+import * from "t295_pen.use"
+model t295_desk
+
+class Desk
+attributes
+  pen : Pen
+operations
+  open()
+  begin
+    self.pen := new Pen
+  end
+  pens() : Set(Pen) = Pen.allInstances()
+  isPen(o : OclAny) : Boolean = o.oclIsTypeOf(Pen)
+end

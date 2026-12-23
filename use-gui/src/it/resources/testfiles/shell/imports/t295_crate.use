@@ -1,0 +1,14 @@
+import * from "../imports/./t295_pen"
+model t295_crate
+
+class Crate
+attributes
+  pen : Pen
+operations
+  open()
+  begin
+    self.pen := new Pen
+  end
+  pens() : Set(Pen) = Pen.allInstances()
+  isPen(o : OclAny) : Boolean = o.oclIsTypeOf(Pen)
+end

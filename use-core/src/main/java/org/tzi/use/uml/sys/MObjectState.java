@@ -146,13 +146,24 @@ public final class MObjectState implements MInstanceState {
     }
     
     /**
+     * Returns the key of <code>attr</code> in the slots. A file that two imports reach is compiled twice, so the
+     * object can hold another, equal attribute.
+     */
+    private MAttribute slot(MAttribute attr) {
+        if (fAttrSlots.containsKey(attr)) {
+            return attr;
+        }
+        return fAttrSlots.keySet().stream().filter(attr::equals).findFirst().orElse(attr);
+    }
+
+    /**
      * Returns the value of the specified attribute.
      *
 	 * @exception IllegalArgumentException
 	 *                attr is not part of this object.
      */
     public Value attributeValue(MAttribute attr) {
-        Value val = fAttrSlots.get(attr);
+        Value val = fAttrSlots.get(slot(attr));
         
         if (val == null )
 			throw new IllegalArgumentException("Attribute `" + attr
@@ -180,7 +191,8 @@ public final class MObjectState implements MInstanceState {
 	 *                attr is not part of this object or types don't match.
      */
     public void setAttributeValue(MAttribute attr, Value newVal) {
-        Value oldVal = fAttrSlots.get(attr);
+        MAttribute slot = slot(attr);
+        Value oldVal = fAttrSlots.get(slot);
         
         if (oldVal == null )
 			throw new IllegalArgumentException("Attribute `" + attr
@@ -191,7 +203,7 @@ public final class MObjectState implements MInstanceState {
 					+ "' for attribute `" + attr.name() + "', found type `"
 					+ newVal.type() + "'.");
         
-        fAttrSlots.put(attr, newVal);
+        fAttrSlots.put(slot, newVal);
     }
 
     /**

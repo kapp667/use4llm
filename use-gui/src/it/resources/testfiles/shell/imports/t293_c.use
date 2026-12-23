@@ -1,0 +1,13 @@
+import Day from "t293_day.use"
+model t293_c
+
+class C
+attributes
+  day : Day
+operations
+  init(n : Integer)
+  begin
+    self.day := new Day;
+    self.day.n := n
+  end
+end

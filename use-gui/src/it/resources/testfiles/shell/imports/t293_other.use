@@ -1,0 +1,12 @@
+model t293_other
+
+class Day
+attributes
+  hours : Integer
+end
+
+class WorkDay < Day
+end
+
+constraints
+context Day inv nPositive: self.hours > 0

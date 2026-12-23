@@ -1,0 +1,37 @@
+info model
+*@view(colour="red")
+*@Doc(text="a")
+*model Valid
+*@view(colour="red", Colour="blue")
+*@doc()
+*associationclass Pair between
+*  @view(colour="red")
+*  Lamp[*] role l
+*  @view(colour="red")
+*  Room[*] role r
+*end
+*@view(colour="green")
+*class Lamp
+*attributes
+*  @view(colour="red")
+*  lit : Boolean
+*  @view(colour="red")
+*  dim : Boolean
+*operations
+*  @view(colour="red")
+*  on() : Boolean = 
+*    self.lit
+*end
+*@view(colour="green")
+*class Room
+*end
+*constraints
+*context self : Lamp
+*  @view(colour="red")
+*  inv i:
+*    true
+*context Lamp::on() : Boolean
+*    @view(colour="red")
+*    post p: true
+*0 objects total in current state.
+exit
