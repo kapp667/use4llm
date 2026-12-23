@@ -1,0 +1,11 @@
+diff --git a/prototypes/use-to-tla/ci/tla-ci.sh b/prototypes/use-to-tla/ci/tla-ci.sh
+--- a/prototypes/use-to-tla/ci/tla-ci.sh
++++ b/prototypes/use-to-tla/ci/tla-ci.sh
+@@ -59,6 +59,7 @@
+ step tla_reference "$here/../../../.claude/skills/tla-reference/check.sh"
+ step probe "$an/tla-inventory/probe.sh" "$out/probe"
+ step coverage python3 -I "$an/coverage.py"
++step planted false
+ step probe_check python3 -I "$an/tla-inventory/probe_check.py" "$out/probe" \
+ 	"$an/tla-inventory/tla-inventory.tsv" "$an/tla-inventory/probes"
+ prune probe # probe_check reads it, so the probe step keeps it until here
