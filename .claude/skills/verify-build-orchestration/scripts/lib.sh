@@ -22,7 +22,8 @@ else
 fi
 restore() { git -C "$TREE" checkout -q -- . && git -C "$TREE" clean -fdq; }
 restore
+# The Bazel server outlives the journey, so it starts without descriptor 9: a server that inherits it keeps the lock.
 # shellcheck disable=SC2086 # VERIFY_ORCH_FLAGS holds several flags
-bz() { local cmd="$1"; shift; (cd "$TREE" && bazel --output_base="$ROOT/ob" "$cmd" ${VERIFY_ORCH_FLAGS:-} "$@"); }
+bz() { local cmd="$1"; shift; (cd "$TREE" && bazel --output_base="$ROOT/ob" "$cmd" ${VERIFY_ORCH_FLAGS:-} "$@") 9>&-; }
 pass() { echo "PASS: $1"; exit 0; }
 fail() { echo "FAIL: $*"; exit 1; }
