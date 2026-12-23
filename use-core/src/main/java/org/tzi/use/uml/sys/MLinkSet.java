@@ -80,7 +80,7 @@ public final class MLinkSet {
             } else if (o instanceof CacheEntry) {
             	CacheEntry e = (CacheEntry)o;
             
-	            return e.end == end && 
+	            return e.end.equals(end) && 
 	            	   e.object.equals( object ) && 
 	            	   (qualifiers == null ? e.qualifiers == null : qualifiers.equals(e.qualifiers));
             } else {
