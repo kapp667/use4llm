@@ -92,6 +92,9 @@ mkdir -p "$TEST_TMPDIR/use-release"; cp -rL "$S/{release}/." "$TEST_TMPDIR/use-r
 export USE_FORK="$fork" USE_RELEASE="$TEST_TMPDIR/use-release" TLA2TOOLS="$S/{tla}"
 export E3_BASE_SRC="$S/{translator}"
 export E1_BASE_SRC="$S/{translator_e1}"
+# The steps start hundreds of short JVMs, whose time goes to start-up and compilation. With the first compiler tier
+# alone, the steps take about a third less time and write the same logs.
+export JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1"
 status=0
 "$w/prototypes/use-to-tla/ci/tla-ci.sh" "$TEST_TMPDIR/out" | tee "$TEST_TMPDIR/ci.txt" || status=$?
 du -sh "$TEST_TMPDIR" || true
