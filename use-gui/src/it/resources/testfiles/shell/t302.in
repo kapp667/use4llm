@@ -1,0 +1,39 @@
+!create a1 : Lib1#A
+!create a2 : Lib2#A
+!create b1 : Lib1#B
+!create c1 : Lib1#B
+!create b2 : Lib2#B
+!create c2 : Lib2#B
+!a1.tie(b1)
+!a2.tie(b2)
+!a2.tie(c2)
+?a1.b
+*-> b1 : B
+?a2.b
+*-> Set{b2,c2} : Set(B)
+?b1.a
+*-> Set{a1} : Set(A)
+?c2.a
+*-> Set{a2} : Set(A)
+check
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
+!a1.tie(c1)
+?c1.a
+*-> Set{a1} : Set(A)
+?c2.a
+*-> Set{a2} : Set(A)
+check
+*checking structure...
+*Multiplicity constraint violation in association `R':
+*  Object `a1' of class `A' is connected to 2 objects of class `B'
+*  at association end `b' but the multiplicity is specified as `0..1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 1 structure violation.
+*checking structure...
+*Multiplicity constraint violation in association `R':
+*  Object `a1' of class `A' is connected to 2 objects of class `B'
+*  at association end `b' but the multiplicity is specified as `0..1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 1 structure violation.

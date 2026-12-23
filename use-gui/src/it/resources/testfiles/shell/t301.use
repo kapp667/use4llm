@@ -1,0 +1,8 @@
+-- Two imports reach one file. A link counts once for its objects, whether the shell or the code of the
+-- other import inserts it.
+import {A, B, C, R} from "imports/t301_lib.use"
+import {Yard} from "imports/t301_yard.use"
+model t301
+
+class Z
+end
