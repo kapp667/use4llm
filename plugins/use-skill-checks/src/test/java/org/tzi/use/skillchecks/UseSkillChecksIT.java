@@ -39,7 +39,8 @@ class UseSkillChecksIT {
 			"verify-goto/goto_check.py",
 			"verify-await/await_check.py",
 			"verify-process/process_check.py",
-			"verify-exit-status/exit_status_check.py");
+			"verify-exit-status/exit_status_check.py",
+			"verify-failed-call/failed_call_check.py");
 
 	@TestFactory
 	Stream<DynamicTest> journeys() throws IOException {
