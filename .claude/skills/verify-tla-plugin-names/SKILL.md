@@ -106,6 +106,13 @@ The parameter kind leaves out `SF_` and `WF_`, see Known gaps.
 | `pc-text` | the `pc` value of a label is a value that no other label has | `names_check.py` |
 | `label-origin` | a label of the model keeps its own name before any label that the plugin makes | `names_check.py` |
 | `copy-names` | the copies of one state share the names that are taken | `names_check.py` |
+| `param-defined` | a parameter that the body assigns can be undefined, although it is declared | `names_check.py` |
+| `cfg-word-invariant` | an invariant cannot have a word of the configuration file as its name | `words_check.py` |
+| `constants-all-cfg` | a constant with such a name is defined in the module, not in the configuration file | `words_check.py` |
+| `keyword-missing` | every keyword of TLA+ is in the list (`LAMBDA` removed) | `words_check.py` |
+| `cfg-word-missing` | every word of the configuration file is in the list (`_POSSIBLE` removed) | `words_check.py` |
+| `attribute-keyword` | an attribute or an operation can have a keyword as its name | `words_check.py` |
+| `model-name-unchecked` | a model whose name no module can have is refused | `words_check.py` |
 
 A broken plugin can write a spec with no end of states. The check gives TLC 60 s for a model and reports `TIMEOUT`.
 

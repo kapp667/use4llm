@@ -133,6 +133,14 @@ A finding is a defect of the plugin until the smallest model shows that USE and 
 | `string-cfg` | a string constant that the cfg cannot hold is defined in the module | call |
 | `kinds-equal` | values of two kinds are never equal | call |
 | `elements-agree` | the element types of two collections have to agree | call |
+| `declared-only` | an operand of `=` can have each type that the model builds under its declared type | equality |
+| `if-declared` | an `if` has the types of its two branches | equality |
+| `no-operation-types` | the types that `asSet`, `flatten`, `powerset` and `product` build count | equality |
+| `read-once` | the model is read twice, so that every built type is known when an equality is decided | equality, odd seeds |
+| `init-disables` | a statement that USE refuses stops TLC and does not only disable the init operation | init |
+| `init-no-link-test` | the init operation tests for a link that exists | init |
+| `init-no-ends-test` | the init operation tests the ends of a link | init |
+| `init-no-object-test` | the init operation tests the object of an assignment | init |
 
 `make-broken-jar.sh` also has `sort-key`, which drops the read of the keys of `sortedBy` before the sort. This check does not find it: TLC evaluates the key inside the sort and stops with the same message. Only the class of the error that `tla -check` reports changes, and the journey `sorted-key-refused` of `verify-tla-plugin` fails on it. The names that the plugin makes have their variants in `verify-tla-plugin-names`.
 

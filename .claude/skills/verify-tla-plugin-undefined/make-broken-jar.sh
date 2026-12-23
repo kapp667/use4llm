@@ -21,6 +21,14 @@
 # `string-cfg`: every string constant goes into the cfg.
 # `kinds-equal`: an equality ignores the kinds of its sides.
 # `elements-agree`: every two element types agree.
+# `declared-only`: an operand of `=` has its declared type only.
+# `if-declared`: an `if` has its declared type only.
+# `no-operation-types`: the types that an operation such as `asSet` or `product` builds do not count.
+# `read-once`: the types that the model builds are not all known when an equality is decided.
+# `init-disables`: a statement that USE refuses disables the init operation and does not stop the run.
+# `init-no-link-test`: the init operation does not test for a link that exists.
+# `init-no-ends-test`: the init operation does not test the ends of a link.
+# `init-no-object-test`: the init operation does not test the object of an assignment.
 # The checkout stays unchanged: the patched classes are compiled in a scratch folder and replace the classes in a copy
 # of the jar.
 set -euo pipefail
@@ -67,8 +75,17 @@ formula-right) patch core/Emitter.java 's/return stops(b) ? "((~"/return false ?
 line-break) patch core/Emitter.java 's/\.replace("\\n", "\\\\n")\.replace("\\r", "\\\\r")//' ;;
 integer-cfg) patch core/Emitter.java 's/case Ir\.IntLit i -> i\.value() >= 0;/case Ir.IntLit i -> true;/' ;;
 string-cfg) patch core/Emitter.java 's/case Ir\.StrLit s -> s\.value()\.matches(.*);$/case Ir.StrLit s -> true;/' ;;
-kinds-equal) patch read/ExprLowering.java 's/if (equality \&\& args\.length == 2 \&\& !Kinds\.comparable(/if (false \&\& !Kinds.comparable(/' ;;
+kinds-equal) patch read/ExprLowering.java 's/if (equality \&\& args\.length == 2 \&\& !/if (false \&\& equality \&\& args.length == 2 \&\& !/' ;;
 elements-agree) patch read/Kinds.java 's/static boolean alike(Type a, Type b) {$/static boolean alike(Type a, Type b) {\n\t\tif (true) {\n\t\t\treturn true;\n\t\t}/' ;;
+declared-only) patch read/Kinds.java 's/default -> under(e\.type());$/default -> Set.of(e.type());/' ;;
+if-declared) patch read/Kinds.java 's/case ExpIf x -> union(values(x\.getThenExpression()), values(x\.getElseExpression()));$/case ExpIf x -> Set.of(x.type());/' ;;
+no-operation-types) patch read/Kinds.java 's/if (t instanceof CollectionType c) {$/if (t instanceof CollectionType c \&\& built.isEmpty()) {/
+	s/if (t instanceof TupleType u \&\& u\.getParts/if (built.isEmpty() \&\& t instanceof TupleType u \&\& u.getParts/' ;;
+read-once) patch read/Lowering.java '/var unused = StateLowering\.lower(/d' ;;
+init-disables) patch core/Emitter.java 's/return c\.closed() ? "Assert(" + cond + .*: cond;$/return cond;/' ;;
+init-no-link-test) patch core/Emitter.java 's/if (!before\.equals("{}")) {$/if (!before.equals("{}") \&\& !c.closed()) {/' ;;
+init-no-ends-test) patch core/Emitter.java 's/definedGuard(st, l\.first(), l\.second()))\.ifPresent/definedGuard(st, l.first(), l.second())).filter(g -> !c.closed()).ifPresent/' ;;
+init-no-object-test) patch core/Emitter.java 's/\.map(g -> refusable(g, "assignment to "/.filter(g -> !c.closed()).map(g -> refusable(g, "assignment to "/' ;;
 *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
 cls="$jar:$(find "$use_home"/lib -maxdepth 1 -name "*.jar" | tr "\n" ":")"
