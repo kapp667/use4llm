@@ -306,7 +306,8 @@ final class ExprLowering {
 		if (name.equals("asSet") && args.length == 1 && args[0] instanceof ExpCollect c && c.getRangeExpression().type().isTypeOfSet()
 				&& c.getVariableDeclarations().size() == 1) {
 			return all(List.of(c.getRangeExpression(), c.getQueryExpression()))
-					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)));
+					.map(x -> new Ir.SetMap(new Ir.LocalRef(c.getVariableDeclarations().varDecl(0).name()), x.get(0), x.get(1)))
+					.map(x -> flattened(c.getQueryExpression().type(), x));
 		}
 		if (name.equals("-") && args.length == 1 && isInt(args[0])) {
 			return lower(args[0]).map(x -> new Ir.Arith(Ir.ArithOp.SUB, new Ir.IntLit(0), x));
@@ -426,17 +427,13 @@ final class ExprLowering {
 		if (name.equals("floor") || name.equals("round")) {
 			return all(List.of(((ExpStdOp) args[0]).args())).map(x -> new Ir.Binary(Ir.BinaryOp.POW, x.get(0), x.get(1)));
 		}
-		if (name.equals("flatten") && !elem(args[0]).isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID)) {
-			return lower(args[0]);
-		}
 		return all(List.of(args)).map(x -> switch (name) {
 			case "subSequence" -> new Ir.SubSeq(x.get(0), x.get(1), x.get(2));
 			case "union" -> args[0].type().isTypeOfSequence() ? new Ir.Binary(Ir.BinaryOp.CONCAT, x.get(0), x.get(1))
 					: new Ir.Binary(Ir.BinaryOp.BAG_UNION, x.get(0), args[1].type().isTypeOfSet() ? new Ir.Unary(Ir.UnaryOp.SET_TO_BAG, x.get(1)) : x.get(1));
 			case "count" -> new Ir.Binary(Ir.BinaryOp.BAG_COUNT, x.get(0), x.get(1));
 			case "size" -> new Ir.Unary(Ir.UnaryOp.BAG_SIZE, x.get(0));
-			case "flatten" -> new Ir.Unary(elem(args[0]).isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS
-					: elem(args[0]).isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, x.get(0));
+			case "flatten" -> flattened(elem(args[0]), x.get(0));
 			case "powerset" -> new Ir.Unary(Ir.UnaryOp.POWERSET, x.get(0));
 			case "functions" -> new Ir.Binary(Ir.BinaryOp.FUNCTIONS, x.get(0), x.get(1));
 			case "product" -> new Ir.Binary(Ir.BinaryOp.PRODUCT, asSet(args[0], x.get(0)), asSet(args[1], x.get(1)));
@@ -444,6 +441,12 @@ final class ExprLowering {
 			case "keys" -> new Ir.Unary(Ir.UnaryOp.MAP_KEYS, x.get(0));
 			default -> new Ir.MapPut(x.get(0), x.get(1), x.get(2));
 		});
+	}
+
+	/** The Set flattened once when its elements are collections. USE's collect flattens the values of its body so. */
+	private static Ir.Expr flattened(Type elem, Ir.Expr set) {
+		return !elem.isKindOfCollection(Type.VoidHandling.EXCLUDE_VOID) ? set
+				: new Ir.Unary(elem.isTypeOfSequence() ? Ir.UnaryOp.FLATTEN_SEQS : elem.isTypeOfBag() ? Ir.UnaryOp.FLATTEN_BAGS : Ir.UnaryOp.FLATTEN_SETS, set);
 	}
 
 	private static Ir.Expr asSet(Expression e, Ir.Expr lowered) {

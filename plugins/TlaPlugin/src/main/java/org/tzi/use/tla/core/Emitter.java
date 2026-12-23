@@ -104,6 +104,8 @@ final class Emitter {
 	private final Map<String, List<Ir.AttrVar>> attrsOf = new HashMap<>();
 	private final Set<String> setVars = new LinkedHashSet<>();
 	private final Map<org.tzi.use.tla.api.OpRef, List<String>> stateOf = new HashMap<>();
+	/** The operators whose evaluation can stop TLC where USE's evaluator stops too. */
+	private final Set<String> stopping = new LinkedHashSet<>(List.of("PowersetGuard", "FunctionsGuard"));
 	/** True for the emitter of the atomic module, whose variables are the state of the model only. */
 	private final boolean atomic;
 
@@ -295,6 +297,12 @@ final class Emitter {
 					st.locals.put(p, new Loc(p, false));
 					bound.append("\\E ").append(p).append(" \\in ").append(ex(r.params().get(p), st)).append(" : ");
 				}
+				frames(r).stream().filter(f -> !r.params().containsKey(f)).forEach(f -> {
+					String fv = base(r) + "_" + f;
+					st.written.add(fv);
+					st.cur.put(fv, "[" + fv + " EXCEPT ![r] = Undef]");
+					st.locals.put(f, new Loc("Undef", true));
+				});
 				List<String> inner = new ArrayList<>();
 				for (Ir.Expr pre : r.pres()) {
 					inner.add(truth(pre, st));
@@ -532,7 +540,7 @@ final class Emitter {
 			St st = base();
 			List<String> bound = new ArrayList<>();
 			for (Ir.LocalRef v : inv.vars()) {
-				String name = v.name().equals("self") ? "self" : "c__" + v.name();
+				String name = v.name().equals("self") ? "self" : "0c__" + v.name();
 				bound.add(name);
 				st.locals.put(v.name(), new Loc(name, false));
 			}
@@ -593,7 +601,14 @@ final class Emitter {
 				vars.forEach(v -> st.cur.put(v, "v__" + v));
 				st.locals.put("self", new Loc("self", false));
 				q.params().forEach(x -> st.locals.put(x, new Loc("p__" + x, true)));
-				String body = ex(q.body(), st);
+				StringBuilder checks = new StringBuilder();
+				q.pres().forEach(pre -> checks.append(checks.isEmpty() ? "" : " /\\ ").append("Assert(").append(truth(pre.cond(), st)).append(", ")
+						.append(quote(q.op() + ": " + pre.message() + " failed")).append(")"));
+				String value = ex(q.body(), st);
+				String body = checks.isEmpty() ? value : "(IF " + checks + " THEN " + value + " ELSE Undef)";
+				if ((!checks.isEmpty() || stops(value)) && stopping.add(q(q.op()))) {
+					changed = true;
+				}
 				List<String> read = vars.stream().filter(v -> java.util.regex.Pattern.compile("\\bv__" + java.util.regex.Pattern.quote(v) + "\\b")
 						.matcher(body).find()).toList();
 				bodies.put(q.op(), body);
@@ -851,7 +866,7 @@ final class Emitter {
 			String range = ex(w.range(), st);
 			String enabled = definedGuard(st, w.range());
 			St inner = st.copy();
-			inner.locals.put(w.v().name(), new Loc(bound, false));
+			inner.locals.put(w.v().name(), new Loc(bound, may(w.range(), st).elems()));
 			String await = w.await().map(x -> truth(x, inner) + " /\\ ").orElse("");
 			String body = "(\\E " + bound + " \\in " + range + " : (" + await + run(concat(w.stmts(), rest), inner, c) + "))";
 			return enabled == null ? body : "(" + enabled + " /\\ " + body + ")";
@@ -950,9 +965,28 @@ final class Emitter {
 		String stack = c.rec() + "_stack";
 		next.put(stack, "<<[" + String.join(", ", saved) + "]>> \\o " + cur(st, stack) + "[r]");
 		next.put(c.rec() + "_pc", quote(q.body().steps().get(0).label().name()));
-		String guard = definedGuard(st, call.receiver());
+		List<String> guards = new ArrayList<>();
+		Optional.ofNullable(definedGuard(st, call.receiver())).ifPresent(guards::add);
+		pres(q, call, st).ifPresent(guards::add);
+		String guard = guards.isEmpty() ? null : String.join(" /\\ ", guards);
 		String body = assignAt(next, st, c);
 		return guard == null ? body : "(" + guard + " /\\ " + body + ")";
+	}
+
+	/** The preconditions of the callee, over the receiver and the arguments. One that is not true disables the step, as in USE. */
+	private Optional<String> pres(Ir.Procedure q, Ir.ProcCall call, St st) {
+		if (q.pres().isEmpty()) {
+			return Optional.empty();
+		}
+		St callee = st.copy();
+		StringBuilder lets = new StringBuilder();
+		callee.locals.clear();
+		callee.locals.put("self", new Loc(share(ex(call.receiver(), st), callee, lets), false));
+		for (int i = 0; i < q.params().size(); i++) {
+			callee.locals.put(q.params().get(i), new Loc(share(ex(call.args().get(i), st), callee, lets), undef(call.args().get(i), st)));
+		}
+		String text = q.pres().stream().map(x -> truth(x, callee)).collect(Collectors.joining(" /\\ "));
+		return Optional.of(in(lets, "(" + text + ")"));
 	}
 
 	/** The end of a procedure: pop the frame, go back to its return point and restore the callee's frame variables. */
@@ -1056,7 +1090,7 @@ final class Emitter {
 	// ---- expressions ----
 
 	private static String quote(String text) {
-		return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+		return "\"" + text.replace("\\", "\\").replace("\"", "\\\"") + "\"";
 	}
 
 	/** A formula as a TLA+ state predicate. ENABLED reads the disjunction of the receiver's process steps. */
@@ -1064,12 +1098,26 @@ final class Emitter {
 		return switch (f) {
 			case Ir.Holds h -> truth(h.expr(), st);
 			case Ir.EnabledOf en -> "(ENABLED " + base(en.process()) + "(" + ex(en.receiver(), st) + "))";
-			case Ir.Not n -> "(~" + formula(n.f(), st) + ")";
+			case Ir.Not n -> falsity(n.f(), st);
 			case Ir.And a -> "(" + formula(a.a(), st) + " /\\ " + formula(a.b(), st) + ")";
 			case Ir.Or o -> "(" + formula(o.a(), st) + " \\/ " + formula(o.b(), st) + ")";
-			case Ir.Implies i -> "(" + formula(i.a(), st) + " => " + formula(i.b(), st) + ")";
+			case Ir.Implies i -> "(" + falsity(i.a(), st) + " \\/ " + formula(i.b(), st) + ")";
 			case Ir.ForAllObj q -> quantified("\\A ", q.v(), q.cls(), q.body(), st);
 			case Ir.ExistsObj q -> quantified("\\E ", q.v(), q.cls(), q.body(), st);
+		};
+	}
+
+	/** The formula is false. That is not the negation of formula(), because a part can be undefined. */
+	private String falsity(Ir.Formula f, St st) {
+		return switch (f) {
+			case Ir.Holds h -> "((" + ex(h.expr(), st) + ") = FALSE)";
+			case Ir.Not n -> formula(n.f(), st);
+			case Ir.And a -> "(" + falsity(a.a(), st) + " \\/ " + falsity(a.b(), st) + ")";
+			case Ir.Or o -> "(" + falsity(o.a(), st) + " /\\ " + falsity(o.b(), st) + ")";
+			case Ir.Implies i -> "(" + formula(i.a(), st) + " /\\ " + falsity(i.b(), st) + ")";
+			case Ir.EnabledOf en -> "(~" + formula(en, st) + ")";
+			case Ir.ForAllObj q -> "(~" + formula(q, st) + ")";
+			case Ir.ExistsObj q -> "(~" + formula(q, st) + ")";
 		};
 	}
 
@@ -1082,7 +1130,7 @@ final class Emitter {
 		} else {
 			st.locals.put(v.name(), saved);
 		}
-		return "(" + quantifier + bound + " \\in " + cls.name() + " : " + text + ")";
+		return quant(quantifier, bound, cls.name(), text);
 	}
 
 	private String truth(Ir.Expr e, St st) {
@@ -1090,69 +1138,103 @@ final class Emitter {
 	}
 
 	private boolean undef(Ir.Expr e, St st) {
-		if (e instanceof Ir.UndefLit || e instanceof Ir.AttrRead) {
-			return true;
-		}
-		if (e instanceof Ir.VarRead v) {
-			return local(v, st).undef();
-		}
-		if (e instanceof Ir.Arith a) {
-			return undef(a.a(), st) || undef(a.b(), st);
-		}
-		if (e instanceof Ir.Compare c) {
-			return c.op() != Ir.CompareOp.EQ && c.op() != Ir.CompareOp.NE && (undef(c.a(), st) || undef(c.b(), st));
-		}
-		if (e instanceof Ir.BoolOp b) {
-			return b.args().stream().anyMatch(x -> undef(x, st));
-		}
-		if (e instanceof Ir.AnyOf || e instanceof Ir.QueryCall || e instanceof Ir.FirstMatch || e instanceof Ir.Let) {
-			return true;
-		}
-		if (e instanceof Ir.Arith a && (a.op() == Ir.ArithOp.DIV || a.op() == Ir.ArithOp.MOD)) {
-			return true;
-		}
-		if (e instanceof Ir.IfThen f) {
-			return undef(f.cond(), st) || undef(f.then(), st) || undef(f.otherwise(), st);
-		}
-		if (e instanceof Ir.Unary u) {
-			return u.op() == Ir.UnaryOp.FIRST || u.op() == Ir.UnaryOp.LAST || undef(u.e(), st);
-		}
-		if (e instanceof Ir.Binary b) {
-			return b.op() == Ir.BinaryOp.MAP_GET || b.op() == Ir.BinaryOp.FUNCTIONS || undef(b.a(), st) || (strictRight(b.op()) && undef(b.b(), st));
-		}
-		if (e instanceof Ir.SubSeq) {
-			return true;
-		}
-		if (e instanceof Ir.SortBy s) {
-			return undef(s.s(), st);
-		}
-		if (e instanceof Ir.FieldRead f) {
-			return undef(f.t(), st);
-		}
-		if (e instanceof Ir.MapPut m) {
-			return undef(m.m(), st);
-		}
-		if (e instanceof Ir.Filter f) {
-			return undef(f.s(), st);
-		}
-		if (e instanceof Ir.SetMap f) {
-			return undef(f.s(), st);
-		}
-		if (e instanceof Ir.SetOp s && s.op() != Ir.SetKind.IN) {
-			return undef(s.s(), st) || (s.op() == Ir.SetKind.MINUS && undef(s.x(), st));
-		}
-		return false;
+		return may(e, st).undef();
 	}
 
-	private static boolean strictRight(Ir.BinaryOp op) {
-		return op == Ir.BinaryOp.UNION || op == Ir.BinaryOp.INTERSECTION || op == Ir.BinaryOp.INCLUDES_ALL || op == Ir.BinaryOp.CONCAT
-				|| op == Ir.BinaryOp.BAG_UNION || op == Ir.BinaryOp.PRODUCT || op == Ir.BinaryOp.FUNCTIONS || op == Ir.BinaryOp.POW;
+	private boolean undef(List<Ir.Expr> es, St st) {
+		return es.stream().anyMatch(x -> undef(x, st));
 	}
 
-	/** body with v bound to bound, then v's earlier binding restored. */
-	private String bound(Ir.LocalRef v, String bound, St st, java.util.function.Supplier<String> body) {
-		Loc saved = st.locals.put(v.name(), new Loc(bound, false));
-		String text = body.get();
+	/** What an expression can give. undef: the undefined value. elems: a collection with an undefined element. */
+	private record May(boolean undef, boolean elems) {
+		static final May NEITHER = new May(false, false);
+		static final May BOTH = new May(true, true);
+	}
+
+	/**
+	 * The one place that decides whether a value can be undefined. No default case, so an expression added later has to
+	 * state its answer, and the answer is yes unless USE's evaluator never gives undefined.
+	 */
+	private May may(Ir.Expr e, St st) {
+		return switch (e) {
+			case Ir.IntLit x -> May.NEITHER;
+			case Ir.BoolLit x -> May.NEITHER;
+			case Ir.StrLit x -> May.NEITHER;
+			case Ir.AllOf x -> May.NEITHER;
+			case Ir.IsUndef x -> May.NEITHER;
+			case Ir.RecordLit x -> May.NEITHER;
+			case Ir.UndefLit x -> May.BOTH;
+			case Ir.AttrRead x -> May.BOTH;
+			case Ir.AnyOf x -> May.BOTH;
+			case Ir.FirstMatch x -> May.BOTH;
+			case Ir.QueryCall x -> May.BOTH;
+			case Ir.Let x -> May.BOTH;
+			case Ir.FieldRead x -> May.BOTH;
+			case Ir.VarRead x -> new May(local(x, st).undef(), true);
+			case Ir.ConstRef x -> m.constants().stream().filter(c -> c.name().equals(x.name())).findFirst().map(c -> may(c.value(), st)).orElse(May.BOTH);
+			case Ir.SetLit x -> new May(false, undef(x.elements(), st));
+			case Ir.SeqLit x -> new May(false, undef(x.elements(), st));
+			case Ir.Range x -> new May(false, undef(List.of(x.lo(), x.hi()), st));
+			case Ir.Arith x -> new May(x.op() == Ir.ArithOp.DIV || x.op() == Ir.ArithOp.MOD || undef(List.of(x.a(), x.b()), st), false);
+			case Ir.Compare x -> new May(x.op() != Ir.CompareOp.EQ && x.op() != Ir.CompareOp.NE && undef(List.of(x.a(), x.b()), st), false);
+			case Ir.BoolOp x -> new May(undef(x.args(), st), false);
+			case Ir.Quant x -> new May(undef(x.s(), st), false);
+			case Ir.SetOp x -> switch (x.op()) {
+				case IN -> May.NEITHER;
+				case MINUS -> new May(undef(List.of(x.s(), x.x()), st), may(x.s(), st).elems());
+				case INCLUDING -> new May(undef(x.s(), st), may(x.s(), st).elems() || undef(x.x(), st));
+			};
+			case Ir.IfThen x -> {
+				May then = may(x.then(), st);
+				May otherwise = may(x.otherwise(), st);
+				yield new May(undef(x.cond(), st) || then.undef() || otherwise.undef(), then.elems() || otherwise.elems());
+			}
+			case Ir.Unary x -> switch (x.op()) {
+				case FIRST, LAST -> May.BOTH;
+				case CARD, LEN, SET_EMPTY, SET_NOT_EMPTY, SEQ_EMPTY, SEQ_NOT_EMPTY, BAG_SIZE, POWERSET -> new May(undef(x.e(), st), false);
+				case BAG_OF, SET_TO_BAG, SEQ_TO_SET -> may(x.e(), st);
+				case MAP_KEYS, FLATTEN_SETS, FLATTEN_SEQS, FLATTEN_BAGS -> new May(undef(x.e(), st), true);
+			};
+			case Ir.Binary x -> switch (x.op()) {
+				case EXCLUDES, COUNT, BAG_COUNT -> May.NEITHER;
+				case MAP_GET, FUNCTIONS -> May.BOTH;
+				case INCLUDES_ALL, POW, PRODUCT -> new May(undef(List.of(x.a(), x.b()), st), false);
+				case APPEND -> new May(undef(x.a(), st), may(x.a(), st).elems() || undef(x.b(), st));
+				case UNION, INTERSECTION, CONCAT, BAG_UNION -> new May(undef(List.of(x.a(), x.b()), st), may(x.a(), st).elems() || may(x.b(), st).elems());
+			};
+			case Ir.Filter x -> may(x.s(), st);
+			case Ir.SortBy x -> may(x.s(), st);
+			case Ir.SetMap x -> new May(undef(x.s(), st), bound(x.v(), "", x.s(), st, () -> undef(x.body(), st)));
+			case Ir.SubSeq x -> new May(true, may(x.s(), st).elems());
+			case Ir.MapLit x -> new May(undef(x.keys(), st) || undef(x.values(), st), false);
+			case Ir.MapPut x -> new May(undef(List.of(x.m(), x.k(), x.v()), st), false);
+		};
+	}
+
+	/**
+	 * True when the text calls an operator that can stop TLC where USE's evaluator stops: a query with a precondition, or
+	 * a size limit. USE evaluates every let value, argument and element, and TLC only what it needs, so force() and
+	 * quant() make TLC evaluate such a text.
+	 */
+	private boolean stops(String text) {
+		return stopping.stream().anyMatch(op -> text.contains(op + "("));
+	}
+
+	/** body, after the value of text when the text can stop TLC. */
+	private String force(String text, String body) {
+		return stops(text) ? "(CASE " + text + " = " + text + " -> " + body + ")" : body;
+	}
+
+	/** A quantifier over a set. It reads every element when the body can stop TLC. */
+	private String quant(String quantifier, String bound, String set, String body) {
+		return stops(body) ? "(" + quantifier + "b__ \\in {" + body + " : " + bound + " \\in " + set + "} : b__)"
+				: "(" + quantifier + bound + " \\in " + set + " : " + body + ")";
+	}
+
+	/** body with v bound to an element of range, written as bound, then v's earlier binding restored. */
+	private <T> T bound(Ir.LocalRef v, String bound, Ir.Expr range, St st, java.util.function.Supplier<T> body) {
+		Loc saved = st.locals.put(v.name(), new Loc(bound, may(range, st).elems()));
+		T text = body.get();
 		if (saved == null) {
 			st.locals.remove(v.name());
 		} else {
@@ -1180,7 +1262,7 @@ final class Emitter {
 				} else {
 					st.locals.put(l.v().name(), saved);
 				}
-				yield "(LET " + name + " == " + value + " IN " + body + ")";
+				yield "(LET " + name + " == " + value + " IN " + (stops(value) ? "(CASE " + name + " = " + name + " -> " + body + ")" : body) + ")";
 			}
 			case Ir.Unary u -> {
 				StringBuilder lets = new StringBuilder();
@@ -1224,8 +1306,19 @@ final class Emitter {
 					case POW -> "UsePow(" + a + ", " + x + ")";
 					case MAP_GET -> "MapGet(" + a + ", " + x + ")";
 				};
-				yield strictRight(b.op()) ? guarded(List.of(b.a(), b.b()), st, t -> body.apply(t.get(0), t.get(1)))
-						: guarded(List.of(b.a()), st, t -> body.apply(t.get(0), ex(b.b(), st)));
+				String other = switch (b.op()) {
+					case EXCLUDES -> "FALSE";
+					case COUNT, BAG_COUNT -> "0";
+					default -> "Undef";
+				};
+				yield switch (b.op()) {
+					case EXCLUDES, COUNT, BAG_COUNT, APPEND -> {
+						String right = ex(b.b(), st);
+						yield force(right, guarded(List.of(b.a()), other, st, t -> body.apply(t.get(0), right)));
+					}
+					case UNION, INTERSECTION, INCLUDES_ALL, CONCAT, BAG_UNION, PRODUCT, FUNCTIONS, POW, MAP_GET ->
+						guarded(List.of(b.a(), b.b()), st, t -> body.apply(t.get(0), t.get(1)));
+				};
 			}
 			case Ir.Range r -> {
 				StringBuilder lets = new StringBuilder();
@@ -1238,63 +1331,80 @@ final class Emitter {
 			case Ir.Filter f -> {
 				String it = "it__" + f.v().name();
 				yield guarded(List.of(f.s()), st, t -> {
-					String test = bound(f.v(), it, st, () -> truth(f.body(), st));
+					String test = bound(f.v(), it, f.s(), st, () -> truth(f.body(), st));
 					String keep = f.reject() ? "~" + test : test;
 					return f.seq() ? "SelectSeq(" + t.get(0) + ", LAMBDA " + it + " : " + keep + ")" : "{" + it + " \\in " + t.get(0) + " : " + keep + "}";
 				});
 			}
 			case Ir.SetMap f -> {
 				String it = "it__" + f.v().name();
-				yield guarded(List.of(f.s()), st, t -> "{" + bound(f.v(), it, st, () -> ex(f.body(), st)) + " : " + it + " \\in " + t.get(0) + "}");
+				yield guarded(List.of(f.s()), st, t -> "{" + bound(f.v(), it, f.s(), st, () -> ex(f.body(), st)) + " : " + it + " \\in " + t.get(0) + "}");
 			}
 			case Ir.FirstMatch f -> {
 				String it = "it__" + f.v().name();
 				yield guarded(List.of(f.s()), st, t -> {
 					StringBuilder lets = new StringBuilder();
-					String matches = share("SelectSeq(" + t.get(0) + ", LAMBDA " + it + " : " + bound(f.v(), it, st, () -> truth(f.body(), st)) + ")", st, lets);
+					String matches = share("SelectSeq(" + t.get(0) + ", LAMBDA " + it + " : " + bound(f.v(), it, f.s(), st, () -> truth(f.body(), st)) + ")", st, lets);
 					return in(lets, "(IF " + matches + " = <<>> THEN Undef ELSE Head(" + matches + "))");
 				});
 			}
-			case Ir.QueryCall c -> queryCall(c.op(), ex(c.receiver(), st), c.args().stream().map(x -> ex(x, st)).toList(), st);
+			case Ir.QueryCall c -> guarded(List.of(c.receiver()), st, t -> {
+				List<String> args = c.args().stream().map(x -> ex(x, st)).toList();
+				String call = queryCall(c.op(), t.get(0), args, st);
+				for (String arg : args) {
+					call = force(arg, call);
+				}
+				return call;
+			});
 			case Ir.AllOf a -> cur(st, a.cls().name());
-			case Ir.SubSeq s -> guarded(List.of(s.lo(), s.hi()), st, k -> guarded(List.of(s.s()), st, t -> "UseSubSeq(" + t.get(0) + ", " + k.get(0) + ", " + k.get(1) + ")"));
+			case Ir.SubSeq s -> guarded(List.of(s.s(), s.lo(), s.hi()), st, t -> "UseSubSeq(" + t.get(0) + ", " + t.get(1) + ", " + t.get(2) + ")");
 			case Ir.SortBy s -> {
 				yield guarded(List.of(s.s()), st, t -> {
 					StringBuilder lets = new StringBuilder();
 					String seq = share(t.get(0), st, lets);
-					String key = bound(s.v(), seq + "[k__]", st, () -> ex(s.key(), st));
+					String key = bound(s.v(), seq + "[k__]", s.s(), st, () -> ex(s.key(), st));
 					return in(lets, "SortByKeys(" + seq + ", [k__ \\in DOMAIN " + seq + " |-> " + key + "])");
 				});
 			}
 			case Ir.RecordLit r -> "[" + r.parts().stream().map(p -> p.name() + " |-> " + ex(p.value(), st)).collect(Collectors.joining(", ")) + "]";
 			case Ir.FieldRead f -> guarded(List.of(f.t()), st, t -> t.get(0) + "." + f.name());
 			case Ir.MapLit m -> {
-				List<String> pairs = new ArrayList<>();
-				for (int i = m.keys().size() - 1; i >= 0; i--) {
-					pairs.add("(" + ex(m.keys().get(i), st) + " :> " + ex(m.values().get(i), st) + ")");
-				}
-				yield "(" + String.join(" @@ ", pairs) + ")";
+				List<Ir.Expr> all = new ArrayList<>(m.keys());
+				all.addAll(m.values());
+				yield guarded(all, st, t -> {
+					int n = m.keys().size();
+					List<String> pairs = new ArrayList<>();
+					for (int i = n - 1; i >= 0; i--) {
+						pairs.add("(" + t.get(i) + " :> " + t.get(n + i) + ")");
+					}
+					return "(" + String.join(" @@ ", pairs) + ")";
+				});
 			}
-			case Ir.MapPut m -> guarded(List.of(m.m()), st, t -> "((" + ex(m.k(), st) + " :> " + ex(m.v(), st) + ") @@ " + t.get(0) + ")");
+			case Ir.MapPut m -> guarded(List.of(m.m(), m.k(), m.v()), st, t -> "((" + t.get(1) + " :> " + t.get(2) + ") @@ " + t.get(0) + ")");
 			default -> throw new PluginError("an expression lands in a later unit");
 		};
 	}
 
 	/** (IF a = Undef \/ b = Undef THEN Undef ELSE body), or the body when no operand can be undefined. body gets the text of each operand. */
 	private String guarded(List<Ir.Expr> operands, St st, java.util.function.Function<List<String>, String> body) {
+		return guarded(operands, "Undef", st, body);
+	}
+
+	/** The same, with the value that USE gives for an undefined operand. */
+	private String guarded(List<Ir.Expr> operands, String other, St st, java.util.function.Function<List<String>, String> body) {
 		StringBuilder lets = new StringBuilder();
 		List<String> texts = new ArrayList<>();
 		List<String> tests = new ArrayList<>();
 		for (Ir.Expr x : operands) {
 			String text = ex(x, st);
-			if (undef(x, st)) {
+			if (undef(x, st) || stops(text)) {
 				text = share(text, st, lets);
 				tests.add("((" + text + ") = Undef)");
 			}
 			texts.add(text);
 		}
 		String value = body.apply(texts);
-		return in(lets, tests.isEmpty() ? value : "(IF " + String.join(" \\/ ", tests) + " THEN Undef ELSE " + value + ")");
+		return in(lets, tests.isEmpty() ? value : "(IF " + String.join(" \\/ ", tests) + " THEN " + other + " ELSE " + value + ")");
 	}
 
 	private static boolean atomic(String text) {
@@ -1356,7 +1466,7 @@ final class Emitter {
 			return local(v, st).text();
 		}
 		if (e instanceof Ir.AttrRead a) {
-			return cur(st, Names.attr(a.attr())) + "[" + ex(a.receiver(), st) + "]";
+			return guarded(List.of(a.receiver()), st, t -> cur(st, Names.attr(a.attr())) + "[" + t.get(0) + "]");
 		}
 		if (e instanceof Ir.ConstRef c) {
 			return c.name();
@@ -1392,22 +1502,22 @@ final class Emitter {
 		}
 		if (e instanceof Ir.SetOp s) {
 			return switch (s.op()) {
-				case IN -> "(" + ex(s.x(), st) + " \\in " + ex(s.s(), st) + ")";
+				case IN -> {
+					String x = ex(s.x(), st);
+					yield force(x, guarded(List.of(s.s()), "FALSE", st, t -> "(" + x + " \\in " + t.get(0) + ")"));
+				}
 				case MINUS -> guarded(List.of(s.s(), s.x()), st, t -> "(" + t.get(0) + " \\ " + t.get(1) + ")");
-				case INCLUDING -> guarded(List.of(s.s()), st, t -> "(" + t.get(0) + " \\cup {" + ex(s.x(), st) + "})");
+				case INCLUDING -> {
+					String x = ex(s.x(), st);
+					yield force(x, guarded(List.of(s.s()), st, t -> "(" + t.get(0) + " \\cup {" + x + "})"));
+				}
 			};
 		}
 		if (e instanceof Ir.AnyOf a) {
 			String bound = "it__" + a.v().name();
 			StringBuilder lets = new StringBuilder();
 			String set = undef(a.s(), st) ? share(ex(a.s(), st), st, lets) : ex(a.s(), st);
-			Loc saved = st.locals.put(a.v().name(), new Loc(bound, false));
-			String body = truth(a.body(), st);
-			if (saved == null) {
-				st.locals.remove(a.v().name());
-			} else {
-				st.locals.put(a.v().name(), saved);
-			}
+			String body = bound(a.v(), bound, a.s(), st, () -> truth(a.body(), st));
 			String any = "AnyOf({" + bound + " \\in " + set + " : " + body + "}, " + quote(a.where()) + ")";
 			return in(lets, undef(a.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + any + ")" : any);
 		}
@@ -1415,14 +1525,8 @@ final class Emitter {
 			String bound = "it__" + q.v().name();
 			StringBuilder lets = new StringBuilder();
 			String set = undef(q.s(), st) ? share(ex(q.s(), st), st, lets) : ex(q.s(), st);
-			Loc saved = st.locals.put(q.v().name(), new Loc(bound, false));
-			String body = truth(q.body(), st);
-			if (saved == null) {
-				st.locals.remove(q.v().name());
-			} else {
-				st.locals.put(q.v().name(), saved);
-			}
-			String quant = "(" + (q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ") + bound + " \\in " + set + " : " + body + ")";
+			String body = bound(q.v(), bound, q.s(), st, () -> truth(q.body(), st));
+			String quant = quant(q.kind() == Ir.QuantKind.FORALL ? "\\A " : "\\E ", bound, set, body);
 			return in(lets, undef(q.s(), st) ? "(IF (" + set + ") = Undef THEN Undef ELSE " + quant + ")" : quant);
 		}
 		return exU11(e, st);

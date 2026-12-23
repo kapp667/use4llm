@@ -40,11 +40,18 @@ public final class Ir {
 
 	/**
 	 * A query operation of a class: its OCL body over self and its parameters. A temporal property names it, or an
-	 * expression calls it. The generated operator also takes the state variables that the body reads.
+	 * expression calls it. The generated operator also takes the state variables that the body reads. pres: the
+	 * preconditions; USE evaluates no expression whose query has one that is not true.
 	 */
-	public record Query(OpRef op, List<String> params, Expr body) {
+	public record Query(OpRef op, List<String> params, List<Assert> pres, Expr body) {
 		public Query {
 			params = List.copyOf(params);
+			pres = List.copyOf(pres);
+		}
+
+		/** A query with no precondition. */
+		public Query(OpRef op, List<String> params, Expr body) {
+			this(op, params, List.of(), body);
 		}
 	}
 
@@ -145,11 +152,17 @@ public final class Ir {
 
 	/**
 	 * An operation that a process calls as a PlusCal procedure: its parameters in order and its steps, cut as a
-	 * process body. A Goto to Done returns to the caller.
+	 * process body. A Goto to Done returns to the caller. pres: the preconditions, which USE checks at the call.
 	 */
-	public record Procedure(OpRef op, List<String> params, Body body) {
+	public record Procedure(OpRef op, List<String> params, List<Expr> pres, Body body) {
 		public Procedure {
 			params = List.copyOf(params);
+			pres = List.copyOf(pres);
+		}
+
+		/** A procedure with no precondition. */
+		public Procedure(OpRef op, List<String> params, Body body) {
+			this(op, params, List.of(), body);
 		}
 	}
 

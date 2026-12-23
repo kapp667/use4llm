@@ -77,7 +77,7 @@ public final class TlcRunner {
 			Map.entry(2194, Kind.INFO), Map.entry(2199, Kind.COUNTS), Map.entry(2200, Kind.INFO),
 			Map.entry(2219, Kind.INFO), Map.entry(2220, Kind.INFO), Map.entry(2262, Kind.INFO),
 			Map.entry(2268, Kind.INFO), Map.entry(2107, Kind.INVARIANT_INITIAL), Map.entry(2401, Kind.WARNING),
-			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION),
+			Map.entry(2110, Kind.INVARIANT_STEPS), Map.entry(2104, Kind.ASSUMPTION), Map.entry(2132, Kind.ASSERT), Map.entry(2111, Kind.INVARIANT_EVALUATION), Map.entry(1000, Kind.INVARIANT_EVALUATION),
 			Map.entry(2121, Kind.INFO), Map.entry(2103, Kind.INFO), Map.entry(2217, Kind.TRACE_STATE),
 			Map.entry(2114, Kind.DEADLOCK), Map.entry(2116, Kind.PROPERTY), Map.entry(2112, Kind.ACTION_PROPERTY), Map.entry(2264, Kind.INFO),
 			Map.entry(2192, Kind.INFO), Map.entry(2212, Kind.INFO), Map.entry(2267, Kind.INFO),
@@ -242,7 +242,7 @@ public final class TlcRunner {
 				}
 				case ASSERT -> assertMessage = Optional.of(assertText(body));
 				case INVARIANT_EVALUATION -> {
-					// A guard's Assert inside an invariant: the message follows TLC's Assert line. Any other failure stays unknown.
+					// A guard's Assert inside an invariant, or in the initial state (code 1000): the message follows TLC's Assert line. Any other failure stays unknown.
 					int at = body.indexOf("The first argument of Assert evaluated to FALSE; the second argument was:");
 					if (at >= 0) {
 						assertMessage = Optional.of(assertText(body.subList(at, body.size())));

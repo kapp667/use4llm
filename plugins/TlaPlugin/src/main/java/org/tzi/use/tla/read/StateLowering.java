@@ -95,7 +95,7 @@ final class StateLowering {
 					OpRef ref = opRef(cls, op);
 					op.paramList().forEach(p -> refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, ref.toString(),
 							"a parameter of the init operation, which no caller binds: " + p.name() + " of " + ref));
-					init = Optional.of(new Ir.InitCall(ref, BodyLowering.lower(refusals, ref, op.getStatement())));
+					init = Optional.of(new Ir.InitCall(ref, checked(asserts(ref, op), BodyLowering.lower(refusals, ref, op.getStatement()))));
 				}
 			}
 		}
@@ -104,6 +104,25 @@ final class StateLowering {
 		Ir.Model lowered = new Ir.Model(model.name(), constants, assumes, new Ir.StateShape(pools, attrs, assocs), init, actions, invariants, queries(), refinement);
 		List<org.tzi.use.tla.api.ElementRef> elements = elements(classes);
 		return new org.tzi.use.tla.api.Draft(lowered, settings, elements, onElements(elements), soilBodies(classes));
+	}
+
+	/** The preconditions of an operation, each as an assert: a run stops where USE refuses the call. */
+	private List<Ir.Assert> asserts(OpRef ref, MOperation op) {
+		ExprLowering exprs = new ExprLowering(refusals, ref.toString());
+		List<Ir.Assert> out = new ArrayList<>();
+		for (MPrePostCondition pre : op.preConditions()) {
+			exprs.lower(pre.expression()).ifPresent(e -> out.add(new Ir.Assert(e, "precondition " + pre.name())));
+		}
+		return out;
+	}
+
+	/** The body with the asserts at the start of its first step. */
+	private static Ir.Body checked(List<Ir.Assert> asserts, Ir.Body body) {
+		List<Ir.Step> steps = new ArrayList<>(body.steps());
+		List<Ir.Stmt> stmts = new ArrayList<>(asserts);
+		stmts.addAll(steps.get(0).stmts());
+		steps.set(0, new Ir.Step(steps.get(0).label(), steps.get(0).await(), stmts));
+		return new Ir.Body(steps, body.locals());
 	}
 
 	private List<org.tzi.use.tla.api.ElementRef> elements(List<MClass> classes) {
@@ -203,7 +222,7 @@ final class StateLowering {
 		for (int i = 0; i < op.paramList().size(); i++) {
 			params.add(op.paramList().varDecl(i).name());
 		}
-		new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, params, b)));
+		new ExprLowering(refusals, ref.toString()).lower(op.expression()).ifPresent(b -> out.add(new Ir.Query(ref, params, asserts(ref, op), b)));
 	}
 
 	private static OpRef opRef(MClass cls, MOperation op) {
@@ -475,7 +494,12 @@ final class StateLowering {
 			for (int i = 0; i < op.paramList().size(); i++) {
 				params.add(op.paramList().varDecl(i).name());
 			}
-			Ir.Procedure p = new Ir.Procedure(callee, params, BodyLowering.lowerProcess(refusals, callee, op.getStatement()));
+			String rule = org.tzi.use.uml.sys.soil.MProcessStep.checkProcedureBody(op.getStatement());
+			if (rule != null) {
+				refusals.refuse(RefusalCode.UNKNOWN_STATEMENT, callee.toString(), "the procedure " + callee + " (" + rule + ")");
+			}
+			List<Ir.Expr> pres = asserts(callee, op).stream().map(Ir.Assert::cond).toList();
+			Ir.Procedure p = new Ir.Procedure(callee, params, pres, BodyLowering.lowerProcess(refusals, callee, op.getStatement()));
 			out.put(callee, p);
 			todo.addAll(p.body().calls());
 		}
