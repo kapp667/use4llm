@@ -1,0 +1,13 @@
+model RefusedQuery
+
+class C
+attributes
+  n : Integer
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  store()
+  begin
+    self.n := self.q(0)
+  end
+end

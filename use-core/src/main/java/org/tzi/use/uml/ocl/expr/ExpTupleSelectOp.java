@@ -46,7 +46,7 @@ public final class ExpTupleSelectOp extends Expression {
     public StringBuilder toString(StringBuilder sb) {
         fTupleExp.toString(sb);
         sb.append(".");
-        return sb.append(fPart.name());
+        return sb.append(fPart.name()).append(atPre());
     }
     
     /**

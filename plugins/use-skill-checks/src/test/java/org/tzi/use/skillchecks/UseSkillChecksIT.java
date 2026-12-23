@@ -32,6 +32,8 @@ class UseSkillChecksIT {
 	/** The Python checks of the USE skills, each with its default scope. */
 	private static final List<String> CHECKS = List.of(
 			"verify-label-transparency/label_transparency.py",
+			"verify-shell-pause/shell_pause_check.py",
+			"verify-printed-expression/printed_expression_check.py",
 			"verify-assert-transparency/assert_transparency.py",
 			"verify-powerset/powerset_check.py",
 			"verify-map/map_check.py",
@@ -40,6 +42,7 @@ class UseSkillChecksIT {
 			"verify-await/await_check.py",
 			"verify-process/process_check.py",
 			"verify-exit-status/exit_status_check.py",
+			"verify-failed-call/failed_call_check.py",
 			"verify-imports/imports_check.py");
 
 	@TestFactory

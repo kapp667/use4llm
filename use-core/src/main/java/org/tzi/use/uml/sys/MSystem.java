@@ -1063,7 +1063,7 @@ public final class MSystem {
 		
 		LinkedHashMap<MPrePostCondition, Boolean> results = new LinkedHashMap<>(postConditions.size());
 
-		VarBindings b = (operationCall.requiresVariableFrameInEnvironment() ? fVariableEnvironment.constructVarBindings() : ctx.varBindings());
+		VarBindings b = (operationCall.requiresVariableFrameInEnvironment() ? fVariableEnvironment.constructVarBindings() : new VarBindings(ctx.varBindings()));
 
 		if (!operationCall.requiresVariableFrameInEnvironment() && operationCall.getResultValue() != null) {
 			b.push("result", operationCall.getResultValue());
@@ -1087,10 +1087,6 @@ public final class MSystem {
 			results.put(postCondition, conditionPassed);
 		}
 
-		if (!operationCall.requiresVariableFrameInEnvironment() && operationCall.getResultValue() != null) {
-			b.pop();
-		}
-
 		operationCall.setPostConditionsCheckResult(results);
 	}
 
@@ -1110,8 +1106,8 @@ public final class MSystem {
 	 * <li>Parameter validity</li>
 	 * <li>Validity of pre conditions</li>
 	 * </ul>
-	 * The operation call is pushed onto the call stack and the current state is
-	 * copied if required.
+	 * The operation call is pushed onto the call stack. It stays there while a
+	 * false precondition is reported, and is taken off if the call is not entered.
 	 * 
 	 * @param ctx
 	 * @param operationCall
@@ -1124,9 +1120,25 @@ public final class MSystem {
 
 		fCallStack.push(operationCall);
 
-		assertPreConditions(ctx, operationCall);
+		try {
+			assertPreConditions(ctx, operationCall);
+			operationCall.setEnteredSuccessfully(true);
+		} finally {
+			if (!operationCall.enteredSuccessfully()) {
+				removeFromCallStack(operationCall);
+			}
+		}
+	}
 
-		operationCall.setEnteredSuccessfully(true);
+	/**
+	 * Takes a call off the call stack, with every call above it. A call above it
+	 * is one that a stack overflow kept from its own exit. The calls below it
+	 * stay. Does nothing if the call is no longer on the stack.
+	 */
+	private void removeFromCallStack(MOperationCall operationCall) {
+		if (fCallStack.contains(operationCall)) {
+			while (fCallStack.pop() != operationCall) { }
+		}
 	}
 
 	/**
@@ -1171,16 +1183,17 @@ public final class MSystem {
 
 			if (Options.getCheckTransitions())
 				calculatePossibleTransition(ctx, operationCall);
-		} catch (MSystemException e) {
-			fCallStack.pop();
-			if (operationCall.requiresVariableFrameInEnvironment()) {
-				fVariableEnvironment.popFrame();
-			}
-			throw e;
-		}
 
-		copyPreStateIfNeccessary(operationCall);
-		operationCall.setEnteredSuccessfully(true);
+			copyPreStateIfNeccessary(operationCall);
+			operationCall.setEnteredSuccessfully(true);
+		} finally {
+			if (!operationCall.enteredSuccessfully()) {
+				removeFromCallStack(operationCall);
+				if (operationCall.requiresVariableFrameInEnvironment()) {
+					fVariableEnvironment.popFrame();
+				}
+			}
+		}
 	}
 
 	/**
@@ -1190,19 +1203,14 @@ public final class MSystem {
 	 * <p>In any case, the operation is removed from the call stack.</p>
 	 * 
 	 * @param ctx The <code>EvalContext</code> the operations is evaluated in.
-	 * @throws MSystemException If the call stack is empty.
+	 * @param operationCall The call to exit, entered by {@link #enterQueryOperation}.
+	 * @throws MSystemException If a postcondition is reported as an error.
 	 */
-	public void exitQueryOperation(EvalContext ctx) throws MSystemException {
-
-		MOperationCall operationCall = getCurrentOperation();
-
-		if (operationCall == null) {
-			throw new MSystemException("Call stack is empty.");
-		}
+	public void exitQueryOperation(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		if (operationCall.executionHasFailed()) {
 			operationCall.setExited(true);
-			fCallStack.pop();
+			removeFromCallStack(operationCall);
 			return;
 		}
 
@@ -1213,7 +1221,7 @@ public final class MSystem {
 			operationCall.setExitedSuccessfully(true);
 		} finally {
 			operationCall.setExited(true);
-			fCallStack.pop();
+			removeFromCallStack(operationCall);
 		}
 	}
 
@@ -1552,7 +1560,7 @@ public final class MSystem {
 	 * popping the current frame. Further, an operation exit event is added to
 	 * the events of <code>result</code>.
 	 */
-	private void exitCurrentNonQueryOperation(SoilEvaluationContext context, StatementEvaluationResult result) {
+	public void exitCurrentNonQueryOperation(SoilEvaluationContext context, StatementEvaluationResult result) {
 		MOperationCall currentOperation = getCurrentOperation();
 		if (currentOperation == null)
 			throw new RuntimeException("Cannot exit without a current operation!");
@@ -1940,6 +1948,8 @@ public final class MSystem {
 			boolean notifyUpdateStateListeners) throws MSystemException {
 
 		StatementEvaluationResult result = new StatementEvaluationResult(statement);
+		RuntimeException crash = null;
+		int openCalls = fCallStack.size();
 
 		fCurrentlyEvaluatedStatements.push(result);
 
@@ -1954,6 +1964,16 @@ public final class MSystem {
 			statement.execute(context, result);
 		} catch (EvaluationFailedException e) {
 			result.setException(e);
+		} catch (RuntimeException e) {
+			crash = e;
+			result.setException(new EvaluationFailedException(e));
+		}
+
+		// A failed statement leaves open no call that it opened. A call made by a statement has a frame, a query has none.
+		while (!result.wasSuccessfull() && fCallStack.size() > openCalls) {
+			if (fCallStack.pop().getCallerStatement() != null) {
+				fVariableEnvironment.popFrame();
+			}
 		}
 
 		fCurrentlyEvaluatedStatements.pop();
@@ -1973,6 +1993,9 @@ public final class MSystem {
 				SoilEvaluationContext ctx = new SoilEvaluationContext(this);
 				ctx.setIsUndo(true);
 				execute(result.getInverseStatement(), ctx, false, false, notifyUpdateStateListeners);
+			}
+			if (crash != null) {
+				throw crash;
 			}
 
 			throw new MSystemException(result.getException().getMessage(), result.getException());

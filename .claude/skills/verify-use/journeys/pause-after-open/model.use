@@ -1,0 +1,16 @@
+model PauseAfterOpen
+class C
+attributes
+  x : Integer init: 0
+operations
+  op()
+    begin
+      self.x := self.x + 1
+    end
+    pre no: false
+  po()
+    begin
+      self.x := self.x + 1
+    end
+    post no: false
+end
