@@ -8,7 +8,10 @@ operations
     pre positive: k > 0
   loose() : Integer = 3
     post nested: self.safe(0) > 0
+  low() : Integer = 3
+    post big: result > 100
   mix(o : W) : Integer = o.loose() * 0 + self.n
+  keep(o : W) : Integer = o.low() * 0 + self.n
   noResult() : Integer
   begin
     if false then result := 1 end

@@ -1,8 +1,22 @@
--- Two files declare classes and an association of the same names, with other multiplicities. Each link
--- counts for the association of its own file only.
-import {Lib1#A, Lib1#B, Lib1#R} from "imports/t302_lib1.use"
-import {Lib2#A, Lib2#B, Lib2#R} from "imports/t302_lib2.use"
-model t302
+model T302
 
-class Z
+class C
+attributes
+  k : Integer init: 0
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  rec(k : Integer) : Integer = self.rec(k + 1)
 end
+
+constraints
+
+context C inv Calls: self.q(self.k) > 0
+
+context C inv Fine: self.k >= 0
+
+context C inv Guarded: self.k > 0 implies self.q(self.k) > 0
+
+context C inv Mixed: self.k = 1 and self.q(self.k) > 0
+
+context C inv Rec: self.rec(0) = 0

@@ -1,0 +1,21 @@
+model Annotated
+
+@view(colour="red", Colour="blue") @doc()
+associationclass Pair between
+  @view(colour="red")
+  Lamp[*] role l
+  @view(colour="red")
+  Room[*] role r
+end
+
+@view(colour="green") @View(colour="green")
+class Lamp
+attributes
+  @view(colour="red")
+  lit : Boolean
+  @view(colour="red")
+  dim : Boolean
+end
+
+class Room
+end

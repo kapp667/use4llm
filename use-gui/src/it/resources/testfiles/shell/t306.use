@@ -1,0 +1,22 @@
+model T306
+-- #344: an end of a link object that does not exist in the state read is undefined.
+class A
+operations
+  run()
+    post New: self.l->forAll(k | k.lb@pre.isUndefined())
+    post Gone: self.l@pre->forAll(k | k.lb.isUndefined())
+  make()
+    post MadeEnd: self.l->collect(k | k.lb.y) = Bag{3}
+    post MadeEndBefore: self.l->collect(k | k.lb@pre.y@pre) = Bag{null}
+  drop()
+    post DroppedEndBefore: self.l@pre->collect(k | k.lb@pre.y) = Bag{3}
+    post DroppedEnd: self.l@pre->collect(k | k.lb.y) = Bag{null}
+end
+class B
+attributes
+  y : Integer
+end
+associationclass L between
+  A[*] role la
+  B[*] role lb
+end

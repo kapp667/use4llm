@@ -1,0 +1,91 @@
+# gen start: an invariant that calls a refused query makes the state invalid, and the search goes on (#329).
+gen start -t -r 1 -b t304.assl mk(-1, 0)
+*!new V('V1')
+*!V1.k := -1
+*check state (1): ERROR: Invariant V::Calls cannot be evaluated: Precondition `positive' of operation call `V::q(self:V1, k:-1)' does not hold: (k > 0).
+*EXITING THIS CONFIGURATION NODE.
+*undo: !V1.k := -1
+*!V1.k := 0
+*check state (2): ERROR: Invariant V::Calls cannot be evaluated: Precondition `positive' of operation call `V::q(self:V1, k:0)' does not hold: (k > 0).
+*EXITING THIS CONFIGURATION NODE.
+*undo: !V1.k := 0
+*undo: !new V('V1')
+*There were errors. See output for details.
+gen result
+*Random number generator was initialized with 1.
+*Checked 2 snapshots.
+*Made 0 try cuts.
+*Ignored at least 0 useless link combinations.
+*Added 0 barriers.
+*Barriers blocked 0 times.
+*Result: No valid state found.
+gen start -t -r 1 -b t304.assl mk(-1, 1)
+*!new V('V2')
+*!V2.k := -1
+*check state (1): ERROR: Invariant V::Calls cannot be evaluated: Precondition `positive' of operation call `V::q(self:V2, k:-1)' does not hold: (k > 0).
+*EXITING THIS CONFIGURATION NODE.
+*undo: !V2.k := -1
+*!V2.k := 0
+*check state (2): ERROR: Invariant V::Calls cannot be evaluated: Precondition `positive' of operation call `V::q(self:V2, k:0)' does not hold: (k > 0).
+*EXITING THIS CONFIGURATION NODE.
+*undo: !V2.k := 0
+*!V2.k := 1
+*check state (3): valid state.
+*undo: !V2.k := 1
+*undo: !new V('V2')
+*There were errors. See output for details.
+gen result
+*Random number generator was initialized with 1.
+*Checked 3 snapshots.
+*Made 0 try cuts.
+*Ignored at least 0 useless link combinations.
+*Added 0 barriers.
+*Barriers blocked 0 times.
+*Result: Valid state found.
+*Commands to produce the valid state:
+*!new V('V2')
+*!V2.k := 1
+# A derived attribute and a derived association end.
+!create d : D
+?d.d
+*Error: Derive expression of attribute `D::d' let to a runtime exception: Precondition `positive' of operation call `D::q(self:d, k:0)' does not hold: (k > 0).
+*-> null : OclVoid
+!create e : E
+?d.tgt
+*Error: Derive expression of association end `tgt' let to a system exception: Precondition `positive' of operation call `D::pick(self:d, k:0)' does not hold: (k > 0).
+*-> Set{} : Set(OclVoid)
+!d.k := 1
+?d.d
+*-> 2 : Integer
+?d.tgt
+*-> Set{e} : Set(E)
+reset
+# An init expression.
+!create i : I
+*Error: Init expression `self.q(0)' of object `i' cannot be evaluated: Precondition `positive' of operation call `I::q(self:i, k:0)' does not hold: (k > 0).
+?I.allInstances
+*-> Set{i} : Set(I)
+?i.i
+*-> null : OclVoid
+undo
+?I.allInstances
+*-> Set{} : Set(OclVoid)
+# The guard and the state invariant of a protocol state machine.
+!create m : M
+!m.go()
+*Error: Could not evaluate. Precondition `positive' of operation call `M::q(self:m, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+!m.goInv()
+*Error: Could not evaluate. Precondition `positive' of operation call `M::q(self:m, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+reset
+# An assert of a test suite.
+open t304.suite
+*Test suite `Pre' with 2 test cases
+*Executing test 1/2 `Refused'... error
+*  Precondition `positive' of operation call `T::q(self:t, k:0)' does not hold: (k > 0).
+*... error
+*### ERROR ###
+exit

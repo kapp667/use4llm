@@ -1,39 +1,78 @@
-!create a1 : Lib1#A
-!create a2 : Lib2#A
-!create b1 : Lib1#B
-!create c1 : Lib1#B
-!create b2 : Lib2#B
-!create c2 : Lib2#B
-!a1.tie(b1)
-!a2.tie(b2)
-!a2.tie(c2)
-?a1.b
-*-> b1 : B
-?a2.b
-*-> Set{b2,c2} : Set(B)
-?b1.a
-*-> Set{a1} : Set(A)
-?c2.a
-*-> Set{a2} : Set(A)
+# check keeps N/A for an invariant that cannot be evaluated, and says why (#329).
+!create c : C
 check
 *checking structure...
 *checking invariants...
-*checked 0 invariants, 0 failures.
-!a1.tie(c1)
-?c1.a
-*-> Set{a1} : Set(A)
-?c2.a
-*-> Set{a2} : Set(A)
-check
+*checking invariant (1) `C::Calls': N/A
+*  -> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*checking invariant (2) `C::Fine': OK.
+*checking invariant (3) `C::Guarded': OK.
+*checking invariant (4) `C::Mixed': FAILED.
+*  -> false : Boolean
+*checking invariant (5) `C::Rec': N/A
+*  -> Could not evaluate. Stack overflow. The expression is probably nested too deep or contains an infinite recursion.
+*checked 5 invariants, 1 failure.
+!create d : C
+!c.k := 1
+check -d C::Calls
 *checking structure...
-*Multiplicity constraint violation in association `R':
-*  Object `a1' of class `A' is connected to 2 objects of class `B'
-*  at association end `b' but the multiplicity is specified as `0..1'.
 *checking invariants...
-*checked 0 invariants, 0 failures, 1 structure violation.
+*checking invariant (1) `C::Calls': N/A
+*  -> Could not evaluate. Precondition `positive' of operation call `C::q(self:d, k:0)' does not hold: (k > 0).
+*checked 1 invariant, 0 failures.
+check -v C::Calls
 *checking structure...
-*Multiplicity constraint violation in association `R':
-*  Object `a1' of class `A' is connected to 2 objects of class `B'
-*  at association end `b' but the multiplicity is specified as `0..1'.
 *checking invariants...
-*checked 0 invariants, 0 failures, 1 structure violation.
+*checking invariant (1) `C::Calls': N/A
+*  -> Could not evaluate. Precondition `positive' of operation call `C::q(self:d, k:0)' does not hold: (k > 0).
+*checked 1 invariant, 0 failures.
+check -v C::Mixed
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Mixed': FAILED.
+*  -> false : Boolean
+*Results of subexpressions:
+*  C.allInstances : Set(C) = Set{c,d}
+*  self : C = c
+*  self.k : Integer = 1
+*  1 : Integer = 1
+*  (self.k = 1) : Boolean = true
+*  self : C = c
+*  self : C = c
+*  self.k : Integer = 1
+*  k : Integer = 1
+*  2 : Integer = 2
+*  (k * 2) : Integer = 2
+*  self.q(self.k) : Integer = 2
+*  0 : Integer = 0
+*  (self.q(self.k) > 0) : Boolean = true
+*  ((self.k = 1) and (self.q(self.k) > 0)) : Boolean = true
+*  self : C = d
+*  self.k : Integer = 0
+*  1 : Integer = 1
+*  (self.k = 1) : Boolean = false
+*  ((self.k = 1) and (self.q(self.k) > 0)) : Boolean = false
+*  C.allInstances->forAll(self : C | ((self.k = 1) and (self.q(self.k) > 0))) : Boolean = false
+*checked 1 invariant, 1 failure.
+check -d C::Mixed
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Mixed': FAILED.
+*  -> false : Boolean
+*Instances of C violating the invariant:
+*  -> Set{d} : Set(C)
+*checked 1 invariant, 1 failure.
+!d.k := 1
+check C::Calls C::Rec
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Calls': OK.
+*checking invariant (2) `C::Rec': N/A
+*  -> Could not evaluate. Stack overflow. The expression is probably nested too deep or contains an infinite recursion.
+*checked 2 invariants, 0 failures.
+check C::Guarded
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Guarded': OK.
+*checked 1 invariant, 0 failures.
+exit

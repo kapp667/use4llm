@@ -1,33 +1,157 @@
-!create y : Yard
-!create a : A
-!create b1 : B
-!create b2 : B
+# A statement that calls a refused query fails with the reason and changes nothing (#329).
 !create c : C
-!y.link(a, b1, c)
-!y.hire(b1, c)
-?a.b
-*-> b1 : B
-?y.own.b
-*-> b1 : B
-?b1.a
-*-> Set{A1,a} : Set(A)
+!c.n := 7; c.n := c.q(0)
+*Error: Evaluation of expression `c.q(0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.n
+*-> 1 : Integer
+!c.soil()
+*Error: Evaluation of expression `self.q(0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.r
+*-> 0 : Integer
+!c.soilNest()
+*Error: Evaluation of expression `self.q(0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.r
+*-> 0 : Integer
+!c.cond()
+*Error: Evaluation of expression `(self.q(0) > 0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+!if c.q(0) > 0 then c.n := 4 end
+*Error: Evaluation of expression `(c.q(0) > 0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.n
+*-> 1 : Integer
+!c.waitsQ()
+*Error: Evaluation of expression `(self.q(self.k) > 0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.r
+*-> 0 : Integer
+resume
+*No blocked calls.
+info opstack
+*no active operations.
+# An operation precondition that calls a refused query has no verdict: there is no pause.
+!c.soilPre()
+*Error: Precondition `asks' of operation call `C::soilPre(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.r
+*-> 0 : Integer
+!openter c openPre()
+*Error: Precondition `asks' of operation call `C::openPre(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+!openter c legacy(c.q(0))
+*Error: Evaluation of expression `c.q(0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+# A postcondition that calls a refused query is reported as false, with the reason.
+!c.soilPost()
+*[Error] 1 postcondition in operation call `C::soilPost(self:c)' does not hold:
+*  asks: (self.q(0) > 0)
+*    self : C = c
+*    0 : Integer = 0
+*    self.q(0) : OclVoid = null
+*    Evaluation failed because of multiplicity violation: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*  call stack at the time of evaluation:
+*    1. C::soilPost(self:c) [caller: c.soilPost()@<input>:1:0]
+c
+*Error: postcondition false in operation call `C::soilPost(self:c)'.
+?c.r
+*-> 0 : Integer
+info opstack
+*no active operations.
+!openter c openPost()
+!opexit
+*postcondition `asks' is false
+*  self : C = c
+*  0 : Integer = 0
+*  self.q(0) : OclVoid = null
+*  Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*Error: postcondition false in operation call `C::openPost(self:c)'.
+info opstack
+*no active operations.
+# A refused step is undone and the process keeps its label.
+!create p : P
+!p.o := c
+step p
+*Process p at label B.
+step p
+*Error: Evaluation of expression `self.o.q(self.o.k)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0). The step of p is undone.
+step
+*Process p at label B.
+?p.v
+*-> 1 : Integer
+info opstack
+*no active operations.
+# Whether a process can step is unknown after a refused query, also in a guard.
+?p.oclIsEnabled()
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+!create g : G
+!g.o := c
+?g.oclIsEnabled()
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
 check
 *checking structure...
 *checking invariants...
-*checked 0 invariants, 0 failures.
-!insert (a, b2) into R
-?b2.a
-*-> Set{a} : Set(A)
+*checking invariant (1) `G::Passes': N/A
+*  -> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*checking invariant (2) `P::Runs': N/A
+*  -> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*checked 2 invariants, 0 failures.
+info opstack
+*no active operations.
+step g
+*Error: Evaluation of expression `(self.o.q(self.o.k) > 0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0). The step of g is undone.
+step
+*Process g at label A.
+*Process p at label B.
+# A step that fails in another way is still not enabled.
+!create a : A
+?a.oclIsEnabled()
+*-> false : Boolean
+!create s : S
+!s.o := c
+step s
+*Error: Precondition `asks' of operation call `C::soilPre(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0). The step of s is undone.
+?s.v
+*-> 0 : Integer
+step
+*Process a at label A.
+*Process g at label A.
+*Process p at label B.
+*Process s at label A.
+# With the precondition true, the steps work.
+!c.k := 1
+?p.oclIsEnabled()
+*-> true : Boolean
+?g.oclIsEnabled()
+*-> true : Boolean
 check
 *checking structure...
-*Multiplicity constraint violation in association `R':
-*  Object `a' of class `A' is connected to 2 objects of class `B'
-*  at association end `b' but the multiplicity is specified as `0..1'.
 *checking invariants...
-*checked 0 invariants, 0 failures, 1 structure violation.
-*checking structure...
-*Multiplicity constraint violation in association `R':
-*  Object `a' of class `A' is connected to 2 objects of class `B'
-*  at association end `b' but the multiplicity is specified as `0..1'.
-*checking invariants...
-*checked 0 invariants, 0 failures, 1 structure violation.
+*checking invariant (1) `G::Passes': OK.
+*checking invariant (2) `P::Runs': OK.
+*checked 2 invariants, 0 failures.
+step p
+*Process p at label D.
+step g
+*Process g at label B.
+?p.v
+*-> 2 : Integer
+# A resumed call that reaches a refused query is discarded.
+!c.waits()
+*Call 1 !c.waits() blocked at await (self.n = 5).
+!c.n := 5
+resume 1
+*Error: Evaluation of expression `self.q(0)' failed due to following reason:
+*  Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*Call 1 !c.waits() is discarded; the commands it ran before stay.
+resume
+*No blocked calls.
+?c.r
+*-> 8 : Integer
+info opstack
+*no active operations.
+exit

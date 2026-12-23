@@ -56,7 +56,8 @@ public class ExpOclInState extends Expression {
         	ObjectValue o = (ObjectValue)v;
         	MObject obj = o.value();
         	MObjectState objState = obj.state(ctx.postState());
-        	res = BooleanValue.get(objState.isInState(stateToCheck));
+        	if (objState != null)
+        		res = BooleanValue.get(objState.isInState(stateToCheck));
         }
         
         ctx.exit(this, res);

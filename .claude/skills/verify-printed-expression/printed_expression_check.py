@@ -4,7 +4,7 @@ A path starts at `self` or at a collection that holds it, and has one or more st
 attribute, a tuple part, a query operation, a navigation (also from a link object, with a qualifier value or with a
 source role) and a call over a collection. Each path gives two postconditions of one operation, `path = v` and
 `path <> v`, where `v` is the value that a Python model computes from the state before and the state after the call.
-So the first is true and the second is false, and the failure message of the second shows the path. For 3 changes of
+So the first is true and the second is false, and the failure message of the second shows the path. For 4 changes of
 the state the check runs the real USE shell, prints the model with `-cp`, prints that print again and runs the
 script on the printed model.
 
@@ -79,7 +79,7 @@ BEFORE = [("new", "A", "a1"), ("new", "A", "a2"), ("new", "B", "b1"), ("new", "B
 	("set", "a1", "x", 10), ("set", "a1", "key", "k"), ("set", "a1", "t", 3), ("set", "b1", "x", 1), ("set", "b2", "x", 2),
 	("insert", "P", "a1", "b1"), ("link", "l1", "a1", "b1"), ("insert", "Q", "a1", "k", "b1"),
 	("insert", "Q", "a1", "m", "b2"), ("insert", "R", "a1", "a2", "b1"), ("insert", "R", "a2", "a1", "b2")]
-# What the call changes. No object is destroyed, so that every value can be written as a literal.
+# What the call changes. Only `objects` creates objects, and only `destroyed` destroys one, the link object `l1`.
 CHANGES = {
 	"values": [("set", "a1", "x", 20), ("set", "a1", "key", "m"), ("set", "a1", "t", 4), ("set", "b1", "x", 5),
 		("set", "b2", "x", 7)],
@@ -89,6 +89,7 @@ CHANGES = {
 	"objects": [("new", "B", "b3"), ("set", "b3", "x", 30), ("set", "b1", "x", 6), ("insert", "P", "a1", "b3"),
 		("insert", "Q", "a1", "k", "b3"), ("insert", "R", "a1", "a2", "b3"), ("insert", "R", "a2", "a1", "b3"),
 		("link", "l3", "a1", "b3")],
+	"destroyed": [("destroy", "l1")],
 }
 
 
@@ -101,6 +102,9 @@ def apply(state, change):
 	elif kind == "link":
 		state["objects"].add(change[1])
 		state["links"][change[1]] = change[3]
+	elif kind == "destroy":
+		state["objects"].remove(change[1])
+		del state["links"][change[1]]
 	elif kind == "insert":
 		state[change[1]].add(change[2:])
 	else:
@@ -114,6 +118,8 @@ def command(change):
 	if kind == "set":
 		value = {"key": "'%s'", "t": "Tuple{n=%d}"}.get(change[2], "%d") % change[3]
 		return "!set %s.%s := %s" % (change[1], change[2], value)
+	if kind == "destroy":
+		return "!destroy " + change[1]
 	if kind == "link":
 		return "!new L('%s') between (%s,%s)" % change[1:]
 	if change[1] == "Q":
@@ -166,9 +172,15 @@ def lit(value, spaced):
 		return kind + ("{%s}" % ", ".join(shown) if spaced else " {%s}" % ",".join(shown))
 	if value is None:
 		return "null"
+	if value == DESTROYED:
+		return "L.allInstances@pre()" if spaced else "L.allInstances@pre"
 	if isinstance(value, str):
 		return "%s.byUseId('%s')" % ("L" if value.startswith("l") else "B", value)
 	return str(value)
+
+
+# `byUseId` finds no destroyed object, so the set of the one link object of the state before is written this way.
+DESTROYED = "destroyed"
 
 
 def at(mark):
@@ -235,26 +247,25 @@ def paths(before, after):
 	for f in (False, True):
 		links = targets(st(f), "l", None)
 		nav = "self.l" + at(f)
-		yield Path("l", (f,), nav, value=links)
+		gone = any(k not in after["objects"] for k in links)
+		yield Path("l", (f,), nav, value=DESTROYED if gone else links)
 		for g in (False, True):
-			# The ends of a link object never change, and USE reads them also in a state that lacks the link object.
-			lacking = any(k not in st(g)["objects"] for k in links)
-			skipped = "an end of a link object that the state read lacks" if lacking else None
-			ends = [after["links"][k] for k in links]
+			# The end of a link object that the state read lacks is undefined.
+			ends = [st(g)["links"].get(k) for k in links]
 			over = "%s->collect($e : L | $e.lb%s)" % (nav, at(g))
 			printed_over = "%s->collect( $e:L | $e.lb%s )" % (nav, at(g))
-			yield collected("l.lb", (f, g), "%s.lb%s" % (nav, at(g)), nav, "$e", "L", "$e.lb" + at(g), ["Bag"] + ends, skipped)
+			yield collected("l.lb", (f, g), "%s.lb%s" % (nav, at(g)), nav, "$e", "L", "$e.lb" + at(g), ["Bag"] + ends)
 			yield Path("k.lb", (f, g), "%s->collect(k | k.lb%s)" % (nav, at(g)),
 				"%s->collect(k : L | k.lb%s)" % (nav, at(g)), "%s->collect( k:L | k.lb%s )" % (nav, at(g)),
-				["Bag"] + ends, skipped)
+				["Bag"] + ends)
 			for h in (False, True):
 				values = ["Bag"] + [attribute(st(h), b, "x") for b in ends]
 				yield Path("l.lb.x", (f, g, h), "%s.lb%s.x%s" % (nav, at(g), at(h)),
 					"%s->collect($e : B | $e.x%s)" % (over, at(h)), "%s->collect( $e:B | $e.x%s )" % (printed_over, at(h)),
-					values, skipped)
+					values)
 				yield Path("k.lb.x", (f, g, h), "%s->collect(k | k.lb%s.x%s)" % (nav, at(g), at(h)),
 					"%s->collect(k : L | k.lb%s.x%s)" % (nav, at(g), at(h)),
-					"%s->collect( k:L | k.lb%s.x%s )" % (nav, at(g), at(h)), values, skipped)
+					"%s->collect( k:L | k.lb%s.x%s )" % (nav, at(g), at(h)), values)
 
 
 def same(a, b):
@@ -265,7 +276,7 @@ def same(a, b):
 
 
 def blind_marks():
-	"""The marks that no judged case tells from their absence: a gap of the grammar or of the three changes."""
+	"""The marks that no judged case tells from their absence: a gap of the grammar or of the four changes."""
 	seen, told = set(), set()
 	for change in CHANGES:
 		values = {(p.name, p.marks): p for p in paths(*states(change))}
@@ -278,8 +289,8 @@ def blind_marks():
 	return seen - told
 
 
-# A mark on a tuple part or on the end of an existing link object cannot change a value.
-INERT = {("t.n", 1), ("Bag{self.t}.n", 1), ("l.lb", 1), ("k.lb", 1), ("l.lb.x", 1), ("k.lb.x", 1)}
+# A mark on a tuple part cannot change a value.
+INERT = {("t.n", 1), ("Bag{self.t}.n", 1)}
 
 
 def use(jar, use_home, folder, *args):

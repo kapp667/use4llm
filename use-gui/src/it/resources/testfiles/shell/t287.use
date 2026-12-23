@@ -1,0 +1,8 @@
+-- Two files declare classes and an association of the same names, with other multiplicities. Each link
+-- counts for the association of its own file only.
+import {Lib1#A, Lib1#B, Lib1#R} from "imports/t287_lib1.use"
+import {Lib2#A, Lib2#B, Lib2#R} from "imports/t287_lib2.use"
+model t287
+
+class Z
+end

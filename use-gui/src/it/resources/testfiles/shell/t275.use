@@ -1,0 +1,6 @@
+model Good
+
+class Lamp
+attributes
+  lit : Boolean
+end

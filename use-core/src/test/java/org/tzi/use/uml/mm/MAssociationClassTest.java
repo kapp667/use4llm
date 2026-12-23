@@ -18,6 +18,7 @@
 
 package org.tzi.use.uml.mm;
 
+import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -27,6 +28,7 @@ import junit.framework.TestSuite;
 import org.tzi.use.api.UseApiException;
 import org.tzi.use.api.UseModelApi;
 import org.tzi.use.api.UseSystemApi;
+import org.tzi.use.parser.use.USECompiler;
 import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.type.TypeFactory;
@@ -206,6 +208,29 @@ public class MAssociationClassTest extends TestCase {
         	assertNull(api.getClass("Job"));
         	assertNull(api.getAssociation("Job"));
         }
+    }
+
+    /**
+     * The annotations written before {@code associationclass} stay on the association class,
+     * which the model gives both as a class and as an association.
+     */
+    public void testAnnotationOfAssociationClassIsKept() {
+        MModel model = USECompiler.compileSpecification("""
+                model M
+                class C end
+                class D end
+                @A(k="assocclass")
+                associationclass AC between
+                  C[*] role c
+                  D[*] role d
+                end
+                """, "assocclass.use", new PrintWriter(System.err), new ModelFactory());
+
+        assertNotNull("model", model);
+        assertNotNull("@A on the class AC", model.getClass("AC").getAnnotation("A"));
+        assertEquals("assocclass", model.getClass("AC").getAnnotationValue("A", "k"));
+        assertNotNull("@A on the association AC", model.getAssociation("AC").getAnnotation("A"));
+        assertEquals("assocclass", model.getAssociation("AC").getAnnotationValue("A", "k"));
     }
 
     /**

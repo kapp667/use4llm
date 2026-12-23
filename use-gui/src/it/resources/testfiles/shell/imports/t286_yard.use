@@ -1,5 +1,5 @@
-import {A, B, C, R, S} from "t301_lib.use"
-model t301_yard
+import {A, B, C, R, S} from "t286_lib.use"
+model t286_yard
 
 class Yard
 attributes

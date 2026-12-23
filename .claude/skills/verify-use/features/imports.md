@@ -46,5 +46,5 @@ Preconditions:
 - A class of the main model that extends an imported class stops USE with `NodeDoesNotExistException` (#357).
 - `mv -validate` leaves out imported classes and invariants and says nothing about it (#358).
 - No journey shows the limits of #346, #355, #356, #357 and #358.
-- The shell pairs `t290` to `t302`, `USECompilerTest` and `MImportedModelTest` drive the other cases of what an import brings in or refuses: created classes, multiplicities, constants, assumes, named associations, and one name in two files.
+- The shell pairs `t285` to `t287` and `t290` to `t299`, `USECompilerTest` and `MImportedModelTest` drive the other cases of what an import brings in or refuses: created classes, multiplicities, constants, assumes, named associations, and one name in two files.
 - The shell pairs `t280` to `t284` and `USECompilerTest` drive the other cases of an import with an error, such as a cycle, a missing file one import down, a folder in place of a file, and a diamond of valid imports. The formal check `verify-imports` drives every import graph of up to three files, and every form of import of a small library.

@@ -1,12 +1,7 @@
 !create a : W
 !set a.n := 1
 ?a.never()
-*[Warning] 1 precondition in operation call `W::never(self:a)' does not hold:
-*  no: false
-*    false : Boolean = false
-*  call stack at the time of evaluation:
-*    1. W::never(self:a) [caller: a.never()@<input>:1:2]
-*-> 7 : Integer
+*-> Could not evaluate. Precondition `no' of operation call `W::never(self:a)' does not hold: false.
 !openter a legacy(1)
 *precondition `positive' is true
 !opexit

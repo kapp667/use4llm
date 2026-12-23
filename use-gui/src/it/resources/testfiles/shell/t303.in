@@ -1,0 +1,50 @@
+# A query whose postcondition cannot be evaluated is refused (#330).
+!create c : C
+?c.postThrows()
+*-> Could not evaluate. Postcondition `nested' of operation call `C::postThrows(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+!c.n := c.postThrows()
+*Error: Evaluation of expression `c.postThrows()' failed due to following reason:
+*  Postcondition `nested' of operation call `C::postThrows(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.n
+*-> 1 : Integer
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Post': N/A
+*  -> Could not evaluate. Postcondition `nested' of operation call `C::postThrows(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*checked 1 invariant, 0 failures.
+check -v
+*checking structure...
+*checking invariants...
+*checking invariant (1) `C::Post': N/A
+*  -> Could not evaluate. Postcondition `nested' of operation call `C::postThrows(self:c)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+*checked 1 invariant, 0 failures.
+# A query whose postcondition is false still warns and answers. The report is complete.
+?c.postFalse(3)
+*[Warning] 1 postcondition in operation call `C::postFalse(self:c, k:3)' does not hold:
+*  more: (result > k)
+*    result : Integer = 3
+*    k : Integer = 3
+*    (result > k) : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::postFalse(self:c, k:3) [caller: c.postFalse(3)@<input>:1:2]
+*-> 3 : Integer
+# @pre in the postcondition of a query reads the state that the query reads.
+!c.n := 1
+?c.postPre(3)
+*-> 4 : Integer
+?c.postPreFalse(3)
+*[Warning] 1 postcondition in operation call `C::postPreFalse(self:c, k:3)' does not hold:
+*  diff: (result = self.n@pre)
+*    result : Integer = 4
+*    self : C = c
+*    self.n@pre : Integer = 1
+*    (result = self.n@pre) : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::postPreFalse(self:c, k:3) [caller: c.postPreFalse(3)@<input>:1:2]
+*-> 4 : Integer
+info opstack
+*no active operations.
+exit

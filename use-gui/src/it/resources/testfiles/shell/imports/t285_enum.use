@@ -1,4 +1,4 @@
-model t300_enum
+model t285_enum
 
 enum Hue { red, blue }
 

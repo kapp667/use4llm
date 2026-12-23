@@ -175,6 +175,7 @@ junit5_test(
         "//.claude:skills_verify-shell-pause",
         "//.claude:skills_verify-printed-expression",
         "//.claude:skills_verify-imports",
+        "//.claude:skills_verify-annotations",
         "//ci:journeys/use-home.sh",
     ],
     runtime_deps = [
@@ -228,6 +229,7 @@ junit5_test(
         "//.claude:skills_verify-shell-pause",
         "//.claude:skills_verify-printed-expression",
         "//.claude:skills_verify-imports",
+        "//.claude:skills_verify-annotations",
         "//ci:journeys/use-home.sh",
         "//use-assembly:use_home_core",
     ],

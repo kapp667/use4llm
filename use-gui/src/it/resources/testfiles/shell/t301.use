@@ -1,8 +1,104 @@
--- Two imports reach one file. A link counts once for its objects, whether the shell or the code of the
--- other import inserts it.
-import {A, B, C, R} from "imports/t301_lib.use"
-import {Yard} from "imports/t301_yard.use"
-model t301
+model T301
 
-class Z
+class C
+attributes
+  n : Integer init: 1
+  k : Integer init: 0
+  r : Integer init: 0
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  legacy(k : Integer)
+  openPre()
+    pre asks: self.q(0) > 0
+  openPost()
+    post asks: self.q(0) > 0
+  soil()
+  begin
+    self.r := 5;
+    self.n := self.q(0)
+  end
+  soilNest()
+  begin
+    self.r := 6;
+    self.soil()
+  end
+  soilPre()
+  begin
+    self.r := 5
+  end
+    pre asks: self.q(0) > 0
+  soilPost()
+  begin
+    self.r := 5
+  end
+    post asks: self.q(0) > 0
+  cond()
+  begin
+    if self.q(0) > 0 then self.r := 5 end
+  end
+  waits()
+  begin
+    self.r := 8;
+    await self.n = 5;
+    self.r := self.q(0)
+  end
+  waitsQ()
+  begin
+    self.r := 8;
+    await self.q(self.k) > 0;
+    self.r := 9
+  end
 end
+
+class P
+attributes
+  o : C
+  v : Integer init: 0
+operations
+  process run()
+  begin
+    label A: self.v := 1;
+    label B: self.v := self.o.q(self.o.k);
+    label D: self.v := 4
+  end
+end
+
+class G
+attributes
+  o : C
+operations
+  process run()
+  begin
+    label A: await self.o.q(self.o.k) > 0;
+    label B: self.o := self.o
+  end
+end
+
+class S
+attributes
+  o : C
+  v : Integer init: 0
+operations
+  process run()
+  begin
+    label A: self.v := 1; self.o.soilPre();
+    label B: self.v := 2
+  end
+end
+
+class A
+attributes
+  v : Integer init: 0
+operations
+  process run()
+  begin
+    label A: assert self.v > 0
+  end
+end
+
+constraints
+
+context P inv Runs: self.oclIsEnabled()
+
+context G inv Passes: self.oclIsEnabled()

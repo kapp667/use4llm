@@ -36,6 +36,7 @@ A journey is a folder in `.claude/skills/verify-use/journeys/` with these files:
 - Any other `.cmd` file is a file that `commands.cmd` opens.
 - `expected.txt` is the whole normalized transcript, reviewed by hand.
 - `exit-status` is optional and holds USE's expected exit status. The default is `0`.
+- `flags` is optional and holds extra USE options, such as `-q`, on one line.
 - Any other `.use` file is optional, for a file that the model imports or that the command `open` reads.
 
 Run one journey:
@@ -89,4 +90,4 @@ Two drives can run side by side, because each one has its own `<evidence>/<name>
 
 ## Not covered yet
 
-Every feature in `features/` has a journey. No journey drives `check -v`, `-d` and `-a`, named invariants, the `N/A` result, structure violations in the `check` summary or the `-q` option. The GUI, the `gen` generator commands and plugins have no feature file.
+Every feature in `features/` has a journey. No journey drives `check -v`, `-d` and `-a`, named invariants, the `N/A` result, or structure violations in the `check` summary. The GUI, the `gen` generator commands and plugins have no feature file.

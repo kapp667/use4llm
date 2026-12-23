@@ -1,0 +1,8 @@
+testsuite refusedQuery for model refusedquery.use
+setup
+  !create c : C
+end
+
+testcase t
+  assert valid c.q(0) = 0
+end
