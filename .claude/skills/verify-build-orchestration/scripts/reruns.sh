@@ -10,7 +10,8 @@ mkdir -p "$ROOT/bin"
 printf '#!/usr/bin/env bash\nexec %q --output_base=%q "$@"\n' "$(command -v bazel)" "$ROOT/ob" >"$ROOT/bin/bazel"
 chmod +x "$ROOT/bin/bazel"
 # Prints "<class>: <test>" for each test that a row of ci/rerun-scope.tsv reaches.
-reached() { (cd "$TREE" && PATH="$ROOT/bin:$PATH" ci/rerun-scope.sh --list); }
+# Descriptor 9 is the lock of lib.sh, which the Bazel server must not inherit.
+reached() { (cd "$TREE" && PATH="$ROOT/bin:$PATH" ci/rerun-scope.sh --list) 9>&-; }
 # "<label> <seconds>" for each test result line of a CI log.
 durations() { sed -nE 's#.*(//[^ ]+) +(\(cached\) +)?(PASSED|FAILED|TIMEOUT|FLAKY)[^/]* in ([0-9.]+)s.*#\1 \4#p' "$1" | sort -u; }
 # Prints "<class>: <test> ran <s> s" for each reached test that ran longer than WAIT_S in the log $1.

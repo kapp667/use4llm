@@ -103,8 +103,20 @@ class FaultRow(unittest.TestCase):
     def test_r12_the_fault_row_names_the_check_and_its_failure_text(self):
         row = next((r for r in self.rows() if r[0] == "u8-archived-url.patch"), None)
         self.assertIsNotNone(row, "no row for u8-archived-url.patch")
-        self.assertEqual(row[1:], [f"buildgen check: archived-repo: MODULE.bazel: line 274 names {NAMED}",
-                                   "bazel run --config=ci //tools/buildgen -- check", "U8 the archived URL re-added"])
+        regex, command, origin = row[1:]
+        self.assertEqual((command, origin),
+                         ("bazel run --config=ci //tools/buildgen -- check", "U8 the archived URL re-added"))
+
+        def matches(line):
+            return subprocess.run(["grep", "-Eq", "--", regex], input=line + "\n", text=True).returncode == 0
+
+        finding = "buildgen check: archived-repo: {}line {} names {}"
+        for number in (9, 1275):
+            line = finding.format("MODULE.bazel: ", number, NAMED)
+            self.assertTrue(matches(line), f"{regex!r} does not match {line!r}")
+        for line in (finding.format("build/model.toml: ", 1275, NAMED), finding.format("", 1275, NAMED),
+                     finding.format("MODULE.bazel: ", 1275, "kapp667/use4llm")):
+            self.assertFalse(matches(line), f"{regex!r} matches {line!r}")
 
     def test_r13_the_patch_puts_the_old_url_back_in_the_model_and_the_module(self):
         text = read("build/faults/u8-archived-url.patch")
