@@ -28,7 +28,7 @@ class GeneratedNamesTest {
 	private static void assertNameReserved(CModel model, String element, String name) {
 		Judged run = model.judged();
 		assertEquals(List.of(), Judged.rejected(run.run()), "USE's check\n" + run.run().transcript());
-		run.assertStops("Error: tla: NAME_RESERVED " + element + ": " + element + " has the reserved name " + name + " is not supported.", 4);
+		run.assertStops(Judged.nameReserved(element, name), 4);
 	}
 
 	@Test
