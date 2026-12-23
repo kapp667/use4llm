@@ -1,0 +1,6 @@
+import A from "imports/t282_a.use"
+
+model t282 -- two imported files with the same model name, one of them imported twice
+
+class Main
+end

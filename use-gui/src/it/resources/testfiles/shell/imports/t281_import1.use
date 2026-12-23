@@ -1,0 +1,6 @@
+import Missing from "t281_import2.use"
+
+model t281_import1
+
+class B
+end

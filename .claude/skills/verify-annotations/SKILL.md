@@ -85,7 +85,7 @@ The unbroken jar prints PASS and exits 0.
 
 - What the model holds for data types, their operations, signals, and the attributes and invariants of a signal. `info model` prints none of them, so at these five places the check covers only accept or refuse and the errors. `USECompilerTest` reads the annotations of the first four through the model API.
 - The invariant of a signal. USE drops it with its annotation and prints no message.
-- An imported file. A repeat there prints its errors, but the importing model still loads (#335).
+- An imported file. A repeat there is an error of the imported file, so the importing model does not load. `verify-imports` covers that rule for other errors.
 - `constraints -load`, which `//use-gui:it_ShellIT` drives, and a repeat in the model given on the command line, which the `annotation-repeated` journeys of `verify-use` drive. Those journeys also cover the exit status and the model that stays loaded after a refusal.
 - Repeats at two places of one model, lists of more than three, and a list that repeats both a name and a key. `USECompilerTest` compiles one model with a repeat at all 27 places.
 - The order in which `info model` prints annotations and keys. It is not the order of the text, and the check ignores it.

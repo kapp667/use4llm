@@ -1,0 +1,97 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> info model
+model PrintedAtPre
+
+
+class A
+attributes
+  x : Integer init : 3
+operations
+  twice() : Integer = 
+    (self.x * 2)
+  run()
+    begin
+      self.x := (self.x + 10)
+    end
+end
+
+class B
+end
+
+association Q between
+  A[*] role qa qualifier (s : String)
+  B[*] role q
+end
+
+association R between
+  A[*] role a1
+  A[*] role a2
+  B[*] role r
+end
+
+constraints
+context A::run()
+  post SameTwice: (Set{self}->collect( $e:A | $e.twice@pre() ) = Set{self}->collect( $e:A | $e.twice() ))
+
+context A::run()
+  post NoQualified: self.q['k']@pre->isEmpty()
+
+context A::run()
+  post NoRole: self.r[a1]@pre->isEmpty()
+
+0 objects total in current state.
+commands.cmd> !new A('a1')
+commands.cmd> !new B('b1')
+commands.cmd> !insert (a1{'k'},b1) into Q
+commands.cmd> !insert (a1,a1,b1) into R
+commands.cmd> !a1.run()
+[Error] 3 postconditions in operation call `A::run(self:a1)' do not hold:
+  SameTwice: (Set {self}->collect($e : A | $e.twice@pre()) = Set {self}->collect($e : A | $e.twice()))
+    self : A = a1
+    Set {self} : Set(A) = Set{a1}
+    $e : A = a1
+    self : A = a1
+    self.x : Integer = 3
+    2 : Integer = 2
+    (self.x * 2) : Integer = 6
+    $e.twice@pre() : Integer = 6
+    Set {self}->collect($e : A | $e.twice@pre()) : Bag(Integer) = Bag{6}
+    self : A = a1
+    Set {self} : Set(A) = Set{a1}
+    $e : A = a1
+    self : A = a1
+    self.x : Integer = 13
+    2 : Integer = 2
+    (self.x * 2) : Integer = 26
+    $e.twice() : Integer = 26
+    Set {self}->collect($e : A | $e.twice()) : Bag(Integer) = Bag{26}
+    (Set {self}->collect($e : A | $e.twice@pre()) = Set {self}->collect($e : A | $e.twice())) : Boolean = false
+
+  NoQualified: self.q['k']@pre->isEmpty
+    self : A = a1
+    'k' : String = 'k'
+    self.q['k']@pre : Set(B) = Set{b1}
+    self.q['k']@pre->isEmpty : Boolean = false
+
+  NoRole: self.r[a1]@pre->isEmpty
+    self : A = a1
+    self.r[a1]@pre : Set(B) = Set{b1}
+    self.r[a1]@pre->isEmpty : Boolean = false
+
+  call stack at the time of evaluation:
+    1. A::run(self:a1) [caller: a1.run()@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+commands.cmd> ? self.x
+-> 13 : Integer
+commands.cmd> c
+Error: postcondition false in operation call `A::run(self:a1)'.
+commands.cmd> ? a1.x
+-> 3 : Integer
+commands.cmd> exit

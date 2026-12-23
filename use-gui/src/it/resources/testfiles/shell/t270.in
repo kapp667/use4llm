@@ -1,0 +1,37 @@
+!create a : W
+!set a.n := 1
+!create b : W
+!set b.n := 2
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `W::Enabled': OK.
+*checked 1 invariant, 0 failures.
+?b.loose()
+*[Warning] 1 precondition in operation call `W::safe(self:b, k:0)' does not hold:
+*  positive: (k > 0)
+*-> 3 : Integer
+info opstack
+*no active operations.
+?b.oclIsEnabled()
+*-> true : Boolean
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `W::Enabled': OK.
+*checked 1 invariant, 0 failures.
+?a.mix(b)
+*[Warning] 1 precondition in operation call `W::safe(self:b, k:0)' does not hold:
+*  positive: (k > 0)
+*-> 1 : Integer
+!a.noResult()
+*Error: Result value of type `Integer' required on exit of operation `W::noResult'.
+info opstack
+*no active operations.
+?a.n
+*-> 1 : Integer
+!a.waits()
+*Call 1 !a.waits() blocked at await (self.n = 5).
+step b
+*Process b at label B.
+exit

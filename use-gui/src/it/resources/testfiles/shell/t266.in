@@ -1,0 +1,90 @@
+constants K = 3
+!new A('a1')
+!new B('b1')
+!new L('l1') between (a1,b1)
+!insert (a1{'k'},b1) into Q
+!insert (a1,a1,b1) into R
+!a1.run(7)
+*[Error] 12 postconditions in operation call `A::run(self:a1, i:7)' do not hold:
+*  LinkObj: self.l->forAll(k : L | (k.b <> k.b@pre))
+*    self : A = a1
+*    self.l : Set(L) = Set{l1}
+*    k : L = l1
+*    k.b : B = b1
+*    k : L = l1
+*    k.b@pre : B = b1
+*    (k.b <> k.b@pre) : Boolean = false
+*    self.l->forAll(k : L | (k.b <> k.b@pre)) : Boolean = false
+*  LinkObjSelf: self.l->exists(k : L | (k.a@pre <> self))
+*    self : A = a1
+*    self.l : Set(L) = Set{l1}
+*    k : L = l1
+*    k.a@pre : A = a1
+*    self : A = a1
+*    (k.a@pre <> self) : Boolean = false
+*    self.l->exists(k : L | (k.a@pre <> self)) : Boolean = false
+*  ShortLink: self.l->collect($e : L | $e.b@pre)->isEmpty
+*    self : A = a1
+*    self.l : Set(L) = Set{l1}
+*    $e : L = l1
+*    $e.b@pre : B = b1
+*    self.l->collect($e : L | $e.b@pre) : Bag(B) = Bag{b1}
+*    self.l->collect($e : L | $e.b@pre)->isEmpty : Boolean = false
+*  Qual: self.q['k']@pre->isEmpty
+*    self : A = a1
+*    'k' : String = 'k'
+*    self.q['k']@pre : Set(B) = Set{b1}
+*    self.q['k']@pre->isEmpty : Boolean = false
+*  QualNoPre: self.q['k']->isEmpty
+*    self : A = a1
+*    'k' : String = 'k'
+*    self.q['k'] : Set(B) = Set{b1}
+*    self.q['k']->isEmpty : Boolean = false
+*  ShortQual: A.allInstances->collect($e : A | $e.q['k']@pre)->isEmpty
+*    A.allInstances : Set(A) = Set{a1}
+*    $e : A = a1
+*    'k' : String = 'k'
+*    $e.q['k']@pre : Set(B) = Set{b1}
+*    A.allInstances->collect($e : A | $e.q['k']@pre) : Bag(B) = Bag{b1}
+*    A.allInstances->collect($e : A | $e.q['k']@pre)->isEmpty : Boolean = false
+*  Role: self.r[a1]@pre->isEmpty
+*    self : A = a1
+*    self.r[a1]@pre : Set(B) = Set{b1}
+*    self.r[a1]@pre->isEmpty : Boolean = false
+*  TupleSel: (self.t.n@pre = 2)
+*    self : A = a1
+*    self.t : Tuple(n:Integer) = Tuple{n=1}
+*    self.t.n@pre : Integer = 1
+*    2 : Integer = 2
+*    (self.t.n@pre = 2) : Boolean = false
+*  ShortTuple: Bag {self.t}->collect($e : Tuple(n:Integer) | $e.n@pre)->isEmpty
+*    self : A = a1
+*    self.t : Tuple(n:Integer) = Tuple{n=1}
+*    Bag {self.t} : Bag(Tuple(n:Integer)) = Bag{Tuple{n=1}}
+*    $e : Tuple(n:Integer) = Tuple{n=1}
+*    $e.n@pre : Integer = 1
+*    Bag {self.t}->collect($e : Tuple(n:Integer) | $e.n@pre) : Bag(Integer) = Bag{1}
+*    Bag {self.t}->collect($e : Tuple(n:Integer) | $e.n@pre)->isEmpty : Boolean = false
+*  ShortStd: Bag {self.x}->collect($e : Integer | $e.max@pre(20))->isEmpty
+*    self : A = a1
+*    self.x : Integer = 13
+*    Bag {self.x} : Bag(Integer) = Bag{13}
+*    $e : Integer = 13
+*    20 : Integer = 20
+*    $e.max@pre(20) : Integer = 20
+*    Bag {self.x}->collect($e : Integer | $e.max@pre(20)) : Bag(Integer) = Bag{20}
+*    Bag {self.x}->collect($e : Integer | $e.max@pre(20))->isEmpty : Boolean = false
+*  Const: (K@pre = 5)
+*    K@pre : Integer = 3
+*    5 : Integer = 5
+*    (K@pre = 5) : Boolean = false
+*  Ctor: Money@pre(self.x).isUndefined
+*    self : A = a1
+*    self.x : Integer = 3
+*    Money@pre(self.x) : Money = Money{v=3}
+*    Money@pre(self.x).isUndefined : Boolean = false
+*  call stack at the time of evaluation:
+*    1. A::run(self:a1, i:7) [caller: a1.run(7)@<input>:1:0]
+c
+*Error: postcondition false in operation call `A::run(self:a1, i:7)'.
+exit

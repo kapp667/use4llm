@@ -1,0 +1,5 @@
+model BadType
+class Lamp
+attributes
+  lit : Missing
+end

@@ -39,4 +39,4 @@ For the promise over every short list of names and keys at every place, run `ver
 - Without `-q`, a refused `open` leaves the exit status at `0`.
 - `info model` prints neither data types nor signals, so it does not show their annotations.
 - `info model` does not keep the order of the text, and two names such as `@Doc` and `@doc` can change places between two runs. Choose names whose order is stable for a journey.
-- A repeat in an imported file prints its errors, but the importing model loads without the imported elements and the exit status is `0` (#335).
+- A repeat in an imported file prints its error, then the error of the `import` statement. The importing model does not load, and the exit status is `1`.

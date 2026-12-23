@@ -42,11 +42,13 @@ import java.io.*;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -391,6 +393,277 @@ public class USECompilerTest extends TestCase {
         }
 
         in.close();
+    }
+
+    // A model whose import has a compile error does not load (issue 335).
+
+    public void testImportWithSemanticErrorIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "importer.use", model("Importer", "Z", "import Lamp from \"type.use\""));
+
+        assertRefused(compileFile(dir, "importer.use"),
+                BROKEN_TYPE_ERROR,
+                importError("importer.use:2:6", "type.use"));
+    }
+
+    public void testWildcardImportWithSemanticErrorIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "importer.use", model("Importer", "Z", "import * from \"type.use\""));
+
+        assertRefused(compileFile(dir, "importer.use"),
+                BROKEN_TYPE_ERROR,
+                importError("importer.use:2:6", "type.use"));
+    }
+
+    public void testImportWithSyntaxErrorIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", """
+                model BadType
+                class Lamp
+                attributes
+                  lit Boolean
+                end
+                """);
+        writeModel(dir, "importer.use", model("Importer", "Z", "import Lamp from \"type.use\""));
+
+        assertRefused(compileFile(dir, "importer.use"),
+                "<dir>/type.use:line 4:6 missing : at 'Boolean'",
+                importError("importer.use:2:6", "type.use"));
+    }
+
+    public void testErrorTwoImportsDownIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "b.use", model("B", "B", "import Lamp from \"type.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import B from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                BROKEN_TYPE_ERROR,
+                importError("<dir>/b.use:2:6", "type.use"),
+                importError("main.use:2:6", "b.use"));
+    }
+
+    public void testBrokenFileReachedByTwoImportsOfTheMainModelIsReportedOnce() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "b.use", model("B", "B", "import Lamp from \"type.use\""));
+        writeModel(dir, "c.use", model("C", "C", "import Lamp from \"type.use\""));
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import B from \"b.use\"", "import C from \"c.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                BROKEN_TYPE_ERROR,
+                importError("<dir>/b.use:2:6", "type.use"),
+                importError("main.use:3:6", "b.use"),
+                importError("<dir>/c.use:2:6", "type.use"),
+                importError("main.use:3:6", "c.use"));
+    }
+
+    public void testBrokenFileReachedTwiceBelowOneImportIsNoCycle() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "b.use", model("B", "B", "import Lamp from \"type.use\""));
+        writeModel(dir, "c.use", model("C", "C", "import Lamp from \"type.use\""));
+        writeModel(dir, "a.use",
+                model("A", "A", "import B from \"b.use\"", "import C from \"c.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import A from \"a.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                BROKEN_TYPE_ERROR,
+                importError("<dir>/b.use:2:6", "type.use"),
+                importError("<dir>/a.use:3:6", "b.use"),
+                importError("<dir>/c.use:2:6", "type.use"),
+                importError("<dir>/a.use:3:6", "c.use"),
+                importError("main.use:2:6", "a.use"));
+    }
+
+    public void testSameBrokenImportTwiceReportsTheFileOnce() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", BROKEN_TYPE);
+        writeModel(dir, "main.use",
+                model("Main", "Z", "import Lamp from \"type.use\"", "import Lamp from \"type.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                BROKEN_TYPE_ERROR,
+                importError("main.use:3:6", "type.use"),
+                importError("main.use:3:6", "type.use"));
+    }
+
+    public void testMissingFileOneImportDownIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "b.use", model("B", "B", "import X from \"no.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import B from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "<dir>/b.use:2:6: Could not import model at specified file path: no.use.",
+                importError("main.use:2:6", "b.use"));
+    }
+
+    public void testImportPathThatIsAFolderIsRefused() throws IOException {
+        Path dir = importFolder();
+        Files.createDirectory(dir.resolve("dir.use")).toFile().deleteOnExit();
+        writeModel(dir, "main.use", model("Main", "Z", "import X from \"dir.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "Is a directory",
+                importError("main.use:2:6", "dir.use"));
+    }
+
+    public void testCycleOfThreeFilesIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "main.use", model("Main", "Z", "import B from \"b.use\""));
+        writeModel(dir, "b.use", model("B", "B", "import C from \"c.use\""));
+        writeModel(dir, "c.use", model("C", "C", "import Z from \"main.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "Cycle detected in model imports for model C.",
+                importError("<dir>/b.use:2:6", "c.use"),
+                importError("main.use:2:6", "b.use"));
+    }
+
+    public void testImportedFileThatImportsItselfIsRefused() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "b.use", model("B", "B", "import B from \"b.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import B from \"b.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "Cycle detected in model imports for model B.",
+                importError("main.use:2:6", "b.use"));
+    }
+
+    public void testImportedFileWithOnlyAWarningLoads() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "warn.use", """
+                model Warn
+                class Box
+                attributes
+                  s : Set(Integer)
+                  n : Integer
+                constraints
+                  inv odd: self.s->includes('x')
+                  inv single: self.n->isDefined()
+                end
+                """);
+        writeModel(dir, "main.use", model("Main", "Z", "import Box from \"warn.use\""));
+
+        Compilation result = compileFile(dir, "main.use");
+
+        // The warning of `odd' goes to Log; the one of `single' is among the compiler's messages.
+        assertEquals(List.of("<dir>/warn.use:8:22: Warning: application of `isDefined' to a single value "
+                + "should be done with `.' instead of `->'."), result.messages());
+        assertNotNull(result.model());
+    }
+
+    public void testMissingFileNamedByTheMainModelGivesOneLine() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "main.use", model("Main", "Z", "import X from \"no.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "main.use:2:6: Could not import model at specified file path: no.use.");
+    }
+
+    public void testMissingElementNamedByTheMainModelGivesOneLine() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "type.use", model("Type", "Lamp"));
+        writeModel(dir, "main.use", model("Main", "Z", "import Missing from \"type.use\""));
+
+        assertRefused(compileFile(dir, "main.use"),
+                "Could not find element for imported symbol: Missing in model Type.");
+    }
+
+    public void testImportsReachingTwoFilesWithTheSameModelNameLoad() throws IOException {
+        Path dir = importFolder();
+        writeModel(dir, "x.use", model("Same", "X"));
+        writeModel(dir, "y.use", model("Same", "Y"));
+        writeModel(dir, "d.use", model("D", "D", "import Y from \"y.use\""));
+        writeModel(dir, "c.use", model("C", "C", "import D from \"d.use\"", "import Y from \"y.use\""));
+        writeModel(dir, "b.use", model("B", "B", "import X from \"x.use\""));
+        writeModel(dir, "a.use", model("A", "A", "import B from \"b.use\"", "import C from \"c.use\""));
+        writeModel(dir, "main.use", model("Main", "Z", "import A from \"a.use\""));
+
+        Compilation result = compileFile(dir, "main.use");
+
+        assertEquals(List.of(), result.messages());
+        assertNotNull(result.model());
+        assertNotNull(result.model().getClass("A"));
+    }
+
+    public void testNineFilesThatImportEachOtherAreRefusedQuickly() throws IOException {
+        Path dir = importFolder();
+        for (int i = 0; i < 9; i++) {
+            List<String> imports = new ArrayList<>();
+            for (int j = 0; j < 9; j++) {
+                if (i != j) {
+                    imports.add("import C" + j + " from \"f" + j + ".use\"");
+                }
+            }
+            writeModel(dir, "f" + i + ".use", model("M" + i, "C" + i, imports.toArray(new String[0])));
+        }
+
+        long start = System.nanoTime();
+        Compilation result = compileFile(dir, "f0.use");
+        long seconds = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
+
+        assertNull("the model must not load", result.model());
+        assertTrue("lines printed: " + result.messages().size(), result.messages().size() < 300);
+        assertTrue("seconds taken: " + seconds, seconds < 10);
+    }
+
+    private static final String BROKEN_TYPE = """
+            model BadType
+            class Lamp
+            attributes
+              lit : Missing
+            end
+            """;
+
+    private static final String BROKEN_TYPE_ERROR = "<dir>/type.use:4:8: Expected type name, found `Missing'.";
+
+    /** The model, or null when USE refuses it, and the printed lines with the folder written as {@code <dir>}. */
+    private record Compilation(MModel model, List<String> messages) {
+    }
+
+    private static String importError(String position, String path) {
+        return position + ": Could not import model at specified file path: " + path
+                + ". The imported model has errors.";
+    }
+
+    private static String model(String name, String className, String... imports) {
+        StringBuilder text = new StringBuilder();
+        for (String statement : imports) {
+            text.append(statement).append('\n');
+        }
+        return text.append("model ").append(name).append("\nclass ").append(className).append("\nend\n").toString();
+    }
+
+    private static Path importFolder() throws IOException {
+        Path dir = Files.createTempDirectory("use-imports-");
+        dir.toFile().deleteOnExit();
+        return dir;
+    }
+
+    private static void writeModel(Path dir, String fileName, String text) throws IOException {
+        Files.writeString(dir.resolve(fileName), text).toFile().deleteOnExit();
+    }
+
+    /** Compiles as USE does at its start: the main model keeps its short name, imported files get full paths. */
+    private static Compilation compileFile(Path dir, String fileName) throws IOException {
+        StringWriter messages = new StringWriter();
+        Path file = dir.resolve(fileName);
+        try (InputStream in = Files.newInputStream(file)) {
+            MModel model = USECompiler.compileSpecification(in, fileName, file.toUri(),
+                    new PrintWriter(messages, true), new ModelFactory());
+            String folder = dir + File.separator;
+            return new Compilation(model,
+                    messages.toString().lines().map(line -> line.replace(folder, "<dir>/")).toList());
+        }
+    }
+
+    private static void assertRefused(Compilation result, String... expectedMessages) {
+        assertEquals(List.of(expectedMessages), result.messages());
+        assertNull("the model must not load", result.model());
     }
 
     private File getFailFileFromUseFile(String specFileName) {

@@ -3,7 +3,8 @@
 # Usage: drive.sh <journey dir> <evidence dir>
 #   journey dir:   holds model.use, commands.cmd (USE shell commands, one per line, ending with exit),
 #                  expected.txt (the whole normalized transcript) and, optionally, exit-status (default 0),
-#                  flags (extra USE options, such as -q, on one line) and other .use files for the command open
+#                  flags (extra USE options, such as -q, on one line) and other .use and .cmd files that the
+#                  journey imports or opens
 #   evidence dir:  must be new or empty. Gets run/ (the copy USE ran in), transcript.raw.txt (stdout and
 #                  stderr of USE), transcript.txt (normalized), status, expected.txt, diff.txt and verdict.
 # Normalizing drops the JVM's "Picked up ..." lines, replaces timings such as "in 0.010s" with "in <t>" and drops
@@ -13,7 +14,7 @@
 # DRIVE_TIMEOUT: seconds allowed for the run (default 120).
 set -euo pipefail
 
-[ "$#" -eq 2 ] || { sed -n '2,12p' "$0" >&2; exit 2; }
+[ "$#" -eq 2 ] || { sed -n '2,14p' "$0" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../../../.." && pwd)"
 journey="$(cd "$1" && pwd)"
@@ -30,7 +31,7 @@ done
 [ -z "$(ls -A "$ev")" ] || { echo "$ev is not empty; evidence is never overwritten" >&2; exit 2; }
 
 mkdir "$ev/run"
-cp "$journey"/*.use "$journey"/commands.cmd "$ev/run/"
+cp "$journey"/*.use "$journey"/*.cmd "$ev/run/"
 cp "$journey/expected.txt" "$ev/expected.txt"
 want_status="$(cat "$journey/exit-status" 2>/dev/null || echo 0)"
 flags="$(cat "$journey/flags" 2>/dev/null || true)"

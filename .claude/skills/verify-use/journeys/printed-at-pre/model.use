@@ -1,0 +1,28 @@
+model PrintedAtPre
+class A
+attributes
+  x : Integer init: 3
+operations
+  twice() : Integer = self.x * 2
+  run()
+    begin
+      self.x := self.x + 10
+    end
+    post SameTwice: Set{self}.twice@pre() = Set{self}.twice()
+    post NoQualified: self.q['k']@pre->isEmpty
+    post NoRole: self.r[a1]@pre->isEmpty
+end
+
+class B
+end
+
+association Q between
+  A[*] role qa qualifier (s : String)
+  B[*] role q
+end
+
+association R between
+  A[*] role a1
+  A[*] role a2
+  B[*] role r
+end
