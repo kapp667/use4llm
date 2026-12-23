@@ -97,7 +97,7 @@ The check also failed on three other scratch variants: the four files of the fix
 - #332: a failed operation leaves a protocol state machine marked as executing. No model has a state machine.
 - #333: a SOIL operation that calls itself without end hangs the shell. No nest recurses.
 - An internal error of a command typed at a pause ends the pause, and `check` with more than one thread shares one call stack.
-- A `resume` or a `step` that ends in an internal error does not say that the call was discarded or the step undone, as a refusal does. The check expects the output as it is.
+- #342: a `resume` or a `step` that ends in an internal error does not say that the call was discarded or the step undone, as a refusal does. The check expects the output as it is.
 - A failure of `openter` or `opexit` itself, a query's false postcondition (a warning only), calls through `collect`, a stack overflow, a process whose procedure has labels, nests deeper than 3 and two failures in one nest. `FailedCallStackTest`, `t270`, `t271` and the `verify-process` check cover some of these.
 
 ## Coverage record
