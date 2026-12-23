@@ -1,0 +1,15 @@
+PASS refused-allnames
+PASS refused-allkeys
+PASS refused-same
+PASS refused-keys3
+PASS refused-quiet
+PASS open-keeps-model
+PASS load-refused
+PASS load-valid
+PASS valid-distinct
+PASS valid-allonce
+PASS associationclass-kept
+PASS printed-compiles
+PASS tla-single
+PASS tla-tap-name
+PASS tla-tap-key

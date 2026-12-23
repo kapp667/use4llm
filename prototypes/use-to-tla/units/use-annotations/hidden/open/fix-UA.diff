@@ -1,0 +1,87 @@
+diff --git a/use-core/src/main/java/org/tzi/use/parser/base/BaseParser.java b/use-core/src/main/java/org/tzi/use/parser/base/BaseParser.java
+index fa33f38..2e5f9d8 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/base/BaseParser.java
++++ b/use-core/src/main/java/org/tzi/use/parser/base/BaseParser.java
+@@ -5,6 +5,7 @@ import java.io.PrintWriter;
+ import org.antlr.runtime.Parser;
+ import org.antlr.runtime.RecognitionException;
+ import org.antlr.runtime.RecognizerSharedState;
++import org.antlr.runtime.Token;
+ import org.antlr.runtime.TokenStream;
+ import org.tzi.use.parser.ParseErrorHandler;
+ 
+@@ -55,6 +56,11 @@ public class BaseParser extends Parser {
+ 	public void emitErrorMessage(String msg) {
+        	fParseErrorHandler.reportError(msg);
+ 	}
++
++	/** Reports an error at a token, in the form of {@link org.tzi.use.parser.Context#reportError(Token, String)}. */
++	public void reportSemanticError(Token t, String msg) {
++		fParseErrorHandler.reportError(t.getLine() + ":" + t.getCharPositionInLine() + ": " + msg);
++	}
+     
+     /** Parser warning-reporting function */
+     public void reportWarning(String s) {
+diff --git a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
+index ccd642c..a19a5e6 100644
+--- a/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
++++ b/use-core/src/main/java/org/tzi/use/parser/use/ASTAssociationClass.java
+@@ -62,6 +62,7 @@ public class ASTAssociationClass extends ASTClass {
+         // sets the line position of the USE-Model in this association class
+         fAssocClass.setPositionInModel( fName.getLine() );
+         fAssocClass.setModel( ctx.model() );
++        this.genAnnotations( fAssocClass );
+         
+         // makes sure we have a unique class name
+         ctx.typeTable().add( fName, fAssocClass );
+diff --git a/use-core/src/main/resources/grammars/base/USEBase.gpart b/use-core/src/main/resources/grammars/base/USEBase.gpart
+index 227c881..39c48f6 100644
+--- a/use-core/src/main/resources/grammars/base/USEBase.gpart
++++ b/use-core/src/main/resources/grammars/base/USEBase.gpart
+@@ -502,27 +502,35 @@ prePostClause returns [ASTPrePostClause n]
+ ;
+ 
+ annotationSet returns [Set<ASTAnnotation> annotations]
+-@init{ $annotations = new HashSet<ASTAnnotation>(); }
++@init{ $annotations = new HashSet<ASTAnnotation>(); Set<String> names = new HashSet<String>(); }
+ :
+-	(an=annotation { $annotations.add($an.n); } )*
++	(an=annotation[names] { $annotations.add($an.n); } )*
+ ;
+  
+-annotation returns [ASTAnnotation n]:
+-	AT name=IDENT {$n = new ASTAnnotation($name);} 
++annotation[Set<String> names] returns [ASTAnnotation n]:
++	AT name=IDENT {
++		if (!names.add($name.text))
++			reportSemanticError($name, "Annotation `@" + $name.text + "' is repeated. An element takes each annotation once.");
++		$n = new ASTAnnotation($name);
++	}
+ 	LPAREN 
+-		values = annotationValues { $n.setValues($values.annoValues); }
++		values = annotationValues[$name.text] { $n.setValues($values.annoValues); }
+ 	RPAREN
+ ;
+ 
+-annotationValues returns [Map<Token, Token> annoValues]
+-@init{ $annoValues = new HashMap<Token, Token>(); }
++annotationValues[String annotation] returns [Map<Token, Token> annoValues]
++@init{ $annoValues = new HashMap<Token, Token>(); Set<String> keys = new HashSet<String>(); }
+ :
+-	(firstVal = annotationValue { $annoValues.put($firstVal.name, $firstVal.value); })?
+-	(COMMA val=annotationValue { $annoValues.put($val.name, $val.value); })*
++	(firstVal = annotationValue[annotation, keys] { $annoValues.put($firstVal.name, $firstVal.value); })?
++	(COMMA val=annotationValue[annotation, keys] { $annoValues.put($val.name, $val.value); })*
+ ;
+ 
+-annotationValue returns [Token name, Token value]:
+-	aName=IDENT { $name = $aName; }
++annotationValue[String annotation, Set<String> keys] returns [Token name, Token value]:
++	aName=IDENT {
++		if (!keys.add($aName.text))
++			reportSemanticError($aName, "Key `" + $aName.text + "' is repeated in annotation `@" + annotation + "'. An annotation takes each key once.");
++		$name = $aName;
++	}
+ 	EQUAL 
+ 	aValue=NON_OCL_STRING { $value = $aValue; }
+ ;

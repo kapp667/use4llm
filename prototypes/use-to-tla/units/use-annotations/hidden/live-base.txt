@@ -1,0 +1,15 @@
+FAIL refused-allnames expected 27 errors and nothing else, got 0; first difference: < allnames.use:1:26: Annotation `@note' is repeated. An element takes each annotation once. exit status 0, expected 1
+FAIL refused-allkeys expected 27 errors and nothing else, got 0; first difference: < allkeys.use:1:24: Key `by' is repeated in annotation `@note'. An annotation takes each key once. exit status 0, expected 1
+FAIL refused-same expected 2 errors and nothing else, got 0; first difference: < same.use:2:17: Annotation `@note' is repeated. An element takes each annotation once. exit status 0, expected 1
+FAIL refused-keys3 expected 2 errors and nothing else, got 0; first difference: < keys3.use:4:18: Key `by' is repeated in annotation `@note'. An annotation takes each key once. exit status 0, expected 1
+FAIL refused-quiet exit status 0, expected 1
+FAIL open-keeps-model no two errors on open; the loaded model is gone; the object is gone; quiet exit status 0, expected 2
+FAIL load-refused no error; the invariant is loaded
+PASS load-valid
+PASS valid-distinct
+PASS valid-allonce
+FAIL associationclass-kept info model prints no annotation before associationclass Pipe
+PASS printed-compiles
+PASS tla-single
+FAIL tla-tap-name exit status 0, expected 1; a spec was written
+FAIL tla-tap-key exit status 12, expected 1; a spec was written
