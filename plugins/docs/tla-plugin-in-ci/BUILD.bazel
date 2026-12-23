@@ -23,7 +23,7 @@ test_tools(
 
 py_test(
     name = "guide_test",
-    # About 22 s alone and 46 s with four copies on four cores: too close to the 60 s of "small".
+    # About 35 s alone and 68 s with four copies on four cores: above the 60 s of "small".
     size = "medium",
     srcs = ["guide_test.py"],
     data = [

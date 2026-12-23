@@ -11,7 +11,7 @@ The plugin translates a growing part of USE's language, and it refuses most exis
 - With the smallest possible settings, it refused 43 of 44 models and gave the last one a partial pass. No model passed ([corpus.tsv](../../../docs/proof-chain/metrics/corpus.tsv)). The set is the USE examples that have operations, plus the plugin's own model.
 - Of six complete models with a TLA+ reference, none reached the verdict of its reference ([plan, unit U18b](../../../p2p/tla-plugin/plan.md#u18b-the-constructs-of-the-first-target-model)).
 
-Models that depend on real numbers, enumerations, generalization or postconditions are typical refusals. For the full list, read [the allow-list of model elements](../../../p2p/tla-plugin/shape.md#the-allow-list-of-model-elements) and [the category table](../../../p2p/tla-plugin/shape.md#the-category-table).
+Real numbers, enumerations, generalization, postconditions, step parameters that are objects, and navigation of an association in any form, such as `self.loans->size()` or `self.loan.days`, are typical refusals. For the full list, read [the allow-list of model elements](../../../p2p/tla-plugin/shape.md#the-allow-list-of-model-elements), [the category table](../../../p2p/tla-plugin/shape.md#the-category-table) and [the queries that it translates](../../../p2p/tla-plugin/shape.md#stdops-operations-and-queries).
 
 The plugin also has known defects. Some of them are false passes, where the check passes although USE rejects a state of the model. Read the [open false passes](https://github.com/kapp667/use4llm/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22False+pass%22) before you rely on a green job, and the [other open issues](https://github.com/kapp667/use4llm/issues) when a verdict surprises you.
 
@@ -45,8 +45,10 @@ Run `check-model.sh` on a model:
 It prints the verdict file, then one line:
 
 ```text
-PASS: models/booking.use: 5 distinct states
+PASS: models/booking.use: 5 distinct states; checked: NotOversold, NotNegative
 ```
+
+Read what `checked` names: the invariants, the temporal properties, and `deadlock` when TLC looks for it. USE ignores a misspelled annotation name, such as `@tal(property="eventually")`. The check still passes, and only this list shows that the property is missing. The job also stays green when a change weakens the check: a deleted invariant, fewer objects, smaller constants or a longer expect file.
 
 The four example models show the outcomes that you meet first:
 
@@ -81,14 +83,19 @@ pass
 | `@tla(objects="1")` | a class | At most one object of the class exists. Use any number from 1 |
 | `@tla(step="new")` | a class | Creating an object is a step |
 | `@tla(step="call")` | an operation with no result | Calling the operation is a step, when its preconditions hold |
-| `@tla(property="eventually")` | a Boolean query | The query becomes true in every run |
+| `param_n="1..2"`, next to `step="call"` | the same operation | The step runs with each value of the parameter `n`. For a `String`, list the values: `param_n="'a' 'b'"` |
+| `fair="weak"`, next to `step="call"` | the same operation | The step runs at some point if it stays possible |
+| `@tla(property="eventually")` | a Boolean query | The query becomes true in every run. Nothing forces a step to run, so the property fails unless the steps that it needs have `fair` |
+| `@tla(checkDeadlock="true")` | `model` | A state with no next step is an error. TLC looks for it by default only when the model has a `process` operation or a `calls` setting |
 
 Write two settings of one element together, as in `@tla(objects="1", step="new")`. [SettingsTable.java](../../TlaPlugin/src/main/java/org/tzi/use/tla/read/SettingsTable.java) defines every other setting.
 
+Give an `init:` value to every attribute that a precondition or an invariant reads. Without it, the attribute starts undefined: the invariant fails, or the step never runs.
+
 An element without its setting stays out of the check, and the verdict says so:
 
-- An operation with no result and no `step` is `omitted` with the reason `not_run`, so the outcome is `partial_pass` at best.
-- A class with no `objects` is `removed` with the code `UNKNOWN_MODEL_ELEMENT`, and so is everything that reads it.
+- An operation with no result and no `step` is `omitted` with the reason `not_run`.
+- A class with no `objects`, or an operation whose parameter has no `param_` setting, is `removed`, and so is everything that reads it.
 
 A pass covers only the number of objects and the constant values that you gave. It says nothing about larger ones.
 
@@ -121,7 +128,7 @@ CONSTANTS='capacity = 3' ./check-model.sh models/venue.use
 ```
 
 ```text
-PASS: models/venue.use: 5 distinct states
+PASS: models/venue.use: 5 distinct states; checked: NotOverfull
 ```
 
 ## Set up the job
@@ -134,40 +141,52 @@ The example's `.github/workflows/check-models.yml` checks `booking.use` and `boo
 4. Make `check-models` a required status check of your branch, so that a red job blocks the merge.
 5. Delete the example models.
 
+A step for a model with constants sets `CONSTANTS`:
+
+```yaml
+      - name: Check venue.use
+        if: ${{ !cancelled() }}
+        env:
+          CONSTANTS: capacity = 3
+        run: ./check-model.sh models/venue.use
+```
+
 Each run keeps `out/` as the artifact `check-models`, also when a check fails.
 
 ### Keep the job red by default
 
-If you write your own script, keep the three conditions that `check-model.sh` requires for exit status 0:
+If you write your own script, keep the conditions that `check-model.sh` requires for exit status 0:
 
 - **USE runs with `-q` and exits 0.** Without `-q`, USE exits 0 after a violation and after a refusal.
 - **The output folder is new.** A command file with no `tla` line exits 0 and leaves an older verdict file in place.
 - **The verdict file has `schema` 1, `exit_status` 0 and `outcome` `pass`.** USE also exits 0 for `generated`, where TLC never ran.
+- **`expected_translated` is empty.** A line of the expect file that accepts nothing today could accept a new gap later.
+- **The `.cfg` file has an `INVARIANT` line, a `PROPERTY` line or `CHECK_DEADLOCK TRUE`.** Without them, TLC checked nothing.
 
 ## Act on the outcome
 
-`check-model.sh` exits with USE's status, or with 1 when USE exits 0 without a pass. Only `pass` turns the job green.
+`check-model.sh` exits with USE's status, or with 1 when USE exits 0 and one of the other conditions fails. Its last line names the condition that failed.
 
 | Outcome | Exit status | Meaning | What to do |
 | --- | --- | --- | --- |
 | `pass` | 0 | TLC found no error, and it checked every element that the expect file does not name | Nothing |
 | `generated` | 0 | `tla` ran without `-check`, so TLC did not run | Add `-check` |
-| `internal_error` | 2 | The plugin failed | [Report it](#report-an-internal-error) |
+| `internal_error` | 2 | The plugin failed | [Report it](#report-a-plugin-defect) |
 | `partial_pass` | 3 | TLC found no error, but part of the model was not checked | [Cover or accept the rest](#resolve-a-partial-pass) |
 | `generated_partial` | 3 | As `generated`, and part of the model was left out | Add `-check` |
 | `refused` | 4 | The plugin gives no verdict on the model | [Read the refusal](#resolve-a-refusal) |
 | `timeout` | 5 | TLC reached the time limit | [Make the model smaller](#resolve-a-timeout) |
-| `assumption_false` | 10 | The constant values make an `assume` of the model false | Change the values |
-| `deadlock` | 11 | A state has no next step | [Read the counterexample](#read-a-counterexample) |
+| `assumption_false` | 10 | TLC found an `assume` false that USE accepted | [Report it](#report-a-plugin-defect) |
+| `deadlock` | 11 | A state has no next step. A model with only `step` settings needs `checkDeadlock="true"` for this check | [Read the counterexample](#read-a-counterexample) |
 | `invariant_violated` | 12 | A reachable state breaks an invariant | [Read the counterexample](#read-a-counterexample) |
 | `property_violated` | 13 | A run breaks a temporal property | [Read the counterexample](#read-a-counterexample) |
 | `evaluation_error` | 14 | TLC could not evaluate an expression | Read `message` |
 
-Three cases do not fit the table:
+USE can also fail outside the check. The script then runs USE again without `-q` and prints its output, which gives the reason:
 
-- Exit status 1 means that a file is missing or that USE cannot parse the model. It has no outcome and no verdict file.
-- Exit status 4 with no verdict file means that USE did not accept the `tla` line. Check `TIME_LIMIT` and `out/<model name>/commands.txt`.
-- Exit status 2 with another outcome means that USE itself logged an error, such as a constant with no value.
+- **Exit status 1, no verdict file.** USE cannot parse the model.
+- **Exit status 4, no verdict file.** USE did not accept the `tla` line, for example because `TIME_LIMIT` is not a positive number.
+- **Exit status 2, with another outcome in the verdict file.** USE rejected `CONSTANTS`. When a value makes an `assume` false, the outcome is `refused` with the code `CONSTANTS_UNSET`.
 
 ### Read the verdict file
 
@@ -228,17 +247,19 @@ The verdict file names the broken invariant, but it does not hold the states. Af
 # exit status 12
 ```
 
-The output contains these lines, among others:
+The output contains these lines, among others. Three dots stand for the rest of a line:
 
 ```text
 Error: Invariant NotOversold is violated.
 State 1: <Initial predicate>
 /\ Show_sold = (Show_1 :> Undef)
+State 5: <Show_book ...
 /\ Show_sold = (Show_1 :> 3)
+State 6: <Show_book ...
 /\ Show_sold = (Show_1 :> 4)
 ```
 
-Each state names the step that led to it, such as `Show_book` for `Show::book`. `Show_sold` is the attribute `sold`, and it maps each object to its value. `Undef` means that the object does not exist yet or that the attribute has no value. In the last state, the show has sold 4 of its 3 seats.
+The header of each state names the step that led to it, such as `Show_book` for `Show::book`. `Show_sold` is the attribute `sold`, and it maps each object to its value. `Undef` means that the object does not exist yet or that the attribute has no value. In the last state, the show has sold 4 of its 3 seats.
 
 The two files have the name of the USE model, here `Booking`. To debug a failed job, download its artifact and run the same `java` command in the folder of the model, with the path of your `tla2tools.jar`.
 
@@ -246,24 +267,28 @@ The two files have the name of the USE model, here `Booking`. To debug a failed 
 
 The `FAIL` line names each element that was not checked. For each one, choose a fix or accept the gap.
 
-- **Fix the model.** Add the missing setting, or replace the construct that `code` names. For example, store an amount in cents as an `Integer`.
+- **Fix the model.** Find the cause with the `code` of the element:
+	- `UNKNOWN_MODEL_ELEMENT` most often means a missing `objects` or `param_` setting.
+	- `UNKNOWN_EXPRESSION` and `UNKNOWN_OPERATION` mean that the plugin does not translate an expression in the element. The verdict does not say which one. Shorten the element until its status is `translated`, then write the removed part in another way.
+	- Any other code names the construct. For `REAL_TYPE`, store an amount in cents as an `Integer`.
+	- `depends` instead of `code` names another element. Fix that one first.
 - **Accept the gap.** Write one element per line in an expect file, spelled as in the verdict file, and pass the file as the second argument.
 
-An expect file turns the job green. The job then says nothing about the named elements, and the fault may be in one of them. The `PASS` line and the verdict file keep listing them:
+The job is then green, but it says nothing about the named elements, and the fault may be in one of them. The `PASS` line keeps listing them:
 
 ```sh
 ./check-model.sh models/booking-price.use models/booking-price.expect
 ```
 
 ```text
-PASS: models/booking-price.use: 5 distinct states, not checked: Show::price, Show::reprice, Show::PricePositive
+PASS: models/booking-price.use: 5 distinct states; checked: NotOversold, NotNegative; not checked: Show::price, Show::reprice, Show::PricePositive
 ```
 
-The job turns red again when an element outside the file is left out. When `expected_translated` lists an element, delete its line from the file. Otherwise the job stays green if that element is left out again.
+The job turns red again when an element outside the file is left out. It also turns red when a line names an element that TLC checked, or no element. Delete that line.
 
 ### Resolve a refusal
 
-Read `refusals` in the verdict file. Change the element that `site` names, or its setting. For example, `account.use` gets the code `SETTING_READS_REMOVED`, because its property reads a `Real` attribute. With an `Integer` balance, the plugin checks the property.
+Read `refusals` in the verdict file. Change the element that `site` names, or its setting. For example, `account.use` gets the code `SETTING_READS_REMOVED`, because its property reads a `Real` attribute. With an `Integer` balance, the plugin accepts the model, but the property fails until `deposit` also has `fair="weak"`.
 
 An expect file never accepts a refusal. If you cannot change the model, take its step out of the workflow. The model then has no check.
 
@@ -277,9 +302,9 @@ The number of reachable states is too large or has no bound. TLC's result so far
 2. Lower the number of objects and the constant values.
 3. Raise `TIME_LIMIT`, and `timeout-minutes` with it.
 
-### Report an internal error
+### Report a plugin defect
 
-An internal error is a defect of the plugin and says nothing about your model. Open an [issue](https://github.com/kapp667/use4llm/issues) with the model and the `message` field of the verdict file.
+The outcomes `internal_error` and `assumption_false` are defects of the plugin and say nothing about your model. Open an [issue](https://github.com/kapp667/use4llm/issues) with the model and the verdict file.
 
 ## Move a pinned version
 
