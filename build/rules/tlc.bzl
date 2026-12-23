@@ -59,6 +59,14 @@ def _tla_ci_test_impl(ctx):
     java_bin = _runfiles_path(java.java_home_runfiles_path)
     if ctx.attr.only and ctx.attr.skip:
         fail("%s: set only or skip, not both" % ctx.label)
+    release = ctx.attr.use_release.label.workspace_name if ctx.attr.use_release else ""
+
+    # The variable that a step reads, and the folder of the translator archive that the test names.
+    translators = {
+        var: archive.label.workspace_name + "/prototypes/use-to-tla/translator"
+        for var, archive in [("E3_BASE_SRC", ctx.attr.translator), ("E1_BASE_SRC", ctx.attr.translator_e1)]
+        if archive
+    }
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, """#!/usr/bin/env bash
 # The prototype CI under Bazel (spec U5, lot B). Every input is in the runfiles; nothing is read from the host.
@@ -67,7 +75,8 @@ S="$TEST_SRCDIR"
 # The interpreter and the JDK of the build come first on PATH: the steps call `python3` and `java` by name.
 export PATH="$S/{py}:$S/{java}/bin:$PATH"
 need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
-need "$S/{release}"; need "$S/{translator}"; need "$S/{translator_e1}"; need "$S/{tla}"
+need "$S/{tla}"
+for d in {archives}; do need "$S/$d"; done
 # The steps write next to their sources (translator/build), so they run on a copy of the folders that the test's
 # data holds.
 w="$TEST_TMPDIR/repo"
@@ -87,12 +96,12 @@ if [ -n "{home}" ]; then
 fi
 # The steps that this test runs (tla-ci.sh): TLA_CI_ONLY lists them, or TLA_CI_SKIP lists those of another test.
 export TLA_CI_ONLY="{only}" TLA_CI_SKIP="{skip}"
-# The steps copy the release and write into the copy, so it is a copy of files, not of runfiles links.
-mkdir -p "$TEST_TMPDIR/use-release"; cp -rL "$S/{release}/." "$TEST_TMPDIR/use-release/"
+# The steps copy the release and write into the copy, so it is a copy of files, not of runfiles links. It stays empty
+# for a test without one.
+mkdir -p "$TEST_TMPDIR/use-release"
+if [ -n "{release}" ]; then cp -rL "$S/{release}/." "$TEST_TMPDIR/use-release/"; fi
 export USE_FORK="$fork" USE_RELEASE="$TEST_TMPDIR/use-release" TLA2TOOLS="$S/{tla}"
-export E3_BASE_SRC="$S/{translator}"
-export E1_BASE_SRC="$S/{translator_e1}"
-# The steps start hundreds of short JVMs, whose time goes to start-up and compilation. With the first compiler tier
+{translators}# The steps start hundreds of short JVMs, whose time goes to start-up and compilation. With the first compiler tier
 # alone, the steps take about a third less time and write the same logs.
 export JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1"
 status=0
@@ -102,9 +111,9 @@ du -sh "$TEST_TMPDIR" || true
 """.format(
         py = _runfiles_path(py.interpreter.short_path).rsplit("/", 1)[0],
         java = java_bin,
-        release = ctx.attr.use_release.label.workspace_name,
-        translator = ctx.attr.translator.label.workspace_name + "/prototypes/use-to-tla/translator",
-        translator_e1 = ctx.attr.translator_e1.label.workspace_name + "/prototypes/use-to-tla/translator",
+        release = release,
+        archives = " ".join(([release] if release else []) + translators.values()),
+        translators = "".join(['export %s="$S/%s"\n' % kv for kv in translators.items()]),
         tla = _runfiles_path(ctx.file.tla2tools.short_path),
         home = _runfiles_path(_home_of(ctx.files.use_home, short = True)) if ctx.attr.use_home else "",
         only = " ".join(ctx.attr.only),
@@ -123,9 +132,11 @@ tla_ci_test = rule(
         "only": attr.string_list(),
         "skip": attr.string_list(),
         "tla2tools": attr.label(default = "@tla2tools//file", allow_single_file = True),
-        "use_release": attr.label(default = "@use_bin_7_5_0//:files"),
-        "translator": attr.label(default = "@translator_151cc6c//:files"),
-        "translator_e1": attr.label(default = "@translator_472836e//:files"),
+        # The USE release and the two older translators, or none for steps that do not read them. A step that needs
+        # one that its test does not name fails.
+        "use_release": attr.label(),
+        "translator": attr.label(),
+        "translator_e1": attr.label(),
     },
     toolchains = ["@bazel_tools//tools/jdk:runtime_toolchain_type", "@rules_python//python:toolchain_type"],
 )

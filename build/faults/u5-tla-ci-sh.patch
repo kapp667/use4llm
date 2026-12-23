@@ -1,13 +1,12 @@
 diff --git a/build/rules/tlc.bzl b/build/rules/tlc.bzl
-index 471a2ca..9586a49 100644
 --- a/build/rules/tlc.bzl
 +++ b/build/rules/tlc.bzl
-@@ -65,7 +65,7 @@ def _tla_ci_test_impl(ctx):
+@@ -73,7 +73,7 @@
  set -euo pipefail
  S="$TEST_SRCDIR"
  # The interpreter and the JDK of the build come first on PATH: the steps call `python3` and `java` by name.
 -export PATH="$S/{py}:$S/{java}/bin:$PATH"
 +export PATH="$S/{java}/bin:$PATH"
  need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
- need "$S/{release}"; need "$S/{translator}"; need "$S/{translator_e1}"; need "$S/{tla}"
- # The steps write next to their sources (translator/build), so they run on a copy of the folders that the test's
+ need "$S/{tla}"
+ for d in {archives}; do need "$S/$d"; done
