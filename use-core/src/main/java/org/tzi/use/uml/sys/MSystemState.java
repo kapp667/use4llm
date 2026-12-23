@@ -1209,7 +1209,16 @@ public final class MSystemState {
 		return res;
 	}
 	
+	/**
+	 * Returns the object at the end <code>dst</code> of <code>link</code>.
+	 * 
+	 * @return null if the link does not exist in this state
+	 */
 	public MObject getNavigableObject(MLink link, MNavigableElement dst) {
+		boolean exists = link instanceof MLinkObject linkObject ? linkObject.exists(this)
+				: linksOfAssociation(link.association()).contains(link);
+		if (!exists) return null;
+
 		int indexDst = link.association().associationEnds().indexOf(dst);
 		return link.getLinkEnd(indexDst).object();
 	}
