@@ -1,0 +1,52 @@
+load("@rules_python//python:defs.bzl", "py_test")
+load("//build:rules/junit.bzl", "test_tools")
+
+# Hand-written. The guide check-a-model-in-ci.md and the test that runs what it says. example/ is what a user copies.
+
+# The scripts and the workflow of the example, which the lint checks of //ci read.
+filegroup(
+    name = "scripts",
+    srcs = glob(["example/*.sh"]),
+    visibility = ["//ci:__pkg__"],
+)
+
+filegroup(
+    name = "workflow",
+    srcs = ["example/.github/workflows/check-models.yml"],
+    visibility = ["//ci:__pkg__"],
+)
+
+test_tools(
+    name = "tools",
+    tools = ["@jq//file"],
+)
+
+py_test(
+    name = "guide_test",
+    # About 35 s alone and 68 s with four copies on four cores: above the 60 s of "small".
+    size = "medium",
+    srcs = ["guide_test.py"],
+    data = [
+        "check-a-model-in-ci.md",
+        ":tools",
+        # The one public label that holds model/tla-plugin.use, the plugin's outcome table.
+        "//plugins/TlaPlugin:exports",
+        "//use-assembly:release_zip",
+        "@tla2tools//file",
+    ] + glob(
+        ["example/**"],
+        # What get-tools.sh and check-model.sh leave in the checkout is no input.
+        exclude = [
+            "example/out/**",
+            "example/tools/**",
+        ],
+    ),
+    env = {
+        "GUIDE": "$(rlocationpath check-a-model-in-ci.md)",
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+        "RELEASE_ZIP": "$(rlocationpath //use-assembly:release_zip)",
+        "SELF_MODEL": "_main/plugins/TlaPlugin/model/tla-plugin.use",
+        "TLC_JAR": "$(rlocationpath @tla2tools//file)",
+    },
+    tags = ["gate-pr"],
+)

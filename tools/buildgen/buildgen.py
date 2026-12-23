@@ -114,7 +114,7 @@ CLOSED_FIXED = (
     "build/probe/BUILD.bazel", ".bazelrc", "tools/buildgen/BUILD.bazel", "MODULE.bazel.lock",
     "build/junit/BUILD.bazel", "prototypes/use-to-tla/BUILD.bazel", "plugins/BUILD.bazel",
     "docs/BUILD.bazel", "manual/BUILD.bazel", ".github/workflows/BUILD.bazel", "build/faults/BUILD.bazel",
-    "tools/model_status/BUILD.bazel",
+    "tools/model_status/BUILD.bazel", "plugins/docs/tla-plugin-in-ci/BUILD.bazel",
 )
 
 
