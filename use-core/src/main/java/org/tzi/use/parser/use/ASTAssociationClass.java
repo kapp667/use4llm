@@ -62,6 +62,7 @@ public class ASTAssociationClass extends ASTClass {
         // sets the line position of the USE-Model in this association class
         fAssocClass.setPositionInModel( fName.getLine() );
         fAssocClass.setModel( ctx.model() );
+        this.genAnnotations( fAssocClass );
         
         // makes sure we have a unique class name
         ctx.typeTable().add( fName, fAssocClass );
