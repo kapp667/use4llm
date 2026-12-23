@@ -10,7 +10,7 @@ This folder is the maintained source for verifying what the USE shell prints. Re
 
 ## Driving conventions
 
-- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt` and an optional `exit-status`.
+- Write each journey as a folder with `model.use`, `commands.cmd`, `expected.txt` and the optional files that `SKILL.md` lists in `Drive`.
 - Run it with `.claude/skills/verify-use/scripts/drive.sh <journey dir> <evidence>/<name>`.
 - End every command file with `exit`.
 - Follow every `!` statement whose effect matters with a `?` query.
@@ -46,3 +46,4 @@ Each feature file starts with an H1 title and one paragraph about the behavior t
 - [Await statement and resume](./await.md) covers `await cond` anywhere in an operation body except a `for` body, the shell commands `resume` and `resume N`, and the refusal of `undo` while a call is blocked and of `await` in the shell. Journeys: `await`, `await-nested`, `await-for`. The formal check is `verify-await`.
 - [Processes and step](./process.md) covers `process`, `fair process` and `fair+ process` operations, the shell commands `step` and `step p`, a race that loses an update, a lock taken by `await`, the refusals, `write` and a compile error. Journeys: `process`, `process-bad`. The formal check is `verify-process`.
 - [Exit status of a quiet run](./quiet-exit.md) covers `use -q`: the status of a clean run that ends with an explicit `exit`, of a script that holds only `exit`, of a failed final check and of an error with no status. Journeys: `quiet-exit`, `quiet-exit-only`, `quiet-check-failed`, `quiet-error`. The formal check is `verify-exit-status`.
+- [Annotations](./annotations.md) covers `@name(key="value")` before an element: the refusal of a repeated name or key at the start and by `open`, the exit status, and what `info model` prints. Journeys: `annotation-repeated`, `annotation-repeated-quiet`, `annotation-repeated-open`, `annotation-repeated-open-quiet`. The formal check is `verify-annotations`.

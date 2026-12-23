@@ -35,12 +35,14 @@ A journey is a folder in `.claude/skills/verify-use/journeys/` with these files:
 - `commands.cmd` holds USE shell commands, one per line, ending with `exit`.
 - `expected.txt` is the whole normalized transcript, reviewed by hand.
 - `exit-status` is optional and holds USE's expected exit status. The default is `0`.
+- `flags` is optional and holds extra USE options, such as `-q`, on one line.
+- Any other `.use` file is optional. The command `open` in `commands.cmd` can name it.
 
 Run one journey:
 
 `.claude/skills/verify-use/scripts/drive.sh .claude/skills/verify-use/journeys/<journey> <evidence>/<name>`
 
-`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines and replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
+`drive.sh` copies the journey to `<evidence>/<name>/run` and runs `java -jar bazel-bin/use-assembly/use_home/lib/use-gui.jar -H=$USE_HOME -nogui -nr model.use commands.cmd` there, with no input. It removes the JVM's `Picked up` lines, replaces timings such as `in 0.010s` and `in 1,234ms.` with `in <t>`, and drops the path of the run folder before a file name. Then it compares. It prints `PASS` or `FAIL` last and exits `0` only on `PASS`.
 
 To write a new journey, write `model.use` and `commands.cmd`, then run `drive.sh` with an empty `expected.txt`. The run fails. Read `<evidence>/<name>/transcript.txt` line by line and check every value and every message against the model by hand. Only then copy the transcript to `expected.txt`. A copied transcript that nobody checked proves only that USE prints the same thing twice.
 
@@ -87,4 +89,4 @@ Two drives can run side by side, because each one has its own `<evidence>/<name>
 
 ## Not covered yet
 
-Every feature in `features/` has a journey. No journey drives `check -v`, `-d` and `-a`, named invariants, the `N/A` result, structure violations in the `check` summary or the `-q` option. The GUI, the `gen` generator commands and plugins have no feature file.
+Every feature in `features/` has a journey. No journey drives `check -v`, `-d` and `-a`, named invariants, the `N/A` result, or structure violations in the `check` summary. The GUI, the `gen` generator commands and plugins have no feature file.
