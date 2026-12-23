@@ -1,0 +1,9 @@
+--- a/TwoPhase.tla
++++ b/TwoPhase.tla
+@@ -137,5 +137,5 @@
+ 
+ TPNext ==
+-  \/ TMCommit \/ TMAbort
++  \/ TMCommit
+   \/ \E rm \in RM : 
+        TMRcvPrepared(rm) \/ RMPrepare(rm) \/ RMChooseToAbort(rm)

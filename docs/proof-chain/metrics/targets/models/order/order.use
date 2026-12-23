@@ -1,0 +1,312 @@
+model ShopOrders
+
+constants
+  MaxOrders : Integer
+
+assume AtLeastOneOrder: MaxOrders > 0
+
+enum OrderStatus { draft, placed, paid, shipped, cancelled }
+
+class Product
+attributes
+  price : Integer
+  initialStock : Integer
+  stock : Integer
+end
+
+class Customer
+attributes
+  initialBalance : Integer
+  balance : Integer
+operations
+  -- What a customer decides freely. Nothing obliges a customer to go on with a draft.
+  process run()
+  begin
+    label Act: while true do
+      either await self.shop.canOpenOrder(); self.shop.openOrder(self)
+      | with o in self.orders do
+          with p in self.shop.products do
+            with q in Set{1, 2} do
+              await o.canAddLine(p, q);
+              o.addLine(p, q)
+            end
+          end
+        end
+      | with o in self.orders do
+          with p in o.product do
+            await o.canRemoveLine(p);
+            o.removeLine(p)
+          end
+        end
+      | with o in self.orders do await o.canPlace(); o.place() end
+      | with o in self.orders do await o.status = OrderStatus::draft; o.cancel() end
+      end
+    end
+  end
+end
+
+class Shop
+operations
+  canOpenOrder() : Boolean = self.orders->size() < MaxOrders
+
+  openOrder(c : Customer)
+  begin
+    declare o : Order;
+    o := new Order;
+    insert (c, o) into OrderOfCustomer;
+    insert (self, o) into OrderBook
+  end
+    pre permitted: self.canOpenOrder()
+    post NewDraft: self.orders->size() = self.orders@pre->size() + 1
+      and self.orders->last().oclIsNew()
+      and self.orders->last().customer = c
+      and self.orders->last().status = OrderStatus::draft
+      and self.orders->last().orderLine->isEmpty()
+
+  canFinish() : Boolean =
+    self.orders->size() = MaxOrders
+    and self.orders->forAll(o | o.status = OrderStatus::shipped or o.status = OrderStatus::cancelled)
+
+  finished()
+  begin
+  end
+    pre permitted: self.canFinish()
+
+  process run()
+  begin
+    label Act: while true do await self.canFinish(); self.finished() end
+  end
+end
+
+class Order
+attributes
+  status : OrderStatus init: OrderStatus::draft
+operations
+  total() : Integer = self.orderLine->collect(l | l.quantity * l.product.price)->sum()
+
+  quantityOf(p : Product) : Integer =
+    self.orderLine->select(l | l.product = p)->collect(l | l.quantity)->sum()
+
+  holdsStock() : Boolean =
+    self.status = OrderStatus::placed or self.status = OrderStatus::paid or self.status = OrderStatus::shipped
+
+  holdsMoney() : Boolean =
+    self.status = OrderStatus::paid or self.status = OrderStatus::shipped
+
+  canAddLine(p : Product, q : Integer) : Boolean =
+    self.status = OrderStatus::draft and self.product->excludes(p) and Set{1, 2}->includes(q)
+
+  addLine(p : Product, q : Integer)
+  begin
+    declare l : OrderLine;
+    l := new OrderLine between (self, p);
+    l.quantity := q
+  end
+    pre permitted: self.canAddLine(p, q)
+    post Added: self.orderLine->size() = self.orderLine@pre->size() + 1 and self.quantityOf(p) = q
+
+  canRemoveLine(p : Product) : Boolean =
+    self.status = OrderStatus::draft and self.product->includes(p)
+
+  removeLine(p : Product)
+  begin
+    delete (self, p) from OrderLine
+  end
+    pre permitted: self.canRemoveLine(p)
+    post Removed: self.product = self.product@pre->excluding(p)
+
+  canPlace() : Boolean =
+    self.status = OrderStatus::draft
+    and self.orderLine->notEmpty()
+    and self.orderLine->forAll(l | l.product.stock >= l.quantity)
+
+  place()
+  begin
+    self.status := OrderStatus::placed;
+    for l in self.orderLine do l.product.stock := l.product.stock - l.quantity end
+  end
+    pre permitted: self.canPlace()
+    post Placed: self.status = OrderStatus::placed
+    post PlaceTakesStock: Product.allInstances()->forAll(p | p.stock = p.stock@pre - self.quantityOf(p))
+
+  canPay() : Boolean =
+    self.status = OrderStatus::placed and self.customer.balance >= self.total()
+
+  pay()
+  begin
+    self.status := OrderStatus::paid;
+    self.customer.balance := self.customer.balance - self.total()
+  end
+    pre permitted: self.canPay()
+    post Paid: self.status = OrderStatus::paid
+      and self.customer.balance = self.customer.balance@pre - self.total()
+
+  ship()
+  begin
+    self.status := OrderStatus::shipped
+  end
+    pre isPaid: self.status = OrderStatus::paid
+    post Shipped: self.status = OrderStatus::shipped
+
+  canCancel() : Boolean =
+    self.status = OrderStatus::draft or self.status = OrderStatus::placed or self.status = OrderStatus::paid
+
+  cancel()
+  begin
+    if self.holdsStock() then
+      for l in self.orderLine do l.product.stock := l.product.stock + l.quantity end
+    end;
+    if self.holdsMoney() then
+      self.customer.balance := self.customer.balance + self.total()
+    end;
+    self.status := OrderStatus::cancelled
+  end
+    pre permitted: self.canCancel()
+    post Cancelled: self.status = OrderStatus::cancelled
+    post StockGivenBack: Product.allInstances()->forAll(p | p.stock = p.stock@pre
+      + (if self.status@pre = OrderStatus::draft then 0 else self.quantityOf(p) endif))
+    post MoneyGivenBack: self.customer.balance = self.customer.balance@pre
+      + (if self.status@pre = OrderStatus::paid then self.total() else 0 endif)
+
+  -- The fairness group: a placed or paid order is paid, shipped, or cancelled in the end.
+  fair process settle()
+  begin
+    label Act: while true do
+      either await self.canPay(); self.pay()
+      | await self.status = OrderStatus::paid; self.ship()
+      | await self.status = OrderStatus::placed or self.status = OrderStatus::paid; self.cancel()
+      end
+    end
+  end
+end
+
+associationclass OrderLine between
+  Order[*] role order
+  Product[*] role product
+attributes
+  quantity : Integer
+end
+
+association OrderOfCustomer between
+  Customer[1] role customer
+  Order[*] role orders
+end
+
+-- The sequence of creation is the sequence of this end.
+association OrderBook between
+  Shop[1] role shop
+  Order[*] role orders ordered
+end
+
+association CustomerOfShop between
+  Shop[1] role shop
+  Customer[*] role customers
+end
+
+association Catalogue between
+  Shop[1] role shop
+  Product[*] role products
+end
+
+constraints
+
+context s : Shop
+  inv NoDeadlock:
+    s.canOpenOrder() or s.canFinish()
+    or s.orders->exists(o |
+      s.products->exists(p | Set{1, 2}->exists(q | o.canAddLine(p, q)) or o.canRemoveLine(p))
+      or o.canPlace() or o.canPay() or o.status = OrderStatus::paid or o.canCancel())
+
+context o : Order
+  inv TypeOK:
+    o.customer.isDefined() and o.status.isDefined()
+    and o.orderLine->forAll(l | l.quantity = 1 or l.quantity = 2)
+
+  inv PlacedHasLine:
+    o.holdsStock() implies o.orderLine->notEmpty()
+
+context p : Product
+  inv StockNotNegative:
+    p.stock >= 0
+
+  inv StockAccounted:
+    p.stock + p.shop.orders->select(o | o.holdsStock())->collect(o | o.quantityOf(p))->sum() = p.initialStock
+
+context c : Customer
+  inv MoneyAccounted:
+    c.balance >= 0
+    and c.balance + c.orders->select(o | o.holdsMoney())->collect(o | o.total())->sum() = c.initialBalance
+
+-- LinesFrozen and ShippedStays are properties of every step, so they are postconditions of every operation.
+
+context Shop::openOrder(c : Customer)
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Shop::finished()
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::addLine(p : Product, q : Integer)
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::removeLine(p : Product)
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::place()
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::pay()
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::ship()
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)
+
+context Order::cancel()
+  post LinesFrozen:
+    Order.allInstances@pre()->forAll(o | o.status@pre <> OrderStatus::draft implies
+      o.orderLine = o.orderLine@pre
+      and o.orderLine->forAll(l | l.product = l.product@pre and l.quantity = l.quantity@pre))
+  post ShippedStays:
+    Order.allInstances@pre()->forAll(o |
+      o.status@pre = OrderStatus::shipped implies o.status = OrderStatus::shipped)

@@ -1,3 +1,7 @@
+load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//build:rules/junit.bzl", "test_tools")
+
 # Hand-written. The site pages, whose relative links //ci:links_test checks (U6, A12).
 filegroup(
     name = "files",
@@ -10,7 +14,72 @@ filegroup(
     name = "proof-chain_metrics",
     srcs = glob(
         ["proof-chain/metrics/**"],
-        exclude = ["proof-chain/metrics/__pycache__/**"],
+        exclude = [
+            "proof-chain/metrics/__pycache__/**",
+            "proof-chain/metrics/targets/**",
+        ],
     ),
     visibility = ["//plugins/TlaPlugin/checks:__pkg__"],
+)
+
+# The target models of the TLA+ plugin (proof-chain/metrics/targets/README.md).
+filegroup(
+    name = "targets",
+    srcs = glob(
+        ["proof-chain/metrics/targets/**"],
+        exclude = ["proof-chain/metrics/targets/**/__pycache__/**"],
+    ),
+)
+
+test_tools(name = "tools")
+
+# Every scenario of the models gives its expected result in the USE shell. The home holds no plugin, so only USE and the
+# models rerun it.
+sh_test(
+    name = "target_scenarios_test",
+    size = "small",
+    srcs = ["proof-chain/metrics/targets/bazel-env.sh"],
+    args = ["./models/run-scenarios.sh"],
+    data = [":targets", ":tools", "//build/junit:tool_path.sh", "//use-assembly:use_home_core"],
+    env = {
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+        "USE_HOME": "_main/use-assembly/use_home_core",
+    },
+    tags = ["gate-pr"],
+)
+
+# The counts of expected.tsv, which TLC gave, follow from the text of each requirements.md.
+py_test(
+    name = "target_expected_test",
+    size = "small",
+    srcs = ["proof-chain/metrics/targets/references/check_requirements.py"],
+    data = [":targets"],
+    main = "proof-chain/metrics/targets/references/check_requirements.py",
+    tags = ["gate-pr"],
+)
+
+# `tla -check` on each model gives the committed table. `bazel run //docs:target_table_test -- --write` regenerates it.
+# Medium, because targets.py gives each run 240 s and reports a longer one as the outcome `timeout`.
+sh_test(
+    name = "target_table_test",
+    size = "medium",
+    srcs = ["proof-chain/metrics/targets/bazel-env.sh"],
+    args = ["python3", "-I", "targets.py"],
+    data = [":targets", ":tools", "//build/junit:tool_path.sh", "//use-assembly:use_home_tla", "@tla2tools//file"],
+    env = {
+        "JUNIT_TOOLS": "$(rlocationpath :tools)",
+        "TLA_TOOLS": "$(rlocationpath @tla2tools//file)",
+        "USE_HOME": "_main/use-assembly/use_home_tla",
+    },
+    tags = ["gate-pr"],
+)
+
+# The broken variants of a run: each one makes targets.py fail or withhold the verdict.
+py_test(
+    name = "target_bench_test",
+    size = "small",
+    srcs = ["proof-chain/metrics/targets/targets_test.py"],
+    data = [":targets"],
+    main = "proof-chain/metrics/targets/targets_test.py",
+    tags = ["gate-pr"],
 )

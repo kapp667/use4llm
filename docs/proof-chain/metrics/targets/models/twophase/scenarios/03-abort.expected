@@ -1,0 +1,5 @@
+checked 3 invariants, 0 failures.
+Error: Await `(self.status = ParticipantStatus::working)' is false: the chosen branch is disabled. The step of rm2 is undone.
+-> Sequence{Tuple{s=ParticipantStatus::aborted,a=true},Tuple{s=ParticipantStatus::aborted,a=false},Tuple{s=ParticipantStatus::aborted,a=false}} : Sequence(Tuple(s:ParticipantStatus,a:Boolean))
+-> Set{rm1} : Set(ResourceManager)
+checked 3 invariants, 0 failures.

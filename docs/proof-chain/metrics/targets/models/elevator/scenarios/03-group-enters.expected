@@ -1,0 +1,7 @@
+checked 4 invariants, 0 failures.
+-> Tuple{at1=f1,at2=f2,active=true} : Tuple(at1:Floor,at2:Floor,active:Boolean)
+-> Tuple{active=false,waits=true} : Tuple(active:Boolean,waits:Boolean)
+-> Set{p1,p2} : Set(Person)
+checked 4 invariants, 0 failures.
+-> Tuple{inside=Set{},there=Set{p1,p2}} : Tuple(inside:Set(Person),there:Set(Person))
+checked 4 invariants, 0 failures.

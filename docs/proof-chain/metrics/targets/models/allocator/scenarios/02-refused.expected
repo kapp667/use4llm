@@ -1,0 +1,5 @@
+Error: precondition false in operation call `Allocator::schedule(self:allocator, order:Sequence{c1})'.
+Error: precondition false in operation call `Allocator::allocate(self:allocator, c:c2, resources:Set{r1})'.
+Error: precondition false in operation call `Client::request(self:c1, resources:Set{r1})'.
+-> Set{} : Set(OclVoid)
+checked 4 invariants, 0 failures.
