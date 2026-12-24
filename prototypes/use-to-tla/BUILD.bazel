@@ -65,6 +65,9 @@ STEP_GROUPS = {
     },
 }
 
+# The tests that took more than 80% of the 300 s of a medium test in a CI run.
+LONG_GROUPS = ["e3", "await_g1", "probe_u3b"]
+
 # tla_ci_test skips each step that another test lists and runs the rest. So a step added to tla-ci.sh runs there until
 # it is listed here, and a name here that tla-ci.sh lacks fails. A step listed twice fails the load of this package.
 LISTED_STEPS = PLAN_STEPS + [step for group in STEP_GROUPS.values() for step in group["steps"]]
@@ -90,7 +93,7 @@ tla_ci_test(
 [
     tla_ci_test(
         name = "tla_ci_%s_test" % name,
-        size = "large" if name == "e3" else "medium",
+        size = "large" if name in LONG_GROUPS else "medium",
         data = ["//prototypes/use-to-tla/ci:tla-ci.sh"] + glob(
             ["translator/build.sh", "translator/plugin/**", "translator/scripts/**"] +
             ["analysis/" + path for path in group["reads"]] +
