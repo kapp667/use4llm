@@ -11,6 +11,22 @@ path	tool	status	detail
 .claude/skills/verify-tla-plugin-process/enabled/lock.use	mv	fail	Cannot transform invariant `Lock::SomeoneCanMove'. OCL operation oclIsEnabled is not supported.
 .claude/skills/verify-tla-plugin-process/enabled/lock.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin-process/enabled/lock.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/assigned-parameter-violated/in/assigned-parameter.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/assigned-parameter-violated/in/assigned-parameter.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/assigned-parameter-violated/in/assigned-parameter.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/assigned-parameter-violated/in/assigned-parameter.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/collection-kinds-compared/in/collection-kinds.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/collection-kinds-compared/in/collection-kinds.use	mv	fail	Cannot transform invariant `C::Lt'. Cannot transform `(Bag {1} = Sequence {1})': only two sets can be compared.
+.claude/skills/verify-tla-plugin/journeys/collection-kinds-compared/in/collection-kinds.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/collection-kinds-compared/in/collection-kinds.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/configuration-word-refused/in/configuration-word.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/configuration-word-refused/in/configuration-word.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/configuration-word-refused/in/configuration-word.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/configuration-word-refused/in/configuration-word.use	tla	fail	tla: NAME_RESERVED C::CONSTRAINT: C::CONSTRAINT has the reserved name CONSTRAINT is not supported.
+.claude/skills/verify-tla-plugin/journeys/constant-negative/in/constant-negative.use	use	fail	The model constants N have no values. Give them first with the command `constants'.
+.claude/skills/verify-tla-plugin/journeys/constant-negative/in/constant-negative.use	mv	fail	Cannot transform invariant `C::Lt'. Model constant `N' is not supported here.
+.claude/skills/verify-tla-plugin/journeys/constant-negative/in/constant-negative.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/constant-negative/in/constant-negative.use	tla	fail	tla: CONSTANTS_UNSET ConstantNegative: constants without values: N. Set them with the constants command first
 .claude/skills/verify-tla-plugin/journeys/constants-unset/in/probe-constants.use	use	fail	The model constants N, K have no values. Give them first with the command `constants'.
 .claude/skills/verify-tla-plugin/journeys/constants-unset/in/probe-constants.use	mv	fail	Cannot transform invariant `Counter::Listed'. Model constant `K' is not supported here.
 .claude/skills/verify-tla-plugin/journeys/constants-unset/in/probe-constants.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -27,10 +43,22 @@ path	tool	status	detail
 .claude/skills/verify-tla-plugin/journeys/hand-written-kept/in/probe-constants.use	mv	fail	Cannot transform invariant `Counter::Listed'. Model constant `K' is not supported here.
 .claude/skills/verify-tla-plugin/journeys/hand-written-kept/in/probe-constants.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/hand-written-kept/in/probe-constants.use	tla	fail	tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first
+.claude/skills/verify-tla-plugin/journeys/init-link-twice/in/init-link-twice.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/init-link-twice/in/init-link-twice.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/init-link-twice/in/init-link-twice.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/init-link-twice/in/init-link-twice.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/init-precondition/in/init-precondition.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/init-precondition/in/init-precondition.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/init-precondition/in/init-precondition.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/init-precondition/in/init-precondition.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
 .claude/skills/verify-tla-plugin/journeys/internal-error/in/read-stack-overflow.use	use	pass	1 invariant, 0 failures
 .claude/skills/verify-tla-plugin/journeys/internal-error/in/read-stack-overflow.use	mv	crash	java.lang.StackOverflowError
 .claude/skills/verify-tla-plugin/journeys/internal-error/in/read-stack-overflow.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/internal-error/in/read-stack-overflow.use	tla	fail	tla: INTERNAL_ERROR read: java.lang.StackOverflowError
+.claude/skills/verify-tla-plugin/journeys/label-done/in/label-done.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/label-done/in/label-done.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/label-done/in/label-done.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/label-done/in/label-done.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
 .claude/skills/verify-tla-plugin/journeys/no-model-keeps-generated/in/mapempty.use	use	fail	mapempty.use:line 13:19 no viable alternative at input '{'
 .claude/skills/verify-tla-plugin/journeys/no-model-keeps-generated/in/mapempty.use	mv	skip	model does not load: mapempty.use:line 13:19 no viable alternative at input '{'
 .claude/skills/verify-tla-plugin/journeys/no-model-keeps-generated/in/mapempty.use	filmstrip	skip	model does not load: mapempty.use:line 13:19 no viable alternative at input '{'
@@ -47,18 +75,74 @@ path	tool	status	detail
 .claude/skills/verify-tla-plugin/journeys/output-unwritable/in/probe-constants.use	mv	fail	Cannot transform invariant `Counter::Listed'. Model constant `K' is not supported here.
 .claude/skills/verify-tla-plugin/journeys/output-unwritable/in/probe-constants.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/output-unwritable/in/probe-constants.use	tla	fail	tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first
+.claude/skills/verify-tla-plugin/journeys/procedure-unlabelled-refused/in/unlabelled-procedure.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/procedure-unlabelled-refused/in/unlabelled-procedure.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/procedure-unlabelled-refused/in/unlabelled-procedure.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/procedure-unlabelled-refused/in/unlabelled-procedure.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out P::run,P::go
 .claude/skills/verify-tla-plugin/journeys/property-violated/in/e1-counter-three.use	use	pass	0 invariants, 0 failures
 .claude/skills/verify-tla-plugin/journeys/property-violated/in/e1-counter-three.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-tla-plugin/journeys/property-violated/in/e1-counter-three.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/property-violated/in/e1-counter-three.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/query-precondition/in/query-precondition.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/query-precondition/in/query-precondition.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/query-precondition/in/query-precondition.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/query-precondition/in/query-precondition.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/reserved-name-refused/in/reserved-name.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/reserved-name-refused/in/reserved-name.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/reserved-name-refused/in/reserved-name.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/reserved-name-refused/in/reserved-name.use	tla	fail	tla: NAME_RESERVED C::WF_a: C::WF_a has the reserved name WF_a is not supported.
+.claude/skills/verify-tla-plugin/journeys/runtime-type-refused/in/runtime-type.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/runtime-type-refused/in/runtime-type.use	mv	fail	Cannot transform invariant `C::I'. Cannot transform `self.t': the transformation does not represent the values of the attribute `C::t' of type `Tuple(p:Integer,q:Integer)'.
+.claude/skills/verify-tla-plugin/journeys/runtime-type-refused/in/runtime-type.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/runtime-type-refused/in/runtime-type.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out C::I
 .claude/skills/verify-tla-plugin/journeys/scope-line-pass/in/u14-fire.use	use	pass	1 invariant, 0 failures
 .claude/skills/verify-tla-plugin/journeys/scope-line-pass/in/u14-fire.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
 .claude/skills/verify-tla-plugin/journeys/scope-line-pass/in/u14-fire.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/scope-line-pass/in/u14-fire.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out Counter::reset
+.claude/skills/verify-tla-plugin/journeys/sorted-key-refused/in/sorted-key.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/sorted-key-refused/in/sorted-key.use	mv	fail	Cannot transform invariant `C::Lt'. Cannot transform `Sequence {7}->sortedBy(e : Integer | self.f(e))': sortedBy returns an ordered collection, whose order the translation does not keep.
+.claude/skills/verify-tla-plugin/journeys/sorted-key-refused/in/sorted-key.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/sorted-key-refused/in/sorted-key.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
 .claude/skills/verify-tla-plugin/journeys/two-variables-violated/in/two-variables.use	use	pass	1 invariant, 0 failures
 .claude/skills/verify-tla-plugin/journeys/two-variables-violated/in/two-variables.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
 .claude/skills/verify-tla-plugin/journeys/two-variables-violated/in/two-variables.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-tla-plugin/journeys/two-variables-violated/in/two-variables.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/undefined-violated/in/undefined-iterator.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/undefined-violated/in/undefined-iterator.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/undefined-violated/in/undefined-iterator.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/undefined-violated/in/undefined-iterator.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-tla-plugin/journeys/unread-query-refused/in/unread-query.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/unread-query-refused/in/unread-query.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-tla-plugin/journeys/unread-query-refused/in/unread-query.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-tla-plugin/journeys/unread-query-refused/in/unread-query.use	tla	pass	spec generated, TLC not run; slice removed=none omitted=none
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/repeated-name.use	use	fail	repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/repeated-name.use	mv	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/repeated-name.use	filmstrip	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open-quiet/repeated-name.use	tla	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/annotation-repeated-open/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/annotation-repeated-open/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/annotation-repeated-open/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-key.use	use	fail	repeated-key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-key.use	mv	skip	model does not load: repeated-key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-key.use	filmstrip	skip	model does not load: repeated-key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-key.use	tla	skip	model does not load: repeated-key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-name.use	use	fail	repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-name.use	mv	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-name.use	filmstrip	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-open/repeated-name.use	tla	skip	model does not load: repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-quiet/model.use	use	fail	model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-quiet/model.use	mv	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-quiet/model.use	filmstrip	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated-quiet/model.use	tla	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated/model.use	use	fail	model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated/model.use	mv	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated/model.use	filmstrip	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+.claude/skills/verify-use/journeys/annotation-repeated/model.use	tla	skip	model does not load: model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
 .claude/skills/verify-use/journeys/assert-label/model.use	use	pass	0 invariants, 0 failures
 .claude/skills/verify-use/journeys/assert-label/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-use/journeys/assert-label/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -95,6 +179,10 @@ path	tool	status	detail
 .claude/skills/verify-use/journeys/constants/model.use	mv	fail	The model constants N, K have no values. Give them first with the command `constants'.
 .claude/skills/verify-use/journeys/constants/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-use/journeys/constants/model.use	tla	fail	tla: CONSTANTS_UNSET Cap: constants without values: N, K. Set them with the constants command first
+.claude/skills/verify-use/journeys/failed-call/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/failed-call/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/failed-call/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/failed-call/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
 .claude/skills/verify-use/journeys/functions/model.use	use	pass	0 invariants, 0 failures
 .claude/skills/verify-use/journeys/functions/model.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-use/journeys/functions/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -115,6 +203,62 @@ path	tool	status	detail
 .claude/skills/verify-use/journeys/goto/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-use/journeys/goto/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-use/journeys/goto/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-constraints-quiet/lib.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints-quiet/lib.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints-quiet/lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-constraints-quiet/lib.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-constraints-quiet/model.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints-quiet/model.use	mv	pass	TRIVIALLY_SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints-quiet/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-constraints-quiet/model.use	tla	fail	tla: IMPORTED_MODEL Lib: imported model Lib is not supported.
+.claude/skills/verify-use/journeys/import-constraints/lib.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints/lib.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints/lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-constraints/lib.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-constraints/model.use	use	pass	1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints/model.use	mv	pass	TRIVIALLY_SATISFIABLE, 1 invariant, 0 failures
+.claude/skills/verify-use/journeys/import-constraints/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-constraints/model.use	tla	fail	tla: IMPORTED_MODEL Lib: imported model Lib is not supported.
+.claude/skills/verify-use/journeys/import-error-open/importer.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/importer.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/importer.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/importer.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-error-open/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-error-open/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-error-open/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-error-open/type.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/type.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/type.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-open/type.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/model.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/model.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/model.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/model.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/type.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/type.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/type.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error-quiet/type.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/model.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/model.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/model.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/model.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/type.use	use	fail	type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/type.use	mv	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/type.use	filmstrip	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-error/type.use	tla	skip	model does not load: type.use:4:8: Expected type name, found `Missing'.
+.claude/skills/verify-use/journeys/import-type-clash/Dates.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-type-clash/Dates.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-type-clash/Dates.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-type-clash/Dates.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-type-clash/OtherDates.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-type-clash/OtherDates.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/import-type-clash/OtherDates.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/import-type-clash/OtherDates.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/import-type-clash/model.use	use	fail	model.use:3:6: Two models declare the type `Date': Dates and OtherDates.
+.claude/skills/verify-use/journeys/import-type-clash/model.use	mv	skip	model does not load: model.use:3:6: Two models declare the type `Date': Dates and OtherDates.
+.claude/skills/verify-use/journeys/import-type-clash/model.use	filmstrip	skip	model does not load: model.use:3:6: Two models declare the type `Date': Dates and OtherDates.
+.claude/skills/verify-use/journeys/import-type-clash/model.use	tla	skip	model does not load: model.use:3:6: Two models declare the type `Date': Dates and OtherDates.
 .claude/skills/verify-use/journeys/label-duplicate/model.use	use	fail	model.use:7:2:
 .claude/skills/verify-use/journeys/label-duplicate/model.use	mv	skip	model does not load: model.use:7:2:
 .claude/skills/verify-use/journeys/label-duplicate/model.use	filmstrip	skip	model does not load: model.use:7:2:
@@ -131,10 +275,18 @@ path	tool	status	detail
 .claude/skills/verify-use/journeys/map/model.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-use/journeys/map/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-use/journeys/map/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/pause-after-open/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/pause-after-open/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+.claude/skills/verify-use/journeys/pause-after-open/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/pause-after-open/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
 .claude/skills/verify-use/journeys/powerset/model.use	use	pass	0 invariants, 0 failures
 .claude/skills/verify-use/journeys/powerset/model.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 .claude/skills/verify-use/journeys/powerset/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 .claude/skills/verify-use/journeys/powerset/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+.claude/skills/verify-use/journeys/printed-at-pre/model.use	use	pass	0 invariants, 0 failures
+.claude/skills/verify-use/journeys/printed-at-pre/model.use	mv	fail	Model transformation was not successful. Cannot transform association `Q': qualified association ends are not supported.
+.claude/skills/verify-use/journeys/printed-at-pre/model.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+.claude/skills/verify-use/journeys/printed-at-pre/model.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
 .claude/skills/verify-use/journeys/process-bad/model.use	use	fail	model.use:5:10: In process operation `run': the body of a process operation must start with a label.
 .claude/skills/verify-use/journeys/process-bad/model.use	mv	skip	model does not load: model.use:5:10: In process operation `run': the body of a process operation must start with a label.
 .claude/skills/verify-use/journeys/process-bad/model.use	filmstrip	skip	model does not load: model.use:5:10: In process operation `run': the body of a process operation must start with a label.
@@ -911,6 +1063,10 @@ plugins/TlaPlugin/src/test/resources/models/refuse-goto-in-with.use	use	pass	0 i
 plugins/TlaPlugin/src/test/resources/models/refuse-goto-in-with.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 plugins/TlaPlugin/src/test/resources/models/refuse-goto-in-with.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 plugins/TlaPlugin/src/test/resources/models/refuse-goto-in-with.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out Worker::run
+plugins/TlaPlugin/src/test/resources/models/refuse-label-after-if.use	use	pass	1 invariant, 0 failures
+plugins/TlaPlugin/src/test/resources/models/refuse-label-after-if.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+plugins/TlaPlugin/src/test/resources/models/refuse-label-after-if.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+plugins/TlaPlugin/src/test/resources/models/refuse-label-after-if.use	tla	fail	tla: GENERATED_PARTIAL the spec leaves out P::run,P::go
 plugins/TlaPlugin/src/test/resources/models/refuse-label-in-either.use	use	pass	0 invariants, 0 failures
 plugins/TlaPlugin/src/test/resources/models/refuse-label-in-either.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 plugins/TlaPlugin/src/test/resources/models/refuse-label-in-either.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -2559,6 +2715,14 @@ use-core/src/main/resources/examples/soil/projectworld/projectworld.use	use	pass
 use-core/src/main/resources/examples/soil/projectworld/projectworld.use	mv	pass	UNSATISFIABLE
 use-core/src/main/resources/examples/soil/projectworld/projectworld.use	filmstrip	fail	The input model contains elements with reserved names.
 use-core/src/main/resources/examples/soil/projectworld/projectworld.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeat.use	use	fail	kinds-repeat.use:1:20: Annotation `@A' is repeated. An element takes each annotation once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeat.use	mv	skip	model does not load: kinds-repeat.use:1:20: Annotation `@A' is repeated. An element takes each annotation once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeat.use	filmstrip	skip	model does not load: kinds-repeat.use:1:20: Annotation `@A' is repeated. An element takes each annotation once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeat.use	tla	skip	model does not load: kinds-repeat.use:1:20: Annotation `@A' is repeated. An element takes each annotation once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeatkey.use	use	fail	kinds-repeatkey.use:1:21: Key `k' is repeated in annotation `@A'. An annotation takes each key once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeatkey.use	mv	skip	model does not load: kinds-repeatkey.use:1:21: Key `k' is repeated in annotation `@A'. An annotation takes each key once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeatkey.use	filmstrip	skip	model does not load: kinds-repeatkey.use:1:21: Key `k' is repeated in annotation `@A'. An annotation takes each key once.
+use-core/src/test/resources/org/tzi/use/parser/annotations/kinds-repeatkey.use	tla	skip	model does not load: kinds-repeatkey.use:1:21: Key `k' is repeated in annotation `@A'. An annotation takes each key once.
 use-core/src/test/resources/org/tzi/use/parser/bug0009.use	use	pass	4 invariants, 0 failures
 use-core/src/test/resources/org/tzi/use/parser/bug0009.use	mv	pass	SATISFIABLE, 4 invariants, 0 failures
 use-core/src/test/resources/org/tzi/use/parser/bug0009.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -2575,10 +2739,10 @@ use-core/src/test/resources/org/tzi/use/parser/imports/t31_import1.use	use	pass	
 use-core/src/test/resources/org/tzi/use/parser/imports/t31_import1.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 use-core/src/test/resources/org/tzi/use/parser/imports/t31_import1.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 use-core/src/test/resources/org/tzi/use/parser/imports/t31_import1.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
-use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	use	pass	0 invariants, 0 failures
-use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
-use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
-use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	use	fail	Cycle detected in model imports for model t32.
+use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	mv	skip	model does not load: Cycle detected in model imports for model t32.
+use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	filmstrip	skip	model does not load: Cycle detected in model imports for model t32.
+use-core/src/test/resources/org/tzi/use/parser/imports/t32_import1.use	tla	skip	model does not load: Cycle detected in model imports for model t32.
 use-core/src/test/resources/org/tzi/use/parser/imports/t33_import1.use	use	pass	0 invariants, 0 failures
 use-core/src/test/resources/org/tzi/use/parser/imports/t33_import1.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 use-core/src/test/resources/org/tzi/use/parser/imports/t33_import1.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -2799,10 +2963,30 @@ use-gui/src/it/resources/testfiles/exitcode/m.use	use	pass	1 invariant, 0 failur
 use-gui/src/it/resources/testfiles/exitcode/m.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
 use-gui/src/it/resources/testfiles/exitcode/m.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 use-gui/src/it/resources/testfiles/exitcode/m.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/exitcode/missingend.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/missingend.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/missingend.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/exitcode/missingend.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/exitcode/missingobject.use	use	fail	postcondition false in operation call `A::run(self:a1)'.
+use-gui/src/it/resources/testfiles/exitcode/missingobject.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/missingobject.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/exitcode/missingobject.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
 use-gui/src/it/resources/testfiles/exitcode/opmodel.use	use	pass	0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/exitcode/opmodel.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/exitcode/opmodel.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 use-gui/src/it/resources/testfiles/exitcode/opmodel.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/exitcode/pause.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/pause.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/pause.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/exitcode/pause.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/exitcode/prestate.use	use	fail	postcondition false in operation call `A::run(self:a1)'.
+use-gui/src/it/resources/testfiles/exitcode/prestate.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/prestate.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/exitcode/prestate.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/exitcode/refusedquery.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/refusedquery.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/exitcode/refusedquery.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/exitcode/refusedquery.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
 use-gui/src/it/resources/testfiles/shell/imports/t125_import.use	use	pass	0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/shell/imports/t125_import.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/shell/imports/t125_import.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -2855,6 +3039,170 @@ use-gui/src/it/resources/testfiles/shell/imports/t133_import_time.use	use	pass	0
 use-gui/src/it/resources/testfiles/shell/imports/t133_import_time.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/shell/imports/t133_import_time.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 use-gui/src/it/resources/testfiles/shell/imports/t133_import_time.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t280_import.use	use	fail	Cycle detected in model imports for model t280.
+use-gui/src/it/resources/testfiles/shell/imports/t280_import.use	mv	skip	model does not load: Cycle detected in model imports for model t280.
+use-gui/src/it/resources/testfiles/shell/imports/t280_import.use	filmstrip	skip	model does not load: Cycle detected in model imports for model t280.
+use-gui/src/it/resources/testfiles/shell/imports/t280_import.use	tla	skip	model does not load: Cycle detected in model imports for model t280.
+use-gui/src/it/resources/testfiles/shell/imports/t281_import1.use	use	fail	Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/imports/t281_import1.use	mv	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/imports/t281_import1.use	filmstrip	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/imports/t281_import1.use	tla	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/imports/t281_import2.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t281_import2.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t281_import2.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t281_import2.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t282_a.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_a.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t282_a.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_a.use	tla	fail	tla: IMPORTED_MODEL t282_c: imported model t282_c is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t282_b.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_b.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t282_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_b.use	tla	fail	tla: IMPORTED_MODEL t282_same: imported model t282_same is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t282_c.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_c.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t282_c.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_c.use	tla	fail	tla: IMPORTED_MODEL t282_d: imported model t282_d is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t282_d.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_d.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_d.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_d.use	tla	fail	tla: IMPORTED_MODEL t282_same: imported model t282_same is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t282_x.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_x.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_x.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_x.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t282_y.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_y.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t282_y.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t282_y.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t283_b.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_b.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t283_b.use	tla	fail	tla: IMPORTED_MODEL t283_day: imported model t283_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t283_c.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_c.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_c.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t283_c.use	tla	fail	tla: IMPORTED_MODEL t283_day: imported model t283_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t283_day.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_day.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t283_day.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t283_day.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t284_b.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t284_b.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.addAssociation(org.tzi.kodkod.model.iface.IAssociation)" because the return value of "org.tzi.kodkod.model.iface.IAssociationEnd.associatedClass()" is null
+use-gui/src/it/resources/testfiles/shell/imports/t284_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t284_b.use	tla	fail	tla: IMPORTED_MODEL t284_day: imported model t284_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t284_c.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t284_c.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.addAssociation(org.tzi.kodkod.model.iface.IAssociation)" because the return value of "org.tzi.kodkod.model.iface.IAssociationEnd.associatedClass()" is null
+use-gui/src/it/resources/testfiles/shell/imports/t284_c.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t284_c.use	tla	fail	tla: IMPORTED_MODEL t284_day: imported model t284_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t284_day.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t284_day.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t284_day.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t284_day.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t285_class.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t285_class.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t285_class.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t285_class.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t285_enum.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t285_enum.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t285_enum.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t285_enum.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t286_lib.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t286_lib.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t286_lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t286_lib.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t286_yard.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t286_yard.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t286_yard.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t286_yard.use	tla	fail	tla: IMPORTED_MODEL t286_lib: imported model t286_lib is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib1.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib1.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib1.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib1.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib2.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib2.use	mv	pass	TRIVIALLY_UNSATISFIABLE
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib2.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t287_lib2.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t290_lib.use	use	fail	6 invariants, 1 failure
+use-gui/src/it/resources/testfiles/shell/imports/t290_lib.use	mv	fail	Cannot transform invariant `Label::notEmpty'. OCL operation size is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t290_lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t290_lib.use	tla	fail	tla: IMPORTED_MODEL t290_part: imported model t290_part is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t290_part.use	use	pass	2 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t290_part.use	mv	pass	SATISFIABLE, 2 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t290_part.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t290_part.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t291_lib.use	use	fail	The model constants Max, Limit, Unused have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t291_lib.use	mv	fail	Cannot transform invariant `Account::underMax'. Model constant `Max' is not supported here.
+use-gui/src/it/resources/testfiles/shell/imports/t291_lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t291_lib.use	tla	fail	tla: CONSTANTS_UNSET t291_lib: constants without values: Max, Limit, Unused. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/imports/t292_lib.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t292_lib.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t292_lib.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t292_lib.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t293_b.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_b.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t293_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t293_b.use	tla	fail	tla: IMPORTED_MODEL t293_day: imported model t293_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t293_c.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_c.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t293_c.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t293_c.use	tla	fail	tla: IMPORTED_MODEL t293_day: imported model t293_day is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t293_day.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_day.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_day.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t293_day.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t293_other.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_other.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t293_other.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t293_other.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t294_a.use	use	fail	The model constants N have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t294_a.use	mv	fail	Cannot transform invariant `A::underN'. Model constant `N' is not supported here.
+use-gui/src/it/resources/testfiles/shell/imports/t294_a.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t294_a.use	tla	fail	tla: CONSTANTS_UNSET t294_a: constants without values: N. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/imports/t294_b.use	use	fail	The model constants N have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t294_b.use	mv	fail	Cannot transform invariant `B::underN'. Model constant `N' is not supported here.
+use-gui/src/it/resources/testfiles/shell/imports/t294_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t294_b.use	tla	fail	tla: CONSTANTS_UNSET t294_b: constants without values: N. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/imports/t295_crate.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_crate.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t295_crate.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t295_crate.use	tla	fail	tla: IMPORTED_MODEL t295_pen: imported model t295_pen is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t295_desk.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_desk.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t295_desk.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t295_desk.use	tla	fail	tla: IMPORTED_MODEL t295_pen: imported model t295_pen is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t295_farm.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_farm.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t295_farm.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t295_farm.use	tla	fail	tla: IMPORTED_MODEL t295_sheep: imported model t295_sheep is not supported.
+use-gui/src/it/resources/testfiles/shell/imports/t295_pen.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_pen.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_pen.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t295_pen.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t295_sheep.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_sheep.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t295_sheep.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t295_sheep.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t296_a.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t296_a.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t296_a.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t296_a.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t296_b.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t296_b.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/imports/t296_b.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t296_b.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/imports/t297_item.use	use	fail	The model constants Max have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t297_item.use	mv	fail	Cannot transform invariant `Item::small'. Model constant `Max' is not supported here.
+use-gui/src/it/resources/testfiles/shell/imports/t297_item.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t297_item.use	tla	fail	tla: CONSTANTS_UNSET t297_item: constants without values: Max. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/imports/t297_x.use	use	fail	The model constants Max have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t297_x.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t297_x.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t297_x.use	tla	fail	tla: CONSTANTS_UNSET t297_x: constants without values: Max. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/imports/t297_y.use	use	fail	The model constants Max have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/imports/t297_y.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/imports/t297_y.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/imports/t297_y.use	tla	fail	tla: CONSTANTS_UNSET t297_y: constants without values: Max. Set them with the constants command first
 use-gui/src/it/resources/testfiles/shell/relativepath/library.use	use	pass	2 invariants, 0 failures
 use-gui/src/it/resources/testfiles/shell/relativepath/library.use	mv	pass	TRIVIALLY_UNSATISFIABLE
 use-gui/src/it/resources/testfiles/shell/relativepath/library.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
@@ -3851,3 +4199,155 @@ use-gui/src/it/resources/testfiles/shell/t263.use	use	fail	postcondition false i
 use-gui/src/it/resources/testfiles/shell/t263.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
 use-gui/src/it/resources/testfiles/shell/t263.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
 use-gui/src/it/resources/testfiles/shell/t263.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t264.use	use	fail	Unknown command `# 1 and 2: the first call after `open' pauses, and the pause protects the state'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t264.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t264.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t264.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t265.use	use	fail	Unknown command `# A command between `open' and the refused call: the call pauses'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t265.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t265.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t265.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t266.use	use	fail	postcondition false in operation call `A::run(self:a1, i:7)'.
+use-gui/src/it/resources/testfiles/shell/t266.use	mv	fail	Model transformation was not successful. Cannot transform association `Q': qualified association ends are not supported.
+use-gui/src/it/resources/testfiles/shell/t266.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t266.use	tla	fail	tla: CONSTANTS_UNSET AtPreMessages: constants without values: K. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/t267.use	use	fail	Unknown command `# A false postcondition over a collected @pre call refuses the call'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t267.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t267.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t267.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t268.use	use	fail	Unknown command `# What prints and evaluates the same before and after'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t268.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t268.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t268.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t270.use	use	fail	Result value of type `Integer' required on exit of operation `W::noResult'.
+use-gui/src/it/resources/testfiles/shell/t270.use	mv	fail	Cannot transform invariant `W::Enabled'. OCL operation oclIsEnabled is not supported.
+use-gui/src/it/resources/testfiles/shell/t270.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t270.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t271.use	use	fail	Result value of type `Integer' required on exit of operation `W::legacy'.
+use-gui/src/it/resources/testfiles/shell/t271.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t271.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t271.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t275.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t275.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t275.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t275.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t276.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/t276.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/t276.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t276.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t277.use	use	pass	1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/t277.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/t277.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t277.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t280.use	use	fail	Cycle detected in model imports for model t280_import.
+use-gui/src/it/resources/testfiles/shell/t280.use	mv	skip	model does not load: Cycle detected in model imports for model t280_import.
+use-gui/src/it/resources/testfiles/shell/t280.use	filmstrip	skip	model does not load: Cycle detected in model imports for model t280_import.
+use-gui/src/it/resources/testfiles/shell/t280.use	tla	skip	model does not load: Cycle detected in model imports for model t280_import.
+use-gui/src/it/resources/testfiles/shell/t281.use	use	fail	Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/t281.use	mv	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/t281.use	filmstrip	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/t281.use	tla	skip	model does not load: Could not find element for imported symbol: Missing in model t281_import2.
+use-gui/src/it/resources/testfiles/shell/t282.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t282.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t282.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t282.use	tla	fail	tla: IMPORTED_MODEL t282_a: imported model t282_a is not supported.
+use-gui/src/it/resources/testfiles/shell/t283.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t283.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t283.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t283.use	tla	fail	tla: IMPORTED_MODEL t283_b: imported model t283_b is not supported.
+use-gui/src/it/resources/testfiles/shell/t284.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t284.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t284.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t284.use	tla	fail	tla: IMPORTED_MODEL t284_b: imported model t284_b is not supported.
+use-gui/src/it/resources/testfiles/shell/t285.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t285.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t285.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t285.use	tla	fail	tla: IMPORTED_MODEL t285_enum: imported model t285_enum is not supported.
+use-gui/src/it/resources/testfiles/shell/t286.use	use	fail	0 invariants, 0 failures, 1 structure violation
+use-gui/src/it/resources/testfiles/shell/t286.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t286.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t286.use	tla	fail	tla: IMPORTED_MODEL t286_lib: imported model t286_lib is not supported.
+use-gui/src/it/resources/testfiles/shell/t287.use	use	fail	0 invariants, 0 failures, 1 structure violation
+use-gui/src/it/resources/testfiles/shell/t287.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t287.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t287.use	tla	fail	tla: IMPORTED_MODEL Lib1: imported model Lib1 is not supported.
+use-gui/src/it/resources/testfiles/shell/t290.use	use	fail	5 invariants, 5 failures
+use-gui/src/it/resources/testfiles/shell/t290.use	mv	wrong	TRIVIALLY_SATISFIABLE, 5 invariants, 1 failure
+use-gui/src/it/resources/testfiles/shell/t290.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t290.use	tla	fail	tla: IMPORTED_MODEL t290_lib: imported model t290_lib is not supported.
+use-gui/src/it/resources/testfiles/shell/t291.use	use	fail	The model constants Max, Limit, Step have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/t291.use	mv	fail	The model constants Max, Limit, Step have no values. Give them first with the command `constants'.
+use-gui/src/it/resources/testfiles/shell/t291.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t291.use	tla	fail	tla: CONSTANTS_UNSET t291: constants without values: Max, Limit, Step. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/t292.use	use	fail	t292.use:3:6: Could not import `Owns' from model t292_lib: its association end `Car' is not imported.
+use-gui/src/it/resources/testfiles/shell/t292.use	mv	skip	model does not load: t292.use:3:6: Could not import `Owns' from model t292_lib: its association end `Car' is not imported.
+use-gui/src/it/resources/testfiles/shell/t292.use	filmstrip	skip	model does not load: t292.use:3:6: Could not import `Owns' from model t292_lib: its association end `Car' is not imported.
+use-gui/src/it/resources/testfiles/shell/t292.use	tla	skip	model does not load: t292.use:3:6: Could not import `Owns' from model t292_lib: its association end `Car' is not imported.
+use-gui/src/it/resources/testfiles/shell/t293.use	use	fail	3 invariants, 1 failure
+use-gui/src/it/resources/testfiles/shell/t293.use	mv	fail	Model transformation was not successful. Cannot invoke "org.tzi.kodkod.model.iface.IClass.objectType()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/t293.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t293.use	tla	fail	tla: IMPORTED_MODEL t293_c: imported model t293_c is not supported.
+use-gui/src/it/resources/testfiles/shell/t294.use	use	fail	t294.use:4:6: Two imported models declare the constant `N': t294_a and t294_b.
+use-gui/src/it/resources/testfiles/shell/t294.use	mv	skip	model does not load: t294.use:4:6: Two imported models declare the constant `N': t294_a and t294_b.
+use-gui/src/it/resources/testfiles/shell/t294.use	filmstrip	skip	model does not load: t294.use:4:6: Two imported models declare the constant `N': t294_a and t294_b.
+use-gui/src/it/resources/testfiles/shell/t294.use	tla	skip	model does not load: t294.use:4:6: Two imported models declare the constant `N': t294_a and t294_b.
+use-gui/src/it/resources/testfiles/shell/t295.use	use	fail	0 invariants, 0 failures, 3 structure violations
+use-gui/src/it/resources/testfiles/shell/t295.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t295.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t295.use	tla	fail	tla: IMPORTED_MODEL t295_farm: imported model t295_farm is not supported.
+use-gui/src/it/resources/testfiles/shell/t296.use	use	fail	t296.use:4:6: Two models declare the type `Hue': t296_a and t296_b.
+use-gui/src/it/resources/testfiles/shell/t296.use	mv	skip	model does not load: t296.use:4:6: Two models declare the type `Hue': t296_a and t296_b.
+use-gui/src/it/resources/testfiles/shell/t296.use	filmstrip	skip	model does not load: t296.use:4:6: Two models declare the type `Hue': t296_a and t296_b.
+use-gui/src/it/resources/testfiles/shell/t296.use	tla	skip	model does not load: t296.use:4:6: Two models declare the type `Hue': t296_a and t296_b.
+use-gui/src/it/resources/testfiles/shell/t297.use	use	fail	Assumption `t297_item#maxPositive' is false: (Max > 0)
+use-gui/src/it/resources/testfiles/shell/t297.use	mv	fail	Cannot transform invariant `Z::sameHue'. Cannot invoke "org.tzi.kodkod.model.iface.IClass.inheritanceOrRegularRelation()" because "clazz" is null
+use-gui/src/it/resources/testfiles/shell/t297.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t297.use	tla	fail	tla: CONSTANTS_UNSET t297: constants without values: Max. Set them with the constants command first
+use-gui/src/it/resources/testfiles/shell/t298.use	use	fail	Invariant `Thing::weightPositive' is deactivated; use check -a to check it.
+use-gui/src/it/resources/testfiles/shell/t298.use	mv	wrong	TRIVIALLY_SATISFIABLE, 5 invariants, 1 failure
+use-gui/src/it/resources/testfiles/shell/t298.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t298.use	tla	fail	tla: IMPORTED_MODEL t290_lib: imported model t290_lib is not supported.
+use-gui/src/it/resources/testfiles/shell/t299.use	use	pass	0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t299.use	mv	pass	TRIVIALLY_SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t299.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t299.use	tla	fail	tla: IMPORTED_MODEL t292_lib: imported model t292_lib is not supported.
+use-gui/src/it/resources/testfiles/shell/t300.use	use	fail	Unknown command `# A query whose precondition is not true is refused (#329). The data type values come first,'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t300.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t300.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t300.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t301.use	use	fail	Unknown command `# A statement that calls a refused query fails with the reason and changes nothing (#329).'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t301.use	mv	fail	Cannot transform invariant `P::Runs'. OCL operation oclIsEnabled is not supported.
+use-gui/src/it/resources/testfiles/shell/t301.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t301.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t302.use	use	fail	Unknown command `# check keeps N/A for an invariant that cannot be evaluated, and says why (#329).'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t302.use	mv	fail	Cannot transform invariant `C::Rec'. Operation `rec' is recursive and thereby cannot be transformed.
+use-gui/src/it/resources/testfiles/shell/t302.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t302.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t303.use	use	fail	Unknown command `# A query whose postcondition cannot be evaluated is refused (#330).'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t303.use	mv	crash	org.tzi.use.uml.ocl.expr.RefusedQueryException: Postcondition `nested' of operation call `C::postThrows(self:c1)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c1, k:0)' does not hold: (k > 0).
+use-gui/src/it/resources/testfiles/shell/t303.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t303.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t304.use	use	fail	Unknown command `# gen start: an invariant that calls a refused query makes the state invalid, and the search goes on (#329).'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t304.use	mv	fail	Init expression `self.q(0)' of object `i1' cannot be evaluated: Precondition `positive' of operation call `I::q(self:i1, k:0)' does not hold: (k > 0).
+use-gui/src/it/resources/testfiles/shell/t304.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t304.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t305.use	use	fail	Unknown command `# The map of a refinement that calls a refused query is refused, and the step is undone (#329).'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t305.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t305.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t305.use	tla	fail	tla: SETTING_READS_REMOVED R::k: @tla setting refinement reads R::k, which the slice removed
+use-gui/src/it/resources/testfiles/shell/t306.use	use	fail	Unknown command `# #344: the call creates, then destroys, a link object. Its end is undefined where the link object is not there.'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t306.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t306.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t306.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t307.use	use	fail	Unknown command `# #344: the objects that the call creates are not there before it.'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t307.use	mv	pass	SATISFIABLE, 0 invariants, 0 failures
+use-gui/src/it/resources/testfiles/shell/t307.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t307.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t308.use	use	fail	Unknown command `# #344: the call inserts the links. m0 is a link object of the parent class.'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t308.use	mv	fail	Model transformation was not successful. Cannot transform association `Q': qualified association ends are not supported.
+use-gui/src/it/resources/testfiles/shell/t308.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t308.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+use-gui/src/it/resources/testfiles/shell/t309.use	use	fail	Unknown command `# #344: the reference to a destroyed object comes from an attribute.'. Try `help'.
+use-gui/src/it/resources/testfiles/shell/t309.use	mv	pass	SATISFIABLE, 1 invariant, 0 failures
+use-gui/src/it/resources/testfiles/shell/t309.use	filmstrip	crash	java.lang.NoSuchMethodError: 'org.tzi.use.uml.mm.MOperation org.tzi.use.api.UseModelApi.createQueryOperation(java.lang.String, java.lang.String, java.lang.String[][], java.lang.String, java.lang.String)'
+use-gui/src/it/resources/testfiles/shell/t309.use	tla	fail	tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
