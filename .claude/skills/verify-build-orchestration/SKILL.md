@@ -141,7 +141,9 @@ wrote outside the root stay.
 | `ci/rerun-scope.sh` | [`rerun-scope`](features/granularity.md#rerun-scope). CI proves it |
 | `ci/rerun-scope.tsv` | The rows of `rerun-scope` and `wait-per-change` |
 
-Sync commit: `179eaebd`. It merges `TLA+` at `aff56daa` into the branch that sizes `verify-tla-plugin-labels` `large`, because it timed out at 300.2 s in a CI run, and `UnboundVariableTest` `large`, because it took 235.2 s (#371). `granularity-upward-edge` and `no-lost-guarantee` do not read a size.
+Sync commit: `be02d5aa`. It sizes `tla_ci_await_g1_test` `large`, because it timed out at 300.2 s in a CI run, and `tla_ci_probe_u3b_test` `large`, because it took 244.1 s in that run (#371). `granularity-upward-edge` and `no-lost-guarantee` do not read a size.
+
+Before it, the sync commit was `179eaebd`. It merges `TLA+` at `aff56daa` into the branch that sizes `verify-tla-plugin-labels` `large`, because it timed out at 300.2 s in a CI run, and `UnboundVariableTest` `large`, because it took 235.2 s (#371). `granularity-upward-edge` and `no-lost-guarantee` do not read a size.
 
 On the `TLA+` side of the merge, the sync commit was `ca5aab37`. It merges the plugin branch at `b0fb53d7`, which sizes `TlaCommandThrowableTest` `medium`, into the branch that adds `verify-annotations`. On the merged tree, `granularity-upward-edge`, `unsandboxed-is-uncached` and `no-lost-guarantee` with the base `b0fb53d7` pass, and so does `ci/rerun-scope.sh`. No journey's steps changed.
 
