@@ -21,6 +21,8 @@ import org.tzi.use.parser.AST;
 import org.tzi.use.parser.Context;
 import org.tzi.use.parser.ImportContext;
 import org.tzi.use.parser.SemanticException;
+import org.tzi.use.uml.mm.MAssociation;
+import org.tzi.use.uml.mm.MClass;
 import org.tzi.use.uml.mm.MClassifier;
 import org.tzi.use.uml.mm.MImportedModel;
 import org.tzi.use.uml.mm.MInvalidModelException;
@@ -80,6 +82,9 @@ public class ASTImportStatement extends AST {
             // Check import context for already compiled models to avoid redundant compilation.
             MModel model = importContext.importedModels().stream().filter(mModel -> mModel.filename().equals(resolvedIdentifier.toString())).findFirst().orElse(null);
             if (model == null) {
+                if (importContext.hasErrors(resolvedIdentifier.toString())) {
+                    throw importedModelHasErrors();
+                }
                 // Cycle detection
                 if (importContext.isModelBeingCompiled(resolvedIdentifier.toUri().toString())) {
                     throw new SemanticException("Cycle detected in model imports for model " + currentModel.name() + ".");
@@ -89,14 +94,13 @@ public class ASTImportStatement extends AST {
 
                 model = USECompiler.compileImportedSpecification(iStream, resolvedIdentifier.toString(),
                         resolvedIdentifier.toUri(), ctx, importContext);
-                // model may be null if compilation failed (e.g. a cycle is detected)
+                importContext.removeModelBeingCompiled(resolvedIdentifier.toUri().toString());
+                // model is null if compilation failed (e.g. a cycle is detected). The errors are already printed.
                 if (model == null) {
-                    return;
+                    importContext.addModelWithErrors(resolvedIdentifier.toString());
+                    throw importedModelHasErrors();
                 }
                 importContext.addImportedModel(model);
-
-                // Model compilation successful, remove from cycle detection set
-                importContext.removeModelBeingCompiled(resolvedIdentifier.toString());
             }
 
             MImportedModel importedModel = new MImportedModel(model, isWildcard, new HashSet<>(elementIdentifiers));
@@ -110,6 +114,7 @@ public class ASTImportStatement extends AST {
                         throw new SemanticException("Could not find element for imported symbol: " + symbol
                                 + " in model " + importedModel.name() + ".");
                     }
+                    checkIsImported(importedModel, element);
                     if (symbol.contains("#")) {
                         element.setQualifiedAccess(true);
                     }
@@ -134,6 +139,27 @@ public class ASTImportStatement extends AST {
         } catch (IOException e) {
             throw new IOException("Could not import model at specified file path: " + artifact + ".");
         }
+    }
+
+    /** An element that the import names is brought in, or the import has an error. */
+    private void checkIsImported(MImportedModel importedModel, MClassifier element) throws MInvalidModelException {
+        String prefix = "Could not import `" + element.name() + "' from model " + importedModel.name() + ": ";
+        if (element.model() != importedModel.getModel()) {
+            throw new MInvalidModelException(prefix + "it is declared in model " + element.model().name() + ".");
+        }
+        if (element instanceof MAssociation association) {
+            MClass end = importedModel.missingEnd(association);
+            if (end != null) {
+                throw new MInvalidModelException(prefix + "its association end `" + end.name() + "' "
+                        + (end.model() == association.model() ? "is not imported."
+                        : "is declared in model " + end.model().name() + "."));
+            }
+        }
+    }
+
+    private MInvalidModelException importedModelHasErrors() {
+        return new MInvalidModelException("Could not import model at specified file path: " + artifact
+                + ". The imported model has errors.");
     }
 
     private Path resolveURI(String artifactPath, URI currentModelUri) throws IOException {

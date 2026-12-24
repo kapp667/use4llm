@@ -1,0 +1,9 @@
+model Shop
+
+class Item
+attributes
+  qty : Integer
+end
+
+constraints
+context Item inv rule: OrderedSet{3,1} <> OrderedSet{1,3}

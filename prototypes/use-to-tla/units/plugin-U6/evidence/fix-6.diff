@@ -1,0 +1,310 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index e8ebd410..a035ddc0 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -80,7 +80,7 @@ public final class Ir {
+ 	}
+ 
+ 	/** A step of the environment. */
+-	public sealed interface Action permits CreateStep, CallStep, CallRecords {
++	public sealed interface Action permits CreateStep, CallStep, CallRecords, Processes {
+ 	}
+ 
+ 	/** The environment creates an object of the class. */
+@@ -105,6 +105,13 @@ public final class Ir {
+ 		}
+ 	}
+ 
++	/**
++	 * The process operation of a class: every object of the class in the initial state runs the body once, step by
++	 * step. The first step's label is each process's first program counter. Each step ends each path with a Goto.
++	 */
++	public record Processes(OpRef op, Body body) implements Action {
++	}
++
+ 	/** An invariant of a class. */
+ 	/** quiescent: the invariant is checked only where every call record is idle or done. */
+ 	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+index fe329929..942dd888 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+@@ -30,7 +30,7 @@ final class CheckPlanner {
+ 		if (ModuleName.of(m.useName()) instanceof Refused<ModuleName> r) {
+ 			refusals.addAll(r.refusals().toList());
+ 		}
+-		refusals.addAll(ModelAnalysis.check(in));
++		ModelAnalysis.check(in).stream().filter(r -> !disabled.contains(r.code())).forEach(refusals::add);
+ 		Names.Result named = Names.of(m);
+ 		refusals.addAll(named.refusals());
+ 		if (!refusals.isEmpty()) {
+@@ -52,6 +52,10 @@ final class CheckPlanner {
+ 					&& cc.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+ 				fairness.put(r.op(), cc.fair());
+ 			}
++			if (a instanceof Ir.Processes p && in.settings().ops().get(p.op()) instanceof org.tzi.use.tla.api.ProcessBody pb
++					&& pb.fair() != org.tzi.use.tla.api.Fairness.NONE) {
++				fairness.put(p.op(), pb.fair());
++			}
+ 			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
+ 				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+ 					fairness.put(c.op(), s.fair());
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index 6862f737..badee6b8 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -106,7 +106,46 @@ final class Emitter {
+ 				vars.add(selfVar(r));
+ 				frames(r).forEach(n -> vars.add(base(r) + "_" + n));
+ 			}
++			if (a instanceof Ir.Processes pr) {
++				vars.add(base(pr.op()) + "_pc");
++				frames(pr.body()).forEach(n -> vars.add(base(pr.op()) + "_" + n));
++			}
++		}
++	}
++
++	/** The locals of a process, each a frame variable [pool -> value]. */
++	private static Set<String> frames(Ir.Body body) {
++		Set<String> out = new java.util.TreeSet<>();
++		body.steps().forEach(s -> locals(s.stmts(), out));
++		return out;
++	}
++
++	private static String base(org.tzi.use.tla.api.OpRef op) {
++		return Names.call(op.cls().name(), op.name());
++	}
++
++	/**
++	 * One action per step of a process, keyed by its object r, and their disjunction. Each process starts at the first
++	 * step's label; a pool value that is no object of the class never steps.
++	 */
++	private void processes(StringBuilder s, Ir.Processes p, List<String> actionNames) {
++		String b = base(p.op());
++		String cls = p.op().cls().name();
++		List<String> stepNames = new ArrayList<>();
++		for (Ir.Step step : p.body().steps()) {
++			String n = b + "_" + step.label().name();
++			stepNames.add(n + "(r)");
++			St st = base();
++			st.locals.put("self", new Loc("r", false));
++			for (String f : frames(p.body())) {
++				st.locals.put(f, new Loc(b + "_" + f + "[r]", true));
++			}
++			String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
++			s.append(n).append("(r) == (r \\in ").append(cls).append(") /\\ (").append(b).append("_pc[r] = ").append(quote(step.label().name()))
++					.append(") /\\ (").append(await).append(run(step.stmts(), st, new Ctx(false, p.op().toString(), b))).append(")\n");
+ 		}
++		s.append(b).append("(r) == ").append(String.join(" \\/ ", stepNames)).append('\n');
++		actionNames.add("(\\E r \\in " + cls + " : " + b + "(r))");
+ 	}
+ 
+ 	/** The parameters and locals of a call record, each a frame variable [1..N -> value]. */
+@@ -290,6 +329,10 @@ final class Emitter {
+ 				callRecords(s, r, actionNames);
+ 				done.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] = \"Done\")");
+ 			}
++			if (a instanceof Ir.Processes pr) {
++				processes(s, pr, actionNames);
++				done.add("(\\A r \\in " + pr.op().cls().name() + " : " + base(pr.op()) + "_pc[r] = \"Done\")");
++			}
+ 		}
+ 		if (!done.isEmpty()) {
+ 			// As PlusCal's Terminating: a run whose calls have all ended stutters, so it is no deadlock.
+@@ -304,6 +347,11 @@ final class Emitter {
+ 					String n = Names.call(f.getKey().cls().name(), f.getKey().name());
+ 					Optional<Ir.CallRecords> rec = m.actions().stream().filter(a -> a instanceof Ir.CallRecords r && r.op().equals(f.getKey()))
+ 							.map(Ir.CallRecords.class::cast).findFirst();
++					if (rec.isEmpty() && m.actions().stream().anyMatch(a -> a instanceof Ir.Processes pr && pr.op().equals(f.getKey()))) {
++						// As PlusCal's fair process: one fairness conjunct per process.
++						spec.append(" /\\ (\\A r \\in ").append(poolSet(f.getKey().cls().name())).append(" : ").append(wf).append(n).append("(r)))");
++						return;
++					}
+ 					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + n + ")"));
+ 				});
+ 		s.append(spec).append('\n');
+@@ -412,6 +460,11 @@ final class Emitter {
+ 				st.cur.put(selfVar(r), "[r \\in " + records(r) + " |-> Undef]");
+ 				frames(r).forEach(n -> st.cur.put(base(r) + "_" + n, "[r \\in " + records(r) + " |-> Undef]"));
+ 			}
++			if (a instanceof Ir.Processes p) {
++				String pool = poolSet(p.op().cls().name());
++				st.cur.put(base(p.op()) + "_pc", "[r \\in " + pool + " |-> " + quote(p.body().steps().get(0).label().name()) + "]");
++				frames(p.body()).forEach(n -> st.cur.put(base(p.op()) + "_" + n, "[r \\in " + pool + " |-> Undef]"));
++			}
+ 		}
+ 		return st;
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+index 09c98eb7..8c45a6cd 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+@@ -42,8 +42,9 @@ final class ModelAnalysis {
+ 				if (!s.params().isEmpty()) {
+ 					out.add(later(op.toString(), "param"));
+ 				}
+-			} else if (role instanceof ProcessBody) {
+-				out.add(later(op.toString(), "process"));
++			} else if (role instanceof ProcessBody && settings.model().init().isEmpty()) {
++				out.add(Refusal.of(RefusalCode.PROCESS_WITHOUT_INIT, Site.of(op.toString()), "a process operation in a model with no init operation (the process set is the instances of "
++						+ op.cls().name() + " in the initial state, so the model needs an init operation)"));
+ 			}
+ 		});
+ 		settings.invariants().forEach((inv, s) -> {
+@@ -57,6 +58,7 @@ final class ModelAnalysis {
+ 			}
+ 		}
+ 		in.model().init().ifPresent(i -> checkBody(i.op(), i.body(), out));
++		lateCreation(in.model(), out);
+ 		return out;
+ 	}
+ 
+@@ -66,6 +68,56 @@ final class ModelAnalysis {
+ 		}
+ 	}
+ 
++	/** The process set is the objects of a process class in the initial state: only the init operation creates them (2.1, 2.2). */
++	private static void lateCreation(Ir.Model m, List<Refusal> out) {
++		java.util.Set<String> procs = new java.util.TreeSet<>();
++		m.actions().forEach(a -> {
++			if (a instanceof Ir.Processes p) {
++				procs.add(p.op().cls().name());
++			}
++		});
++		for (Ir.Action a : m.actions()) {
++			switch (a) {
++				case Ir.CreateStep c when procs.contains(c.cls().name()) -> out.add(late(c.cls().name(), "the environment step that creates", c.cls().name()));
++				case Ir.CallStep c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
++				case Ir.CallRecords c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
++				case Ir.Processes c -> creates(c.body(), procs).ifPresent(cls -> out.add(late(c.op().toString(), "a step that can create", cls)));
++				default -> {
++				}
++			}
++		}
++	}
++
++	private static Refusal late(String element, String what, String cls) {
++		return Refusal.of(RefusalCode.LATE_PROCESS_CREATION, Site.of(element), what + " an instance of the process class " + cls
++				+ " (the process set is fixed in the initial state)");
++	}
++
++	private static java.util.Optional<String> creates(Ir.Body body, java.util.Set<String> procs) {
++		for (Ir.Step s : body.steps()) {
++			java.util.Optional<String> found = creates(s.stmts(), procs);
++			if (found.isPresent()) {
++				return found;
++			}
++		}
++		return java.util.Optional.empty();
++	}
++
++	private static java.util.Optional<String> creates(List<Ir.Stmt> stmts, java.util.Set<String> procs) {
++		for (Ir.Stmt s : stmts) {
++			if (s instanceof Ir.Create c && procs.contains(c.cls().name())) {
++				return java.util.Optional.of(c.cls().name());
++			}
++			if (s instanceof Ir.If i) {
++				java.util.Optional<String> found = creates(i.then(), procs).or(() -> creates(i.otherwise(), procs));
++				if (found.isPresent()) {
++					return found;
++				}
++			}
++		}
++		return java.util.Optional.empty();
++	}
++
+ 	private static Refusal later(String element, String setting) {
+ 		return Refusal.of(RefusalCode.UNKNOWN_MODEL_ELEMENT, Site.of(element), "setting '" + setting + "' of " + element);
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+index 6478eb9c..21fd9e81 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+@@ -56,6 +56,8 @@ final class BodyLowering {
+ 	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
+ 
+ 	private final Map<String, Ir.Step> steps = new LinkedHashMap<>();
++	/** A process step blocks at an await that opens it and never moves its program counter there. */
++	private boolean process;
+ 	private final IdentityHashMap<MAwaitStatement, String> awaits = new IdentityHashMap<>();
+ 
+ 	/**
+@@ -79,6 +81,38 @@ final class BodyLowering {
+ 		return new Ir.Body(all);
+ 	}
+ 
++	/**
++	 * The body of a process operation, cut into steps as PlusCal cuts a process. A body that opens with a label starts
++	 * there; otherwise the first step carries the operation's name. An await opens its step, or it is refused.
++	 */
++	static Ir.Body lowerProcess(Refusals refusals, OpRef op, MStatement statement) {
++		BodyLowering lowering = new BodyLowering(refusals, op.toString());
++		lowering.process = true;
++		MStatement root = statement instanceof MBlockStatement b ? b.getBody() : statement;
++		List<MStatement> nodes = flat(root);
++		List<Ir.Stmt> end = List.of(new Ir.Goto(DONE));
++		List<Ir.Step> all = new ArrayList<>();
++		if (nodes.isEmpty() || !(nodes.get(0) instanceof MLabelledStatement)) {
++			all.add(lowering.head(new Ir.LabelRef(op.name()), nodes, end));
++		}
++		for (int i = 0; i < nodes.size(); i++) {
++			if (nodes.get(i) instanceof MLabelledStatement l) {
++				lowering.step(l, nodes.subList(i + 1, nodes.size()), end);
++			}
++		}
++		all.addAll(lowering.steps.values());
++		return new Ir.Body(all);
++	}
++
++	/** A step whose statements start with these. In a process, an await at their head is the step's await. */
++	private Ir.Step head(Ir.LabelRef label, List<MStatement> from, List<Ir.Stmt> cont) {
++		if (process && !from.isEmpty() && from.get(0) instanceof MAwaitStatement a) {
++			Optional<Ir.Expr> cond = exprs.lower(a.getCondition());
++			return new Ir.Step(label, cond, cut(from.subList(1, from.size()), cont));
++		}
++		return new Ir.Step(label, Optional.empty(), cut(from, cont));
++	}
++
+ 	private static List<MStatement> flat(MStatement s) {
+ 		List<MStatement> out = new ArrayList<>();
+ 		if (s instanceof MSequenceStatement seq) {
+@@ -117,6 +151,10 @@ final class BodyLowering {
+ 					out.add(new Ir.Goto(new Ir.LabelRef(l.getName())));
+ 					return out;
+ 				}
++				case MAwaitStatement a when process -> {
++					unsupported(RefusalCode.AWAIT_NOT_FIRST, "an await that does not open its step (an await of a process must be the first statement of its step)", s, out);
++					return out;
++				}
+ 				case MAwaitStatement a -> {
+ 					List<Ir.Stmt> rest = cut(after, cont);
+ 					String label = awaits.computeIfAbsent(a, k -> "await_" + (awaits.size() + 1));
+@@ -172,7 +210,8 @@ final class BodyLowering {
+ 		} else {
+ 			List<MStatement> from = new ArrayList<>(flat(l.getStatement()));
+ 			from.addAll(after);
+-			stmts = cut(from, cont);
++			steps.put(name, head(new Ir.LabelRef(name), from, cont));
++			return;
+ 		}
+ 		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), stmts));
+ 	}
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index a78723f2..9dbededa 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -331,6 +331,14 @@ final class StateLowering {
+ 			Ir.LabelRef end = cc.reuse() ? new Ir.LabelRef("Idle") : BodyLowering.DONE;
+ 			return Optional.of(new Ir.CallRecords(ref, cc.records(), pres, params, BodyLowering.lowerSteps(refusals, ref, op.getStatement(), end)));
+ 		}
++		if (role instanceof ProcessBody && op.hasStatement()) {
++			if (!op.preConditions().isEmpty() || op.paramList().size() > 0) {
++				refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a precondition or a parameter of the process operation " + element
++						+ " (no caller binds or checks them)");
++				return Optional.empty();
++			}
++			return Optional.of(new Ir.Processes(ref, BodyLowering.lowerProcess(refusals, ref, op.getStatement())));
++		}
+ 		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
+ 			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);
+ 			return Optional.empty();

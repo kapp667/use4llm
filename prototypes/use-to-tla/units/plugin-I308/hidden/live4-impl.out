@@ -1,0 +1,42 @@
+ok   1-if: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 2 steps
+ok   1-if-ok: USE OK; plugin pass
+ok   1-not: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 2 steps
+ok   1-defined: USE OK; plugin pass
+ok   1-unassigned: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 2 steps
+ok   2-if: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-let: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-sequence: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-nested: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-tuple: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-undefined: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-attribute: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-as-set: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-product: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-assigned-later: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::I
+ok   2-other-operation: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::aim
+ok   2-same: USE OK; plugin pass
+ok   2-empty: USE OK; plugin pass
+ok   2-different: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 0 steps
+ok   3-inv-CONSTRAINT: USE NOT OK; plugin tla: NAME_RESERVED C::CONSTRAINT: C::CONSTRAINT has the reserved name CONSTRAINT is not supported.
+ok   3-inv-INVARIANT: USE NOT OK; plugin tla: NAME_RESERVED C::INVARIANT: C::INVARIANT has the reserved name INVARIANT is not supported.
+ok   3-inv-PROPERTY: USE NOT OK; plugin tla: NAME_RESERVED C::PROPERTY: C::PROPERTY has the reserved name PROPERTY is not supported.
+ok   3-inv-POSTCONDITIONS: USE NOT OK; plugin tla: NAME_RESERVED C::POSTCONDITIONS: C::POSTCONDITIONS has the reserved name POSTCONDITIONS is not supported.
+ok   3-inv-_POSSIBLE: USE NOT OK; plugin tla: NAME_RESERVED C::_POSSIBLE: C::_POSSIBLE has the reserved name _POSSIBLE is not supported.
+ok   3-inv-SPECIFICATION: USE NOT OK; plugin tla: NAME_RESERVED C::SPECIFICATION: C::SPECIFICATION has the reserved name SPECIFICATION is not supported.
+ok   3-inv-INIT: USE NOT OK; plugin tla: NAME_RESERVED C::INIT: C::INIT has the reserved name INIT is not supported.
+ok   3-inv-LAMBDA: USE NOT OK; plugin tla: NAME_RESERVED C::LAMBDA: C::LAMBDA has the reserved name LAMBDA is not supported.
+ok   3-inv-NEW: USE NOT OK; plugin tla: NAME_RESERVED C::NEW: C::NEW has the reserved name NEW is not supported.
+ok   3-inv-WITNESS: USE NOT OK; plugin tla: NAME_RESERVED C::WITNESS: C::WITNESS has the reserved name WITNESS is not supported.
+ok   3-model-THEOREM: USE NOT OK; plugin tla: NAME_RESERVED model THEOREM: model THEOREM has the reserved name THEOREM is not supported.
+ok   3-model-LAMBDA: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+ok   3-const-INIT: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+ok   3-const-CONSTRAINT: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+ok   3-const-SYMMETRY: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+ok   3-attribute: USE OK; plugin pass
+ok   3-class: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+ok   4-twice: USE NOT OK; plugin tla: EVALUATION_ERROR C::setup: insert of a link that exists into B
+ok   4-twice-local: USE NOT OK; plugin tla: EVALUATION_ERROR C::setup: insert of a link that exists into B
+ok   4-undefined: USE NOT OK; plugin tla: EVALUATION_ERROR C::setup: insert of an undefined object into B
+ok   4-assign: USE NOT OK; plugin tla: EVALUATION_ERROR C::setup: assignment to x of an undefined object
+ok   4-two-links: USE NOT OK; plugin tla: INVARIANT_VIOLATED I after 1 steps
+PASS live

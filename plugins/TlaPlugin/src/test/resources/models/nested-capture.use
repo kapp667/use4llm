@@ -1,0 +1,32 @@
+-- Names that a careless binding would take: an invariant, a constant and a call parameter named v1, and attributes and
+-- locals whose generated names end in a number.
+@tla(init="World::setup", invariants="every-state")
+model Capture
+constants
+  v2 : Integer
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : v;
+    c := new v;
+    c._1 := 0
+  end
+end
+@tla(objects="1")
+class v
+attributes
+  _1 : Integer
+operations
+  @tla(calls="1", param_v3="1 2")
+  add(v3 : Integer)
+  begin
+    declare v4 : Integer;
+    label A: v4 := self._1 + v3 + 0 + 0;
+    self._1 := v4 + v4 + v2 + 0 + 0
+  end
+end
+constraints
+context v inv v1: self._1 + 0 + 0 + 0 + 0 >= 0
+context v inv other: Set{1, 2}->exists(v1 | self._1 + v1 + (let v2 : Integer = self._1 + 1 + 1 in v2 + self._1 + 0) > 0)

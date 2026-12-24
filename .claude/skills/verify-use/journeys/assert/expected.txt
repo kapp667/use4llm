@@ -1,0 +1,69 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !c := new C
+commands.cmd> !c.n := 1
+commands.cmd> !c.okStep()
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !c.badStep()
+Error: Assertion `(self.n < 0)' is false.
+  n must be negative
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> info opstack
+no active operations.
+commands.cmd> !c.n := 5; c.badStep(); c.n := 7
+Error: Assertion `(self.n < 0)' is false.
+  n must be negative
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !c.undefStep()
+Error: Assertion `(d.n > 0)' is undefined.
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> info opstack
+no active operations.
+commands.cmd> !assert c.n = 2
+commands.cmd> !assert c.n = 3, 'shell message'
+Error: Assertion `(c.n = 3)' is false.
+  shell message
+commands.cmd> !assert 3
+<input>:1:0: Assertion condition must be of Boolean type, found Integer.
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> !assert := 3
+commands.cmd> ?assert
+-> 3 : Integer
+commands.cmd> ?c.n
+-> 2 : Integer
+commands.cmd> ?'command file continues'
+-> 'command file continues' : String
+commands.cmd> info model
+model Asserts
+
+
+class C
+attributes
+  n : Integer
+operations
+  okStep()
+    begin
+      assert (self.n >= 0), 'n is not negative';
+      self.n := (self.n + 1);
+    end
+  badStep()
+    begin
+      self.n := 100;
+      assert (self.n < 0), 'n must be negative';
+      self.n := 200;
+    end
+  undefStep()
+    begin
+      declare d : C;
+      self.n := 50;
+      assert (d.n > 0);
+    end
+end
+
+constraints
+1 object total in current state.
+commands.cmd> exit

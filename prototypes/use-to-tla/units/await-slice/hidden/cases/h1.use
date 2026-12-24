@@ -1,0 +1,12 @@
+model H1
+class C
+attributes
+  n : Integer
+operations
+  bump(k : Integer)
+  begin
+    declare m : Integer;
+    m := self.n + k;
+    self.n := m
+  end
+end

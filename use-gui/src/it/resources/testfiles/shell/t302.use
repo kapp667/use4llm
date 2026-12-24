@@ -1,0 +1,22 @@
+model T302
+
+class C
+attributes
+  k : Integer init: 0
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  rec(k : Integer) : Integer = self.rec(k + 1)
+end
+
+constraints
+
+context C inv Calls: self.q(self.k) > 0
+
+context C inv Fine: self.k >= 0
+
+context C inv Guarded: self.k > 0 implies self.q(self.k) > 0
+
+context C inv Mixed: self.k = 1 and self.q(self.k) > 0
+
+context C inv Rec: self.rec(0) = 0

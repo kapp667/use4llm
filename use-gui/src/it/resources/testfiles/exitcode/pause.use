@@ -1,0 +1,17 @@
+model M
+class C
+attributes
+  x : Integer init: 0
+operations
+  loop(z : Integer) : Integer = self.loop(z)
+  op()
+    begin
+      self.x := 1
+    end
+    pre no: false
+  po()
+    begin
+      self.x := 1
+    end
+    post no: false
+end

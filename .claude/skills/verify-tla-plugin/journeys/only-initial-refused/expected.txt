@@ -1,0 +1,9 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: slice removed=none omitted=Car::increaseMileage(not_run)
+tla: scope actions=none invariants=MileageNotNegative properties=none never_enabled=none distinct_states=1 initial_states=1
+Error: tla: ONLY_INITIAL_STATES Cars: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action
+tla: deleted out/Cars.cfg
+tla: deleted out/Cars.tla
+cmds.cmd> 
+use> 

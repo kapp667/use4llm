@@ -1,0 +1,15 @@
+!create s : Sys
+? s.pc
+*-> null : OclVoid
+!s.pc := Map{1 |-> 'a'}
+!s.step(2, 'b')
+!s.step(1, 'z')
+? s.pc
+*-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+? s.pc->get(2)
+*-> 'b' : String
+!s.pc := Map{'x' |-> 'a'}
+*<input>:1:0: Type mismatch in assignment expression. Expected type `Map(Integer, String)', found `Map(String, String)'.
+? s.pc
+*-> Map{1 |-> 'z', 2 |-> 'b'} : Map(Integer, String)
+exit

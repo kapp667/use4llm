@@ -1,0 +1,3 @@
+checked 3 invariants, 0 failures.
+checking invariant (2) `TransactionManager::NoDeadlock': FAILED.
+checked 3 invariants, 1 failure.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.uml.sys.MSystemStateTest" time="1.118" tests="3" errors="0" skipped="0" failures="0">
+  <testcase name="testGetCrossProductOfInstanceSets" classname="org.tzi.use.uml.sys.MSystemStateTest" time="0.0"/>
+  <testcase name="testNamesGeneration" classname="org.tzi.use.uml.sys.MSystemStateTest" time="0.001"/>
+  <testcase name="testMemoryUsage" classname="org.tzi.use.uml.sys.MSystemStateTest" time="1.115"/>
+</testsuite>

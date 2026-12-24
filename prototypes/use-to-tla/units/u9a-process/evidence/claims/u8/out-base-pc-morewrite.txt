@@ -1,0 +1,105 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+morewrite.cmd> read setup.cmd
+The command `read' is deprecated and will be removed in the next USE release. Please replace it with the command `open'.
+setup.cmd> !create b : Buffer
+setup.cmd> !b.n := 0
+setup.cmd> !create p : Producer
+setup.cmd> !p.buf := b
+setup.cmd> !create c1 : Consumer
+setup.cmd> !c1.buf := b
+setup.cmd> !c1.got := 0
+setup.cmd> !c1.ticket := 0
+setup.cmd> !create c2 : Consumer
+setup.cmd> !c2.buf := b
+setup.cmd> !c2.got := 0
+setup.cmd> !c2.ticket := 0
+setup.cmd> 
+morewrite.cmd> -- two awaits in one body, and goto back to a labelled await
+morewrite.cmd> !c1.twice()
+Call 1 !c1.twice() blocked at await (self.buf.n > 0).
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 1
+Call 1 !c1.twice() blocked at await (self.buf.n > 0).
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got}
+-> Tuple{n=0,got1=0} : Tuple(n:Integer,got1:Integer)
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 1
+Call 1 !c1.twice() finished.
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got}
+-> Tuple{n=0,got1=2} : Tuple(n:Integer,got1:Integer)
+morewrite.cmd> !c2.loop()
+Call 2 !c2.loop() blocked at await (self.buf.n > 0).
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 2
+Call 2 !c2.loop() blocked at await (self.buf.n > 0).
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 2
+Call 2 !c2.loop() finished.
+morewrite.cmd> ?Tuple{n = b.n, got2 = c2.got}
+-> Tuple{n=0,got2=2} : Tuple(n:Integer,got2:Integer)
+morewrite.cmd> -- runtime errors
+morewrite.cmd> !c1.undef()
+Error: Await condition `(self.buf.u > 0)' is undefined.
+morewrite.cmd> ?b.u
+-> null : OclVoid
+morewrite.cmd> !c1.outer()
+Error: Call `self.twice()' blocked at `await (self.buf.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+morewrite.cmd> !begin c1.twice() end
+Error: Call `c1.twice()' blocked at `await (self.buf.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+morewrite.cmd> resume
+No blocked calls.
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got}
+-> Tuple{n=0,got1=2} : Tuple(n:Integer,got1:Integer)
+morewrite.cmd> -- failure after resume: segment undone, call discarded
+morewrite.cmd> !c1.bad()
+Call 3 !c1.bad() blocked at await (self.buf.n > 0).
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 3
+Error: Assertion `(self.buf.n > 5)' is false.
+Call 3 !c1.bad() is discarded; the commands it ran before stay.
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got}
+-> Tuple{n=1,got1=2} : Tuple(n:Integer,got1:Integer)
+morewrite.cmd> resume
+No blocked calls.
+morewrite.cmd> -- await outside an operation body
+morewrite.cmd> !await b.n > 0
+<input>:1:0: await is allowed only in an operation body
+morewrite.cmd> !begin await b.n > 0 end
+<input>:1:6: await is allowed only in an operation body
+morewrite.cmd> -- postcondition after resume: @pre is the state at the first entry
+morewrite.cmd> !b.n := 0
+morewrite.cmd> !c1.badPost()
+Call 4 !c1.badPost() blocked at await (self.buf.n > 0).
+morewrite.cmd> !p.put()
+morewrite.cmd> resume 4
+[Error] 1 postcondition in operation call `Consumer::badPost(self:c1)' does not hold:
+  never: (self.got = - 1)
+    self : Consumer = c1
+    self.got : Integer = 2
+    1 : Integer = 1
+    - 1 : Integer = -1
+    (self.got = - 1) : Boolean = false
+
+  call stack at the time of evaluation:
+    1. Consumer::badPost(self:c1) [caller: c1.badPost()@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+morewrite.cmd> c
+Error: postcondition false in operation call `Consumer::badPost(self:c1)'.
+Call 4 !c1.badPost() is discarded; the commands it ran before stay.
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got}
+-> Tuple{n=1,got1=2} : Tuple(n:Integer,got1:Integer)
+morewrite.cmd> resume
+No blocked calls.
+morewrite.cmd> write morewritten.soil
+morewrite.cmd> ?Tuple{n = b.n, got1 = c1.got, got2 = c2.got}
+-> Tuple{n=1,got1=2,got2=2} : Tuple(n:Integer,got1:Integer,got2:Integer)
+morewrite.cmd> resume
+No blocked calls.
+morewrite.cmd> exit

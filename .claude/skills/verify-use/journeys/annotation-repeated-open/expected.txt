@@ -1,0 +1,46 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create a : Lamp
+commands.cmd> ?a.isUndefined()
+-> false : Boolean
+commands.cmd> open repeated-name.use
+compiling specification...
+repeated-name.use:2:21: Annotation `@view' is repeated. An element takes each annotation once.
+repeated-name.use:2:49: Annotation `@view' is repeated. An element takes each annotation once.
+done
+commands.cmd> ?a.isUndefined()
+-> false : Boolean
+commands.cmd> open repeated-key.use
+compiling specification...
+repeated-key.use:4:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.
+done
+commands.cmd> ?a.isUndefined()
+-> false : Boolean
+commands.cmd> info model
+model Annotated
+
+
+@view(colour="red", Colour="blue")
+@doc()
+associationclass Pair between
+  @view(colour="red")
+  Lamp[*] role l
+  @view(colour="red")
+  Room[*] role r
+end
+
+@view(colour="green")
+@View(colour="green")
+class Lamp
+attributes
+  @view(colour="red")
+  lit : Boolean
+  @view(colour="red")
+  dim : Boolean
+end
+
+class Room
+end
+
+constraints
+1 object total in current state.
+commands.cmd> exit

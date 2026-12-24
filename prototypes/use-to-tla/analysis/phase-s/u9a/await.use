@@ -1,0 +1,37 @@
+-- A labelled await after an assignment: the await heads its own step, so a false await blocks only that step, in USE as in PlusCal.
+@tla(init="World::setup", invariants="every-state")
+model Aw
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    c.free := false;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+  free : Boolean
+end
+
+@tla(objects="1")
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    label A: self.c.n := 1;
+    label W: await self.c.free;
+    self.c.n := 2
+  end
+end

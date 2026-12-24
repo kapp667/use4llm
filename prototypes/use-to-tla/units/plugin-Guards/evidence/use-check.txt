@@ -1,0 +1,148 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+generate.cmd> !create p : Plugin
+generate.cmd> !p.build()
+generate.cmd> check
+checking structure...
+checked structure in 2ms.
+checking invariants...
+checking invariant (1) `Component::R11_KindsOfTheConstantsHome': OK.
+checking invariant (2) `Component::R14_ConsoleOwner': OK.
+checking invariant (3) `Component::R1_OnePackageEach': OK.
+checking invariant (4) `Component::R2_NoOwnPort': OK.
+checking invariant (5) `Component::R2_OnlyShellUsesPorts': OK.
+checking invariant (6) `Component::R3_NoCycle': OK.
+checking invariant (7) `Component::R4_NoTestPortUsed': OK.
+checking invariant (8) `Component::R5_UseOnlyInAdapterAndShell': OK.
+checking invariant (9) `Component::R6_OneConstantsHome': OK.
+checking invariant (10) `Component::R7_EffectHomes': OK.
+checking invariant (11) `Component::R7_EffectsClosed': OK.
+checking invariant (12) `Component::R7_PureCoreAndApi': OK.
+checking invariant (13) `Entry::R10_CommandIsThePortAndItsUsage': OK.
+checking invariant (14) `Entry::R10_EntryInShell': OK.
+checking invariant (15) `Entry::R10_OneMainOneCommand': OK.
+checking invariant (16) `Method::UniqueMethod': OK.
+checking invariant (17) `Refusal::UniqueCode': OK.
+checking invariant (18) `Run::DoneHasSpec': OK.
+checking invariant (19) `Run::RefusedLeavesNoSpec': OK.
+checked 19 invariants in 0.032s, 0 failures.
+generate.cmd> ? Component.allInstances()->sortedBy(c | c.name)->iterate(c; acc : String = 'component\tpackage\tports_used\tmay_use\n' | acc.concat(c.name).concat('\t').concat(c.pkg).concat('\t').concat(c.used->collect(p | p.name)->sortedBy(s | s)->iterate(s; a : String = '' | if a = '' then s else a.concat(',').concat(s) endif)).concat('\t').concat(c.mayUse->sortedBy(s | s)->iterate(s; a : String = '' | if a = '' then s else a.concat(',').concat(s) endif)).concat('\n'))
+-> 'component	package	ports_used	may_use
+api	org.tzi.use.tla.api		
+core	org.tzi.use.tla.core		
+read	org.tzi.use.tla.read		com.google.common.base.Optional,org.tzi.use.main..,org.tzi.use.uml..
+shell	org.tzi.use.tla.shell	org.tzi.use.tla.core.TlaGenerator,org.tzi.use.tla.read.ModelReader,org.tzi.use.tla.store.SpecWriter,org.tzi.use.tla.tlc.TlcRunner	org.tzi.use.main..,org.tzi.use.runtime..,org.tzi.use.util.Log
+store	org.tzi.use.tla.store		
+tlc	org.tzi.use.tla.tlc		
+' : String
+generate.cmd> ? Port.allInstances()->select(p | p.test)->collect(p | 'test_port\t'.concat(p.name))->union(Component.allInstances()->select(c | c.mayUse->notEmpty())->collect(c | 'use_allowed\t'.concat(c.pkg).concat('..')))->union(Component.allInstances()->select(c | c.holdsConstants)->collect(c | 'constants_in\t'.concat(c.pkg).concat('..')))->sortedBy(s | s)->iterate(s; acc : String = 'rule\tvalue\n' | acc.concat(s).concat('\n'))
+-> 'rule	value
+constants_in	org.tzi.use.tla.api..
+test_port	org.tzi.use.tla.core.CoreTestPort
+test_port	org.tzi.use.tla.read.ReadTestPort
+use_allowed	org.tzi.use.tla.read..
+use_allowed	org.tzi.use.tla.shell..
+' : String
+generate.cmd> ? Method.allInstances()->collect(m | m.port.name.concat('\t').concat(m.name).concat('\t').concat(if m.isStatic then 'static' else 'instance' endif).concat('\t').concat(m.returns).concat('\t').concat(m.params))->sortedBy(s | s)->iterate(s; acc : String = 'port\tmethod\tkind\treturns\tparams\n' | acc.concat(s).concat('\n'))
+-> 'port	method	kind	returns	params
+org.tzi.use.tla.core.CoreTestPort	emit	static	org.tzi.use.tla.api.GeneratedSpec	org.tzi.use.tla.core.Program
+org.tzi.use.tla.core.CoreTestPort	plan	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.core.Program>	org.tzi.use.tla.api.LoweredModel,java.util.Set<org.tzi.use.tla.api.RefusalCode>
+org.tzi.use.tla.core.CoreTestPort	withModel	static	org.tzi.use.tla.core.Program	org.tzi.use.tla.core.Program,org.tzi.use.tla.api.Ir$Model
+org.tzi.use.tla.core.TlaGenerator	generate	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.GeneratedSpec>	org.tzi.use.tla.api.LoweredModel
+org.tzi.use.tla.read.ModelReader	modelName	static	java.util.Optional<java.lang.String>	org.tzi.use.main.Session
+org.tzi.use.tla.read.ModelReader	read	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>	org.tzi.use.main.Session
+org.tzi.use.tla.read.ReadTestPort	read	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.LoweredModel>	java.util.Optional<org.tzi.use.uml.mm.MModel>,org.tzi.use.tla.read.ConstantValues,java.util.Set<org.tzi.use.tla.api.RefusalCode>
+org.tzi.use.tla.shell.TlaCommand	performCommand	instance	void	org.tzi.use.main.shell.runtime.IPluginShellCmd
+org.tzi.use.tla.store.SpecWriter	clear	static	org.tzi.use.tla.api.Outcome<java.util.List<java.nio.file.Path>>	java.lang.String,java.nio.file.Path
+org.tzi.use.tla.store.SpecWriter	write	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.SpecFiles>	org.tzi.use.tla.api.GeneratedSpec,java.nio.file.Path
+org.tzi.use.tla.tlc.TlcRunner	check	static	org.tzi.use.tla.api.Outcome<org.tzi.use.tla.api.TlcVerdict>	org.tzi.use.tla.api.SpecFiles,java.nio.file.Path,org.tzi.use.tla.api.TlcRunOptions
+' : String
+generate.cmd> ? Refusal.allInstances()->collect(r | r.name.concat('\t').concat(r.template))->sortedBy(s | s)->iterate(s; acc : String = 'name\ttemplate\n' | acc.concat(s).concat('\n'))
+-> 'name	template
+ABSTRACT_CLASS	{} is not supported.
+AGGREGATION	{} is not supported.
+ASSOCIATION_CLASS	{} is not supported.
+AWAIT_IN_NESTED_BLOCK	{} is not supported.
+AWAIT_NOT_FIRST	{} is not supported.
+BARE_POW	{} is not supported.
+CHOICE_OUTSIDE_PROCESS	{} is not supported.
+CONSTANTS_UNSET	constants without values: {}. Set them with the constants command first
+DATA_TYPE	{} is not supported.
+DERIVED_ATTRIBUTE	{} is not supported.
+DERIVED_END	{} is not supported.
+ENABLED_OUTSIDE_INVARIANT	{} is not supported.
+END_CONSTRAINT	{} is not supported.
+ENUM_TYPE	{} is not supported.
+EXISTENTIAL_INVARIANT	{} is not supported.
+FAIR_ON_CREATION	fairness on the environment's creation step cannot be stated
+FOR_LOOP	{} is not supported.
+FUNCTIONS_LIMIT	{} is not supported.
+GENERALIZATION	{} is not supported.
+IMPORTED_MODEL	{} is not supported.
+INACTIVE_INVARIANT	{} is not supported.
+INIT_READS_STATE	{} is not supported.
+LATE_PROCESS_CREATION	{} is not supported.
+MAP_PARAMETER	settings step with Map parameter '{}' has no finite domain
+MODULE_NAME_RESERVED	module name '{}' is the name of a standard module
+NAME_CLASH	{} is not supported.
+NAME_RESERVED	{} is not supported.
+NARY_ASSOCIATION	{} is not supported.
+NEGATED_INVARIANT	{} is not supported.
+NESTED_BLOCK	{} is not supported.
+NO_MODEL	no model is loaded
+ORDERED_END	{} is not supported.
+OUTPUT_MIXED	spec files carry different digests
+OUTPUT_NOT_GENERATED	file exists and was not generated by the plugin
+OUTPUT_STATEMENT	{} is not supported.
+OUTPUT_UNWRITABLE	output directory cannot be written
+POSTCONDITION	{} is not supported.
+POWERSET_LIMIT	{} is not supported.
+PROCEDURE_RESULT	{} is not supported.
+PROCESS_WITHOUT_INIT	{} is not supported.
+QUALIFIER	{} is not supported.
+REAL_TYPE	{} is not supported.
+RECURSIVE_PROCEDURE	{} is not supported.
+REFINES_NON_PROCESS_STEP	{} is not supported.
+SETTING_BAD_VALUE	@tla key '{}' has the value '{}', expected {}
+SETTING_TWO_ROLES	operation has two roles: {} and {}
+SETTING_UNKNOWN_KEY	unknown @tla key '{}'
+SETTING_UNRESOLVED	@tla key '{}' names '{}', which is not {} of the model
+SETTING_UNSUPPORTED	@tla key '{}' with value '{}' is not supported
+SETTING_WRONG_ELEMENT	@tla key '{}' is not allowed on {}; it belongs on {}
+SIGNAL	{} is not supported.
+SORT_STRING_KEY	{} is not supported.
+STATE_MACHINE	{} is not supported.
+TLA_USAGE	usage: tla [-check] [-tlc <jar>] <outDir>
+TLC_JAR_MISMATCH	TLC jar is missing or its sha256 is not df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469
+TLC_OUTPUT_UNKNOWN	unknown TLC message {}: {}
+TLC_TIMEOUT	TLC ran past {} seconds
+TLC_WARNING	TLC warning {}: {}
+UNKNOWN_EXPRESSION	{} is not supported.
+UNKNOWN_MODEL_ELEMENT	{} is not lowered yet
+UNKNOWN_OPERATION	{} is not supported.
+UNKNOWN_STATEMENT	{} is not supported.
+UNKNOWN_TYPE	{} is not supported.
+UNLABELLED_WHILE	{} is not supported.
+UNLABELLED_WHILE_AWAIT	{} is not supported.
+VACUOUS_RUN	TLC found 0 distinct states; the initial predicate admits no state
+' : String
+generate.cmd> ? Component.allInstances()->sortedBy(c | c.name)->iterate(c; acc : String = 'component\teffect\towner\n' | c.effects->sortedBy(x | x)->iterate(x; a : String = acc | a.concat(c.name).concat('\t').concat(x).concat('\t').concat(c.effectOwner).concat('\n')))
+-> 'component	effect	owner
+read	useModel	
+shell	console	org.tzi.use.tla.shell.Reporter
+store	fs	
+tlc	fs	
+tlc	process	
+' : String
+generate.cmd> ? Component.allInstances()->select(c | c.kinds->notEmpty())->sortedBy(c | c.name)->iterate(c; acc : String = 'package\tkind\n' | c.kinds->sortedBy(k | k)->iterate(k; a : String = acc | a.concat(c.pkg).concat('\t').concat(k).concat('\n')))
+-> 'package	kind
+org.tzi.use.tla.api	enum
+org.tzi.use.tla.api	exception
+org.tzi.use.tla.api	record
+org.tzi.use.tla.api	sealed interface
+' : String
+generate.cmd> ? Entry.allInstances()->sortedBy(x | x.name)->iterate(x; acc : String = 'class\tinterface\tshellcmd\tlabel\thelp\n' | acc.concat(x.name).concat('\t').concat(x.iface).concat('\t').concat(x.shellCmd).concat('\t').concat(x.label).concat('\t').concat(x.help).concat('\n'))
+-> 'class	interface	shellcmd	label	help
+org.tzi.use.tla.shell.TlaCommand	org.tzi.use.runtime.shell.IPluginShellCmdDelegate	tla	Generate a TLA+ spec	tla [-check] [-tlc <jar>] <outDir>
+org.tzi.use.tla.shell.TlaPlugin	org.tzi.use.runtime.IPlugin		TLA+ plugin	
+' : String
+generate.cmd> exit

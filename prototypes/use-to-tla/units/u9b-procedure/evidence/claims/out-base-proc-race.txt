@@ -1,0 +1,30 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+race.cmd> -- model: proc.use
+race.cmd> !create l : Lock
+race.cmd> !l.free := true
+race.cmd> !l.n := 0
+race.cmd> !create r1, r2 : Racer
+race.cmd> !r1.l := l
+race.cmd> !r2.l := l
+race.cmd> step r1
+Process r1 is done.
+race.cmd> step r2
+Process r2 is done.
+race.cmd> step r1
+Error: Process r1 is done.
+race.cmd> step r2
+Error: Process r2 is done.
+race.cmd> step
+Process r1 is done.
+Process r2 is done.
+race.cmd> step r1
+Error: Process r1 is done.
+race.cmd> step r2
+Error: Process r2 is done.
+race.cmd> ?l.n
+-> 2 : Integer
+race.cmd> step
+Process r1 is done.
+Process r2 is done.
+race.cmd> 
+use> 

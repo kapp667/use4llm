@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+errtype.use:6:2: 
+Could not compile soil defined operation `a()' due to the following error:
+errtype.use:8:4: Await condition must be of Boolean type, found Integer.
+exit=1

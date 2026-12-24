@@ -1,0 +1,18 @@
+model RefusedQuery
+
+class C
+attributes
+  n : Integer
+operations
+  q(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  legacy(k : Integer)
+  never() : Integer = 7
+    pre no: false
+  postThrows() : Integer = 3
+    post nested: self.q(0) > 0
+  store()
+  begin
+    self.n := self.q(0)
+  end
+end

@@ -1,0 +1,1 @@
+--expect NONE --require 'A_zzz: this key names no class, attribute, association, invariant or option of the model' --allow 'ERROR: A_zzz: this key names no class' --allow 'ERROR: The model validator does not search with this configuration\.$' --allow 'ERROR: Error while reading \.properties file\. The model validator does not search with this configuration\.$'

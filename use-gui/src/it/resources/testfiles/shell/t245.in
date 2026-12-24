@@ -1,0 +1,12 @@
+!create l : Lock
+!l.free := true
+!l.n := 0
+!create p1, p2 : W
+!p1.l := l
+!p2.l := l
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Lock::SomeoneCanMove': OK.
+*checked 1 invariant, 0 failures.
+exit

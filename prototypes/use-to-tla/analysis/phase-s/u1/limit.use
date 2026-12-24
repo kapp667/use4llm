@@ -1,0 +1,14 @@
+-- Phase S, unit U1: USE refuses powerset() of a set with more than 16 elements. The generated spec must not
+-- give TLC a verdict USE would not give: TLC stops with an Assert on the same expression.
+@tla(invariants="every-state", domain_Integer="0..17")
+model U1Limit
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv big: Set{1..17}->powerset()->size() > 0

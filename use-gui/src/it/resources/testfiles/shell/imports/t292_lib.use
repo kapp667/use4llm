@@ -1,0 +1,12 @@
+model t292_lib
+
+class Owner
+end
+
+class Car
+end
+
+association Owns between
+  Owner[*] role owner
+  Car[*] role car
+end

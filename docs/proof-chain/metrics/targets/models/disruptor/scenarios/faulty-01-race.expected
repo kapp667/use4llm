@@ -1,0 +1,5 @@
+checked 7 invariants, 0 failures.
+-> Tuple{p=3,c=Sequence{0,0,0},slots=Sequence{4,1,2,3},w=Sequence{Set{p},Set{},Set{},Set{}},r=Sequence{Set{c1},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+checking invariant (5) `Slot::NoDataRaces': FAILED.
+checked 7 invariants, 1 failure.
+checked 7 invariants, 0 failures.

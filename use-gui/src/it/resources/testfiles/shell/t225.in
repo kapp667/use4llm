@@ -1,0 +1,11 @@
+# claim 12: labels in an operation that is not a process do not cut the call
+!create c : Counter
+!c.n := 0
+!create p1, p2 : Inc
+!p1.c := c
+!p2.c := c
+!p1.inc()
+!p2.inc()
+?c.n
+*-> 2 : Integer
+exit

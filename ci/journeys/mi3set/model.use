@@ -1,0 +1,14 @@
+model MI3Set
+class A
+attributes
+  s : Set(Integer)
+end
+class B
+attributes
+  s : Set(Integer)
+end
+class C < A, B
+end
+constraints
+context A inv sA: self.s = Set{1}
+context B inv sB: self.s = Set{2}

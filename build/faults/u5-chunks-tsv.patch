@@ -1,0 +1,11 @@
+diff --git a/build/chunks.tsv b/build/chunks.tsv
+index c5960115..f3583e8e 100644
+--- a/build/chunks.tsv
++++ b/build/chunks.tsv
+@@ -1,5 +1,5 @@
+ # chunk	bodies (inclusive range), 20 bodies per chunk, as steps_check.CHUNK
+-K0	0-19
++K0	0-18
+ K1	20-39
+ K2	40-59
+ K3	60-79

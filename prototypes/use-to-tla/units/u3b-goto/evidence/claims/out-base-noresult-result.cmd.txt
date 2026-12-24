@@ -1,0 +1,12 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+result.cmd> !create c : C
+result.cmd> !c.n := 4
+result.cmd> !c.skipResult()
+Error: Result value of type `Integer' required on exit of operation `C::skipResult'.
+result.cmd> ?c.n
+<input>:1:0: Undefined variable `c'.
+result.cmd> ?c
+<input>:1:0: Undefined variable `c'.
+result.cmd> 
+use> 
+exit=0

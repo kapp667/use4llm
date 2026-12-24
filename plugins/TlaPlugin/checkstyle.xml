@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN" "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!-- R16: a warning that javac or Error Prone raises in the main sources is fixed, never suppressed. R15b: no local named unused or ignored. -->
+<module name="Checker">
+	<module name="TreeWalker">
+		<module name="SuppressWarnings">
+			<property name="format" value="^.*$"/>
+		</module>
+		<!-- R15b: a result parked in a variable that is never read is a dropped result. -->
+		<module name="LocalVariableName">
+			<property name="format" value="^(?!(unused|ignored))[a-z][a-zA-Z0-9]*$"/>
+		</module>
+	</module>
+</module>

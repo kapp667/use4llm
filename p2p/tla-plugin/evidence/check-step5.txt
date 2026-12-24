@@ -1,0 +1,10 @@
+PASS goal: unchanged or changed only after an owner row
+PASS exit: unchanged or changed only after an owner row
+PASS step 1: gate passed, then replan kept
+PASS step 2: gate passed, then replan changed
+PASS step 3: gate passed, then replan changed
+PASS step 4: gate skipped by a deviation row, then replan kept
+PASS step 5: gate passed, then replan changed
+PASS copy-check java ../../prototypes/use-to-tla/translator vs ../../TlaPlugin: jscpd exit 0
+PASS copy-check python ../../prototypes/use-to-tla/translator vs ../../TlaPlugin: jscpd exit 0
+PASS copy-check bash ../../prototypes/use-to-tla/translator vs ../../TlaPlugin: jscpd exit 0

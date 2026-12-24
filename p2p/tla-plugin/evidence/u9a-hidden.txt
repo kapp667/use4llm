@@ -1,0 +1,8 @@
+PASS control
+PASS transfer
+PASS pc
+PASS cas
+PASS casreplay
+PASS refuse
+ALL PASS
+outputs in <scratch>

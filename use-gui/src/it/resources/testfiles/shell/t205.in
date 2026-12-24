@@ -1,0 +1,12 @@
+# claim 16: await stays usable as a name
+!create c : C
+!c.store(2)
+?c.await
+*-> 3 : Integer
+!await := 5
+?await
+*-> 5 : Integer
+!c.await := await
+?c.await
+*-> 5 : Integer
+exit

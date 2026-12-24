@@ -1,0 +1,12 @@
+model Plain
+
+class Plain
+attributes
+  n : Integer
+operations
+  process run()
+  begin
+    label A: self.n := self.n + 1;
+    label B: self.n := self.n + 10
+  end
+end

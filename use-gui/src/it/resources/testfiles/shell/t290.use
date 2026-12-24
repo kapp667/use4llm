@@ -1,0 +1,8 @@
+-- An import of one class also brings in what constrains it: the invariants of its superclass and of the
+-- classes that its operations create, and the multiplicities of its associations. Nut has a qualified name
+-- here. Shelf is not imported.
+import Box from "imports/t290_lib.use"
+model t290
+
+class Van
+end

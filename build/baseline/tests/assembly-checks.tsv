@@ -1,0 +1,2 @@
+org.tzi.use.assemblychecks.AssemblyChecksIT	zipShipsTheForkPlugins	pass
+org.tzi.use.assemblychecks.AssemblyChecksIT	zipShipsTheJarsThisReactorBuilt	pass

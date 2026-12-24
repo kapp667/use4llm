@@ -1,0 +1,1 @@
+/tmp/claude|(^|[^A-Za-z0-9_.-])/home/[a-z]+/|/root/\.|claude\.ai/code/session|session_[0-9A-Za-z]{20,}|@[a-z0-9-]+\.(me|com|org)\b

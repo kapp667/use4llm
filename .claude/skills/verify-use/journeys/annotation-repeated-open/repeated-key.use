@@ -1,0 +1,6 @@
+model RepeatedKey
+class Lamp
+attributes
+  @view(colour="red", size="2", colour="red")
+  lit : Boolean
+end

@@ -64,16 +64,12 @@ public final class ExpAttrOp extends Expression {
         if (!val.isUndefined()) {
             InstanceValue instanceValue = (InstanceValue) val;
             MInstance instance = instanceValue.value();
+            MSystemState state = isPre() ? ctx.preState() : ctx.postState();
+            MInstanceState objState = instance.state(state);
 
-            if (fAttr.isDerived()) {
-            	MSystemState state = isPre() ? ctx.preState() : ctx.postState();
-                res = state.evaluateDeriveExpression(instance, fAttr);
-            } else {
-                MInstanceState objState = isPre() ? instance.state(ctx.preState()) : instance.state(ctx.postState());
-
-	            // if the object is dead the result is undefined
-	            if (objState != null)
-                    res = objState.attributeValue(fAttr);
+            // if the object is dead the result is undefined
+            if (objState != null) {
+                res = fAttr.isDerived() ? state.evaluateDeriveExpression(instance, fAttr) : objState.attributeValue(fAttr);
             }
         }
         ctx.exit(this, res);

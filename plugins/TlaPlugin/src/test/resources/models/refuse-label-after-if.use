@@ -1,0 +1,29 @@
+@tla(init="C::setup", invariants="every-state")
+model M
+@tla(objects="3")
+class C
+attributes
+  x : Integer init: 0
+operations
+  setup()
+  begin
+    declare d : C, q : P;
+    d := new C; q := new P
+  end
+end
+@tla(objects="1")
+class P
+attributes
+  y : Integer init: 0
+operations
+  process run()
+  begin
+    label A: self.go(); label B: self.y := 1
+  end
+  go()
+  begin
+    label G: if self.y = 0 then label H: self.y := 1 end; self.y := 9
+  end
+end
+constraints
+context P inv Lt: self.y < 5

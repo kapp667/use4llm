@@ -1,0 +1,1 @@
+--expect NONE --require 'Config absbad is invalid\.' --require 'A_x_max \(2\) should be less than or equal 1 \(the maxima of A and its subclasses together\)' --require 'Set A_x_max to 0\.' --require 'Config absok is valid\.' --forbid 'Set A_max to 2\.'

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.read.SettingsParserTest" time="6.74" tests="83" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="P8_aMapParameterOfAStepIsRefusedAndNamed" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.011"/>
+  <testcase name="P6_aProcessOperationWithStepCallOrFairHasTwoRoles" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.021"/>
+  <testcase name="L13_checkDeadlockIsEmptyWhenAbsentAndHoldsTheGivenValueOtherwise" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.027"/>
+  <testcase name="P1_probeConstantsGivesTypedValues" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_lockedGivesConcurrentCallsAQuiescentInvariantAndALeadsTo" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.021"/>
+  <testcase name="P1_s5GivesTheInitOperationAndFairnessOfEachStep" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.036"/>
+  <testcase name="P1_aDomainOfStringsAndAParameterDomainAreTyped" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.014"/>
+  <testcase name="P10_threeBadKeysGiveThreeRefusalsInOneRefused" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_aProcessOperationTakesItsFairnessFromTheModelNotFromAnAnnotation" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.011"/>
+  <testcase name="P11_viewAndActionConstraintNameAQueryAndTheReadAcceptsThem" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.027"/>
+  <testcase name="P10_theShellPrintsOneLinePerRefusalWithTheTemplateText" classname="org.tzi.use.tla.read.SettingsParserTest" time="5.466"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[1]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.029"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[2]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.027"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[3]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[4]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[5]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[6]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.015"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[7]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[8]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[9]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[10]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.003"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[11]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.011"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[12]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[13]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[14]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.003"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[15]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.017"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[16]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.011"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[17]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[18]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[19]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[20]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[21]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.004"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[22]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[23]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[24]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[25]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P1_everyKeyOfTheTableAcceptsItsValidValue(String, String)[26]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[1]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.018"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[2]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[3]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.003"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[4]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.007"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[5]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[6]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.01"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[7]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[8]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[9]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.008"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[10]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[11]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[12]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[13]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[14]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.007"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[15]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[16]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[17]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[18]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[19]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.018"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[20]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[21]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.01"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[22]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[23]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[24]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[25]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.013"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[26]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[27]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[28]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[29]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[30]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.01"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[31]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.004"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[32]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[33]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[34]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.005"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[35]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.007"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[36]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[37]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.002"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[38]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.017"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[39]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.013"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[40]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.003"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[41]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.007"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[42]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.009"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[43]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.006"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[44]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.012"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[45]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.011"/>
+  <testcase name="P2toP9_eachRefusalNamesItsCodeItsKeyAndItsElement(String, String, RefusalCode, String, String)[46]" classname="org.tzi.use.tla.read.SettingsParserTest" time="0.004"/>
+</testsuite>

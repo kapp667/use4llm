@@ -1,0 +1,8 @@
+diff --git a/ci/foo.sh b/ci/foo.sh
+new file mode 100644
+index 00000000..41bb0bec
+--- /dev/null
++++ b/ci/foo.sh
+@@ -0,0 +1,2 @@
++#!/usr/bin/env bash
++echo foo

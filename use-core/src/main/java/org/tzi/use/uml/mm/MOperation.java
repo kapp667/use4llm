@@ -48,6 +48,21 @@ public final class MOperation extends MModelElementImpl implements UseFileLocata
     /** The statement, might be <code>null</code>.*/
     private MStatement fStatement;
 
+    /** For a process operation, its fairness: "none", "weak" or "strong"; null otherwise. */
+    private String fProcessFairness;
+
+    public boolean isProcess() {
+        return fProcessFairness != null;
+    }
+
+    public String processFairness() {
+        return fProcessFairness;
+    }
+
+    public void setProcess(String fairness) {
+        fProcessFairness = fairness;
+    }
+
     /** The owner */
     private MClassifier fClassifier;
 

@@ -1,0 +1,5 @@
+constraints -load t275.invs
+*t275.invs:2:16: Annotation `@view' is repeated. An element takes each annotation once.
+constraints -loaded
+*(no loaded invariants)
+exit

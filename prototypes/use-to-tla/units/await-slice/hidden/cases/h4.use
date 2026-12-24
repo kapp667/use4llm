@@ -1,0 +1,16 @@
+model H4
+class C
+attributes
+  n : Integer
+  log : Integer
+operations
+  step()
+  begin
+    self.log := self.log * 10 + 1;
+    await self.n >= 1;
+    self.log := self.log * 10 + 2;
+    await self.n >= 2;
+    self.log := self.log * 10 + 3
+  end
+  post done: self.log = self.log@pre * 1000 + 123
+end

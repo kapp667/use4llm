@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.119" tests="6" errors="0" skipped="0" failures="0">
+  <testcase name="testProcedureBodyWithLabelsAndNoLoopIsAccepted" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.03"/>
+  <testcase name="testProcessBodyChecksAreUnchanged" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.005"/>
+  <testcase name="testProcedureBodyMustStartWithALabel" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.002"/>
+  <testcase name="testWhileInProcedureMustBeLabelled" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.022"/>
+  <testcase name="testOperationsWithoutALabelAreNoProcedures" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.011"/>
+  <testcase name="testOperationsWithALabelAreProcedures" classname="org.tzi.use.parser.soil.ProcedureOperationTest" time="0.023"/>
+</testsuite>

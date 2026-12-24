@@ -1,0 +1,7 @@
+# Phase D: the settings of phase B's target.settings, with the call record pool and its steps
+# replaced by one calls line.
+objects Person 2
+domain String 'Ada' 'Bob'
+step new Person
+calls Person::birth 2
+invariants every-state

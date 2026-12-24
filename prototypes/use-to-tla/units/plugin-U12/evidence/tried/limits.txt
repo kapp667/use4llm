@@ -1,0 +1,14 @@
+== limits
+exit(-q)=0
+== limits-over
+Error: tla: EVALUATION_ERROR powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.
+exit(-q)=2
+== fn-over-domain
+Error: tla: EVALUATION_ERROR functions() from a set with 17 elements to a set with 2 elements would have 2^17 elements; the limit is 65536 elements.
+exit(-q)=2
+== fn-over-range
+Error: tla: EVALUATION_ERROR functions() from a set with 1 elements to a set with 65537 elements would have 65537^1 elements; the limit is 65536 elements.
+exit(-q)=2
+Model checking completed. No error has been found.
+  because two distinct states had the same fingerprint:
+2 states generated, 2 distinct states found, 0 states left on queue.

@@ -1,0 +1,3 @@
+cc335ddefd8cd142dc6cbde7681b8b91068c3ed358b7a854b0d9ffaf4901fc1c  out/TlaPlugin.cfg
+2a8a701a51103b048decbd9ae0218c46a8119439c74c9c999063289ec0dcea70  out/TlaPlugin.tla
+71e5ea308c341add8071afa21a9de720312c027abd734bcfc3719685a440c452  out/tla-verdict.json

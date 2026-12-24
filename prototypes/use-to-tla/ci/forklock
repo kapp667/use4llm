@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run a command under the fork lock, which serializes builds and runs of the shared local USE fork.
+# The lock file is $FORK_LOCK (default: fork.lock in the system temp folder).
+# Reentrant: a call made while the lock is held runs at once, so a script that takes the lock can
+# itself run under it. A wait longer than 30 minutes fails with exit 75 instead of hanging.
+[ -n "${FORK_LOCK_HELD:-}" ] && exec "$@"
+exec flock -w 1800 -E 75 "${FORK_LOCK:-${TMPDIR:-/tmp}/fork.lock}" env FORK_LOCK_HELD=1 "$@"

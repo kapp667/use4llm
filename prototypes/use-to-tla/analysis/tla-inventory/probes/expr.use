@@ -1,0 +1,250 @@
+-- Probe: one operation per OCL expression, each assigns its value to an Integer or Boolean attribute.
+model ExprProbe
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+  b : Boolean init: true
+operations
+  @tla(step="call")
+  op_let_in()
+  begin
+    self.n := let x : Integer = 1 in x + 1
+  end
+
+  @tla(step="call")
+  op_if_then_else()
+  begin
+    self.n := if self.n > 0 then 1 else 2 endif
+  end
+
+  @tla(step="call")
+  op_case_nested_if()
+  begin
+    self.n := if self.n = 0 then 1 else if self.n = 1 then 2 else 3 endif endif
+  end
+
+  @tla(step="call")
+  op_and_or_not()
+  begin
+    self.b := (self.b and not self.b) or self.b
+  end
+
+  @tla(step="call")
+  op_implies_xor()
+  begin
+    self.b := (self.b implies self.b) xor self.b
+  end
+
+  @tla(step="call")
+  op_equality()
+  begin
+    self.b := self.n = 1 and self.n <> 2
+  end
+
+  @tla(step="call")
+  op_forall()
+  begin
+    self.b := Set{1,2}->forAll(x | x > 0)
+  end
+
+  @tla(step="call")
+  op_exists()
+  begin
+    self.b := Set{1,2}->exists(x | x > 1)
+  end
+
+  @tla(step="call")
+  op_choose_any_set()
+  begin
+    self.n := Set{1,2}->any(x | x > 1)
+  end
+
+  @tla(step="call")
+  op_choose_any_seq()
+  begin
+    self.n := Sequence{1,2}->any(x | x > 1)
+  end
+
+  @tla(step="call")
+  op_undefined()
+  begin
+    self.b := self.n.oclIsUndefined()
+  end
+
+  @tla(step="call")
+  op_set_literal()
+  begin
+    self.n := Set{1,2,3}->size()
+  end
+
+  @tla(step="call")
+  op_includes()
+  begin
+    self.b := Set{1,2}->includes(1) and Set{1,2}->excludes(3)
+  end
+
+  @tla(step="call")
+  op_union()
+  begin
+    self.n := Set{1}->union(Set{2})->size()
+  end
+
+  @tla(step="call")
+  op_intersection()
+  begin
+    self.n := Set{1,2}->intersection(Set{2})->size()
+  end
+
+  @tla(step="call")
+  op_difference()
+  begin
+    self.n := (Set{1,2} - Set{2})->size()
+  end
+
+  @tla(step="call")
+  op_includesAll()
+  begin
+    self.b := Set{1,2}->includesAll(Set{1})
+  end
+
+  @tla(step="call")
+  op_select_reject()
+  begin
+    self.n := Set{1,2}->select(x | x > 1)->size() + Set{1,2}->reject(x | x > 1)->size()
+  end
+
+  @tla(step="call")
+  op_collect()
+  begin
+    self.n := Set{1,2}->collect(x | x + 1)->size()
+  end
+
+  @tla(step="call")
+  op_flatten()
+  begin
+    self.n := Set{Set{1},Set{2}}->flatten()->size()
+  end
+
+  @tla(step="call")
+  op_product()
+  begin
+    self.n := Set{1,2}->product(Set{3})->size()
+  end
+
+  @tla(step="call")
+  op_allInstances()
+  begin
+    self.n := C.allInstances()->size()
+  end
+
+  @tla(step="call")
+  op_tuple_field()
+  begin
+    self.n := Tuple{a=1,b=2}.a
+  end
+
+  @tla(step="call")
+  op_tuple_set()
+  begin
+    self.n := Set{Tuple{a=1}}->size()
+  end
+
+  @tla(step="call")
+  op_sequence_literal()
+  begin
+    self.n := Sequence{1,2}->first()
+  end
+
+  @tla(step="call")
+  op_string_ops()
+  begin
+    self.n := 'ab'.concat('c').size()
+  end
+
+  @tla(step="call")
+  op_arith_add_sub_mul()
+  begin
+    self.n := self.n + 2 - 1 * 3
+  end
+
+  @tla(step="call")
+  op_arith_div_mod()
+  begin
+    self.n := self.n div 2 + (self.n).mod(2)
+  end
+
+  @tla(step="call")
+  op_arith_pow()
+  begin
+    self.n := self.n.pow(3).floor()
+  end
+
+  @tla(step="call")
+  op_range()
+  begin
+    self.n := Set{1..3}->size()
+  end
+
+  @tla(step="call")
+  op_unary_minus()
+  begin
+    self.n := -self.n
+  end
+
+  @tla(step="call")
+  op_size_seq()
+  begin
+    self.n := Sequence{1,2}->size()
+  end
+
+  @tla(step="call")
+  op_append()
+  begin
+    self.n := Sequence{1}->append(2)->last()
+  end
+
+  @tla(step="call")
+  op_head()
+  begin
+    self.n := Sequence{1,2}->first()
+  end
+
+  @tla(step="call")
+  op_tail_subSequence()
+  begin
+    self.n := Sequence{1,2,3}->subSequence(2,3)->size()
+  end
+
+  @tla(step="call")
+  op_concat()
+  begin
+    self.n := Sequence{1}->union(Sequence{2})->size()
+  end
+
+  @tla(step="call")
+  op_select_seq()
+  begin
+    self.n := Sequence{1,2}->select(x | x > 1)->size()
+  end
+
+  @tla(step="call")
+  op_sortedBy()
+  begin
+    self.n := Sequence{3,1}->sortedBy(x | x)->first()
+  end
+
+  @tla(step="call")
+  op_bag_count()
+  begin
+    self.n := Bag{1,1}->count(1)
+  end
+
+  @tla(step="call")
+  op_bag_union()
+  begin
+    self.n := Bag{1}->union(Bag{1})->count(1)
+  end
+
+end

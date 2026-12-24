@@ -1,0 +1,603 @@
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java try/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java
+--- base/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/parser/use/ASTOperation.java	2026-12-07 22:10:12.094013924 +0000
+@@ -49,6 +49,13 @@
+ public class ASTOperation extends ASTAnnotatable {
+     private Token fName;
+     private List<ASTVariableDeclaration> fParamList;
++
++    /** For a process operation, its fairness: "none", "weak" or "strong"; null otherwise. */
++    private String fProcessFairness;
++
++    public void setProcess(String fairness) {
++        fProcessFairness = fairness;
++    }
+     private ASTType fType;           // (optional)
+     private ASTExpression fExpr;     // (optional)
+     private ASTStatement fStatement; // optional
+@@ -114,6 +121,20 @@
+ 
+         // sets the line position of the USE-Model in this attribute
+         fOperation.setPositionInModel( fName.getLine() );
++
++        if (fProcessFairness != null) {
++            String what = "Process operation " + StringUtil.inQuotes(fName.getText());
++            if (!fParamList.isEmpty()) {
++                throw new SemanticException(fName, what + " cannot have parameters.");
++            }
++            if (resultType != null) {
++                throw new SemanticException(fName, what + " cannot have a result type.");
++            }
++            if (fStatement == null) {
++                throw new SemanticException(fName, what + " needs a SOIL body (begin ... end).");
++            }
++            fOperation.setProcess(fProcessFairness);
++        }
+         
+         // HACK: set a temporary expression here, otherwise generating
+         // the body expression will fail if the body contains a
+@@ -154,6 +175,21 @@
+         // BEGIN SOIL EXTENSION
+         if (fStatement != null) {
+         	fOperation.setStatement(genStatement(ctx));
++        	if (fOperation.isProcess()) {
++        		String error = org.tzi.use.uml.sys.soil.MProcessStep.checkBody(fOperation.getStatement());
++        		if (error != null) {
++        			throw new SemanticException(fName, "In process operation " + StringUtil.inQuotes(fName.getText()) + ": " + error + ".");
++        		}
++        		if (fOperation.cls() instanceof org.tzi.use.uml.mm.MClass) {
++        			for (MOperation other : ((org.tzi.use.uml.mm.MClass) fOperation.cls()).allOperations()) {
++        				if (other.isProcess() && !other.name().equals(fOperation.name())) {
++        					throw new SemanticException(fName, "Class " + StringUtil.inQuotes(fOperation.cls().name())
++        							+ " has more than one process operation: " + StringUtil.inQuotes(other.name()) + " and "
++        							+ StringUtil.inQuotes(fOperation.name()) + ".");
++        				}
++        			}
++        		}
++        	}
+         }
+         // END SOIL EXTENSION
+         /////////////////////
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java try/use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java
+--- base/use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java	2026-12-07 22:10:12.093739018 +0000
+@@ -506,6 +506,9 @@
+ 	public void visitOperation(MOperation e) {
+         visitAnnotations(e);
+         indent(); 
++        if (e.isProcess()) {
++            print(keyword(("weak".equals(e.processFairness()) ? "fair " : "strong".equals(e.processFairness()) ? "fair+ " : "") + "process") + " ");
++        }
+         print(id(e.name()) + 
+               other("(" + e.paramList() + ")"));
+         
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/mm/MOperation.java try/use-core/src/main/java/org/tzi/use/uml/mm/MOperation.java
+--- base/use-core/src/main/java/org/tzi/use/uml/mm/MOperation.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/mm/MOperation.java	2026-12-07 22:10:12.093276139 +0000
+@@ -48,6 +48,21 @@
+     /** The statement, might be <code>null</code>.*/
+     private MStatement fStatement;
+ 
++    /** For a process operation, its fairness: "none", "weak" or "strong"; null otherwise. */
++    private String fProcessFairness;
++
++    public boolean isProcess() {
++        return fProcessFairness != null;
++    }
++
++    public String processFairness() {
++        return fProcessFairness;
++    }
++
++    public void setProcess(String fairness) {
++        fProcessFairness = fairness;
++    }
++
+     /** The owner */
+     private MClassifier fClassifier;
+ 
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java try/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java	2026-12-07 22:10:12.122311954 +0000
+@@ -162,6 +162,154 @@
+ 		fBlockedCalls = new java.util.ArrayList<>();
+ 		fNextBlockedCallId = 1;
+ 		fWrittenHistory = new ArrayList<>();
++		fHeldProcesses = new HashMap<>();
++		fDoneProcesses = new HashSet<>();
++	}
++
++	/** A process between two steps: its call, its frame and its program counter, a label or a false await. */
++	private static final class HeldProcess {
++		MOperationCall fCall;
++		Map<String, Value> fFrame;
++		String fLabel;
++		org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
++	}
++
++	private Map<MObject, HeldProcess> fHeldProcesses;
++
++	private Set<MObject> fDoneProcesses;
++
++	/** @return whether the only open call runs a process operation, so that a label ends the step */
++	public boolean inProcessStep() {
++		return fCallStack.size() == 1 && fCallStack.peek().getOperation().isProcess();
++	}
++
++	/** @return the process operation of a class, or null */
++	public static org.tzi.use.uml.mm.MOperation processOperation(org.tzi.use.uml.mm.MClass cls) {
++		for (org.tzi.use.uml.mm.MOperation op : cls.allOperations()) {
++			if (op.isProcess()) {
++				return op;
++			}
++		}
++		return null;
++	}
++
++	/** @return one line per process, sorted by name: where it is, blocked, or done */
++	public List<String> describeProcesses() {
++		List<String> lines = new ArrayList<>();
++		List<MObject> objects = new ArrayList<>(fCurrentState.allObjects());
++		objects.sort(Comparator.comparing(MObject::name));
++		for (MObject o : objects) {
++			org.tzi.use.uml.mm.MOperation op = processOperation(o.cls());
++			if (op != null) {
++				lines.add(describeProcess(o, op));
++			}
++		}
++		return lines;
++	}
++
++	private String describeProcess(MObject o, org.tzi.use.uml.mm.MOperation op) {
++		String name = "Process " + o.name();
++		HeldProcess held = fHeldProcesses.get(o);
++		if (fDoneProcesses.contains(o)) {
++			return name + " is done.";
++		}
++		if (held != null && held.fAwait != null) {
++			return name + " blocked at " + held.fAwait + ".";
++		}
++		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + ".";
++	}
++
++	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
++	public void runProcessStep(MObject self, MStatement step, SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		org.tzi.use.uml.mm.MOperation op = processOperation(self.cls());
++		String name = "Process " + self.name();
++		if (op == null) {
++			throw new EvaluationFailedException("Object " + inQuotes(self.name()) + " is not a process: class "
++					+ inQuotes(self.cls().name()) + " has no process operation.");
++		}
++		if (fDoneProcesses.contains(self)) {
++			throw new EvaluationFailedException(name + " is done.");
++		}
++		if (!fCallStack.isEmpty()) {
++			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
++		}
++		HeldProcess held = fHeldProcesses.get(self);
++		MOperationCall call;
++		String from;
++		if (held == null) {
++			call = new MOperationCall(step, self, op, new Value[0]);
++			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.SoilPPCHandler.getDefaultOutputHandler());
++			try {
++				enterNonQueryOperation(context, result, call, false);
++			} catch (MSystemException e) {
++				throw new EvaluationFailedException(e.getMessage());
++			}
++			from = org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement());
++		} else {
++			call = held.fCall;
++			fVariableEnvironment.pushFrame(false);
++			fVariableEnvironment.assign(held.fFrame);
++			fCallStack.push(call);
++			if (held.fAwait != null) {
++				boolean holds;
++				try {
++					holds = held.fAwait.holds(context);
++				} catch (EvaluationFailedException e) {
++					fCallStack.pop();
++					fVariableEnvironment.popFrame();
++					throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
++				}
++				if (!holds) {
++					fCallStack.pop();
++					fVariableEnvironment.popFrame();
++					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
++				}
++				from = held.fAwait.resumeKey();
++			} else {
++				from = held.fLabel;
++			}
++		}
++		String end;
++		try {
++			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), from, context, result);
++			end = null;
++		} catch (org.tzi.use.uml.sys.soil.MProcessStep.Yield y) {
++			end = holdProcess(self, call, y.getLabel(), null);
++		} catch (org.tzi.use.uml.sys.soil.MAwaitStatement.Blocked b) {
++			end = holdProcess(self, call, null, b.getAwait());
++		} catch (EvaluationFailedException e) {
++			call.setExecutionFailed(true);
++			exitCurrentNonQueryOperation(context, result);
++			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
++		}
++		if (end == null) {
++			try {
++				exitNonQueryOperation(context, result, null);
++			} catch (MSystemException e) {
++				throw new EvaluationFailedException(e.getMessage());
++			}
++			fHeldProcesses.remove(self);
++			fDoneProcesses.add(self);
++			end = name + " is done.";
++		}
++		fWrittenHistory.addAll(getEvaluatedStatements());
++		fWrittenHistory.add(step);
++		fStatementEvaluationResults.clear();
++		fRedoStack.clear();
++		Log.println(end);
++	}
++
++	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
++		HeldProcess held = new HeldProcess();
++		held.fCall = call;
++		held.fLabel = label;
++		held.fAwait = await;
++		held.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
++		fCallStack.pop();
++		fVariableEnvironment.popFrame();
++		fHeldProcesses.put(self, held);
++		return describeProcess(self, call.getOperation());
+ 	}
+ 
+ 	/** A call stopped at an await: off the call stack, with its frame and program counter. */
+@@ -1657,7 +1805,8 @@
+ 		List<MStatement> statements = new ArrayList<>(fWrittenHistory);
+ 		statements.addAll(getEvaluatedStatements());
+ 		for (MStatement statement : statements) {
+-			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume ? statement.toString() : statement.getShellCommand());
++			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume
++					|| statement instanceof org.tzi.use.uml.sys.soil.MProcessStep ? statement.toString() : statement.getShellCommand());
+ 		}
+ 	}
+ 
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MGotoStatement.java	2026-12-07 22:10:12.092703746 +0000
+@@ -83,6 +83,9 @@
+ 	@Override
+ 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
+ 			throws EvaluationFailedException {
++		if (MProcessStep.active(context)) {
++			MProcessStep.yieldAt(fName);
++		}
+ 		throw new Jump(fName);
+ 	}
+ 
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MLabelledStatement.java	2026-12-07 22:10:12.091409205 +0000
+@@ -41,6 +41,9 @@
+ 	public MLabelledStatement(String name, MStatement statement) {
+ 		fName = name;
+ 		fStatement = statement;
++		if (statement instanceof MWhileStatement) {
++			((MWhileStatement) statement).setLabel(name);
++		}
+ 	}
+ 
+ 	/**
+@@ -60,6 +63,9 @@
+ 	@Override
+ 	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
+ 			throws EvaluationFailedException {
++		if (MProcessStep.active(context)) {
++			MProcessStep.yieldAt(fName);
++		}
+ 		return fStatement.execute(context, result);
+ 	}
+ 
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MObjectOperationCallStatement.java	2026-12-07 22:10:12.092957363 +0000
+@@ -100,6 +100,10 @@
+ 
+         MOperation operation = self.cls().operation(fOperation.name(), true);
+         MStatement operationBody = operation.getStatement();
++        if (operation.isProcess()) {
++            throw new EvaluationFailedException("Operation `" + operation.cls().name() + "::" + operation.name()
++                    + "' is the body of a process; run its steps with `step " + self.name() + "'.");
++        }
+ 
+         // evaluate arguments
+         Value[] arguments = new Value[fArguments.length];
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java	1970-01-01 00:00:00.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MProcessStep.java	2026-12-07 22:08:20.897882337 +0000
+@@ -0,0 +1,170 @@
++package org.tzi.use.uml.sys.soil;
++
++import org.tzi.use.uml.ocl.value.Value;
++import org.tzi.use.uml.sys.MObject;
++import org.tzi.use.uml.sys.StatementEvaluationResult;
++import org.tzi.use.util.StringUtil;
++import org.tzi.use.util.soil.exceptions.EvaluationFailedException;
++
++/**
++ * The shell command {@code step p}: runs one step of process {@code p}, an
++ * object whose class has a process operation. A step runs from the process's
++ * program counter to the next label, goto, false await or the end of the
++ * body, as one PlusCal step.
++ */
++public final class MProcessStep extends MStatement {
++
++	/** The signal a process step sends when it reaches a label: the step ends there. */
++	public static final class Yield extends RuntimeException {
++		private static final long serialVersionUID = 1L;
++		private final String fLabel;
++		Yield(String label) {
++			super(null, null, false, false);
++			fLabel = label;
++		}
++		public String getLabel() {
++			return fLabel;
++		}
++	}
++
++	/** @return whether the statement runs in a process step, so that a label ends the step */
++	static boolean active(SoilEvaluationContext context) {
++		return context.getSystem().inProcessStep();
++	}
++
++	static void yieldAt(String label) {
++		throw new Yield(label);
++	}
++
++	private final String fObjectName;
++
++	public MProcessStep(String objectName) {
++		fObjectName = objectName;
++	}
++
++	@Override
++	public Value execute(SoilEvaluationContext context, StatementEvaluationResult result)
++			throws EvaluationFailedException {
++		MObject self = context.getSystem().state().objectByName(fObjectName);
++		if (self == null) {
++			throw new EvaluationFailedException("No object " + StringUtil.inQuotes(fObjectName) + ".");
++		}
++		context.getSystem().runProcessStep(self, this, context, result);
++		return null;
++	}
++
++	@Override
++	protected String shellCommand() {
++		return "step " + fObjectName;
++	}
++
++	@Override
++	public String toString() {
++		return shellCommand();
++	}
++
++	@Override
++	public void processWithVisitor(MStatementVisitor v) {
++	}
++
++	/** @return the label of the first statement of a process body, or null */
++	public static String firstLabel(MStatement body) {
++		while (true) {
++			if (body instanceof MBlockStatement) {
++				body = ((MBlockStatement) body).getBody();
++			} else if (body instanceof MSequenceStatement && ((MSequenceStatement) body).getNumStatements() > 0) {
++				body = ((MSequenceStatement) body).getStatements().get(0);
++			} else if (body instanceof MLabelledStatement) {
++				return ((MLabelledStatement) body).getName();
++			} else {
++				return null;
++			}
++		}
++	}
++
++	/**
++	 * Checks PlusCal's labelling rules on a process body: the first statement
++	 * is labelled, every while is labelled, the statement after an if that
++	 * holds a label or a goto is labelled, and no for loop holds a label.
++	 *
++	 * @return the first broken rule, or null
++	 */
++	public static String checkBody(MStatement body) {
++		if (firstLabel(body) == null) {
++			return "the body of a process operation must start with a label";
++		}
++		return check(body, false);
++	}
++
++	private static String check(MStatement s, boolean labelled) {
++		if (s instanceof MLabelledStatement) {
++			return check(((MLabelledStatement) s).getStatement(), true);
++		}
++		if (s instanceof MWhileStatement) {
++			if (!labelled) {
++				return "a while loop in a process body must be labelled";
++			}
++			return check(((MWhileStatement) s).getBody(), false);
++		}
++		if (s instanceof MIterationStatement) {
++			if (holdsLabel(((MIterationStatement) s).getBody())) {
++				return "a for loop in a process body cannot hold a label or a goto; use a while loop";
++			}
++			return null;
++		}
++		if (s instanceof MBlockStatement) {
++			return check(((MBlockStatement) s).getBody(), false);
++		}
++		if (s instanceof MConditionalExecutionStatement) {
++			MConditionalExecutionStatement c = (MConditionalExecutionStatement) s;
++			String error = check(c.getThenStatement(), false);
++			return error != null ? error : check(c.getElseStatement(), false);
++		}
++		if (s instanceof MSequenceStatement) {
++			java.util.List<MStatement> statements = ((MSequenceStatement) s).getStatements();
++			for (int i = 0; i < statements.size(); i++) {
++				MStatement current = statements.get(i);
++				String error = check(current, false);
++				if (error != null) {
++					return error;
++				}
++				MStatement inner = current instanceof MLabelledStatement ? ((MLabelledStatement) current).getStatement() : current;
++				if (inner instanceof MConditionalExecutionStatement && holdsLabel(inner) && i + 1 < statements.size()
++						&& !(statements.get(i + 1) instanceof MLabelledStatement)) {
++					return "the statement after an if that holds a label or a goto must be labelled";
++				}
++			}
++		}
++		return null;
++	}
++
++	private static boolean holdsLabel(MStatement s) {
++		if (s == null) {
++			return false;
++		}
++		if (s instanceof MLabelledStatement || s instanceof MGotoStatement) {
++			return true;
++		}
++		if (s instanceof MWhileStatement) {
++			return holdsLabel(((MWhileStatement) s).getBody());
++		}
++		if (s instanceof MIterationStatement) {
++			return holdsLabel(((MIterationStatement) s).getBody());
++		}
++		if (s instanceof MBlockStatement) {
++			return holdsLabel(((MBlockStatement) s).getBody());
++		}
++		if (s instanceof MConditionalExecutionStatement) {
++			MConditionalExecutionStatement c = (MConditionalExecutionStatement) s;
++			return holdsLabel(c.getThenStatement()) || holdsLabel(c.getElseStatement());
++		}
++		if (s instanceof MSequenceStatement) {
++			for (MStatement t : ((MSequenceStatement) s).getStatements()) {
++				if (holdsLabel(t)) {
++					return true;
++				}
++			}
++		}
++		return false;
++	}
++}
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java
+--- base/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/java/org/tzi/use/uml/sys/soil/MWhileStatement.java	2026-12-07 22:10:12.092330510 +0000
+@@ -72,7 +72,10 @@
+ 
+             Value v = EvalUtil.evaluateExpression(context, fCondition);
+ 			if (v.isDefined() && ((BooleanValue)v).value())
++                {
+                 fBody.execute(context, result);
++                yieldAtLabel(context);
++            }
+ 			else
+ 				break;
+ 		}
+@@ -122,7 +125,21 @@
+ 		if (!fBody.resume(label, context, result)) {
+ 			return false;
+ 		}
++		yieldAtLabel(context);
+ 		execute(context, result);
+ 		return true;
+ 	}
++
++	/** The label on this loop, or null; in a process step each turn ends there. */
++	private String fLabel;
++
++	void setLabel(String label) {
++		fLabel = label;
++	}
++
++	private void yieldAtLabel(SoilEvaluationContext context) {
++		if (fLabel != null && MProcessStep.active(context)) {
++			MProcessStep.yieldAt(fLabel);
++		}
++	}
+ }
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-core/src/main/resources/grammars/base/USEBase.gpart try/use-core/src/main/resources/grammars/base/USEBase.gpart
+--- base/use-core/src/main/resources/grammars/base/USEBase.gpart	2026-12-07 21:58:09.000000000 +0000
++++ try/use-core/src/main/resources/grammars/base/USEBase.gpart	2026-12-07 22:10:12.094348975 +0000
+@@ -285,9 +285,11 @@
+     { prePostClause } [ ";" ]
+ */
+ operationDefinition[ASTClassifier c] returns [ASTOperation n]
+-@init { boolean isConstructor = false; }
++@init { boolean isConstructor = false; String fairness = null; }
+ :
+ 	as = annotationSet
++    ( (keyFair PLUS? keyProcess IDENT)=> keyFair { fairness = "weak"; } ( PLUS { fairness = "strong"; } )? )?
++    ( (keyProcess IDENT)=> keyProcess { if (fairness == null) fairness = "none"; } )?
+     name = IDENT
+     pl = paramList
+     spl = superParamList[pl]
+@@ -318,6 +320,7 @@
+       }
+       $n = new ASTOperation($name, $pl.paramList, type, isConstructor);
+       $n.setAnnotations($as.annotations);
++      if (fairness != null) $n.setProcess(fairness);
+     }
+     (
+         ( EQUAL e = expression   { $n.setExpression($e.n); } )
+@@ -614,4 +617,11 @@
+   {input.LT(1).getText().equals("init")}? IDENT ;
+     
+ keyQualifier:
+-  {input.LT(1).getText().equals("qualifier")}? IDENT ;
+\ No newline at end of file
++  {input.LT(1).getText().equals("qualifier")}? IDENT ;
++// process operation: [fair[+]] process op() begin ... end
++// `process' and `fair' stay ordinary identifiers: the rules apply only before an operation name.
++keyProcess:
++  {input.LT(1).getText().equals("process")}? IDENT ;
++
++keyFair:
++  {input.LT(1).getText().equals("fair")}? IDENT ;
+diff -ruN '--exclude=target' '--exclude=archunit-results' base/use-gui/src/main/java/org/tzi/use/main/shell/Shell.java try/use-gui/src/main/java/org/tzi/use/main/shell/Shell.java
+--- base/use-gui/src/main/java/org/tzi/use/main/shell/Shell.java	2026-12-07 21:58:10.000000000 +0000
++++ try/use-gui/src/main/java/org/tzi/use/main/shell/Shell.java	2026-12-07 22:10:12.123367902 +0000
+@@ -412,6 +412,8 @@
+ 			cmdReset();
+ 		} else if (line.equals("step on")) {
+ 			cmdStepOn();
++		} else if (line.equals("step") || line.startsWith("step ")) {
++			cmdStep(line.substring("step".length()).trim());
+ 		} else if (line.equals("resume") || line.startsWith("resume ")) {
+ 			cmdResume(line.substring("resume".length()).trim());
+ 		} else if (line.equals("undo")) {
+@@ -1533,6 +1535,26 @@
+ 	/**
+ 	 * Undoes the last command.
+ 	 */
++	/** {@code step} lists the processes; {@code step p} runs one step of process p. */
++	private void cmdStep(String arg) throws NoSystemException {
++		MSystem system = system();
++		if (arg.isEmpty()) {
++			List<String> lines = system.describeProcesses();
++			if (lines.isEmpty()) {
++				Log.println("No processes.");
++			}
++			for (String l : lines) {
++				Log.println(l);
++			}
++			return;
++		}
++		try {
++			system.execute(new org.tzi.use.uml.sys.soil.MProcessStep(arg), true, false, true);
++		} catch (MSystemException e) {
++			Log.error(e.getMessage());
++		}
++	}
++
+ 	private void cmdResume(String arg) throws NoSystemException {
+ 		MSystem system = system();
+ 		if (arg.isEmpty()) {

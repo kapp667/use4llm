@@ -1,0 +1,1 @@
+--expect NONE --allow 'ERROR' --require 'depends on the duplicates of a collection that is not a set' --forbid 'WARN' --forbid 'SATISFIABLE'

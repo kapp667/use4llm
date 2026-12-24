@@ -1,0 +1,13 @@
+n=0 pc=Read,Read t=0,0
+n=0 pc=Read,Write t=0,0
+n=0 pc=Write,Read t=0,0
+n=0 pc=Write,Write t=0,0
+n=1 pc=Done,Done t=0,0
+n=1 pc=Done,Read t=0,0
+n=1 pc=Done,Write t=0,0
+n=1 pc=Done,Write t=0,1
+n=1 pc=Read,Done t=0,0
+n=1 pc=Write,Done t=0,0
+n=1 pc=Write,Done t=1,0
+n=2 pc=Done,Done t=0,1
+n=2 pc=Done,Done t=1,0

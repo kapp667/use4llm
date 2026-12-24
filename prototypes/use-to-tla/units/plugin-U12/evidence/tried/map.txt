@@ -1,0 +1,4 @@
+script.cmd> tla -check -tlc $SCRATCH/tla2tools.jar out
+script.cmd> 
+use> 
+exit(-q)=0

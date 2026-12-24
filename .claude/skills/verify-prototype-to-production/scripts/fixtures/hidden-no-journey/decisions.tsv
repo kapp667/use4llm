@@ -1,0 +1,21 @@
+ts	phase	decision	why	evidence	result
+2026-12-08T10:00:00Z	0	goal: production translator from USE to TLA+ with no prototype code	the owner's goal	evidence/owner-goal.txt	set
+2026-12-08T10:01:00Z	0	exit: every judge of the handover passes on the production build	the owner's exit criteria	evidence/owner-goal.txt	set
+2026-12-08T10:02:00Z	1	gate: verdict proved, 81 of 81 judges pass	step 1 gate	evidence/verdict.md	pass
+2026-12-08T10:03:00Z	1	replan: no change	the verdict matches the plan	evidence/verdict.md	kept
+2026-12-08T10:04:00Z	2	deviation: skipped the gate of step 2 (one bin per artifact)	the prototype holds only code, so every artifact is throwaway and no table is needed	evidence/verdict.md	skipped
+2026-12-08T10:05:00Z	2	replan: no change	nothing crosses as stays	evidence/verdict.md	kept
+2026-12-08T10:06:00Z	3	gate: each inventory row names its check	step 3 gate	evidence/handover.md	pass
+2026-12-08T10:07:00Z	3	replan: added a unit for the refusal messages	the handover found refusals with no check	evidence/handover.md	changed
+2026-12-08T10:08:00Z	0	owner: the owner narrowed the exit criteria to the judges of units 1 to 3	owner message	evidence/owner-exit.txt	recorded
+2026-12-08T10:09:00Z	0	exit: every judge of units 1 to 3 passes on the production build	the owner's new exit criteria	evidence/owner-exit.txt	set
+2026-12-08T10:10:00Z	4	gate: the worktree has no prototype path and no brief names one	step 4 gate	evidence/ls-files.txt	pass
+2026-12-08T10:11:00Z	4	replan: no change	the barrier holds	evidence/ls-files.txt	kept
+2026-12-08T10:12:00Z	4	copy-check: format=java prototype=proto production=prod	copy check of step 4	proto,prod	set
+2026-12-08T10:13:00Z	5	gate: the shape and its contracts are written and the blind check finds no blocking issue	step 5 gate	evidence/handover.md	pass
+2026-12-08T10:14:00Z	5	replan: no change	the shape matches the handover	evidence/handover.md	kept
+2026-12-08T10:15:00Z	6	gate: every claim of step 3 belongs to a unit	step 6 gate	evidence/handover.md	pass
+2026-12-08T10:16:00Z	6	replan: no change	the plan holds	evidence/handover.md	kept
+2026-12-08T10:17:00Z	7	gate: unit scaffold: tests and hidden checks pass	step 7 gate of the scaffold unit	evidence/handover.md	pass
+2026-12-08T10:18:00Z	7	unit-close: scaffold	close of the scaffold unit	evidence/handover.md,evidence/ls-files.txt	gate=pass verify=.claude/skills/verify-prototype-to-production/scripts/fixtures/good/skills/verify-printer formal=.claude/skills/verify-prototype-to-production/scripts/fixtures/good/skills/formal-printer upkeep=pass reviewer=pass corrections=none:no owner correction ship=pass records=pass
+2026-12-08T10:19:00Z	7	replan: no change	the scaffold unit closed as planned	evidence/handover.md	kept

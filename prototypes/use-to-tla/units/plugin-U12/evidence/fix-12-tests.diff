@@ -1,0 +1,788 @@
+diff --git a/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt b/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
+index f9456e15..c71464d3 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/check-stops-before-tlc/expected.txt
+@@ -2,7 +2,7 @@ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of
+ cmds.cmd> tla -check -tlc <tla2tools.jar> out
+ Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+ Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+-Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
++Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: a parameter of a settings step with no domain: loaded of Run::start is not lowered yet
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+diff --git a/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt b/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
+index f3fbf132..3516b00a 100644
+--- a/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
++++ b/.claude/skills/verify-tla-plugin/journeys/self-model-refused/expected.txt
+@@ -4,7 +4,7 @@ done
+ Model TlaPlugin (0 data types, 7 classes, 4 associations, 18 invariants, 6 operations, 5 pre-/postconditions, 0 state machines)
+ use> Error: tla: UNKNOWN_TYPE Component::mayUse: type Set(String) of Component::mayUse is not supported.
+ Error: tla: UNKNOWN_TYPE Component::effects: type Set(String) of Component::effects is not supported.
+-Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: parameters of Run::start is not lowered yet
++Error: tla: UNKNOWN_MODEL_ELEMENT Run::start: a parameter of a settings step with no domain: loaded of Run::start is not lowered yet
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_OnlyShellUsesPorts: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R2_NoOwnPort: expression ExpNavigation is not supported.
+ Error: tla: UNKNOWN_EXPRESSION Component::R3_NoCycle: expression ExpNavigation is not supported.
+diff --git a/build/baseline/entries/TlaPlugin.jar.txt b/build/baseline/entries/TlaPlugin.jar.txt
+index 3101fdde..f3cff681 100644
+--- a/build/baseline/entries/TlaPlugin.jar.txt
++++ b/build/baseline/entries/TlaPlugin.jar.txt
+@@ -60,6 +60,8 @@ org/tzi/use/tla/api/Ir$EnabledOf.class
+ org/tzi/use/tla/api/Ir$End.class
+ org/tzi/use/tla/api/Ir$ExistsObj.class
+ org/tzi/use/tla/api/Ir$Expr.class
++org/tzi/use/tla/api/Ir$Field.class
++org/tzi/use/tla/api/Ir$FieldRead.class
+ org/tzi/use/tla/api/Ir$Filter.class
+ org/tzi/use/tla/api/Ir$FirstMatch.class
+ org/tzi/use/tla/api/Ir$ForAllObj.class
+@@ -78,6 +80,9 @@ org/tzi/use/tla/api/Ir$LabelRef.class
+ org/tzi/use/tla/api/Ir$Let.class
+ org/tzi/use/tla/api/Ir$LinkInsert.class
+ org/tzi/use/tla/api/Ir$LocalRef.class
++org/tzi/use/tla/api/Ir$MapLit.class
++org/tzi/use/tla/api/Ir$MapPut.class
++org/tzi/use/tla/api/Ir$MapT.class
+ org/tzi/use/tla/api/Ir$Mapped.class
+ org/tzi/use/tla/api/Ir$Model.class
+ org/tzi/use/tla/api/Ir$Multiplicity.class
+@@ -93,6 +98,7 @@ org/tzi/use/tla/api/Ir$QuantKind.class
+ org/tzi/use/tla/api/Ir$Query.class
+ org/tzi/use/tla/api/Ir$QueryCall.class
+ org/tzi/use/tla/api/Ir$Range.class
++org/tzi/use/tla/api/Ir$RecordLit.class
+ org/tzi/use/tla/api/Ir$Refinement.class
+ org/tzi/use/tla/api/Ir$SeqLit.class
+ org/tzi/use/tla/api/Ir$SeqT.class
+@@ -102,11 +108,14 @@ org/tzi/use/tla/api/Ir$SetMap.class
+ org/tzi/use/tla/api/Ir$SetOp.class
+ org/tzi/use/tla/api/Ir$SetT.class
+ org/tzi/use/tla/api/Ir$Skip.class
++org/tzi/use/tla/api/Ir$SortBy.class
+ org/tzi/use/tla/api/Ir$StateShape.class
+ org/tzi/use/tla/api/Ir$Step.class
+ org/tzi/use/tla/api/Ir$Stmt.class
+ org/tzi/use/tla/api/Ir$StrLit.class
+ org/tzi/use/tla/api/Ir$StrT.class
++org/tzi/use/tla/api/Ir$SubSeq.class
++org/tzi/use/tla/api/Ir$TupleT.class
+ org/tzi/use/tla/api/Ir$TypeTag.class
+ org/tzi/use/tla/api/Ir$Unary.class
+ org/tzi/use/tla/api/Ir$UnaryOp.class
+diff --git a/build/model.toml b/build/model.toml
+index 7d48c8ec..c87a1d34 100644
+--- a/build/model.toml
++++ b/build/model.toml
+@@ -53,7 +53,7 @@ deps = [{ "dep" = "//use-core", "scope" = "provided" }, { "dep" = "//use-gui", "
+ classpath = { "runtime" = [], "test" = ["com.dlsc.formsfx:formsfx-core:11.3.2", "com.fasterxml.jackson.core:jackson-annotations:2.14.2", "com.fasterxml.jackson.core:jackson-core:2.14.2", "com.fasterxml.jackson.core:jackson-databind:2.14.2", "com.github.almasb:fxgl-core:21.1", "com.github.almasb:fxgl-entity:21.1", "com.github.almasb:fxgl-gameplay:21.1", "com.github.almasb:fxgl-io:21.1", "com.github.almasb:fxgl-scene:21.1", "com.github.almasb:fxgl:21.1", "com.gluonhq.attach:audio:4.0.17", "com.gluonhq.attach:lifecycle:4.0.17", "com.gluonhq.attach:storage:4.0.17", "com.gluonhq.attach:util:4.0.17", "com.google.errorprone:error_prone_annotations:2.41.0", "com.google.guava:failureaccess:1.0.3", "com.google.guava:guava:33.5.0-jre", "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava", "com.google.j2objc:j2objc-annotations:3.1", "com.googlecode.combinatoricslib:combinatoricslib:2.3", "com.itextpdf:itextpdf:5.5.13.3", "com.tngtech.archunit:archunit:1.3.0", "com.ximpleware:vtd-xml:2.13.4", "eu.hansolo:tilesfx:11.48", "jline:jline:2.14.6", "net.synedra:validatorfx:0.2.1", "org.antlr:antlr-runtime:3.5.3", "org.apiguardian:apiguardian-api:1.1.2", "org.controlsfx:controlsfx:11.1.1", "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.10", "org.jetbrains.kotlin:kotlin-stdlib:1.8.10", "org.jetbrains:annotations:13.0", "org.jruby:jruby-core:9.3.1.0", "org.jspecify:jspecify:1.0.0", "org.junit.jupiter:junit-jupiter-api:5.11.4", "org.junit.jupiter:junit-jupiter-engine:5.11.4", "org.junit.jupiter:junit-jupiter-params:5.11.4", "org.junit.jupiter:junit-jupiter:5.11.4", "org.junit.platform:junit-platform-commons:1.11.4", "org.junit.platform:junit-platform-engine:1.11.4", "org.kordamp.bootstrapfx:bootstrapfx-core:0.4.0", "org.kordamp.desktoppanefx:desktoppanefx-core:0.15.0", "org.kordamp.ikonli:ikonli-core:12.3.0", "org.kordamp.ikonli:ikonli-javafx:12.3.0", "org.kordamp.ikonli:ikonli-materialdesign-pack:12.0.0", "org.openjfx:javafx-base:21.0.5", "org.openjfx:javafx-controls:21.0.5", "org.openjfx:javafx-fxml:21.0.5", "org.openjfx:javafx-graphics:21.0.5", "org.openjfx:javafx-media:21.0.5", "org.openjfx:javafx-swing:21.0.5", "org.openjfx:javafx-web:21.0.5", "org.opentest4j:opentest4j:1.3.0", "org.slf4j:slf4j-api:2.0.12", "org.tzi.use:use-core:7.5.0", "org.tzi.use:use-gui:7.5.0", "xerces:xercesImpl:2.12.2"] }
+ javac = { "errorprone" = true, "ep_flags" = ["-XepOpt:CheckReturnValue:Packages=org.tzi.use.tla", "-Xep:CheckReturnValue:ERROR", "-Xep:UnusedVariable:ERROR"], "ep_path" = ["com.google.errorprone:error_prone_core", "io.github.eisop:dataflow-errorprone"], "lint_werror" = true, "processors" = [], "proc_none" = false }
+ sources = { "main" = ["src/main/java/**/*.java"], "test" = ["src/test/java/**/*.java", "src/test/fixtures/java/**/*.java"], "it" = [], "resources" = ["useplugin.xml"], "antlr3" = [] }
+-tests = { "unit" = { "size" = "small", "includes" = ["**/DriftTest.java"], "excludes" = [], "workdir" = "", "sysprops" = { "tla.use.home" = "@runfiles/use-assembly/use_home", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "size" = "small", "sizes" = { "org.tzi.use.tla.harness.CallRecordClaimsTest" = "medium", "org.tzi.use.tla.harness.ChoiceClaimsTest" = "medium", "org.tzi.use.tla.harness.ClaimHarnessTest" = "medium", "org.tzi.use.tla.harness.EnabledClaimsTest" = "medium", "org.tzi.use.tla.harness.ExprClaimsTest" = "medium", "org.tzi.use.tla.harness.ExprRefusalsTest" = "medium", "org.tzi.use.tla.harness.LivenessClaimsTest" = "medium", "org.tzi.use.tla.harness.ProcedureClaimsTest" = "medium", "org.tzi.use.tla.harness.ProcessClaimsTest" = "medium", "org.tzi.use.tla.harness.RefinesClaimsTest" = "medium", "org.tzi.use.tla.harness.StepClaimsTest" = "medium", "org.tzi.use.tla.shell.LivenessShellTest" = "medium" }, "includes" = ["**/*Test.java"], "excludes" = ["**/DriftTest.java"], "workdir" = "", "sysprops" = { "tla.use.home" = "@runfiles/use-assembly/use_home", "tla.plugin.jar" = "@runfiles/use-assembly/use_home/lib/plugins/TlaPlugin.jar", "tla.tlc.jar" = "target/tla/tla2tools.jar", "tla.work" = "target/work-${surefire.forkNumber}", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
++tests = { "unit" = { "size" = "small", "includes" = ["**/DriftTest.java"], "excludes" = [], "workdir" = "", "sysprops" = { "tla.use.home" = "@runfiles/use-assembly/use_home", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } }, "it" = { "size" = "small", "sizes" = { "org.tzi.use.tla.harness.CallRecordClaimsTest" = "medium", "org.tzi.use.tla.harness.ChoiceClaimsTest" = "medium", "org.tzi.use.tla.harness.ClaimHarnessTest" = "medium", "org.tzi.use.tla.harness.CollectionClaimsTest" = "medium", "org.tzi.use.tla.harness.EnabledClaimsTest" = "medium", "org.tzi.use.tla.harness.ExprClaimsTest" = "medium", "org.tzi.use.tla.harness.ExprRefusalsTest" = "medium", "org.tzi.use.tla.harness.LivenessClaimsTest" = "medium", "org.tzi.use.tla.harness.ProcedureClaimsTest" = "medium", "org.tzi.use.tla.harness.ProcessClaimsTest" = "medium", "org.tzi.use.tla.harness.RefinesClaimsTest" = "medium", "org.tzi.use.tla.harness.StepClaimsTest" = "medium", "org.tzi.use.tla.shell.LivenessShellTest" = "medium" }, "includes" = ["**/*Test.java"], "excludes" = ["**/DriftTest.java"], "workdir" = "", "sysprops" = { "tla.use.home" = "@runfiles/use-assembly/use_home", "tla.plugin.jar" = "@runfiles/use-assembly/use_home/lib/plugins/TlaPlugin.jar", "tla.tlc.jar" = "target/tla/tla2tools.jar", "tla.work" = "target/work-${surefire.forkNumber}", "tla.plan" = "../../p2p/tla-plugin/plan.md", "tla.handover" = "../../p2p/tla-plugin/handover", "tla.model" = "model" }, "jvm_args" = [], "env" = { "TMPDIR" = "target", "MV_CACHE" = "target/mv-cache", "PYTHONDONTWRITEBYTECODE" = "1" } } }
+ jpms = false
+ checkstyle = "checkstyle.xml"
+ gate = "gate.sh"
+diff --git a/plugins/TlaPlugin/BUILD.bazel b/plugins/TlaPlugin/BUILD.bazel
+index eebd4c9b..f2976616 100644
+--- a/plugins/TlaPlugin/BUILD.bazel
++++ b/plugins/TlaPlugin/BUILD.bazel
+@@ -850,6 +850,50 @@ junit5_test(
+     ],
+ )
+ 
++junit5_test(
++    name = "it_CollectionClaimsTest",
++    test_lib = ":test_lib",
++    test_class = "org.tzi.use.tla.harness.CollectionClaimsTest",
++    console = "@m2_tla//:org_junit_platform_junit_platform_console_standalone",
++    sysprops = {
++        "java.io.tmpdir": "$TEST_TMPDIR",
++        "java.util.prefs.userRoot": "$TEST_TMPDIR",
++        "tla.use.home": "$TEST_SRCDIR/_main/use-assembly/use_home",
++        "tla.plugin.jar": "$TEST_SRCDIR/_main/use-assembly/use_home/lib/plugins/TlaPlugin.jar",
++        "tla.tlc.jar": "$TEST_SRCDIR/$DOWNLOAD_TLA2TOOLS",
++        "tla.work": "$TEST_TMPDIR/work",
++        "tla.plan": "$TEST_SRCDIR/_main/p2p/tla-plugin/plan.md",
++        "tla.handover": "$TEST_SRCDIR/_main/p2p/tla-plugin/handover",
++        "tla.model": "$TEST_SRCDIR/_main/plugins/TlaPlugin/model",
++    },
++    env = {
++        "TMPDIR": "$TEST_TMPDIR",
++        "MV_CACHE": "$TEST_TMPDIR/mv-cache",
++        "PYTHONDONTWRITEBYTECODE": "1",
++    },
++    downloads = {
++        "DOWNLOAD_TLA2TOOLS": "tla2tools",
++    },
++    inputs = glob([
++    "model/**",
++    "src/**",
++    "useplugin.xml",
++]) + [
++    "//use-assembly:use_home",
++    "//p2p:tla-plugin/plan.md",
++    "//p2p:tla-plugin_handover",
++],
++    runtime_deps = [
++        "//use-core:use-core",
++        "//use-gui:use-gui",
++    ],
++    workdir = "plugins/TlaPlugin",
++    size = "medium",
++    tags = [
++        "gate-pr",
++    ],
++)
++
+ junit5_test(
+     name = "it_CoverageTest",
+     test_lib = ":test_lib",
+@@ -2100,6 +2144,7 @@ test_suite(
+         ":it_ChoiceRefusalsTest",
+         ":it_ClaimHarnessTest",
+         ":it_CloneCheckTest",
++        ":it_CollectionClaimsTest",
+         ":it_CoverageTest",
+         ":it_EnabledClaimsTest",
+         ":it_EnabledRefusalsTest",
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+index 3f5667cf..35165d02 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/AllClaims.java
+@@ -2,7 +2,7 @@ package org.tzi.use.tla.harness;
+ 
+ import java.util.function.Function;
+ 
+-/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures), of U9 (refinement), of U10 (ENABLED) and of U11 (expressions). */
++/** The live claims of U1 (refusals of the read stage), of U3 (settings steps) of U4 (fairness and liveness) of U5 (labelled bodies and await) of U6 (processes) of U7 (choice), of U8 (procedures), of U9 (refinement), of U10 (ENABLED) of U11 (expressions) and of U12 (collections and limits). */
+ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefusalClaims u1 = new RefusalClaims();
+ 	private final StepClaims u3 = new StepClaims();
+@@ -14,6 +14,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 	private final RefinesClaims u9 = new RefinesClaims();
+ 	private final EnabledClaims u10 = new EnabledClaims();
+ 	private final ExprClaims u11 = new ExprClaims();
++	private final CollectionClaims u12 = new CollectionClaims();
+ 
+ 	@Override
+ 	public LiveClaim apply(CoverageRow row) {
+@@ -27,6 +28,7 @@ public final class AllClaims implements Function<CoverageRow, LiveClaim> {
+ 			case 9 -> u9.apply(row);
+ 			case 10 -> u10.apply(row);
+ 			case 11 -> u11.apply(row);
++			case 12 -> u12.apply(row);
+ 			default -> u1.apply(row);
+ 		};
+ 	}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+index 54fe3103..966af8bb 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/ClaimHarnessTest.java
+@@ -65,7 +65,7 @@ class ClaimHarnessTest {
+ 	void H12_theRunWritesTheGateLineToTheWorkFolder() throws IOException {
+ 		Summary summary = ClaimHarness.run(ROWS, CLOSED, new AllClaims());
+ 		ClaimHarness.write(summary, Env.work());
+-		assertEquals("claims live=62 pending=14 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
++		assertEquals("claims live=72 pending=4 failed=0 surviving-mutants=0\n", Files.readString(Env.work().resolve("claims.txt")));
+ 		assertTrue(summary.ok());
+ 	}
+ }
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionChanges.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionChanges.java
+new file mode 100644
+index 00000000..11393ffb
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionChanges.java
+@@ -0,0 +1,81 @@
++package org.tzi.use.tla.harness;
++
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.Module;
++import org.tzi.use.tla.read.NoConstants;
++
++/**
++ * The broken variants of the U12 claims. A model edit gives the value that a plugin with the defect would compute; a spec edit
++ * changes one prelude guard. Each variant keeps TLC running to a verdict, so a kill is a wrong verdict, never a TLC error. An edit
++ * that leaves its text unchanged fails and names the mutation.
++ */
++public final class CollectionChanges {
++	private CollectionChanges() {
++	}
++
++	private static ProgramChange modelEdit(String mutation, String model, String from, String to) {
++		String text = ClaimModels.edit(mutation, ClaimModels.handoverText(model), from, to);
++		return new ProgramChange(program -> StepRun.planOf(ClaimModels.lowered(text, new NoConstants())));
++	}
++
++	private static SpecChange specEdit(String mutation, String from, String to) {
++		return new SpecChange(spec -> {
++			String tla = spec.main().tla();
++			String edited = tla.replace(from, to);
++			if (edited.equals(tla)) {
++				throw new IllegalStateException("mutation " + mutation + " leaves the spec unchanged: no " + from);
++			}
++			return new GeneratedSpec(new Module(spec.main().name(), edited), spec.atomic(), spec.cfg());
++		});
++	}
++
++	/** subSequence accepts an upper bound one past the end: beyondEnd reads a defined Sequence. */
++	public static ProgramChange subSeqPastEnd() {
++		return modelEdit("SubSeqPastEnd", "a/s1.use", "subSequence(2, 4)->isUndefined()", "subSequence(2, 3)->isUndefined()");
++	}
++
++	/** product swaps first and second: productHas fails. */
++	public static ProgramChange productSwapped() {
++		return modelEdit("ProductSwapped", "a/s2.use", "includes(Tuple{first=2, second=3})", "includes(Tuple{first=3, second=2})");
++	}
++
++	/** Bag union is set union: bagUnion counts 1. */
++	public static ProgramChange bagUnionAsSet() {
++		return modelEdit("BagUnionAsSet", "a/s3.use", "inv bagUnion: Bag{1}->union(Bag{1})", "inv bagUnion: Set{1}->union(Set{1})");
++	}
++
++	/** powerset drops the empty set: sizeEmpty and hasEmpty fail. */
++	public static SpecChange powersetDropsEmpty() {
++		return specEdit("PowersetDropsEmpty", "ELSE SUBSET S\n", "ELSE {x__ \\in SUBSET S : x__ # {}}\n");
++	}
++
++	/** powerset has no size guard: TLC computes 2^17 subsets and big holds. */
++	public static SpecChange powersetUnguarded() {
++		return specEdit("PowersetUnguarded", "IF Cardinality(S) > 16 THEN", "IF FALSE THEN");
++	}
++
++	/** put drops the old keys: pc reaches 6 values, and keyOne fails. */
++	public static ProgramChange putDropsOldKeys() {
++		return modelEdit("PutDropsOldKeys", "a/map.use", "self.pc := self.pc->put(k, v)", "self.pc := Map{k |-> v}");
++	}
++
++	/** get on a missing key gives a value instead of Undef: missing fails. */
++	public static SpecChange getMissingDefined() {
++		return specEdit("GetMissingDefined", "m[k] ELSE Undef", "m[k] ELSE \"a\"");
++	}
++
++	/** The function set misses one map: member fails or pc reaches 3 maps. */
++	public static SpecChange funSetMissesOne() {
++		return specEdit("FunSetMissesOne", "ELSE [S -> T]\n", "ELSE [S -> T] \\ {CHOOSE f \\in [S -> T] : TRUE}\n");
++	}
++
++	/** An undefined element is kept as a value: funUndef fails. */
++	public static SpecChange funUndefKept() {
++		return specEdit("FunUndefKept", "IF Undef \\in S \\/ Undef \\in T THEN Undef ELSE ", "");
++	}
++
++	/** functions has no size guard: TLC enumerates 66049 maps and funBig holds. */
++	public static SpecChange functionsUnguarded() {
++		return specEdit("FunctionsUnguarded", "IF FunsOver(Cardinality(S), Cardinality(T)) THEN", "IF FALSE THEN");
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaims.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaims.java
+new file mode 100644
+index 00000000..415fe887
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaims.java
+@@ -0,0 +1,88 @@
++package org.tzi.use.tla.harness;
++
++import java.util.Optional;
++import java.util.function.Function;
++import java.util.regex.Pattern;
++import org.tzi.use.tla.api.EvaluationError;
++import org.tzi.use.tla.api.GeneratedSpec;
++import org.tzi.use.tla.api.InvariantViolated;
++import org.tzi.use.tla.api.LoweredModel;
++import org.tzi.use.tla.api.NoError;
++import org.tzi.use.tla.api.TlcVerdict;
++import org.tzi.use.tla.read.NoConstants;
++
++/**
++ * The 10 live claims of U12. A proved claim holds when TLC finds no error with the claim's count of distinct states on its
++ * handover model, and finds the claim's invariant violated on a copy where it is negated. a-18 holds when TLC finds firstA
++ * violated and, without firstA, 4 distinct states. a-13 and a-20 hold when TLC stops with USE's own limit message. A stage that
++ * refuses and a TLC that fails fail the run with their text: they never kill a mutant.
++ */
++public final class CollectionClaims implements Function<CoverageRow, LiveClaim> {
++	/** USE's message for powerset() past its limit (StandardOperationsSet), which the guard repeats. */
++	public static final String POWERSET_LIMIT = "powerset() of a set with 17 elements would have 2^17 elements; the limit is 16 elements.";
++	/** USE's message for functions() past its limit, which the guard repeats. */
++	public static final String FUNCTIONS_LIMIT = "functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements;"
++			+ " the limit is 65536 elements.";
++
++	@Override
++	public LiveClaim apply(CoverageRow row) {
++		String id = row.id().value();
++		return mutant -> switch (id) {
++			case "a-9" -> holds("a/s1.use", 2, "beyondEnd", mutant);
++			case "a-10" -> holds("a/s2.use", 4, "productHas", mutant);
++			case "a-11" -> holds("a/s3.use", 4, "bagUnion", mutant);
++			case "a-12" -> holds("a/powerset.use", 2, "sizeEmpty", mutant);
++			case "a-13" -> stopsWith("a/powerset-limit.use", POWERSET_LIMIT, mutant);
++			case "a-15" -> holds("a/map.use", 12, "literal", mutant);
++			case "a-16" -> holds("a/map.use", 12, "missing", mutant);
++			case "a-18" -> funSet(mutant);
++			case "a-19" -> holds("a/funundef.use", 2, "funUndef", mutant);
++			case "a-20" -> stopsWith("a/funbig.use", FUNCTIONS_LIMIT, mutant);
++			default -> throw new IllegalStateException("no scenario for " + id);
++		};
++	}
++
++	private static LoweredModel lowered(String text) {
++		return ClaimModels.lowered(text, new NoConstants());
++	}
++
++	/** The model text with the invariant negated: not (body). */
++	public static String negated(String model, String invariant) {
++		String text = ClaimModels.handoverText(model);
++		String edited = Pattern.compile("(?m)^(  inv " + invariant + ": )(.*)$").matcher(text).replaceFirst(m -> m.group(1) + "not (" + m.group(2) + ")");
++		if (edited.equals(text)) {
++			throw new IllegalStateException("no invariant " + invariant + " in " + model);
++		}
++		return edited;
++	}
++
++	private static boolean holds(String model, int distinct, String negated, Optional<Mutation> mutant) {
++		TlcVerdict verdict = StepRun.checked(lowered(ClaimModels.handoverText(model)), mutant);
++		boolean clean = verdict instanceof NoError ok && ok.distinct() == distinct;
++		if (!clean || mutant.isPresent()) {
++			return clean;
++		}
++		return StepRun.checked(lowered(negated(model, negated)), Optional.empty()) instanceof InvariantViolated v && v.name().equals(negated);
++	}
++
++	private static boolean stopsWith(String model, String message, Optional<Mutation> mutant) {
++		return StepRun.checked(lowered(ClaimModels.handoverText(model)), mutant) instanceof EvaluationError e && e.message().equals(message);
++	}
++
++	/** firstA is violated, and the spec without INVARIANT firstA reaches 4 distinct states, the 4 maps of FunSet.tla. */
++	private static boolean funSet(Optional<Mutation> mutant) {
++		LoweredModel model = lowered(ClaimModels.handoverText("a/funset.use"));
++		if (!(StepRun.checked(model, mutant) instanceof InvariantViolated v && v.name().equals("firstA"))) {
++			return false;
++		}
++		GeneratedSpec spec = StepRun.emit(model, mutant).orElseThrow(() -> new AssertionError("a stage refused funset.use"));
++		String cfg = spec.cfg().replace("INVARIANT firstA\n", "");
++		if (cfg.equals(spec.cfg())) {
++			throw new IllegalStateException("no line INVARIANT firstA in the cfg of funset.use");
++		}
++		GeneratedSpec withoutFirstA = new GeneratedSpec(spec.main(), spec.atomic(), cfg);
++		TlcVerdict verdict = StepRun.tlc(mutant.isPresent() ? StepRun.bounded(withoutFirstA) : withoutFirstA)
++				.orElseThrow(() -> new AssertionError("TLC failed on funset.use without firstA"));
++		return verdict instanceof NoError ok && ok.distinct() == 4;
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java
+new file mode 100644
+index 00000000..f1da28ca
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CollectionClaimsTest.java
+@@ -0,0 +1,116 @@
++package org.tzi.use.tla.harness;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++import java.io.IOException;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.List;
++import java.util.Optional;
++import java.util.Set;
++import java.util.stream.Stream;
++import org.junit.jupiter.api.Test;
++import org.tzi.use.tla.support.Env;
++import org.tzi.use.tla.support.UseShell;
++
++/**
++ * Claims a-9 to a-20 of the U12 spec: each live claim holds on the plugin and fails on its mutant. The limits a-13 and a-20
++ * print USE's own limit message through the shell. A settings step with a Map parameter is refused in the command's output, and
++ * USE's parser refuses a Map comprehension before the plugin runs.
++ */
++class CollectionClaimsTest {
++	private static final List<CoverageRow> ROWS = ClaimParser.parse(Env.resource("coverage.tsv"));
++	private static final Set<UnitId> CLOSED = ClaimParser.closedUnits(Env.resource("closed-units.txt"));
++
++	private static void assertClaimKillsItsMutant(String id, String mutation) {
++		CoverageRow row = ROWS.stream().filter(r -> r.id().value().equals(id)).findFirst().orElseThrow();
++		assertTrue(CoverageCheck.isLive(row, CLOSED), id + " is live");
++		assertEquals(mutation, row.mutation().orElseThrow(), id + " names its mutant");
++		LiveClaim claim = new AllClaims().apply(row);
++		assertTrue(claim.holds(Optional.empty()), id + " holds on the plugin");
++		assertFalse(claim.holds(Optional.of(ClaimHarness.mutation(mutation))), id + " fails on " + mutation);
++	}
++
++	/** The Error lines of tla -check, with exit code 2 under -q. The spec and cfg stay in out/, as after any TLC verdict. */
++	private static List<String> checkStops(Path model) throws IOException {
++		Path cwd = Env.tempDir("u12-check");
++		String command = "tla -check -tlc " + Env.tlcJar() + " out";
++		var run = UseShell.run(cwd, Optional.of(model), false, command);
++		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-check-q"), model, command), run.transcript());
++		try (Stream<Path> files = Files.exists(cwd.resolve("out")) ? Files.list(cwd.resolve("out")) : Stream.<Path>empty()) {
++			assertEquals(2, files.count(), run.transcript());
++		}
++		return run.matching("Error: tla:");
++	}
++
++	@Test
++	void a9_subSequenceUnionAndStableSortedByEqualUse() {
++		assertClaimKillsItsMutant("a-9", "SubSeqPastEnd");
++	}
++
++	@Test
++	void a10_tuplesAreRecordsAndProductIsARecordSet() {
++		assertClaimKillsItsMutant("a-10", "ProductSwapped");
++	}
++
++	@Test
++	void a11_flattenIntegerPowAndBagsEqualUse() {
++		assertClaimKillsItsMutant("a-11", "BagUnionAsSet");
++	}
++
++	@Test
++	void a12_powersetUpToItsLimitEqualsUse() {
++		assertClaimKillsItsMutant("a-12", "PowersetDropsEmpty");
++	}
++
++	@Test
++	void a13_powersetPastItsLimitStopsTlcWithUsesMessage() throws IOException {
++		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + CollectionClaims.POWERSET_LIMIT), checkStops(Env.model("a/powerset-limit.use")));
++		assertClaimKillsItsMutant("a-13", "PowersetUnguarded");
++	}
++
++	@Test
++	void a15_aMapAttributeReachesTwelveValues() {
++		assertClaimKillsItsMutant("a-15", "PutDropsOldKeys");
++	}
++
++	@Test
++	void a16_getOnAMissingKeyIsUndefined() {
++		assertClaimKillsItsMutant("a-16", "GetMissingDefined");
++	}
++
++	@Test
++	void a18_aFunctionSetHoldsItsFourMaps() {
++		assertClaimKillsItsMutant("a-18", "FunSetMissesOne");
++	}
++
++	@Test
++	void a19_aFunctionSetOverAnUndefinedElementIsUndefined() {
++		assertClaimKillsItsMutant("a-19", "FunUndefKept");
++	}
++
++	@Test
++	void a20_functionsPastItsLimitStopsTlcWithUsesMessage() throws IOException {
++		assertEquals(List.of("Error: tla: EVALUATION_ERROR " + CollectionClaims.FUNCTIONS_LIMIT), checkStops(Env.model("a/funbig.use")));
++		assertClaimKillsItsMutant("a-20", "FunctionsUnguarded");
++	}
++
++	@Test
++	void aMapParameterIsRefusedInTheCommandsOutput() throws IOException {
++		Path model = ChoiceJudges.modelFile("models/mapparam.use");
++		var run = UseShell.run(Env.tempDir("u12-map-param"), Optional.of(model), false, "tla out");
++		assertEquals(List.of("Error: tla: MAP_PARAMETER C::put: settings step with Map parameter 'm' has no finite domain"),
++				run.matching("Error: tla:"), run.transcript());
++		assertEquals(2, UseShell.exitCode(Env.tempDir("u12-map-param-q"), model, "tla out"));
++	}
++
++	@Test
++	void aMapComprehensionIsRefusedByUsesParser() throws IOException {
++		Path model = ChoiceJudges.modelFile("models/mapcomp.use");
++		var run = UseShell.run(Env.tempDir("u12-map-comp"), Optional.of(model), false, "tla out");
++		assertTrue(run.transcript().contains("mapcomp.use:line 13:18 no viable alternative at input 'in'"), run.transcript());
++		assertEquals(List.of(), run.matching("tla:"), run.transcript());
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+index 081084cc..5fb93bd2 100644
+--- a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/CoverageTest.java
+@@ -66,8 +66,8 @@ class CoverageTest {
+ 	void H2_sixtyTwoRowsAreLiveAndFourteenArePending() {
+ 		List<CoverageRow> rows = ClaimParser.parse(COVERAGE);
+ 		Set<String> live = rows.stream().filter(r -> CoverageCheck.isLive(r, CLOSED)).map(r -> r.id().value()).collect(Collectors.toSet());
+-		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1"), live);
+-		assertEquals(14, rows.size() - live.size());
++		assertEquals(Set.of("a-17", "b-7", "b-3", "b-4", "b-5", "b-12", "b-13", "b-14", "b-15", "b-16", "b-29", "b-33", "b-34", "b-36", "b-21", "b-22", "b-23", "b-30", "b-32", "b-19", "b-20", "b-38", "b-39", "b-43", "b-44", "b-45", "b-46", "b-48", "b-17", "b-18", "b-24", "b-47", "b-50", "b-51", "b-52", "b-53", "b-54", "b-55", "b-57", "b-58", "a-14", "b-41", "n-2", "b-8", "b-9", "b-11", "b-60", "b-62", "a-1", "a-2", "a-3", "a-4", "a-5", "a-6", "a-7", "a-8", "a-21", "a-22", "a-23", "b-1", "b-2", "n-1", "a-9", "a-10", "a-11", "a-12", "a-13", "a-15", "a-16", "a-18", "a-19", "a-20"), live);
++		assertEquals(4, rows.size() - live.size());
+ 		for (CoverageRow row : rows) {
+ 			if (live.contains(row.id().value())) {
+ 				assertTrue(row.mutation().isPresent(), row.id().value());
+@@ -119,11 +119,11 @@ class CoverageTest {
+ 	}
+ 
+ 	@Test
+-	void H7_closingU13WithAPendingRowFails() throws IOException {
++	void H7_closingU13BeforeItsRowsHaveMutationsFails() throws IOException {
+ 		Set<UnitId> closed = new LinkedHashSet<>(CLOSED);
+ 		closed.add(new UnitId(13));
+ 		var problems = CoverageCheck.problems(ClaimParser.parse(COVERAGE), claimIds(), closed);
+-		assertTrue(problems.stream().anyMatch(p -> p.contains("U13")), problems.toString());
++		assertTrue(problems.contains("live row b-25 has no mutation"), problems.toString());
+ 	}
+ 
+ 	@Test
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/BagUnionAsSet.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/BagUnionAsSet.java
+new file mode 100644
+index 00000000..b7fbf217
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/BagUnionAsSet.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-11: Bag union is set union. */
++public final class BagUnionAsSet {
++	public static final Mutation MUTATION = CollectionChanges.bagUnionAsSet();
++
++	private BagUnionAsSet() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunSetMissesOne.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunSetMissesOne.java
+new file mode 100644
+index 00000000..5f76e652
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunSetMissesOne.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-18: the function set misses one map. */
++public final class FunSetMissesOne {
++	public static final Mutation MUTATION = CollectionChanges.funSetMissesOne();
++
++	private FunSetMissesOne() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunUndefKept.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunUndefKept.java
+new file mode 100644
+index 00000000..eed54204
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunUndefKept.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-19: an undefined element is kept as a value. */
++public final class FunUndefKept {
++	public static final Mutation MUTATION = CollectionChanges.funUndefKept();
++
++	private FunUndefKept() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunctionsUnguarded.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunctionsUnguarded.java
+new file mode 100644
+index 00000000..b108564c
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/FunctionsUnguarded.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-20: functions has no size guard. */
++public final class FunctionsUnguarded {
++	public static final Mutation MUTATION = CollectionChanges.functionsUnguarded();
++
++	private FunctionsUnguarded() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/GetMissingDefined.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/GetMissingDefined.java
+new file mode 100644
+index 00000000..8bb1dc4e
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/GetMissingDefined.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-16: get on a missing key gives a value. */
++public final class GetMissingDefined {
++	public static final Mutation MUTATION = CollectionChanges.getMissingDefined();
++
++	private GetMissingDefined() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetDropsEmpty.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetDropsEmpty.java
+new file mode 100644
+index 00000000..ae16b0fc
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetDropsEmpty.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-12: powerset drops the empty set. */
++public final class PowersetDropsEmpty {
++	public static final Mutation MUTATION = CollectionChanges.powersetDropsEmpty();
++
++	private PowersetDropsEmpty() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetUnguarded.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetUnguarded.java
+new file mode 100644
+index 00000000..71e105b6
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PowersetUnguarded.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-13: powerset has no size guard. */
++public final class PowersetUnguarded {
++	public static final Mutation MUTATION = CollectionChanges.powersetUnguarded();
++
++	private PowersetUnguarded() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ProductSwapped.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ProductSwapped.java
+new file mode 100644
+index 00000000..bdfe9edc
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/ProductSwapped.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-10: product swaps first and second. */
++public final class ProductSwapped {
++	public static final Mutation MUTATION = CollectionChanges.productSwapped();
++
++	private ProductSwapped() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PutDropsOldKeys.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PutDropsOldKeys.java
+new file mode 100644
+index 00000000..651d191f
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/PutDropsOldKeys.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-15: put drops the old keys. */
++public final class PutDropsOldKeys {
++	public static final Mutation MUTATION = CollectionChanges.putDropsOldKeys();
++
++	private PutDropsOldKeys() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/SubSeqPastEnd.java b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/SubSeqPastEnd.java
+new file mode 100644
+index 00000000..90acf216
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/java/org/tzi/use/tla/harness/mutations/SubSeqPastEnd.java
+@@ -0,0 +1,12 @@
++package org.tzi.use.tla.harness.mutations;
++
++import org.tzi.use.tla.harness.CollectionChanges;
++import org.tzi.use.tla.harness.Mutation;
++
++/** Claim a-9: subSequence accepts an upper bound one past the end. */
++public final class SubSeqPastEnd {
++	public static final Mutation MUTATION = CollectionChanges.subSeqPastEnd();
++
++	private SubSeqPastEnd() {
++	}
++}
+diff --git a/plugins/TlaPlugin/src/test/resources/closed-units.txt b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+index 7a0f81c1..5585d7f2 100644
+--- a/plugins/TlaPlugin/src/test/resources/closed-units.txt
++++ b/plugins/TlaPlugin/src/test/resources/closed-units.txt
+@@ -9,3 +9,4 @@ U8
+ U9
+ U10
+ U11
++U12
+diff --git a/plugins/TlaPlugin/src/test/resources/coverage.tsv b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+index a7cbf5d6..6d54e4bf 100644
+--- a/plugins/TlaPlugin/src/test/resources/coverage.tsv
++++ b/plugins/TlaPlugin/src/test/resources/coverage.tsv
+@@ -7,18 +7,18 @@ a-5	PROVED	ExprLowering	U11	VerdictEquals	ConcatSwapped
+ a-6	PROVED	ExprLowering	U11	VerdictEquals	AnySeqLast	FirstMatch: any on a Sequence picks the first match
+ a-7	PROVED	ExprLowering,Prelude	U11	VerdictEquals	UndefIsZero	Undef
+ a-8	PROVED	StateLowering,BodyLowering	U11	VerdictEquals	UpdateResetsSeq	Attributes as functions, RECURSIVE query operators
+-a-9	PROVED	ExprLowering	U12	VerdictEquals	-	
+-a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	-	
+-a-11	PROVED	ExprLowering	U12	VerdictEquals	-	
+-a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Powerset
+-a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	-	Guard stops TLC above 16 elements, and the runner reports EvaluationError
++a-9	PROVED	ExprLowering	U12	VerdictEquals	SubSeqPastEnd	
++a-10	PROVED	ExprLowering	U12	ReachableValuesEqual(t)	ProductSwapped	
++a-11	PROVED	ExprLowering	U12	VerdictEquals	BagUnionAsSet	
++a-12	PROVED	ExprLowering,Prelude	U12	VerdictEquals	PowersetDropsEmpty	Powerset
++a-13	REFUSED	Prelude,TlcRunner	U12	Refused(POWERSET_LIMIT, -)	PowersetUnguarded	Guard stops TLC above 16 elements, and the runner reports EvaluationError
+ a-14	PROVED	ExprLowering,BodyLowering,Prelude	U7	ReachableValuesEqual(s, ok, n)	AnyOfZero	AnyOf, and Either and With in a process step
+-a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	-	MapLit, MapPut as :> and @@
+-a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	MapGet on a missing key is Undef
++a-15	PROVED	ExprLowering	U12	ReachableValuesEqual(pc)	PutDropsOldKeys	MapLit, MapPut as :> and @@
++a-16	PROVED	ExprLowering,Prelude	U12	VerdictEquals	GetMissingDefined	MapGet on a missing key is Undef
+ a-17	REFUSED	USE parser,SessionReader	U1	Refused(NO_MODEL, -)	DisableNoModel	USE refuses the model, and tla refuses with NO_MODEL
+-a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	-	FunctionSet
+-a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	-	Undefined element gives Undef
+-a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	-	Guard stops TLC past 65536 maps
++a-18	PROVED	ExprLowering,Prelude	U12	ReachableValuesEqual(pc without firstA)	FunSetMissesOne	FunctionSet
++a-19	PROVED	ExprLowering,Prelude	U12	VerdictEquals	FunUndefKept	Undefined element gives Undef
++a-20	REFUSED	Prelude,TlcRunner	U12	Refused(FUNCTIONS_LIMIT, -)	FunctionsUnguarded	Guard stops TLC past 65536 maps
+ a-21	REFUSED	StateLowering,ExprLowering	U11	Refused(REAL_TYPE, C::r)	DisableRealType	REAL_TYPE
+ a-22	REFUSED	ExprLowering	U11	Refused(BARE_POW, C::barePow)	DisableBarePow	BARE_POW
+ a-23	REFUSED	ExprLowering	U11	Refused(SORT_STRING_KEY, C::sortString)	DisableSortStringKey	SORT_STRING_KEY
+diff --git a/plugins/TlaPlugin/src/test/resources/models/mapcomp.use b/plugins/TlaPlugin/src/test/resources/models/mapcomp.use
+new file mode 100644
+index 00000000..42d8f55a
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/resources/models/mapcomp.use
+@@ -0,0 +1,13 @@
++-- A Map comprehension has no judge (2.21).
++@tla(invariants="every-state")
++model MapComp
++
++@tla(objects="1", step="new")
++class C
++attributes
++  n : Integer init: 0
++end
++
++constraints
++context C
++  inv comp: Map{p in Set{1, 2} | p * 2}->get(1) = 2
+diff --git a/plugins/TlaPlugin/src/test/resources/models/mapparam.use b/plugins/TlaPlugin/src/test/resources/models/mapparam.use
+new file mode 100644
+index 00000000..07339af5
+--- /dev/null
++++ b/plugins/TlaPlugin/src/test/resources/models/mapparam.use
+@@ -0,0 +1,19 @@
++-- A settings step with a Map parameter has no finite domain (2.21, #220 item 3).
++@tla(invariants="every-state")
++model MapParam
++
++@tla(objects="1", step="new")
++class C
++attributes
++  n : Integer init: 0
++operations
++  @tla(step="call")
++  put(m : Map(Integer, Integer))
++  begin
++    self.n := self.n + 1
++  end
++end
++
++constraints
++context C
++  inv small: self.n <= 1

@@ -117,20 +117,19 @@ public final class ExpObjOp extends ExpInstanceOp {
     		system.enterQueryOperation(ctx, operationCall, false);
     		operationCall.setExecutionFailed(true);
     	
-			if (operation.hasExpression()) {
-				result = operation.expression().eval(ctx);
-				operationCall.setResultValue(result);
-			}
-
-			operationCall.setExecutionFailed(false);
-		} catch (MSystemException e) {
-    		throw new RuntimeException(e);
-    	} finally {
     		try {
-	    		if (operationCall.enteredSuccessfully()) {
-	    			system.exitQueryOperation(ctx);
-	    		}
-    		} catch (Exception e){ }
+    			if (operation.hasExpression()) {
+    				result = operation.expression().eval(ctx);
+    				operationCall.setResultValue(result);
+    			}
+
+    			operationCall.setExecutionFailed(false);
+    		} finally {
+    			system.exitQueryOperation(ctx, operationCall);
+    		}
+    	} catch (MSystemException e) {
+    		throw new RefusedQueryException(e.getMessage());
+    	} finally {
     		ctx.popVarBindings(fArgs.length);
     	    ctx.exit(this, result);
     	}

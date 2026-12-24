@@ -1,0 +1,62 @@
+model T309
+-- #344: a reference kept in an attribute reaches a destroyed object without @pre.
+dataType D
+operations
+  D(v : Integer)
+end
+class A
+attributes
+  hl : Set(L)
+  ha : Set(A)
+  ends : Bag(B) derive = self.hl->collect(k | k.lb)
+  out : String
+operations
+  first() : B = self.hl->any(true).lb
+  free() : Boolean = self.hl->forAll(k | k.lb.isUndefined())
+  need(i : Integer) : Integer = i
+    pre Gone: self.free()
+  swap()
+  begin
+    destroy self.l->any(true);
+  end
+    post NoEnd: self.l@pre->forAll(k | k.lb.isUndefined())
+  waits()
+  begin
+    await self.hl->forAll(k | k.lb.isUndefined());
+    WriteLine('resumed');
+  end
+  process go()
+  begin
+    label W: await self.hl->forAll(k | k.lb.isUndefined());
+    label X: self.out := 'done'
+  end
+  run()
+    post InState: A.allInstances@pre()->excluding(self)->collect(a | a.oclIsInState(on)) = Bag{null}
+statemachines
+  psm Life
+  states
+    s : initial
+    on
+  transitions
+    s -> on { create }
+  end
+end
+class B
+attributes
+  y : Integer
+end
+associationclass L between
+  A[*] role la
+  B[*] role lb
+attributes
+  w : Integer init = 1
+  -- an init expression reads an end before the link of the new link object is in the state
+  i : Integer init = self.lb.y
+end
+association N between
+  A[*] role prev
+  A[*] role nxt
+end
+constraints
+context A
+  inv Dangling: self.hl->forAll(k | k.lb.isUndefined() = k.w.isUndefined())

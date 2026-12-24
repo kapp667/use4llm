@@ -1,0 +1,25 @@
+ok   308-iterator: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   308-receiver: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   309-init: USE NOT OK; plugin tla: EVALUATION_ERROR C::setup: assertion 'precondition never' failed
+ok   309-query: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition never failed
+ok   309-query-let: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition never failed
+ok   309-query-including: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition never failed
+ok   309-query-undefined: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition never failed
+ok   309-query-true: USE OK; plugin pass
+ok   309-procedure: USE OK; plugin tla: DEADLOCK after 0 steps
+ok   309-procedure-true: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 2 steps
+ok   310-reuse: USE OK; plugin pass
+ok   311-enabled: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   311-enabled-implies: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   311-field: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-map: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-put: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-excludes: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-count: USE OK; plugin pass
+ok   class-forall: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-collect: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   class-with: USE OK; plugin pass
+ok   312-label: USE OK; plugin tla: ONLY_INITIAL_STATES M: TLC found 1 distinct states, all of them initial, so the invariants were checked on the initial states only; Next declares no action
+ok   313-clash: USE OK; plugin pass
+ok   313-div: USE OK; plugin pass
+PASS live

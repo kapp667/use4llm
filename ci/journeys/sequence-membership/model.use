@@ -1,0 +1,9 @@
+model Shop
+
+class Item
+attributes
+  qty : Integer
+end
+
+constraints
+context Item inv rule: Sequence{3,1,3}->includes(self.qty) and Sequence{3,1,3}->excludes(2)

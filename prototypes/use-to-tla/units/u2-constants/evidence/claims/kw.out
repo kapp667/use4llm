@@ -1,0 +1,32 @@
+== $SCRATCH/u2/work/base.jar
+kw.cmd> !create x : K
+kw.cmd> !x.assume := 4
+kw.cmd> !x.constants := 1
+kw.cmd> ?x.inc()
+-> 5 : Integer
+kw.cmd> !constants := 2
+kw.cmd> ?constants
+-> 2 : Integer
+kw.cmd> !assume := 3
+kw.cmd> ?assume
+-> 3 : Integer
+kw.cmd> ?constants.allInstances()
+-> Set{} : Set(OclVoid)
+kw.cmd> 
+use> 
+== $SCRATCH/u2/work/use/use-gui/target/use-gui.jar
+kw.cmd> !create x : K
+kw.cmd> !x.assume := 4
+kw.cmd> !x.constants := 1
+kw.cmd> ?x.inc()
+-> 5 : Integer
+kw.cmd> !constants := 2
+kw.cmd> ?constants
+-> 2 : Integer
+kw.cmd> !assume := 3
+kw.cmd> ?assume
+-> 3 : Integer
+kw.cmd> ?constants.allInstances()
+-> Set{} : Set(OclVoid)
+kw.cmd> 
+use> 

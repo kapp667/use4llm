@@ -1,0 +1,355 @@
+# Hand-written, closed list 4.7. The generator's own targets (`buildgen`, `golden_test`'s
+# generator dependency) are declared here too once the generator exists; the tests below need
+# `:buildgen`, a py_binary that runs the generator with the standard library only.
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+
+# The generator: `bazel run //tools/buildgen`. Standard library only, so it runs on the
+# hermetic interpreter of rules_python and never on a host python3.
+py_binary(
+    name = "buildgen",
+    srcs = ["buildgen.py"],
+    main = "buildgen.py",
+    visibility = ["//visibility:public"],
+)
+
+py_library(
+    name = "fake_bazel",
+    testonly = True,
+    srcs = ["fake_bazel.py"],
+)
+
+py_library(
+    name = "testlib",
+    testonly = True,
+    srcs = ["testlib.py"],
+    data = [":fake_bazel"],
+)
+
+[
+    py_test(
+        name = name,
+        # check_test ran 60.5 s in CI, above the 48 s that small keeps with a 20 % margin.
+        size = "medium" if name == "check_test" else "small",
+        srcs = [name + ".py"],
+        data = [":buildgen"] + glob(["fixtures/**"]),
+        env = {"BUILDGEN": "$(rootpath :buildgen)"},
+        tags = ["gate-pr"],
+        deps = [":testlib"],
+    )
+    for name in [
+        "refusal_test",
+        "generate_test",
+        "check_test",
+        "import_pom_test",
+        "golden_test",
+        "u2_import_test",
+        "u2_generate_test",
+        "u3a_generate_test",
+        "u4a_generate_test",
+        "u5a_generate_test",
+        "u8_generate_test",
+        "sd_generate_test",
+    ]
+]
+
+# U2: the Error Prone check on an aquery dump (A12, A13). The check is `//build:ep_aquery`; the
+# test runs it on dumps edited the way each planted fault edits the build.
+py_test(
+    name = "ep_aquery_test",
+    size = "small",
+    srcs = ["ep_aquery_test.py"],
+    data = ["//build:ep_aquery"] + glob(["fixtures/aquery/**"]),
+    env = {"EP_AQUERY": "$(rootpath //build:ep_aquery)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Reads the committed tree of the checkout (C1, C2, C4, C9, C14, C16, D9 to D12, D14).
+# CI sets U1_SOURCE_ROOT=$GITHUB_WORKSPACE, as it sets PROBE_SOURCE_ROOT for the probe.
+# The test runs `git ls-files` in that checkout and reads its files, which the linux sandbox
+# hides (measured: under the sandbox the test reports build/model.toml missing). It carries no
+# gate-pr tag: the ci job's runner check rejects a host action. The ci job runs it in its own step,
+# with --config=host, which runs it on the host (.bazelrc).
+py_test(
+    name = "u1_tree_test",
+    size = "small",
+    srcs = ["u1_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Reads the committed tree for the claims of U2 lots A to C. Same host step as u1_tree_test.
+py_test(
+    name = "u2_tree_test",
+    size = "small",
+    srcs = ["u2_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Reads the committed tree for the claims of U3 lots A to C. Same host step as u2_tree_test.
+py_test(
+    name = "u3_tree_test",
+    size = "small",
+    srcs = ["u3_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# U3 lot B generator tests: they reuse the helpers of the lot A file.
+py_test(
+    name = "u3b_generate_test",
+    size = "small",
+    srcs = [
+        "u3a_generate_test.py",
+        "u3b_generate_test.py",
+    ],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    main = "u3b_generate_test.py",
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# U3 lot C generator tests: they reuse the helpers of the lot A file.
+py_test(
+    name = "u3c_generate_test",
+    size = "small",
+    srcs = [
+        "u3a_generate_test.py",
+        "u3c_generate_test.py",
+    ],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    main = "u3c_generate_test.py",
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Reads the committed tree for the claims of U4 lots A and B. Same host step as u3_tree_test.
+py_test(
+    name = "u4_tree_test",
+    size = "small",
+    srcs = ["u4_tree_test.py"],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot B of U4: the release workflow and the verify skills. It reuses the helpers of the lot A file.
+py_test(
+    name = "u4b_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u4b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u4b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot A of U5: the chunk table, its generated build file and the steps store. Same host step as u4_tree_test.
+py_test(
+    name = "u5_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u5_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u5_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot B of U5: the prototype CI package, its model keys and the output pruning of tla-ci.sh. It reuses the helpers of the lot A files.
+py_test(
+    name = "u5b_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u5b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u5b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot A of U6: the retired gate rows, the `[[uncovered]]` reasons and the linter downloads.
+py_test(
+    name = "u6a_generate_test",
+    size = "small",
+    srcs = ["u6a_generate_test.py"],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U6: the committed tree (linters, gate row, ci coverage, targets, deleted files, hooks, tags).
+# It carries gate-pr and host: the ci job runs every host test with `--test_tag_filters=host`.
+py_test(
+    name = "u6_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u6_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u6_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot B of U6: the workflows, the outside-Bazel list, the fault table and the shell gates.
+py_test(
+    name = "u6b_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u6b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u6b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot A of U7: the `[upstream_pom]` table and `import-pom <pom path> <blob>`.
+py_test(
+    name = "u7a_generate_test",
+    size = "small",
+    srcs = ["u7a_generate_test.py"],
+    data = [":buildgen"] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U7: `ci/upstream-intake.sh pick` through the real generator, on the POM blobs of upstream 4561feb5.
+py_test(
+    name = "u7a_intake_test",
+    size = "small",
+    srcs = [
+        "u7a_generate_test.py",
+        "u7a_intake_test.py",
+    ],
+    data = [
+        ":buildgen",
+        "//ci:test_upstream_intake_fixtures",
+        "//ci:upstream-intake.sh",
+    ] + glob(["fixtures/**"]),
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    main = "u7a_intake_test.py",
+    tags = ["gate-pr"],
+    deps = [":testlib"],
+)
+
+# Lot A of U7: the committed tree (model table, sync binary and step, fault row).
+py_test(
+    name = "u7a_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u6_tree_test.py",
+        "u6b_tree_test.py",
+        "u7a_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u7a_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# Lot B of U7: the intake workflow, the shape test without its upstream exemption, the records.
+py_test(
+    name = "u7b_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u6b_tree_test.py",
+        "u7b_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u7b_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# U8: the archived-repo audit rule and the tla2tools download (spec 3, R1, R2, R9 to R13, R17, R21).
+py_test(
+    name = "u8_tree_test",
+    size = "small",
+    srcs = [
+        "u4_tree_test.py",
+        "u8_tree_test.py",
+    ],
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "u8_tree_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+)
+
+# The cheap rows of build/faults/faults.tsv, replayed before the merge. Same host step as u4_tree_test.
+py_test(
+    name = "fault_rows_test",
+    # 23 s alone on 4 CPUs, and it fills them: beside other tests it can pass the 48 s that small keeps with a 20 %
+    # margin.
+    size = "medium",
+    srcs = [
+        "fault_rows_test.py",
+        "u4_tree_test.py",
+    ],
+    data = [":buildgen"],
+    env = {"BUILDGEN": "$(rootpath :buildgen)"},
+    env_inherit = ["U1_SOURCE_ROOT"],
+    main = "fault_rows_test.py",
+    tags = [
+        "external",
+        "gate-pr",
+        "host",
+    ],
+    deps = [":testlib"],
+)

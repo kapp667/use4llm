@@ -1,0 +1,68 @@
+zone	script	line	node_kind	text
+use	.claude/skills/verify-powerset/powerset_check.py	191	if	len(failures) > 40
+use	.claude/skills/verify-map/map_check.py	178	if	len(failures) > 40
+use	.claude/skills/verify-constants/constants_check.py	188	if	len(failures) > 40
+use	.claude/skills/verify-goto/goto_check.py	209	if	len(failures) > 40
+use	.claude/skills/verify-await/await_check.py	327	if	len(failures) > 40
+use	.claude/skills/verify-process/process_check.py	331	if	len(uniq) > 40
+use	ci/journeys/use-home.sh	6	${X:-}	${MV_CACHE:-$HOME/.cache/use4llm-gate}
+mv	.claude/skills/verify-modelvalidator/scripts/drive.sh	35	or	-nogui -nr \"$(basename \"$model\")\" \"$(basename \"$cmdfile\")\" </dev/null >\"$ev/transcript.txt\" 2>&1) || status=$?
+mv	.claude/skills/verify-modelvalidator/scripts/judge.sh	45	case-arm	*) echo \"unknown option $1\" >&2; exit 2 ;;
+mv	.claude/skills/verify-modelvalidator/scripts/judge.sh	45	flag	*) echo \"unknown option $1\" >&2; exit 2 ;;
+mv	.claude/skills/verify-modelvalidator/scripts/judge.sh	94	if	if named \"$line\" \"${known[@]}\"; then nknown=$((nknown + 1)); continue; fi
+mv	ci/build-and-test.sh	66	if	if [ -n \"$jacoco\" ]; then agent=(\"-javaagent:$(find \"$jacoco\" -name 'org.jacoco.agent-*-runtime.jar' | sort | sed -n 1p)=destfile=$out/jacoco.exec\") fi
+mv	ci/build-and-test.sh	71	or	java \"${agent[@]}\" -Djava.awt.headless=true -cp \"$tc:$mv/test:$cp\" org.junit.runner.JUnitCore org.tzi.use.kodkod.transform.ocl.TestSuite || status=$?
+mv	ci/build-and-test.sh	72	if	if [ -n \"$jacoco\" ]; then report_coverage || report=$? [ \"$status\" -ne 0 ] || status=\"$report\" fi
+mv	ci/build-and-test.sh	73	or	report_coverage || report=$?
+mv	ci/build-and-test.sh	74	or	[ \"$status\" -ne 0 ] || status=\"$report\"
+mv	ci/oracle/bounds.sh	32	case-arm	*) usage ;;
+mv	ci/oracle/compare.sh	15	flag	\"$1\" <(cut -f1-4 \"$2\"); then
+mv	ci/oracle/compare.sh	16	flag	echo \"compare.sh: the verdicts of $2 differ from $1\" >&2
+mv	ci/translation-oracle/run.sh	54	default	\"$s\" \"${ORACLE_MAX_STATES:-400}\" \"$describe\" \"$s.tsv\" >\"$s.log\" 2>&1) &
+mv	ci/translation-oracle/summarize.py	70	py-if	if bad <= 10: print(\"unexpected answer of mv ?:\", r[2], \"->\", r[4][:300])
+tla	.claude/skills/verify-tla-plugin-model/ci.sh	11	arg-read	$4
+tla	.claude/skills/verify-tla-plugin-pipeline/pipeline_check.py	180	if	subprocess.run( [\"bash\", str(USE_HOME_SH), str(use_home), str(jar), str(home)], check=False, ).returncode != 0
+tla	.claude/skills/verify-tla-plugin-pipeline/pipeline_check.py	165	ifexp	\"absent\" if name not in after else \"present\"
+tla	.claude/skills/verify-tla-plugin-pipeline/pipeline_check.py	166	ifexp	\"absent\" if name not in want else \"unchanged\"
+tla	.claude/skills/verify-tla-plugin-steps/ci.sh	10	${X:-}	${STEPS_STORE:-$HOME/.cache/tla-plugin-steps/passed.txt}
+tla	plugins/TlaPlugin/gate.sh	118	||	java -cp \"$WORK/test:$WORK/main:$USE_CP\" org.tzi.use.tla.model.SelfModelGenerator \\ \"$USE_HOME\" \"$HERE/model\" \"$WORK/generated\" || generate_status=$?
+cross	.claude/hooks/privacy-gate.sh	28	||	cd \"${cwd:-.}\" 2>/dev/null || block \"cannot enter $cwd\"
+cross	.claude/hooks/privacy-gate.sh	28	${X:-}	${cwd:-.}
+cross	.claude/hooks/privacy-gate.sh	29	||	base=\"$(git rev-parse -q --verify '@{upstream}' 2>/dev/null)\" || base=\"$(git merge-base HEAD origin/TLA+ 2>/dev/null)\" || base=\"$(git merge-base HEAD origin/dev
+cross	.claude/hooks/privacy-gate.sh	29	||	base=\"$(git rev-parse -q --verify '@{upstream}' 2>/dev/null)\" || base=\"$(git merge-base HEAD origin/TLA+ 2>/dev/null)\"
+cross	.claude/hooks/privacy-gate.sh	36	||	[ -f \"$hygiene\" ] || hygiene=\"$here/../../ci/hygiene.sh\"
+cross	.claude/hooks/privacy-gate.sh	37	||	bash \"$hygiene\" \"$base..HEAD\" >&2 || block \"ci/hygiene.sh found the problems above in the commits to push\"
+cross	.claude/hooks/privacy-gate.sh	42	if	if [ -n \"$tip\" ] && git cat-file -e \"$tip^{commit}\" 2>/dev/null && ! git merge-base --is-ancestor \"$tip\" \"$base\"; then
+cross	.claude/hooks/privacy-gate.sh	42	&&	[ -n \"$tip\" ] && git cat-file -e \"$tip^{commit}\" 2>/dev/null && ! git merge-base --is-ancestor \"$tip\" \"$base\"
+cross	.claude/hooks/privacy-gate.sh	42	&&	[ -n \"$tip\" ] && git cat-file -e \"$tip^{commit}\" 2>/dev/null
+cross	.claude/hooks/privacy-gate.sh	47	${X:+}	${content:+$'\\n'}
+cross	.claude/hooks/privacy-gate.sh	53	||	[ \"${#skip[@]}\" -eq 0 ] || git diff --unified=0 --no-color \"$tip..HEAD\" -- plugins
+cross	.claude/hooks/privacy-gate.sh	56	${X:+}	${what:+ and }
+cross	.claude/hooks/privacy-gate.sh	73	case-arm	BLOCK:*) block \"${verdict#BLOCK: }\" ;;
+cross	.claude/hooks/privacy-gate.sh	74	case-arm	*) block \"the check gave no verdict line: $answer\" ;;
+cross	.claude/hooks/test-ask-only-allowed.sh	13	flag-read	$1
+cross	.claude/hooks/test-ask-only-allowed.sh	13	flag-read	$2
+cross	.claude/hooks/test-privacy-gate.sh	27	flag-read	$1
+cross	.claude/hooks/test-privacy-gate.sh	27	flag-read	$2
+cross	.claude/hooks/test-privacy-gate.sh	27	flag-read	$3
+cross	.claude/hooks/test-pstack-acts.sh	50	flag-read	$1
+cross	.claude/hooks/test-pstack-acts.sh	50	flag-read	$2
+cross	.claude/hooks/test-pstack-acts.sh	50	flag-read	$3
+cross	.claude/hooks/test-pstack-acts.sh	55	flag-read	$1
+cross	.claude/hooks/test-pstack-acts.sh	55	flag-read	$2
+cross	.claude/hooks/test-pstack-acts.sh	55	${X:+}	${3:+,\\\"agent_id\\\":\\\"$3\\\"}
+cross	.claude/hooks/test-pstack-acts.sh	55	flag-read	${3:+,\\\"agent_id\\\":\\\"$3\\\"}
+cross	.claude/hooks/test-pstack-acts.sh	55	flag-read	$3
+cross	.claude/hooks/test-tla-pr-target.sh	14	||	out=\"$(jq -n --arg c \"$3\" '{tool_name:\"Bash\",tool_input:{command:$c},cwd:\".\"}' | PATH=\"$stub:$PATH\" timeout 5 python3 -I \"$hook\" 2>&1)\" || rc=$?
+cross	.claude/hooks/test-tla-pr-target.sh	14	flag-read	$3
+cross	.claude/hooks/test-tla-pr-target.sh	19	flag-read	$1
+cross	.claude/hooks/test-tla-pr-target.sh	19	flag-read	$2
+cross	.claude/skills/verify-prototype-to-production/scripts/selftest.sh	13	flag-read	$1
+cross	.claude/skills/verify-prototype-to-production/scripts/selftest.sh	13	flag-read	$2
+cross	.claude/skills/verify-prototype-to-production/scripts/selftest.sh	13	flag-read	$3
+cross	ci/check-role-split.sh	78	if	if [ -z \"$expiry\" ] || [ -z \"$approver\" ]; then
+cross	ci/check-role-split.sh	78	||	[ -z \"$expiry\" ] || [ -z \"$approver\" ]
+cross	ci/hygiene.sh	17	case-arm	--journeys) journeys=\"${2:?--journeys needs a folder}\"; shift 2 ;;
+cross	ci/hygiene.sh	17	${X:?}	${2:?--journeys needs a folder}
+cross	ci/hygiene.sh	17	flag-read	${2:?--journeys needs a folder}
+cross	ci/hygiene.sh	24	flag-read	$*

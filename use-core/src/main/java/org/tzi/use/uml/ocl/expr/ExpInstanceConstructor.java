@@ -96,11 +96,11 @@ public final class ExpInstanceConstructor extends ExpInstanceOp {
             system.enterQueryOperation(ctx, operationCall, false);
             operationCall.setExecutionFailed(false);
         } catch (MSystemException e) {
-            throw new RuntimeException(e);
+            throw new RefusedQueryException(e.getMessage());
         } finally {
             try {
                 if (operationCall.enteredSuccessfully()) {
-                    system.exitQueryOperation(ctx);
+                    system.exitQueryOperation(ctx, operationCall);
                 }
             } catch (MSystemException ignored) {
             }
@@ -114,7 +114,7 @@ public final class ExpInstanceConstructor extends ExpInstanceOp {
     @Override
     public StringBuilder toString(StringBuilder sb) {
         String classifierName = fClassifier.isQualifiedAccess() ? fClassifier.qualifiedName() : fClassifier.name();
-        sb.append(classifierName).append("(");
+        sb.append(classifierName).append(atPre()).append("(");
         StringUtil.fmtSeqBuffered(sb, fArgs, 1, ", ");
         return sb.append(")");
     }

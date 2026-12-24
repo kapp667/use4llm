@@ -1,0 +1,14 @@
+!create c : C
+!c.n := 0
+!c.r := 0
+!c.grab(5)
+Call 1 !c.grab(5) blocked at await (self.n > 0).
+?c.r
+-> 0 : Integer
+!c.n := 1
+resume 1
+Call 1 !c.grab(5) finished.
+?Tuple{n = c.n, r = c.r}
+-> Tuple{n=0,r=15} : Tuple(n:Integer,r:Integer)
+resume
+No blocked calls.

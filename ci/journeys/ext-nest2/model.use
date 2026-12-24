@@ -1,0 +1,10 @@
+model Mnest2
+enum Color { red, green }
+class B
+end
+class A
+attributes
+  v : Set(Set(Integer))
+end
+constraints
+context A inv I: true

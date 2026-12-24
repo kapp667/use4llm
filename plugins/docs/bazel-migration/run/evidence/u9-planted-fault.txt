@@ -1,0 +1,9 @@
+# Planted faults of decision row 2026-12-11T17:41:00Z on a git archive export of 93880db8, Bazel 8.4.2, local linux-sandbox. Patch names only; the patches are kept outside the repository.
+$ plugins/docs/bazel-migration/run/checks/planted-fault.sh F1-jpms-export-removed.patch is not visible -- bazel build --disk_cache=<work>/dc //use-core/... //use-gui/...
+fault: exit 1, first match: use-gui/src/main/java/org/tzi/use/gui/views/diagrams/objectdiagram/NewObjectDiagramView.java:45: error: package org.tzi.use.uml.ocl.value is not visible
+PASS: the gate rejects F1-jpms-export-removed.patch and passes without it
+exit 0 wall 265
+$ plugins/docs/bazel-migration/run/checks/planted-fault.sh F2-unused-variable.patch \[UnusedVariable\] -- bazel build --disk_cache=<work>/dc //plugins/TlaPlugin/...
+fault: exit 1, first match: plugins/TlaPlugin/src/main/java/org/tzi/use/tla/shell/Reporter.java:19: error: [UnusedVariable] The local variable 'plantedUnused' is never read.
+PASS: the gate rejects F2-unused-variable.patch and passes without it
+exit 0 wall 104

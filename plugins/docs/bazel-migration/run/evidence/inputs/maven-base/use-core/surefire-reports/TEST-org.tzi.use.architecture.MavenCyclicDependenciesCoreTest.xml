@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="21.214" tests="11" errors="0" skipped="0" failures="0">
+  <testcase name="count_cycles_in_main_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.201">
+    
+  </testcase>
+  <testcase name="count_cycles_in_analysis_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.042">
+    
+  </testcase>
+  <testcase name="count_cycles_in_util_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.169">
+    
+  </testcase>
+  <testcase name="count_cycles_in_gen_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.116">
+    
+  </testcase>
+  <testcase name="count_cycles_in_parser_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="1.018">
+    
+  </testcase>
+  <testcase name="count_cycles_in_api_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.054">
+    
+  </testcase>
+  <testcase name="count_cycles_in_core_with_tests" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="1.343">
+    
+  </testcase>
+  <testcase name="count_cycles_in_graph_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.018">
+    
+  </testcase>
+  <testcase name="count_cycles_in_config_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.015">
+    
+  </testcase>
+  <testcase name="count_cycles_in_core_without_tests" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.607">
+    
+  </testcase>
+  <testcase name="count_cycles_in_uml_package" classname="org.tzi.use.architecture.MavenCyclicDependenciesCoreTest" time="0.076">
+    
+  </testcase>
+</testsuite>

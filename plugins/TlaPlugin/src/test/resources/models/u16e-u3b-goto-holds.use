@@ -1,0 +1,31 @@
+-- The goto counter. count() loops back with goto Loop until n is 3, then jumps
+-- forward with goto Fin over n := 9. The invariant below bounds n by 4 - 1, which holds; with
+-- 3 - 1, as in u3b-goto-fails.use, the loop breaks it on its third turn.
+@tla(domain_Integer="0..4", invariants="every-state")
+model GotoCounter
+
+@tla(objects="1", step="new")
+class Counter
+attributes
+  n : Integer init: 0
+operations
+  @tla(calls="1")
+  count()
+  begin
+    self.n := 0;
+    label Loop:
+    self.n := self.n + 1;
+    if self.n < 3 then
+      goto Loop
+    end;
+    label Jump:
+    goto Fin;
+    self.n := 9;
+    label Fin:
+    self.n := self.n
+  end
+  pre first: self.n = 0
+end
+
+constraints
+context Counter inv below: self.n <= 4 - 1

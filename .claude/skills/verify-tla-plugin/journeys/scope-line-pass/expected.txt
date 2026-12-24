@@ -1,0 +1,7 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla -check -tlc <tla2tools.jar> out
+tla: slice removed=none omitted=Counter::reset(not_run)
+tla: scope actions=Counter_new,Counter_tick invariants=Small properties=none never_enabled=none distinct_states=5 initial_states=1
+Error: tla: PARTIAL_PASS the run did not cover Counter::reset
+cmds.cmd> 
+use> 

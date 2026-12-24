@@ -1,0 +1,24 @@
+model Asserts
+
+class C
+attributes
+  n : Integer
+operations
+  okStep()
+  begin
+    assert self.n >= 0, 'n is not negative';
+    self.n := self.n + 1
+  end
+  badStep()
+  begin
+    self.n := 100;
+    assert self.n < 0, 'n must be negative';
+    self.n := 200
+  end
+  undefStep()
+  begin
+    declare d : C;
+    self.n := 50;
+    assert d.n > 0
+  end
+end

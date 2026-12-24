@@ -1,0 +1,20 @@
+import {A, B, C, R, S} from "t286_lib.use"
+model t286_yard
+
+class Yard
+attributes
+  own : A
+operations
+  -- links by the code of this file, for an object from anywhere
+  link(a : A, b : B, c : C)
+  begin
+    insert (a, b) into R;
+    insert (a, c) into S;
+  end
+  -- an object and its links, both of this file
+  hire(b : B, c : C)
+  begin
+    self.own := new A;
+    self.own.tie(b, c);
+  end
+end

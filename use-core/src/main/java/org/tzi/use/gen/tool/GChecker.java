@@ -36,6 +36,7 @@ import org.tzi.use.uml.mm.MClassInvariant;
 import org.tzi.use.uml.mm.MModel;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
+import org.tzi.use.uml.ocl.expr.RefusedQueryException;
 import org.tzi.use.uml.ocl.value.BooleanValue;
 import org.tzi.use.uml.ocl.value.Value;
 import org.tzi.use.uml.sys.MSystemState;
@@ -65,7 +66,7 @@ public class GChecker implements IGChecker {
     
     public GChecker(MModel model, GGeneratorArguments args) {
         fCheckStructure = args.checkStructure();
-        Collection<MClassInvariant> invs = model.classInvariants();
+        Collection<MClassInvariant> invs = model.getClassInvariantsIncludingImports();
         fInvariantStatistics = new GInvariantStatistic[invs.size()];
         
         int index = 0;
@@ -131,6 +132,9 @@ public class GChecker implements IGChecker {
 	            	if (collector.doDetailPrinting()) {
 	            		collector.detailPrintWriter().println("An error occurred while checking an invariant:");
 	            		collector.detailPrintWriter().println(e.getMessage());
+	            	}
+	            	if (e instanceof RefusedQueryException) {
+	            		collector.invalid("Invariant " + stat.getInvariant() + " cannot be evaluated: " + e.getMessage());
 	            	}
 	            	stat.registerException();
 	            	return false;

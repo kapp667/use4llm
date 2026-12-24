@@ -1,0 +1,2 @@
+# Hand-written. The README of the plugins, which the prototype CI reads by path (ci/readme-units.py).
+exports_files(["README.md"], visibility = ["//visibility:public"])

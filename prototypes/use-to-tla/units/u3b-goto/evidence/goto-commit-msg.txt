@@ -1,0 +1,14 @@
+feat(soil): add the statement goto L to operation bodies
+
+A goto L moves control to the statement labelled L in the same
+operation body. The label can sit at the top level of the body, in a
+branch of an if, or in a while body, before or after the goto.
+Execution continues from the label. A while re-tests its condition,
+and the enclosing statement lists run on.
+
+The compiler rejects three cases, each with an error at the goto: a
+goto outside an operation body, a label missing from the body, and a
+label inside a for loop or a nested block with declarations. The
+word goto stays usable as a name.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

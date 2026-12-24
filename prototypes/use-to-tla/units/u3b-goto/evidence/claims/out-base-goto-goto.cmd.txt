@@ -1,0 +1,12 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+goto.use:line 9:9 missing 'end' at 'L'
+goto.use:line 9:10 mismatched input ';' expecting (
+goto.use:line 10:8 mismatched input '.' expecting (
+goto.use:line 10:11 mismatched input ':=' expecting (
+goto.use:line 11:10 missing ( at 'L'
+goto.use:line 11:17 no viable alternative at input '.'
+goto.use:line 11:20 mismatched input ':=' expecting (
+goto.use:line 11:27 mismatched input '.' expecting (
+goto.use:line 11:30 mismatched input '+' expecting (
+goto.use:line 13:7 no viable alternative at input '('
+exit=1

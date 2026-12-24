@@ -1,0 +1,8 @@
+model t194
+
+constants
+  N : Integer
+  Names : Set(String)
+  B : Boolean
+
+class C end

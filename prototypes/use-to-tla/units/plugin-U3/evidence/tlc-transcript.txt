@@ -1,0 +1,333 @@
+$ java -cp tla2tools.jar tla2sany.SANY ConstProbe.tla  (exit 0)
+$ java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers 1 -dump dot,actionlabels cp.dot ConstProbe  (exit 0; cfg N = 3, K = {1, 2}, CHECK_DEADLOCK FALSE)
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 92 and seed -7212210721711694586 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3171] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/ConstProbe.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module ConstProbe
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module ConstProbe
+Starting... (2026-12-09 05:38:00)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 05:38:00.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 0.0
+5 states generated, 5 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 5.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 1 and the 95th percentile is 1).
+Finished in 00s at (2026-12-09 05:38:00)
+
+### CPDeadlock
+CONSTANTS Undef = Undef Counter_1 = Counter_1 N = 3 K = {1, 2}
+SPECIFICATION Spec
+INVARIANT Listed
+---
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 72 and seed -7268596703009770033 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3267] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/CPDeadlock.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CPDeadlock
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CPDeadlock
+Starting... (2026-12-09 05:38:10)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 05:38:10.
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ Counter_n = (Counter_1 :> Undef)
+/\ Counter = {}
+
+State 2: <Counter_new line 22, col 16 to line 22, col 210 of module CPDeadlock>
+/\ Counter_n = (Counter_1 :> 0)
+/\ Counter = {Counter_1}
+
+State 3: <Counter_tick line 24, col 17 to line 24, col 298 of module CPDeadlock>
+/\ Counter_n = (Counter_1 :> 1)
+/\ Counter = {Counter_1}
+
+State 4: <Counter_tick line 24, col 17 to line 24, col 298 of module CPDeadlock>
+/\ Counter_n = (Counter_1 :> 2)
+/\ Counter = {Counter_1}
+
+State 5: <Counter_tick line 24, col 17 to line 24, col 298 of module CPDeadlock>
+/\ Counter_n = (Counter_1 :> 3)
+/\ Counter = {Counter_1}
+
+5 states generated, 5 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-09 05:38:10)
+Trace exploration spec path: ./CPDeadlock_TTrace_1796794689.tla
+
+### CPListed
+CONSTANTS Undef = Undef Counter_1 = Counter_1 N = 4 K = {1, 2}
+SPECIFICATION Spec
+INVARIANT Listed
+CHECK_DEADLOCK FALSE
+---
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 81 and seed -7854308238578277887 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3294] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/CPListed.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CPListed
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CPListed
+Starting... (2026-12-09 05:38:10)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 05:38:11.
+Error: Invariant Listed is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ Counter_n = (Counter_1 :> Undef)
+/\ Counter = {}
+
+State 2: <Counter_new line 22, col 16 to line 22, col 210 of module CPListed>
+/\ Counter_n = (Counter_1 :> 0)
+/\ Counter = {Counter_1}
+
+State 3: <Counter_tick line 24, col 17 to line 24, col 298 of module CPListed>
+/\ Counter_n = (Counter_1 :> 1)
+/\ Counter = {Counter_1}
+
+State 4: <Counter_tick line 24, col 17 to line 24, col 298 of module CPListed>
+/\ Counter_n = (Counter_1 :> 2)
+/\ Counter = {Counter_1}
+
+State 5: <Counter_tick line 24, col 17 to line 24, col 298 of module CPListed>
+/\ Counter_n = (Counter_1 :> 3)
+/\ Counter = {Counter_1}
+
+5 states generated, 5 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 00s at (2026-12-09 05:38:11)
+Trace exploration spec path: ./CPListed_TTrace_1796794690.tla
+
+### CPAssume
+CONSTANTS Undef = Undef Counter_1 = Counter_1 N = 0 K = {}
+SPECIFICATION Spec
+INVARIANT Listed
+CHECK_DEADLOCK FALSE
+---
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 120 and seed 8026166787735128438 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3321] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/CPAssume.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module CPAssume
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module CPAssume
+Starting... (2026-12-09 05:38:11)
+Error: Assumption line 13, col 21 to line 13, col 67 of module CPAssume is false.
+Finished in 00s at (2026-12-09 05:38:11)
+
+### SMult
+CONSTANTS Undef = Undef C_1 = C_1 D_1 = D_1 D_2 = D_2
+SPECIFICATION Spec
+INVARIANT CD_ds_mult
+---
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 130 and seed 1472548131246702490 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3640] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/SMult.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module SMult
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module SMult
+Starting... (2026-12-09 05:39:02)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 05:39:02.
+Error: Invariant CD_ds_mult is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ C_b = (C_1 :> Undef)
+/\ C_n = (C_1 :> Undef)
+/\ CD = {}
+/\ C = {}
+/\ D = {}
+
+State 2: <C_new line 26, col 10 to line 26, col 216 of module SMult>
+/\ C_b = (C_1 :> TRUE)
+/\ C_n = (C_1 :> Undef)
+/\ CD = {}
+/\ C = {C_1}
+/\ D = {}
+
+State 3: <C_op_mix line 28, col 13 to line 28, col 901 of module SMult>
+/\ C_b = (C_1 :> TRUE)
+/\ C_n = (C_1 :> 1)
+/\ CD = {<<C_1, D_1>>}
+/\ C = {C_1}
+/\ D = {D_1}
+
+State 4: <C_op_mix line 28, col 13 to line 28, col 901 of module SMult>
+/\ C_b = (C_1 :> TRUE)
+/\ C_n = (C_1 :> 1)
+/\ CD = {<<C_1, D_1>>, <<C_1, D_2>>}
+/\ C = {C_1}
+/\ D = {D_1, D_2}
+
+5 states generated, 5 distinct states found, 1 states left on queue.
+The depth of the complete state graph search is 4.
+Finished in 00s at (2026-12-09 05:39:02)
+Trace exploration spec path: ./SMult_TTrace_1796794741.tla
+
+### SNoInv
+CONSTANTS Undef = Undef C_1 = C_1 D_1 = D_1 D_2 = D_2
+SPECIFICATION Spec
+
+---
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Running breadth-first search Model-Checking with fp 120 and seed 1998407804523012871 with 1 worker on 4 cores with 3040MB heap and 64MB offheap memory [pid: 3667] (Linux 6.18.44-fc-v1422 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file <work>/tla/SNoInv.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module SNoInv
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module SNoInv
+Starting... (2026-12-09 05:39:02)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-09 05:39:03.
+Error: The first argument of Assert evaluated to FALSE; the second argument was:
+"C::op_mix: assertion 'n is not 2' failed"
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ C_b = (C_1 :> Undef)
+/\ C_n = (C_1 :> Undef)
+/\ CD = {}
+/\ C = {}
+/\ D = {}
+
+State 2: <C_new line 26, col 10 to line 26, col 216 of module SNoInv>
+/\ C_b = (C_1 :> TRUE)
+/\ C_n = (C_1 :> Undef)
+/\ CD = {}
+/\ C = {C_1}
+/\ D = {}
+
+State 3: <C_op_flip line 30, col 14 to line 30, col 181 of module SNoInv>
+/\ C_b = (C_1 :> FALSE)
+/\ C_n = (C_1 :> 2)
+/\ CD = {}
+/\ C = {C_1}
+/\ D = {}
+
+Error: The error occurred when TLC was evaluating the nested
+expressions at the following positions:
+0. Line 28, column 13 to line 28, column 901 in SNoInv
+1. Line 28, column 30 to line 28, column 900 in SNoInv
+2. Line 28, column 549 to line 28, column 899 in SNoInv
+3. Line 28, column 549 to line 28, column 665 in SNoInv
+
+
+6 states generated, 6 distinct states found, 2 states left on queue.
+The depth of the complete state graph search is 4.
+Finished in 00s at (2026-12-09 05:39:03)
+Trace exploration spec path: ./SNoInv_TTrace_1796794742.tla
+
+### SANY StepsSample (exit 0)
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=41279 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+
+****** SANY2 Version 2.2 created 08 July 2020
+
+Parsing file <work>/tla/StepsSample.tla
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Parsing file <tmp> (jar:file:<path>
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module StepsSample
+Linting of module StepsSample

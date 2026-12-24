@@ -1,0 +1,9 @@
+!c := new C
+!c.n := 0
+!goto L
+*<input>:1:0: goto `L' is allowed only in an operation body
+!begin label L: c.n := c.n + 1; goto L end
+*<input>:1:31: goto `L' is allowed only in an operation body
+?c.n
+*-> 0 : Integer
+exit

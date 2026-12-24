@@ -1,0 +1,12 @@
+== Choice
+held = {1, 2} x = 1 pc = <<\
+held = {1, 2} x = 4 pc = <<\
+held = {1} x = 2 pc = <<\
+held = {1} x = 2 pc = <<\
+held = {2} x = 2 pc = <<\
+held = {2} x = 2 pc = <<\
+held = {} x = 0 pc = <<\
+== ChoiceOne
+held = {1} x = 2 pc = <<\
+held = {1} x = 2 pc = <<\
+held = {} x = 0 pc = <<\

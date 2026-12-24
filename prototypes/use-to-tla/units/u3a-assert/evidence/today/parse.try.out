@@ -1,0 +1,8 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+parse.cmd> !assert true
+parse.cmd> !assert(true)
+parse.cmd> !assert 1 = 1, 'msg'
+parse.cmd> ?'after'
+-> 'after' : String
+parse.cmd> 
+use> exit=0

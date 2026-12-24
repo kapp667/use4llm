@@ -1,0 +1,5 @@
+model Num
+class C
+attributes
+  x : Integer
+end

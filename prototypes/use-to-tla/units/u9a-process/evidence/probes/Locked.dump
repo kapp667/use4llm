@@ -1,0 +1,102 @@
+State 1:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Acq", p2 |-> "Acq"]
+/\ free = TRUE
+
+State 2:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Acq"]
+/\ free = FALSE
+
+State 3:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Acq", p2 |-> "Read"]
+/\ free = FALSE
+
+State 4:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Acq"]
+/\ free = FALSE
+
+State 5:
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Acq", p2 |-> "Write"]
+/\ free = FALSE
+
+State 6:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Rel", p2 |-> "Acq"]
+/\ free = FALSE
+
+State 7:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Acq", p2 |-> "Rel"]
+/\ free = FALSE
+
+State 8:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Acq"]
+/\ free = TRUE
+
+State 9:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Acq", p2 |-> "Done"]
+/\ free = TRUE
+
+State 10:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Read"]
+/\ free = FALSE
+
+State 11:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Done"]
+/\ free = FALSE
+
+State 12:
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+/\ free = FALSE
+
+State 13:
+/\ n = 1
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Done"]
+/\ free = FALSE
+
+State 14:
+/\ n = 2
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Rel"]
+/\ free = FALSE
+
+State 15:
+/\ n = 2
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Rel", p2 |-> "Done"]
+/\ free = FALSE
+
+State 16:
+/\ n = 2
+/\ t = [p1 |-> 0, p2 |-> 1]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+/\ free = TRUE
+
+State 17:
+/\ n = 2
+/\ t = [p1 |-> 1, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+/\ free = TRUE
+

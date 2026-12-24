@@ -1,0 +1,19 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+pc.use:line 30:22 missing 'end' at 'self'
+pc.use:line 30:26 mismatched input '.' expecting (
+pc.use:line 30:30 mismatched input '.' expecting (
+pc.use:line 30:33 mismatched input '>' expecting (
+pc.use:line 31:8 mismatched input '.' expecting (
+pc.use:line 31:12 mismatched input '.' expecting (
+pc.use:line 31:15 mismatched input ':=' expecting (
+pc.use:line 31:22 mismatched input '.' expecting (
+pc.use:line 31:26 mismatched input '.' expecting (
+pc.use:line 31:29 mismatched input '-' expecting (
+pc.use:line 32:8 mismatched input '.' expecting (
+pc.use:line 32:13 mismatched input ':=' expecting (
+pc.use:line 32:20 mismatched input '.' expecting (
+pc.use:line 32:25 mismatched input '+' expecting (
+pc.use:line 33:11 mismatched input ':=' expecting (
+pc.use:line 34:2 mismatched input 'end' expecting (
+pc.use:line 35:2 no viable alternative at input 'post'
+exit=1

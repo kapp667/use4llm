@@ -1,0 +1,10 @@
+model Menum
+enum Color { red, green }
+class B
+end
+class A
+attributes
+  v : Set(Color)
+end
+constraints
+context A inv I: self.v->includes(Color::red)

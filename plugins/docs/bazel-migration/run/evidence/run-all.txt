@@ -1,0 +1,17 @@
+ok	no-maven: repository today	exit 1 (want 1)	FAIL: 36 hits
+ok	no-maven: tree with no Maven	exit 0 (want 0)	PASS: no Maven file and no script that calls Maven
+ok	archived-repo: repository today	exit 1 (want 1)	FAIL: 3 lines
+ok	archived-repo: tree with no archived URL	exit 0 (want 0)	PASS: no build file names kapp667/use4llm-plugins
+ok	lock-complete: coursier lock	exit 0 (want 0)	PASS: 7 of 7 requested coordinates pinned
+ok	lock-complete: maven-resolver lock under HTTP 429	exit 1 (want 1)	FAIL: 1 of 7 requested coordinates pinned
+ok	chunk-coverage: 14 chunks of 20	exit 0 (want 0)	PASS: every body is in exactly one chunk
+ok	chunk-coverage: one body dropped	exit 1 (want 1)	FAIL: the chunks do not cover each body once
+ok	chunk-coverage: 4 chunks only	exit 1 (want 1)	FAIL: the chunks do not cover each body once
+ok	test-parity: Maven base against itself	exit 0 (want 0)	PASS
+ok	test-parity: two ported packages only	exit 1 (want 1)	FAIL
+ok	entry-lists: use-core jar against itself	exit 0 (want 0)	PASS
+ok	entry-lists: use-core jar without module-info.class	exit 1 (want 1)	FAIL
+ok	provided-leak: Maven classpath of the TLA+ plugin	exit 0 (want 0)	PASS
+ok	provided-leak: generated Bazel classpath of the TLA+ plugin	exit 1 (want 1)	FAIL
+ok	version-skew: TLA+ plugin against the single lock	exit 0 (want 0)	PASS
+ok	version-skew: every module against the single lock	exit 1 (want 1)	FAIL

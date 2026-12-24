@@ -1,0 +1,5 @@
+checked 3 invariants, 0 failures.
+checked 3 invariants, 0 failures.
+checked 3 invariants, 0 failures.
+-> Sequence{ParticipantStatus::committed,ParticipantStatus::committed,ParticipantStatus::committed} : Sequence(ParticipantStatus)
+checked 3 invariants, 0 failures.

@@ -1,0 +1,1 @@
+--expect SAT --require '-> 1 : Integer' --require '-> Tuple\{k=5\} : Tuple\(k:Integer\)' --require '-> 2 : Integer' --forbid 'null : OclVoid'

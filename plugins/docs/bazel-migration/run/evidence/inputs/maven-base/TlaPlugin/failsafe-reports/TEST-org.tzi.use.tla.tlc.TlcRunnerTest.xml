@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.tlc.TlcRunnerTest" time="18.108" tests="11" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="S14_aMissingJarAndAChangedJarAreBothRefused" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="0.063"/>
+  <testcase name="S12_aOneStateSpecEndsWithNoErrorAndNoWarning" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="3.122"/>
+  <testcase name="S17_theCommandLineHoldsTheFixedFlagsAndNeverDeadlock" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="0.02"/>
+  <testcase name="S19_aRunWithTheGraphDumpLeavesNoTlcFolderInTheDefaultTemporaryFolder" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="5.237"/>
+  <testcase name="S15_filesWithTwoDigestsAreRefusedAsMixed" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="0.017"/>
+  <testcase name="S16_aKnownSuccessTranscriptParsesAndAnUnknownCodeIsRefused" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="0.029"/>
+  <testcase name="S18_aRunLeavesNoTlcFolderInTheDefaultTemporaryFolder" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="3.214"/>
+  <testcase name="S20_aRunLeavesNothingInThisJvmsTemporaryFolder" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="2.367"/>
+  <testcase name="S16_aLevelThreeMessageOfAKnownCodeIsAWarningRefusal" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="0.002"/>
+  <testcase name="S11_anEmptyInitialStateSetIsRefusedAsVacuous" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="1.961"/>
+  <testcase name="S13_aViolatedInvariantGivesItsNameAndTheOneStateTrace" classname="org.tzi.use.tla.tlc.TlcRunnerTest" time="2.027"/>
+</testsuite>

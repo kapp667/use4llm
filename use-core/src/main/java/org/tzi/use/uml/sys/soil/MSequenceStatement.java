@@ -199,4 +199,18 @@ public class MSequenceStatement extends MStatement {
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
 	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		for (int i = 0; i < fStatements.size(); ++i) {
+			if (fStatements.get(i).resume(label, context, result)) {
+				for (int j = i + 1; j < fStatements.size(); ++j) {
+					fStatements.get(j).execute(context, result);
+				}
+				return true;
+			}
+		}
+		return false;
+	}
 }

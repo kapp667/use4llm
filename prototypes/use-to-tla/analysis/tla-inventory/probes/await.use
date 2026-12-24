@@ -1,0 +1,31 @@
+-- Probe: the SOIL statement await in an operation body, PlusCal await. take() waits at Wait until
+-- n is positive and takes one item, then waits at an unlabelled await, segment Await2, for a
+-- second. Each await starts a segment and its condition guards that segment's step.
+@tla(domain_Integer="0..2", invariants="every-state")
+model AwaitProbe
+
+@tla(objects="1", step="new")
+class Buffer
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  put()
+  begin
+    if self.n < 2 then
+      self.n := self.n + 1
+    end
+  end
+
+  @tla(calls="1")
+  take()
+  begin
+    label Wait: await self.n > 0;
+    self.n := self.n - 1;
+    await self.n > 0;
+    self.n := self.n - 1
+  end
+end
+
+constraints
+context Buffer inv nonneg: self.n >= 0

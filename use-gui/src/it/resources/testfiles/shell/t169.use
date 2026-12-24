@@ -1,0 +1,6 @@
+model t169
+
+class Register
+attributes
+  n : Integer
+end

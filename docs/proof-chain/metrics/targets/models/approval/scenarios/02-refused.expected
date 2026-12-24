@@ -1,0 +1,8 @@
+checked 8 invariants, 0 failures.
+Error: precondition false in operation call `Employee::submit(self:carol, amount:1, category:Category::travel)'.
+Error: precondition false in operation call `Employee::delegate(self:bob, e:bob)'.
+Error: precondition false in operation call `Employee::decide(self:ann, r:Request1, answer:Answer::yes)'.
+Error: precondition false in operation call `Employee::decide(self:carol, r:Request2, answer:Answer::yes)'.
+Error: precondition false in operation call `Request::withdraw(self:Request2)'.
+-> Tuple{s=RequestStatus::rejected,spent=2} : Tuple(s:RequestStatus,spent:Integer)
+checked 8 invariants, 0 failures.

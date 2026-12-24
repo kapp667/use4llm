@@ -1,0 +1,27 @@
+@tla(init="C::setup", invariants="every-state")
+model M
+@tla(objects="3")
+class C
+attributes
+  x : Integer init: 0
+operations
+  setup()
+  begin
+    declare d : C, q : P;
+    d := new C; q := new P
+  end
+end
+@tla(objects="1")
+class P
+attributes
+  y : Integer init: 0
+operations
+  process run()
+  begin
+    
+    label A: self.y := 5; label B: self.y := 6
+  end
+  
+end
+constraints
+context r : P inv Lt: not r.oclIsEnabled()

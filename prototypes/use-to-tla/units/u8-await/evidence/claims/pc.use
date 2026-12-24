@@ -1,0 +1,71 @@
+model PC
+
+class Buffer
+attributes
+  n : Integer
+  u : Integer
+end
+
+class Producer
+attributes
+  buf : Buffer
+operations
+  put()
+  begin
+    self.buf.n := self.buf.n + 1
+  end
+end
+
+class Consumer
+attributes
+  buf : Buffer
+  got : Integer
+  ticket : Integer
+operations
+  take() : Integer
+  begin
+    declare mine : Integer;
+    self.ticket := self.ticket + 1;
+    mine := self.ticket;
+    label Wait: await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    self.got := self.got + 1;
+    result := mine
+  end
+  post one: self.got = self.got@pre + 1 and self.ticket = self.ticket@pre + 1
+  twice()
+  begin
+    await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    self.got := self.got + 2
+  end
+  bad()
+  begin
+    await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    assert self.buf.n > 5
+  end
+  badPost()
+  begin
+    await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1
+  end
+  post never: self.got = -1
+  undef()
+  begin
+    await self.buf.u > 0
+  end
+  outer()
+  begin
+    self.twice()
+  end
+  loop()
+  begin
+    label Top: await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1;
+    self.got := self.got + 1;
+    if self.got < 2 then goto Top end
+  end
+end

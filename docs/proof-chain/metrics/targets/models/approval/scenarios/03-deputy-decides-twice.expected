@@ -1,0 +1,7 @@
+Error: Await `e.canDecide(self, answer)' is false: the chosen branch is disabled. The step of Request1 is undone.
+-> Tuple{s=RequestStatus::pending,to=carol} : Tuple(s:RequestStatus,to:Employee)
+checked 8 invariants, 0 failures.
+Error: Await `e.canDecide(self, answer)' is false: the chosen branch is disabled. The step of Request1 is undone.
+-> Sequence{Tuple{by=carol,on=bob,a=Answer::yes},Tuple{by=carol,on=carol,a=Answer::yes}} : Sequence(Tuple(by:Employee,on:Employee,a:Answer))
+-> Tuple{s=RequestStatus::withdrawn,spent=1,deputy=null} : Tuple(s:RequestStatus,spent:Integer,deputy:Employee)
+checked 8 invariants, 0 failures.

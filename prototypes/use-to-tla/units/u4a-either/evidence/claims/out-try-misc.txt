@@ -1,0 +1,26 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+misc.cmd> !create c : C
+misc.cmd> !c.n := 0
+misc.cmd> !c.pick()
+Error: `either' runs only in a process step, which names its choice.
+misc.cmd> !with v in Set{1} do c.n := v end
+Error: `with v in Set {1}' runs only in a process step, which names its choice.
+misc.cmd> step c 2
+Error: A step cannot end inside either or with. The step of c is undone.
+misc.cmd> ?c.n
+-> 0 : Integer
+misc.cmd> step c 1
+Process c at label D.
+misc.cmd> ?c.n
+-> 1 : Integer
+misc.cmd> step c
+Process c is done.
+misc.cmd> ?c.n
+-> 11 : Integer
+misc.cmd> !declare either : Integer, with : Integer begin either := 1; with := 2; c.n := either + with end
+<input>:line 1:0 no viable alternative at input 'declare'
+<input>:line 1:92 extraneous input 'end' expecting EOF
+misc.cmd> ?c.n
+-> 11 : Integer
+misc.cmd> 
+use> 

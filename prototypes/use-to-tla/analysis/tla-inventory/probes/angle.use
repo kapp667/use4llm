@@ -1,0 +1,20 @@
+-- Probe: the angle action form, []<><<A>>_st, from an operation annotation.
+@tla(init="C::setup")
+model AngleProbe
+
+@tla(objects="1")
+class C
+attributes
+  n : Integer init: 0
+operations
+  setup()
+  begin
+    self.n := 0
+  end
+
+  @tla(step="call", fair="weak", angle="true")
+  tick()
+  begin
+    self.n := (self.n + 1).mod(2)
+  end
+end

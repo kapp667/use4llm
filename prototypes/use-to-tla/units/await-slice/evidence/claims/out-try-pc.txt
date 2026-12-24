@@ -1,0 +1,64 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+pc.cmd> read setup.cmd
+The command `read' is deprecated and will be removed in the next USE release. Please replace it with the command `open'.
+setup.cmd> !create b : Buffer
+setup.cmd> !b.n := 0
+setup.cmd> !create p : Producer
+setup.cmd> !p.buf := b
+setup.cmd> !create c1 : Consumer
+setup.cmd> !c1.buf := b
+setup.cmd> !c1.got := 0
+setup.cmd> !c1.ticket := 0
+setup.cmd> !create c2 : Consumer
+setup.cmd> !c2.buf := b
+setup.cmd> !c2.got := 0
+setup.cmd> !c2.ticket := 0
+setup.cmd> 
+pc.cmd> -- claim block: c1.take() stops at its await
+pc.cmd> !c1.take()
+Call 1 !c1.take() blocked at await (self.buf.n > 0).
+pc.cmd> resume
+Call 1 !c1.take() blocked at await (self.buf.n > 0).
+pc.cmd> ?Tuple{n = b.n, got1 = c1.got, ticket1 = c1.ticket}
+-> Tuple{n=0,got1=0,ticket1=1} : Tuple(n:Integer,got1:Integer,ticket1:Integer)
+pc.cmd> -- claim still blocked
+pc.cmd> resume 1
+Error: Call 1 !c1.take() is still blocked: `(self.buf.n > 0)' is false.
+pc.cmd> ?Tuple{n = b.n, got1 = c1.got, ticket1 = c1.ticket}
+-> Tuple{n=0,got1=0,ticket1=1} : Tuple(n:Integer,got1:Integer,ticket1:Integer)
+pc.cmd> -- claim two blocked at once
+pc.cmd> !c2.take()
+Call 2 !c2.take() blocked at await (self.buf.n > 0).
+pc.cmd> resume
+Call 1 !c1.take() blocked at await (self.buf.n > 0).
+Call 2 !c2.take() blocked at await (self.buf.n > 0).
+pc.cmd> -- claim undo refused while blocked
+pc.cmd> undo
+Error: Cannot undo while a call is blocked at await.
+pc.cmd> -- claim resume after another call
+pc.cmd> !p.put()
+pc.cmd> resume 2
+Call 2 !c2.take() finished.
+pc.cmd> ?Tuple{n = b.n, got1 = c1.got, got2 = c2.got, ticket2 = c2.ticket}
+-> Tuple{n=0,got1=0,got2=1,ticket2=1} : Tuple(n:Integer,got1:Integer,got2:Integer,ticket2:Integer)
+pc.cmd> resume 1
+Error: Call 1 !c1.take() is still blocked: `(self.buf.n > 0)' is false.
+pc.cmd> !p.put()
+pc.cmd> resume 1
+Call 1 !c1.take() finished.
+pc.cmd> resume
+No blocked calls.
+pc.cmd> ?Tuple{n = b.n, got1 = c1.got, got2 = c2.got, ticket1 = c1.ticket}
+-> Tuple{n=0,got1=1,got2=1,ticket1=1} : Tuple(n:Integer,got1:Integer,got2:Integer,ticket1:Integer)
+pc.cmd> undo
+Error: nothing to undo
+pc.cmd> -- claim errors of resume
+pc.cmd> resume 1
+Error: No blocked call 1.
+pc.cmd> resume 7
+Error: No blocked call 7.
+pc.cmd> resume x
+Error: resume expects the number of a blocked call, found `x'.
+pc.cmd> 
+use> 
+exit=0

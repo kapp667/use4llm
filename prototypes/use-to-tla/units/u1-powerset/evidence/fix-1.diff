@@ -1,0 +1,79 @@
+--- a/use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsSet.java
++++ b/use-core/src/main/java/org/tzi/use/uml/ocl/expr/operations/StandardOperationsSet.java
+@@ -1,7 +1,11 @@
+ package org.tzi.use.uml.ocl.expr.operations;
+ 
++import java.util.ArrayList;
++import java.util.List;
++
+ import org.tzi.use.uml.ocl.expr.EvalContext;
+ import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
+ import org.tzi.use.uml.ocl.type.BagType;
+ import org.tzi.use.uml.ocl.type.CollectionType;
+ import org.tzi.use.uml.ocl.type.SetType;
+@@ -26,6 +30,7 @@
+ 		OpGeneric.registerOperation(new Op_set_including(), opmap);
+ 		OpGeneric.registerOperation(new Op_set_excluding(), opmap);
+ 		OpGeneric.registerOperation(new Op_set_symmetricDifference(), opmap);
++		OpGeneric.registerOperation(new Op_set_powerset(), opmap);
+ 		// the following three are special expressions:
+ 		// select
+ 		// reject
+@@ -439,4 +444,54 @@
+ 
+ 		return null;
+ 	}
+-}
+\ No newline at end of file
++}
++
++// --------------------------------------------------------
++
++/* powerset : Set(T) -> Set(Set(T)), the set of all subsets (TLA+ SUBSET) */
++final class Op_set_powerset extends OpGeneric {
++	/** Largest receiver size accepted; the result has 2^n elements. */
++	static final int MAX_SIZE = 16;
++
++	public String name() {
++		return "powerset";
++	}
++
++	public int kind() {
++		return OPERATION;
++	}
++
++	public boolean isInfixOrPrefix() {
++		return false;
++	}
++
++	public Type matches(Type params[]) {
++		if (params.length == 1 && params[0].isTypeOfSet()) {
++			return TypeFactory.mkSet(params[0]);
++		}
++		return null;
++	}
++
++	public Value eval(EvalContext ctx, Value[] args, Type resultType) {
++		SetValue set = (SetValue) args[0];
++		int n = set.size();
++		if (n > MAX_SIZE) {
++			throw new MultiplicityViolationException("powerset() of a set with " + n
++					+ " elements would have 2^" + n + " elements; the limit is " + MAX_SIZE
++					+ " elements.");
++		}
++		Type subsetType = ((SetType) resultType).elemType();
++		Type elemType = ((SetType) subsetType).elemType();
++		Value[] elems = set.collection().toArray(new Value[n]);
++		List<Value> subsets = new ArrayList<>(1 << n);
++		for (int mask = 0; mask < (1 << n); mask++) {
++			List<Value> subset = new ArrayList<>();
++			for (int i = 0; i < n; i++) {
++				if ((mask & (1 << i)) != 0)
++					subset.add(elems[i]);
++			}
++			subsets.add(new SetValue(elemType, subset));
++		}
++		return new SetValue(subsetType, subsets);
++	}
++}

@@ -1,0 +1,41 @@
+-- The race of U9a with last := self and refines atomic, identity map: the lost update is no atomic run.
+@tla(init="World::setup", invariants="every-state")
+model Race
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    p := new Inc;
+    p.c := c;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+  last : Inc
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  c : Counter
+operations
+  process run()
+  begin
+    declare t : Integer;
+    label Read: t := self.c.n;
+    label Write: self.c.n := t + 1;
+    self.c.last := self
+  end
+end
+
+refines atomic

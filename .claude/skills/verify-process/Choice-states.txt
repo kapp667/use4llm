@@ -1,0 +1,7 @@
+held = {} x = 0 pc = <<"A", "A">>
+held = {1} x = 2 pc = <<"Done", "A">>
+held = {2} x = 2 pc = <<"Done", "A">>
+held = {1} x = 2 pc = <<"A", "Done">>
+held = {2} x = 2 pc = <<"A", "Done">>
+held = {1, 2} x = 1 pc = <<"Done", "Done">>
+held = {1, 2} x = 4 pc = <<"Done", "Done">>

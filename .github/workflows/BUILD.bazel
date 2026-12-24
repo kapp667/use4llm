@@ -1,0 +1,8 @@
+# Hand-written. The workflow files, which //ci:workflow_shape_test and //ci:actionlint_test read (U6, B1).
+exports_files(["pr.yml", "full.yml"], visibility = ["//ci:__pkg__"])
+
+filegroup(
+    name = "files",
+    srcs = glob(["*.yml"]),
+    visibility = ["//ci:__pkg__"],
+)

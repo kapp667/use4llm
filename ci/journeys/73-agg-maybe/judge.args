@@ -1,0 +1,1 @@
+--expect NONE --require 'ERROR: A configuration value cannot be read: aggregationcyclefreeness: .?maybe.? is not a value of aggregationcyclefreeness' --require 'does not search with this configuration' --forbid 'SATISFIABLE' --forbid 'Config agg-maybe is valid' --allow 'ERROR: A configuration value cannot be read' --allow 'ERROR: Error while reading .properties file'

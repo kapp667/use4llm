@@ -1,0 +1,8 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+names.cmd> !create c : Counter
+names.cmd> !c.refines := 1
+names.cmd> !c.map := 2
+names.cmd> ?c.atomic()
+-> 3 : Integer
+names.cmd> 
+use> 

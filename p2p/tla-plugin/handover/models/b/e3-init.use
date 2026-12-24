@@ -1,0 +1,39 @@
+-- Phase E, unit E3: the initial state written in the model. World::setup builds it: a person
+-- and an account, their attributes, and a link. A step may add one more account.
+@tla(init="World::setup", invariants="every-state")
+model InitProbe
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare p : Person, a : Account;
+    p := new Person;
+    p.name := 'Ada';
+    a := new Account;
+    a.balance := 7;
+    insert (p, a) into Holds
+  end
+end
+
+@tla(objects="1")
+class Person
+attributes
+  name : String
+end
+
+@tla(objects="2", step="new")
+class Account
+attributes
+  balance : Integer
+end
+
+association Holds between
+  Person [0..1] role holder
+  Account [*] role account
+end
+
+constraints
+context Account inv notNegative:
+  self.balance.isUndefined() or self.balance >= 0

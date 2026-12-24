@@ -1,0 +1,4 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+noproc2.use:14:8: The model declares `refines' more than once.
+noproc2.use:13:8: `refines atomic' needs a process operation; the model has none.
+noproc2.use:13:8: `refines atomic' does not map links; the model has associations.

@@ -1,0 +1,8 @@
+model t296_b
+
+enum Hue { red, blue }
+
+class Car
+attributes
+  hue : Hue init: Hue::red
+end

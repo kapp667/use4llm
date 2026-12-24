@@ -1,0 +1,49 @@
+# claim 3: refused procedure calls change nothing; a callee with no label runs inside the step
+!create l : Lock
+!l.free := false
+!l.n := 0
+!create p1, p2, p3, p4, p5, p6, p7 : P
+!p7.l := l
+!p7.which := 7
+!p1.l := l
+!p2.l := l
+!p3.l := l
+!p4.l := l
+!p5.l := l
+!p6.l := l
+!p1.which := 1
+!p2.which := 2
+!p3.which := 3
+!p4.which := 4
+!p5.which := 5
+!p6.which := 6
+step p1
+*Error: In procedure `Lock::late': the body of a procedure must start with a label. The step of p1 is undone.
+step p2
+*Error: Procedure `Lock::withResult' has a result type; a procedure returns no value. The step of p2 is undone.
+step p3
+*Process p3 at label Rec in Lock::rec.
+step p3
+*Error: Procedure `Lock::rec' is already open in this process; a procedure cannot call itself. The step of p3 is undone.
+step p4
+*Error: Procedure `Lock::add' is called from `self.l.add()', which no label, goto or end of a loop turn or body follows; label the statement after the call. The step of p4 is undone.
+step p6
+*Error: Call `self.l.waits()' blocked at `await self.free' inside another call or a compound command. Only a call that is a whole shell command can block. The step of p6 is undone.
+step
+*Process p1 at label Start.
+*Process p2 at label Start.
+*Process p3 at label Rec in Lock::rec.
+*Process p4 at label Start.
+*Process p5 at label Start.
+*Process p6 at label Start.
+*Process p7 at label Start.
+?l.n
+*-> 0 : Integer
+step p5
+*Process p5 at label Fin.
+?l.n
+*-> 10 : Integer
+!l.add()
+?l.n
+*-> 11 : Integer
+exit

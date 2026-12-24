@@ -1,0 +1,71 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+m.cmd> mv -validate loyal.properties
+19:16:49 INFO: No configuration name given. Using first configuration of the file.
+
+19:16:49 INFO: Start model transformation for `Loyal'
+
+19:16:49 INFO: Invariant transformation successful
+
+19:16:49 INFO: Model transformation successful
+
+19:16:49 INFO: Translation time (USE to Kodkod): 11 ms
+
+19:16:49 INFO: Model configuration successful
+
+19:16:49 INFO: Searching solution with SatSolver `DefaultSAT4J' and bitwidth 8...
+
+19:16:49 INFO: Universe: 70 atoms, 21 of them Integer values
+
+19:16:49 INFO: Translation time (Kodkod to SAT): 36 ms; Solving time: 2 ms; SAT variables: 131 (37 primary); Clauses: 190
+
+19:16:49 INFO: Create object diagram
+
+19:16:49 INFO: SATISFIABLE
+
+m.cmd> info state
+State: state#1
+class        : #objects + #objects in subclasses
+------------------------------------------------
+Customer     :        1                        1
+CustomerCard :        1                        1
+Engine       :        1                        1
+------------------------------------------------
+total        :        3                         
+
+association           : #links
+------------------------------
+Customer_CustomerCard :      1
+------------------------------
+total                 :      1
+m.cmd> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checked 0 invariants in 0.004s, 0 failures.
+m.cmd> info model
+model Loyal
+
+
+class Customer
+attributes
+  age : Integer
+end
+
+class CustomerCard
+attributes
+  valid : Boolean
+end
+
+class Engine
+attributes
+  power : String
+end
+
+association Customer_CustomerCard between
+  Customer[1] role owner
+  CustomerCard[1] role card
+end
+
+constraints
+3 objects total in current state.
+m.cmd> exit

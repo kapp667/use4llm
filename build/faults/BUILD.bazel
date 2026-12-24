@@ -1,0 +1,11 @@
+# Hand-written. The visible planted faults of the plan (U6, B20, B21): a patch, the command that must fail on the
+# patched export, the text it must print, and the fault's origin. `bazel run //build/faults:all` runs every row.
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+exports_files(["faults.tsv"], visibility = ["//ci:__pkg__"])
+
+sh_binary(
+    name = "all",
+    srcs = ["planted-fault.sh"],
+    data = ["faults.tsv"] + glob(["*.patch"], allow_empty = True),
+)

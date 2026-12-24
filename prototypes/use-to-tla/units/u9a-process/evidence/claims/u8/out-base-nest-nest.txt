@@ -1,0 +1,62 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+nest.cmd> !create b : Buf
+nest.cmd> !b.n := 0
+nest.cmd> !b.log := 0
+nest.cmd> -- 1. await in a then branch: the effect before it stays, the call blocks
+nest.cmd> !b.guarded(true)
+Call 1 !b.guarded(true) blocked at await (self.n > 0).
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=1} : Tuple(n:Integer,log:Integer)
+nest.cmd> resume
+Call 1 !b.guarded(true) blocked at await (self.n > 0).
+nest.cmd> !b.put()
+nest.cmd> resume 1
+Call 1 !b.guarded(true) finished.
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=11} : Tuple(n:Integer,log:Integer)
+nest.cmd> -- 2. the branch not taken: no await, no block
+nest.cmd> !b.guarded(false)
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=22} : Tuple(n:Integer,log:Integer)
+nest.cmd> -- 3. a while loop that awaits on each turn
+nest.cmd> !b.consume()
+Call 2 !b.consume() blocked at await (self.n > 0).
+nest.cmd> !b.put()
+nest.cmd> resume 2
+Call 2 !b.consume() blocked at await (self.n > 0).
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=22} : Tuple(n:Integer,log:Integer)
+nest.cmd> resume
+Call 2 !b.consume() blocked at await (self.n > 0).
+nest.cmd> !b.put()
+nest.cmd> !b.put()
+nest.cmd> resume 2
+Call 2 !b.consume() finished.
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=1,log=122} : Tuple(n:Integer,log:Integer)
+nest.cmd> -- 4. a labelled await in a nested block with declarations
+nest.cmd> !b.n := 0
+nest.cmd> !b.blockwait()
+Call 3 !b.blockwait() blocked at await (self.n > 0).
+nest.cmd> !b.put()
+nest.cmd> resume 3
+Call 3 !b.blockwait() finished.
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=1,log=8} : Tuple(n:Integer,log:Integer)
+nest.cmd> -- 5. a call that blocks inside another call
+nest.cmd> !b.n := 0
+nest.cmd> !b.outer()
+Error: Call `self.consume()' blocked at `await (self.n > 0)' inside another call or a compound command. Only a call that is a whole shell command can block.
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=8} : Tuple(n:Integer,log:Integer)
+nest.cmd> resume
+No blocked calls.
+nest.cmd> -- 6. write gives the whole run, resumes included
+nest.cmd> !b.guarded(true)
+Call 4 !b.guarded(true) blocked at await (self.n > 0).
+nest.cmd> write written.soil
+nest.cmd> ?Tuple{n = b.n, log = b.log}
+-> Tuple{n=0,log=9} : Tuple(n:Integer,log:Integer)
+nest.cmd> resume
+Call 4 !b.guarded(true) blocked at await (self.n > 0).
+nest.cmd> exit

@@ -1,0 +1,7 @@
+model Ident
+class Lamp
+attributes
+  enabled : Boolean
+operations
+  enable() begin self.enabled := true end
+end

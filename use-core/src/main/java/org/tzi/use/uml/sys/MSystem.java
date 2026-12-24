@@ -18,6 +18,13 @@
 
 package org.tzi.use.uml.sys;
 
+import java.util.Comparator;
+import java.util.TreeMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.tzi.use.uml.mm.MAttribute;
+import org.tzi.use.uml.ocl.expr.Expression;
 import com.google.common.eventbus.EventBus;
 import org.tzi.use.config.Options;
 import org.tzi.use.gen.tool.GGenerator;
@@ -29,6 +36,7 @@ import org.tzi.use.uml.mm.statemachines.MTransition;
 import org.tzi.use.uml.ocl.expr.EvalContext;
 import org.tzi.use.uml.ocl.expr.Evaluator;
 import org.tzi.use.uml.ocl.expr.MultiplicityViolationException;
+import org.tzi.use.uml.ocl.expr.RefusedQueryException;
 import org.tzi.use.uml.ocl.expr.VarDecl;
 import org.tzi.use.uml.ocl.type.Type;
 import org.tzi.use.uml.ocl.value.BooleanValue;
@@ -159,6 +167,584 @@ public final class MSystem {
 		fCallStack = new ArrayDeque<>();
 		fRedoStack = new ArrayDeque<>();
 		fCurrentlyEvaluatedStatements = new ArrayDeque<>();
+		fBlockedCalls = new java.util.ArrayList<>();
+		fNextBlockedCallId = 1;
+		fWrittenHistory = new ArrayList<>();
+		fHeldProcesses = new HashMap<>();
+		fDoneProcesses = new HashSet<>();
+	}
+
+	/**
+	 * A process between two steps: its calls, the process call first and then
+	 * each open procedure call, each with its frame, and the program counter of
+	 * the last call, a label or a false await. Every other call is at the
+	 * statement that made the next call.
+	 */
+	private static final class HeldProcess {
+		List<MOperationCall> fCalls = new ArrayList<>();
+		List<Map<String, Value>> fFrames = new ArrayList<>();
+		String fLabel;
+		org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+	}
+
+	/** The procedure calls a step runs on, each with the key it runs on from, taken by the call statements in order. */
+	private final java.util.ArrayDeque<Map.Entry<MOperationCall, String>> fResuming = new java.util.ArrayDeque<>();
+
+	/** @return the next procedure call a resumed step runs on, with the key it runs on from */
+	public Map.Entry<MOperationCall, String> takeResumingCall() {
+		return fResuming.poll();
+	}
+
+	private static String resumeKey(MOperationCall call) {
+		return ((org.tzi.use.uml.sys.soil.MObjectOperationCallStatement) call.getCallerStatement()).resumeKey();
+	}
+
+	private Map<MObject, HeldProcess> fHeldProcesses;
+
+	private Set<MObject> fDoneProcesses;
+
+	/**
+	 * @return whether the first open call runs a process operation and every
+	 *         other open call runs a procedure, so that a label ends the step
+	 */
+	/** True while {@link #atomicRun} runs a process body as one step of the atomic reading. */
+	private boolean fAtomicRun = false;
+
+	/** True while {@link #isEnabled} tries a step on a copy of the state. */
+	private boolean fTrial = false;
+	/** Why the last query was refused in the trial step of {@link #isEnabled}, or null. */
+	private String fTrialRefusal;
+
+	/** The number of options of the choice point that the last tried step lacked a choice for, else 0. */
+	private int fNeeded;
+
+	/** The choices left to the running process step, or null outside a step. */
+	private java.util.Deque<Integer> fChoices;
+
+	/** How many either branches and with bodies are running. */
+	private int fBranchDepth;
+
+	/**
+	 * Takes the next choice of the running process step for a choice point.
+	 * @return the index of the option chosen, from 0
+	 */
+	public int choose(String point, List<String> options) throws EvaluationFailedException {
+		if (fChoices == null) {
+			throw new EvaluationFailedException(inQuotes(point) + " runs only in a process step, which names its choice.");
+		}
+		if (fChoices.isEmpty()) {
+			fNeeded = options.size();
+			StringBuilder b = new StringBuilder("The step needs a choice at " + inQuotes(point) + ":");
+			for (int i = 0; i < options.size(); i++) {
+				b.append(i == 0 ? " " : ", ").append(i + 1).append(" for ").append(options.get(i));
+			}
+			throw new EvaluationFailedException(b.append(".").toString());
+		}
+		int k = fChoices.poll();
+		if (k < 1 || k > options.size()) {
+			throw new EvaluationFailedException("Choice " + k + " at " + inQuotes(point) + " is not between 1 and "
+					+ options.size() + ".");
+		}
+		return k - 1;
+	}
+
+	public void enterBranch() {
+		fBranchDepth++;
+	}
+
+	public void exitBranch() {
+		fBranchDepth--;
+	}
+
+	/** @return whether an either branch or a with body is running, where a false await disables the step */
+	public boolean inBranch() {
+		return fBranchDepth > 0;
+	}
+
+	public boolean inProcessStep() {
+		if (fAtomicRun || fCallStack.isEmpty() || !fCallStack.peekLast().getOperation().isProcess()) {
+			return false;
+		}
+		for (MOperationCall call : fCallStack) {
+			if (call != fCallStack.peekLast() && !org.tzi.use.uml.sys.soil.MProcessStep.isProcedure(call.getOperation())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** @return whether an open call runs the operation */
+	public boolean isCallOpen(org.tzi.use.uml.mm.MOperation op) {
+		for (MOperationCall call : fCallStack) {
+			if (call.getOperation() == op) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** @return the process operation of a class, or null */
+	public static org.tzi.use.uml.mm.MOperation processOperation(org.tzi.use.uml.mm.MClass cls) {
+		for (org.tzi.use.uml.mm.MOperation op : cls.allOperations()) {
+			if (op.isProcess()) {
+				return op;
+			}
+		}
+		return null;
+	}
+
+	/** @return one line per process, sorted by name: where it is, blocked, or done */
+	public List<String> describeProcesses() {
+		List<String> lines = new ArrayList<>();
+		List<MObject> objects = new ArrayList<>(fCurrentState.allObjects());
+		objects.sort(Comparator.comparing(MObject::name));
+		for (MObject o : objects) {
+			org.tzi.use.uml.mm.MOperation op = processOperation(o.cls());
+			if (op != null) {
+				lines.add(describeProcess(o, op));
+			}
+		}
+		return lines;
+	}
+
+	private String describeProcess(MObject o, org.tzi.use.uml.mm.MOperation op) {
+		String name = "Process " + o.name();
+		HeldProcess held = fHeldProcesses.get(o);
+		if (fDoneProcesses.contains(o)) {
+			return name + " is done.";
+		}
+		StringBuilder in = new StringBuilder();
+		for (int i = held == null ? 0 : held.fCalls.size() - 1; i > 0; i--) {
+			org.tzi.use.uml.mm.MOperation proc = held.fCalls.get(i).getOperation();
+			in.append(" in ").append(proc.cls().name()).append("::").append(proc.name());
+		}
+		if (held != null && held.fAwait != null) {
+			return name + " blocked at " + held.fAwait + in + ".";
+		}
+		return name + " at label " + (held != null ? held.fLabel : org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement())) + in + ".";
+	}
+
+	/**
+	 * Whether process self can take a step now, as TLA+'s {@code ENABLED} of its process action:
+	 * some list of choices runs the step on a copy of the current state without a failure and
+	 * without blocking at an await. The state is left as it was.
+	 *
+	 * @throws RefusedQueryException if a tried step fails after a query was refused: its result is unknown
+	 */
+	public boolean isEnabled(MObject self) {
+		if (processOperation(self.cls()) == null) {
+			throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException("oclIsEnabled(): object "
+					+ inQuotes(self.name()) + " is not a process.");
+		}
+		if (fTrial || fChoices != null || !fCallStack.isEmpty()) {
+			throw new org.tzi.use.uml.ocl.expr.MultiplicityViolationException(
+					"oclIsEnabled() is evaluated only when no operation call or process step is open.");
+		}
+		if (fDoneProcesses.contains(self)) {
+			return false;
+		}
+		java.util.Deque<List<Integer>> todo = new java.util.ArrayDeque<>();
+		todo.push(new ArrayList<>());
+		while (!todo.isEmpty()) {
+			List<Integer> choices = todo.pop();
+			int needed = tryStep(self, choices);
+			if (needed < 0) {
+				return true;
+			}
+			for (int i = needed; i >= 1; i--) {
+				List<Integer> more = new ArrayList<>(choices);
+				more.add(i);
+				todo.push(more);
+			}
+		}
+		return false;
+	}
+
+	/** @return -1 when the step runs with these choices, the number of options when it lacks one more choice, else 0 */
+	private int tryStep(MObject self, List<Integer> choices) {
+		MSystemState saved = fCurrentState;
+		VariableEnvironment savedVars = fVariableEnvironment;
+		Map<MObject, HeldProcess> savedHeld = new HashMap<>(fHeldProcesses);
+		Set<MObject> savedDone = new HashSet<>(fDoneProcesses);
+		int savedDepth = fBranchDepth;
+		fCurrentState = new MSystemState("enabled#try", saved);
+		fVariableEnvironment = new VariableEnvironment(fCurrentState);
+		fTrial = true;
+		fNeeded = 0;
+		MStatement step = new org.tzi.use.uml.sys.soil.MProcessStep(self.name());
+		StatementEvaluationResult result = new StatementEvaluationResult(step);
+		fCurrentlyEvaluatedStatements.push(result);
+		try {
+			runProcessStep(self, step, choices, new SoilEvaluationContext(this), result);
+			HeldProcess held = fHeldProcesses.get(self);
+			return held != null && held.fAwait != null ? 0 : -1;
+		} catch (EvaluationFailedException e) {
+			if (fTrialRefusal != null) {
+				throw new RefusedQueryException(fTrialRefusal);
+			}
+			// A step that fails is undone, as step p undoes it: no transition, as the spec's Fail.
+			return fNeeded;
+		} finally {
+			fCurrentlyEvaluatedStatements.pop();
+			fTrial = false;
+			fTrialRefusal = null;
+			fNeeded = 0;
+			fCallStack.clear();
+			fBranchDepth = savedDepth;
+			fCurrentState = saved;
+			fVariableEnvironment = savedVars;
+			fHeldProcesses = savedHeld;
+			fDoneProcesses = savedDone;
+		}
+	}
+
+	/** The body of the shell command {@code step p}: one PlusCal step of process self, run inside {@link #execute}. */
+	public void runProcessStep(MObject self, MStatement step, List<Integer> choices, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		org.tzi.use.uml.mm.MOperation op = processOperation(self.cls());
+		String name = "Process " + self.name();
+		if (op == null) {
+			throw new EvaluationFailedException("Object " + inQuotes(self.name()) + " is not a process: class "
+					+ inQuotes(self.cls().name()) + " has no process operation.");
+		}
+		if (fDoneProcesses.contains(self)) {
+			throw new EvaluationFailedException(name + " is done.");
+		}
+		if (!fCallStack.isEmpty()) {
+			throw new EvaluationFailedException("Cannot step " + self.name() + " while an operation call is open.");
+		}
+		HeldProcess held = fHeldProcesses.get(self);
+		MSystemState pre = fTrial || fModel.refinement() == null ? null : new MSystemState("refines#pre", fCurrentState);
+		MOperationCall call;
+		String from;
+		if (held == null) {
+			call = new MOperationCall(step, self, op, new Value[0]);
+			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.SoilPPCHandler.getDefaultOutputHandler());
+			try {
+				enterNonQueryOperation(context, result, call, false);
+			} catch (MSystemException e) {
+				throw new EvaluationFailedException(e.getMessage());
+			}
+			from = org.tzi.use.uml.sys.soil.MProcessStep.firstLabel(op.getStatement());
+		} else {
+			call = held.fCalls.get(0);
+			for (int i = 0; i < held.fCalls.size(); i++) {
+				// A failed attempt of an earlier step is undone: a held call has not failed.
+				held.fCalls.get(i).setExecutionFailed(false);
+				fVariableEnvironment.pushFrame(false);
+				fVariableEnvironment.assign(held.fFrames.get(i));
+				fCallStack.push(held.fCalls.get(i));
+			}
+			if (held.fAwait != null) {
+				boolean holds;
+				try {
+					holds = held.fAwait.holds(context);
+				} catch (EvaluationFailedException e) {
+					popHeld(held);
+					throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
+				}
+				if (!holds) {
+					popHeld(held);
+					throw new EvaluationFailedException(name + " is still blocked: " + inQuotes(held.fAwait.getCondition()) + " is false.");
+				}
+			}
+			String top = held.fAwait != null ? held.fAwait.resumeKey() : held.fLabel;
+			for (int i = 1; i < held.fCalls.size(); i++) {
+				String pc = i + 1 < held.fCalls.size() ? resumeKey(held.fCalls.get(i + 1)) : top;
+				fResuming.add(new java.util.AbstractMap.SimpleEntry<>(held.fCalls.get(i), pc));
+			}
+			from = held.fCalls.size() > 1 ? resumeKey(held.fCalls.get(1)) : top;
+		}
+		String end;
+		int unused;
+		fChoices = new java.util.ArrayDeque<>(choices);
+		try {
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), from, context, result);
+			end = null;
+		} catch (org.tzi.use.uml.sys.soil.MProcessStep.Yield y) {
+			end = holdProcess(self, call, y.getLabel(), null);
+		} catch (org.tzi.use.uml.sys.soil.MAwaitStatement.Blocked b) {
+			end = holdProcess(self, call, null, b.getAwait());
+		} catch (EvaluationFailedException e) {
+			call.setExecutionFailed(true);
+			exitCurrentNonQueryOperation(context, result);
+			throw new EvaluationFailedException(e.getMessage() + " The step of " + self.name() + " is undone.");
+		} finally {
+			fResuming.clear();
+			unused = fChoices.size();
+			fChoices = null;
+		}
+		if (end == null) {
+			try {
+				exitNonQueryOperation(context, result, null);
+			} catch (MSystemException e) {
+				throw new EvaluationFailedException(e.getMessage());
+			}
+			fHeldProcesses.remove(self);
+			fDoneProcesses.add(self);
+			end = name + " is done.";
+		}
+		String broken = unused > 0 || pre == null ? null : brokenRefinement(pre, step);
+		if (unused > 0 || broken != null) {
+			if (held != null) {
+				fHeldProcesses.put(self, held);
+			} else {
+				fHeldProcesses.remove(self);
+			}
+			fDoneProcesses.remove(self);
+			throw new EvaluationFailedException((unused > 0 ? "Step of " + self.name() + " used " + (choices.size() - unused)
+					+ " of its " + choices.size() + " choices." : "Step of " + self.name() + " does not refine atomic: " + broken)
+					+ " The step of " + self.name() + " is undone.");
+		}
+		if (fTrial) {
+			return;
+		}
+		fWrittenHistory.addAll(getEvaluatedStatements());
+		fWrittenHistory.add(step);
+		fStatementEvaluationResults.clear();
+		fRedoStack.clear();
+		Log.println(end);
+	}
+
+	/**
+	 * The check of `refines atomic' on a step from pre to the current state: the mapped state is
+	 * unchanged (a stutter), or it is the state that some process body, run atomically from the
+	 * mapped state before the step, gives.
+	 *
+	 * @return null when the step refines atomic, else why not
+	 */
+	private String brokenRefinement(MSystemState pre, MStatement step) {
+		Map<String, Value> before = abstractState(pre, true);
+		Map<String, Value> after = abstractState(fCurrentState, true);
+		if (before.equals(after)) {
+			return null;
+		}
+		List<MObject> procs = new ArrayList<>();
+		for (MObject q : pre.allObjects()) {
+			if (processOperation(q.cls()) != null) {
+				procs.add(q);
+			}
+		}
+		procs.sort(Comparator.comparing(MObject::name));
+		for (MObject q : procs) {
+			if (after.equals(atomicRun(q, pre, step))) {
+				return null;
+			}
+		}
+		String key = after.keySet().stream().filter(k -> !after.get(k).equals(before.get(k))).findFirst().orElse("?");
+		return "the mapped value of " + key + " goes from " + before.get(key) + " to " + after.get(key)
+				+ ", and no process body run atomically from the mapped state before the step gives the mapped state after it.";
+	}
+
+	/** @return every attribute of every object of s, by "object.attribute", mapped by `refines atomic' when mapped is true */
+	private Map<String, Value> abstractState(MSystemState s, boolean mapped) {
+		Map<MAttribute, Expression> refinement = fModel.refinement();
+		Map<String, Value> m = new TreeMap<>();
+		for (MObject o : s.allObjects()) {
+			for (MAttribute a : o.cls().allAttributes()) {
+				Expression e = mapped ? refinement.get(a) : null;
+				m.put(o.name() + "." + a.name(), e == null ? o.state(s).attributeValue(a) : mappedValue(e, o, s));
+			}
+		}
+		return m;
+	}
+
+	private static Value mappedValue(Expression e, MObject self, MSystemState s) {
+		VarBindings b = new VarBindings(s);
+		b.push("self", self.value());
+		return new Evaluator().eval(e, s, b);
+	}
+
+	/**
+	 * Runs the body of q's process operation as one step, labels ignored, on a copy of pre whose
+	 * mapped attributes hold their mapped values. The current state is left as it was.
+	 *
+	 * @return the attributes after the run, or null when the run is not enabled (an await false,
+	 *         a runtime error)
+	 */
+	private Map<String, Value> atomicRun(MObject q, MSystemState pre, MStatement step) {
+		MSystemState saved = fCurrentState;
+		VariableEnvironment savedVars = fVariableEnvironment;
+		fCurrentState = new MSystemState("refines#run", pre);
+		fVariableEnvironment = new VariableEnvironment(fCurrentState);
+		fAtomicRun = true;
+		try {
+			for (Map.Entry<MAttribute, Expression> e : fModel.refinement().entrySet()) {
+				for (MObject o : pre.allObjects()) {
+					if (o.cls().allAttributes().contains(e.getKey())) {
+						o.state(fCurrentState).setAttributeValue(e.getKey(), mappedValue(e.getValue(), o, pre));
+					}
+				}
+			}
+			org.tzi.use.uml.mm.MOperation op = processOperation(q.cls());
+			SoilEvaluationContext context = new SoilEvaluationContext(this);
+			StatementEvaluationResult result = new StatementEvaluationResult(step);
+			MOperationCall call = new MOperationCall(step, q, op, new Value[0]);
+			call.setPreferredPPCHandler(org.tzi.use.uml.sys.ppcHandling.DoNothingPPCHandler.getInstance());
+			enterNonQueryOperation(context, result, call, false);
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(op.getStatement(), context, result);
+			exitNonQueryOperation(context, result, null);
+			return abstractState(fCurrentState, false);
+		} catch (EvaluationFailedException | MSystemException | RuntimeException e) {
+			return null;
+		} finally {
+			fAtomicRun = false;
+			fCallStack.clear();
+			fCurrentState = saved;
+			fVariableEnvironment = savedVars;
+		}
+	}
+
+	private String holdProcess(MObject self, MOperationCall call, String label, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		HeldProcess held = new HeldProcess();
+		held.fLabel = label;
+		held.fAwait = await;
+		while (!fCallStack.isEmpty()) {
+			held.fFrames.add(0, new HashMap<>(fVariableEnvironment.getCurrentMappings()));
+			held.fCalls.add(0, fCallStack.pop());
+			fVariableEnvironment.popFrame();
+		}
+		fHeldProcesses.put(self, held);
+		return describeProcess(self, call.getOperation());
+	}
+
+	private void popHeld(HeldProcess held) {
+		for (int i = 0; i < held.fCalls.size(); i++) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+		}
+	}
+
+	/** A call stopped at an await: off the call stack, with its frame and program counter. */
+	public static final class BlockedCall {
+		private final int fId;
+		private final MStatement fCallStatement;
+		private final MOperationCall fCall;
+		private final MStatement fBody;
+		private java.util.Map<String, Value> fFrame;
+		private org.tzi.use.uml.sys.soil.MAwaitStatement fAwait;
+
+		BlockedCall(int id, MStatement callStatement, MOperationCall call, MStatement body) {
+			fId = id;
+			fCallStatement = callStatement;
+			fCall = call;
+			fBody = body;
+		}
+
+		public int getId() {
+			return fId;
+		}
+
+		/** @return for example {@code Call 1 c.take() blocked at await self.n > 0.} */
+		public String describe() {
+			return "Call " + fId + " " + fCallStatement.getShellCommand() + " blocked at " + fAwait + ".";
+		}
+	}
+
+	/** The calls blocked at an await, in the order they first blocked. */
+	private java.util.List<BlockedCall> fBlockedCalls;
+
+	private int fNextBlockedCallId;
+
+	/** The commands before the last resume, which the undo stack no longer holds, and each resume, for {@link #writeSoilStatements}. */
+	private List<MStatement> fWrittenHistory;
+
+	public java.util.List<BlockedCall> getBlockedCalls() {
+		return java.util.Collections.unmodifiableList(fBlockedCalls);
+	}
+
+	/**
+	 * Takes the current call off the call stack as a blocked call, if it is
+	 * the only call and the whole shell command.
+	 *
+	 * @return {@code false} if the call cannot block here
+	 */
+	public boolean blockCall(MStatement callStatement, MOperationCall call, MStatement body,
+			org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		if (fCallStack.size() != 1 || fCallStack.peek() != call || fCurrentlyEvaluatedStatements.size() != 1
+				|| fCurrentlyEvaluatedStatements.peek().getEvaluatedStatement() != callStatement) {
+			return false;
+		}
+		hold(new BlockedCall(fNextBlockedCallId++, callStatement, call, body), await);
+		return true;
+	}
+
+	private void hold(BlockedCall blocked, org.tzi.use.uml.sys.soil.MAwaitStatement await) {
+		blocked.fAwait = await;
+		blocked.fFrame = new HashMap<>(fVariableEnvironment.getCurrentMappings());
+		fCallStack.pop();
+		fVariableEnvironment.popFrame();
+		fBlockedCalls.add(blocked);
+		Log.println(blocked.describe());
+	}
+
+	/**
+	 * Runs blocked call {@code id} on from the statement after its await, if
+	 * the await condition holds now, to its next await or its end.
+	 */
+	public void resumeBlockedCall(int id) throws MSystemException {
+		execute(new org.tzi.use.uml.sys.soil.MAwaitStatement.Resume(id), true, false, true);
+	}
+
+	/** The body of {@link #resumeBlockedCall(int)}, run inside {@link #execute}. */
+	public void runBlockedCall(int id, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		BlockedCall blocked = null;
+		for (BlockedCall b : fBlockedCalls) {
+			if (b.fId == id) {
+				blocked = b;
+			}
+		}
+		if (blocked == null) {
+			throw new EvaluationFailedException("No blocked call " + id + ".");
+		}
+		if (!fCallStack.isEmpty()) {
+			throw new EvaluationFailedException("Cannot resume call " + id + " while an operation call is open.");
+		}
+		String name = "Call " + id + " " + blocked.fCallStatement.getShellCommand();
+		fVariableEnvironment.pushFrame(false);
+		fVariableEnvironment.assign(blocked.fFrame);
+		fCallStack.push(blocked.fCall);
+		boolean holds;
+		try {
+			holds = blocked.fAwait.holds(context);
+		} catch (EvaluationFailedException e) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+			throw new EvaluationFailedException(e.getMessage() + " " + name + " stays blocked.");
+		}
+		if (!holds) {
+			fCallStack.pop();
+			fVariableEnvironment.popFrame();
+			throw new EvaluationFailedException(name + " is still blocked: "
+					+ StringUtil.inQuotes(blocked.fAwait.getCondition()) + " is false.");
+		}
+		fBlockedCalls.remove(blocked);
+		fWrittenHistory.addAll(getEvaluatedStatements());
+		fWrittenHistory.add(new org.tzi.use.uml.sys.soil.MAwaitStatement.Resume(id));
+		fStatementEvaluationResults.clear();
+		fRedoStack.clear();
+		String discarded = Options.LINE_SEPARATOR + name + " is discarded; the commands it ran before stay.";
+		Value resultValue = null;
+		try {
+			org.tzi.use.uml.sys.soil.MGotoStatement.runBody(blocked.fBody, blocked.fAwait.resumeKey(), context, result);
+			if (blocked.fCall.getOperation().hasResultType()) {
+				resultValue = fVariableEnvironment.lookUp("result");
+			}
+		} catch (org.tzi.use.uml.sys.soil.MAwaitStatement.Blocked b) {
+			hold(blocked, b.getAwait());
+			return;
+		} catch (EvaluationFailedException e) {
+			blocked.fCall.setExecutionFailed(true);
+			exitCurrentNonQueryOperation(context, result);
+			throw new EvaluationFailedException(e.getMessage() + discarded);
+		}
+		try {
+			exitNonQueryOperation(context, result, resultValue);
+		} catch (MSystemException e) {
+			throw new EvaluationFailedException(e.getMessage() + discarded);
+		}
+		Log.println(name + " finished.");
 	}
 
 	/**
@@ -166,6 +752,62 @@ public final class MSystem {
 	 */
 	public void reset() {
 		init();
+		fConstantValues.clear();
+	}
+
+	/** Values of the model constants. Empty until {@link #setConstantValues(Map)} succeeds. */
+	private final Map<String, Value> fConstantValues = new HashMap<>();
+
+	public boolean hasConstantValues() {
+		return !fConstantValues.isEmpty();
+	}
+
+	/** @return the value of constant <code>name</code>, or <code>null</code> if it has none. */
+	public Value constantValue(String name) {
+		return fConstantValues.get(name);
+	}
+
+	/**
+	 * Gives every model constant its value, once, in the empty state, and
+	 * checks the assumptions. On any error no value is kept.
+	 */
+	public void setConstantValues(Map<String, Value> values) throws MSystemException {
+		Map<String, Type> decl = fModel.constants();
+		if (decl.isEmpty())
+			throw new MSystemException("The model declares no constants.");
+		if (!fConstantValues.isEmpty())
+			throw new MSystemException("The constants already have values. Use `reset' to give new values.");
+		if (!state().allObjects().isEmpty() || !state().allLinks().isEmpty())
+			throw new MSystemException("Constants can only be given values in the empty state.");
+		for (String name : values.keySet()) {
+			if (!decl.containsKey(name))
+				throw new MSystemException("`" + name + "' is not a constant of the model.");
+		}
+		for (Map.Entry<String, Type> c : decl.entrySet()) {
+			Value v = values.get(c.getKey());
+			if (v == null)
+				throw new MSystemException("No value for constant `" + c.getKey() + "'.");
+			if (v.isUndefined())
+				throw new MSystemException("The value of constant `" + c.getKey() + "' is undefined.");
+			if (!v.type().conformsTo(c.getValue()))
+				throw new MSystemException("The value of constant `" + c.getKey() + "' has type `" + v.type()
+						+ "', expected `" + c.getValue() + "'.");
+		}
+		fConstantValues.putAll(values);
+		for (Map.Entry<String, org.tzi.use.uml.ocl.expr.Expression> a : fModel.assumptions().entrySet()) {
+			Value r;
+			try {
+				r = new Evaluator().eval(a.getValue(), state(), new VarBindings());
+			} catch (RuntimeException ex) {
+				fConstantValues.clear();
+				throw new MSystemException("Assumption `" + a.getKey() + "' cannot be evaluated: " + ex.getMessage());
+			}
+			if (!(r instanceof BooleanValue b && b.isTrue())) {
+				fConstantValues.clear();
+				throw new MSystemException("Assumption `" + a.getKey() + "' is "
+						+ (r.isUndefined() ? "undefined" : "false") + ": " + a.getValue());
+			}
+		}
 	}
 
 	/**
@@ -377,8 +1019,9 @@ public final class MSystem {
 	 * Evaluates all pre conditions of a called operation.
 	 * 
 	 * @param operationCall The operation call to check the pre conditions for.
+	 * @throws MSystemException If a precondition cannot be evaluated.
 	 */
-	private void evaluatePreConditions(EvalContext ctx, MOperationCall operationCall) {
+	private void evaluatePreConditions(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		List<MPrePostCondition> preConditions = operationCall.getOperation().preConditions();
 
@@ -401,7 +1044,12 @@ public final class MSystem {
 				b = ctx.varBindings();
 			}
 
-			Value evalResult = oclEvaluator.eval(preCondition.expression(), fCurrentState, b);
+			Value evalResult;
+			try {
+				evalResult = oclEvaluator.eval(preCondition.expression(), ctx.postState(), b);
+			} catch (MultiplicityViolationException e) {
+				throw refusal("Precondition", preCondition, operationCall, "cannot be evaluated: " + e.getMessage());
+			}
 
 			boolean conditionPassed = (evalResult.isDefined()
 					&& evalResult.type().isTypeOfBoolean() && ((BooleanValue) evalResult)
@@ -417,8 +1065,9 @@ public final class MSystem {
 	 * 
 	 * @param operationCall The operation call to validate the post conditions
 	 *            for. Also used to store the post condition results.
+	 * @throws MSystemException If a postcondition of a query cannot be evaluated.
 	 */
-	private void evaluatePostConditions(EvalContext ctx, MOperationCall operationCall) {
+	private void evaluatePostConditions(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		List<MPrePostCondition> postConditions = operationCall.getOperation().postConditions();
 
@@ -430,7 +1079,7 @@ public final class MSystem {
 		
 		LinkedHashMap<MPrePostCondition, Boolean> results = new LinkedHashMap<>(postConditions.size());
 
-		VarBindings b = (operationCall.requiresVariableFrameInEnvironment() ? fVariableEnvironment.constructVarBindings() : ctx.varBindings());
+		VarBindings b = (operationCall.requiresVariableFrameInEnvironment() ? fVariableEnvironment.constructVarBindings() : new VarBindings(ctx.varBindings()));
 
 		if (!operationCall.requiresVariableFrameInEnvironment() && operationCall.getResultValue() != null) {
 			b.push("result", operationCall.getResultValue());
@@ -443,22 +1092,29 @@ public final class MSystem {
 			Evaluator oclEvaluator = new Evaluator();
 
 			try {
-				Value evalResult = oclEvaluator.eval(postCondition.expression(), operationCall.getPreState(), fCurrentState, operationCall.getVarBindings());
+				Value evalResult = oclEvaluator.eval(postCondition.expression(), operationCall.getPreState(), ctx.postState(), operationCall.getVarBindings());
 
 				conditionPassed = (evalResult.isDefined()
 						&& evalResult.type().isTypeOfBoolean() && ((BooleanValue) evalResult)
 						.isTrue());
 			} catch (MultiplicityViolationException e) {
+				if (!operationCall.requiresVariableFrameInEnvironment()) {
+					throw refusal("Postcondition", postCondition, operationCall, "cannot be evaluated: " + e.getMessage());
+				}
 				conditionPassed = false;
 			}
 			results.put(postCondition, conditionPassed);
 		}
 
-		if (!operationCall.requiresVariableFrameInEnvironment() && operationCall.getResultValue() != null) {
-			b.pop();
-		}
-
 		operationCall.setPostConditionsCheckResult(results);
+	}
+
+	private MSystemException refusal(String kind, MPrePostCondition condition, MOperationCall operationCall, String reason) {
+		String message = kind + " " + inQuotes(condition.name()) + " of operation call " + inQuotes(operationCall) + " " + reason;
+		if (fTrial) {
+			fTrialRefusal = message;
+		}
+		return new MSystemException(message);
 	}
 
 	/**
@@ -477,13 +1133,13 @@ public final class MSystem {
 	 * <li>Parameter validity</li>
 	 * <li>Validity of pre conditions</li>
 	 * </ul>
-	 * The operation call is pushed onto the call stack and the current state is
-	 * copied if required.
+	 * The operation call is pushed onto the call stack. It is taken off if the
+	 * call is not entered.
 	 * 
 	 * @param ctx
 	 * @param operationCall
 	 * @param isOpenter
-	 * @throws MSystemException
+	 * @throws MSystemException If a precondition is not true or cannot be evaluated.
 	 */
 	public void enterQueryOperation(EvalContext ctx, MOperationCall operationCall, boolean isOpenter) throws MSystemException {
 
@@ -491,9 +1147,30 @@ public final class MSystem {
 
 		fCallStack.push(operationCall);
 
-		assertPreConditions(ctx, operationCall);
+		try {
+			evaluatePreConditions(ctx, operationCall);
+			List<MPrePostCondition> failed = operationCall.getFailedPreConditions();
+			if (!failed.isEmpty()) {
+				throw refusal("Precondition", failed.get(0), operationCall, "does not hold: " + failed.get(0).expression() + ".");
+			}
+			operationCall.setPreState(ctx.postState());
+			operationCall.setEnteredSuccessfully(true);
+		} finally {
+			if (!operationCall.enteredSuccessfully()) {
+				removeFromCallStack(operationCall);
+			}
+		}
+	}
 
-		operationCall.setEnteredSuccessfully(true);
+	/**
+	 * Takes a call off the call stack, with every call above it. A call above it
+	 * is one that a stack overflow kept from its own exit. The calls below it
+	 * stay. Does nothing if the call is no longer on the stack.
+	 */
+	private void removeFromCallStack(MOperationCall operationCall) {
+		if (fCallStack.contains(operationCall)) {
+			while (fCallStack.pop() != operationCall) { }
+		}
 	}
 
 	/**
@@ -538,16 +1215,17 @@ public final class MSystem {
 
 			if (Options.getCheckTransitions())
 				calculatePossibleTransition(ctx, operationCall);
-		} catch (MSystemException e) {
-			fCallStack.pop();
-			if (operationCall.requiresVariableFrameInEnvironment()) {
-				fVariableEnvironment.popFrame();
-			}
-			throw e;
-		}
 
-		copyPreStateIfNeccessary(operationCall);
-		operationCall.setEnteredSuccessfully(true);
+			copyPreStateIfNeccessary(operationCall);
+			operationCall.setEnteredSuccessfully(true);
+		} finally {
+			if (!operationCall.enteredSuccessfully()) {
+				removeFromCallStack(operationCall);
+				if (operationCall.requiresVariableFrameInEnvironment()) {
+					fVariableEnvironment.popFrame();
+				}
+			}
+		}
 	}
 
 	/**
@@ -557,19 +1235,14 @@ public final class MSystem {
 	 * <p>In any case, the operation is removed from the call stack.</p>
 	 * 
 	 * @param ctx The <code>EvalContext</code> the operations is evaluated in.
-	 * @throws MSystemException If the call stack is empty.
+	 * @param operationCall The call to exit, entered by {@link #enterQueryOperation}.
+	 * @throws MSystemException If a postcondition cannot be evaluated.
 	 */
-	public void exitQueryOperation(EvalContext ctx) throws MSystemException {
-
-		MOperationCall operationCall = getCurrentOperation();
-
-		if (operationCall == null) {
-			throw new MSystemException("Call stack is empty.");
-		}
+	public void exitQueryOperation(EvalContext ctx, MOperationCall operationCall) throws MSystemException {
 
 		if (operationCall.executionHasFailed()) {
 			operationCall.setExited(true);
-			fCallStack.pop();
+			removeFromCallStack(operationCall);
 			return;
 		}
 
@@ -580,7 +1253,7 @@ public final class MSystem {
 			operationCall.setExitedSuccessfully(true);
 		} finally {
 			operationCall.setExited(true);
-			fCallStack.pop();
+			removeFromCallStack(operationCall);
 		}
 	}
 
@@ -919,7 +1592,7 @@ public final class MSystem {
 	 * popping the current frame. Further, an operation exit event is added to
 	 * the events of <code>result</code>.
 	 */
-	private void exitCurrentNonQueryOperation(SoilEvaluationContext context, StatementEvaluationResult result) {
+	public void exitCurrentNonQueryOperation(SoilEvaluationContext context, StatementEvaluationResult result) {
 		MOperationCall currentOperation = getCurrentOperation();
 		if (currentOperation == null)
 			throw new RuntimeException("Cannot exit without a current operation!");
@@ -1307,6 +1980,8 @@ public final class MSystem {
 			boolean notifyUpdateStateListeners) throws MSystemException {
 
 		StatementEvaluationResult result = new StatementEvaluationResult(statement);
+		RuntimeException crash = null;
+		int openCalls = fCallStack.size();
 
 		fCurrentlyEvaluatedStatements.push(result);
 
@@ -1321,6 +1996,16 @@ public final class MSystem {
 			statement.execute(context, result);
 		} catch (EvaluationFailedException e) {
 			result.setException(e);
+		} catch (RuntimeException e) {
+			crash = e;
+			result.setException(new EvaluationFailedException(e));
+		}
+
+		// A failed statement leaves open no call that it opened. A call made by a statement has a frame, a query has none.
+		while (!result.wasSuccessfull() && fCallStack.size() > openCalls) {
+			if (fCallStack.pop().getCallerStatement() != null) {
+				fVariableEnvironment.popFrame();
+			}
 		}
 
 		fCurrentlyEvaluatedStatements.pop();
@@ -1341,6 +2026,9 @@ public final class MSystem {
 				ctx.setIsUndo(true);
 				execute(result.getInverseStatement(), ctx, false, false, notifyUpdateStateListeners);
 			}
+			if (crash != null) {
+				throw crash;
+			}
 
 			throw new MSystemException(result.getException().getMessage(), result.getException());
 		}
@@ -1357,6 +2045,9 @@ public final class MSystem {
 	 */
 	public StatementEvaluationResult undoLastStatement() throws MSystemException {
 
+		if (!fBlockedCalls.isEmpty()) {
+			throw new MSystemException("Cannot undo while a call is blocked at await.");
+		}
 		if (fStatementEvaluationResults.isEmpty()) {
 			throw new MSystemException("nothing to undo");
 		}
@@ -1384,6 +2075,9 @@ public final class MSystem {
 	 */
 	public StatementEvaluationResult redoStatement() throws MSystemException {
 
+		if (!fBlockedCalls.isEmpty()) {
+			throw new MSystemException("Cannot redo while a call is blocked at await.");
+		}
 		if (fRedoStack.isEmpty()) {
 			throw new MSystemException("nothing to redo");
 		}
@@ -1457,8 +2151,11 @@ public final class MSystem {
 	 * @param out The <code>PrintWriter</code> to write to.
 	 */
 	public void writeSoilStatements(PrintWriter out) {
-		for (MStatement statement : getEvaluatedStatements()) {
-			out.println(statement.getShellCommand());
+		List<MStatement> statements = new ArrayList<>(fWrittenHistory);
+		statements.addAll(getEvaluatedStatements());
+		for (MStatement statement : statements) {
+			out.println(statement instanceof org.tzi.use.uml.sys.soil.MAwaitStatement.Resume
+					|| statement instanceof org.tzi.use.uml.sys.soil.MProcessStep ? statement.toString() : statement.getShellCommand());
 		}
 	}
 

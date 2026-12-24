@@ -1,0 +1,5 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out
+Error: tla: CONSTANTS_UNSET ConstProbe: constants without values: N, K. Set them with the constants command first
+cmds.cmd> 
+use> 

@@ -1,0 +1,67 @@
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Bolt::sizePositive': OK.
+*checking invariant (2) `Label::notEmpty': OK.
+*checking invariant (3) `Nut::smallNut': OK.
+*checking invariant (4) `Thing::someHeavy': FAILED.
+*  -> false : Boolean
+*checking invariant (5) `Thing::weightPositive': OK.
+*checked 5 invariants, 1 failure.
+!create nut : t290_part#Nut
+!nut.size := 30
+!create box : Box
+!box.weight := -5
+check
+*checking structure...
+*Multiplicity constraint violation in association `Labels':
+*  Object `box' of class `Box' is connected to 0 objects of class `Label'
+*  at association end `label' but the multiplicity is specified as `1..2'.
+*checking invariants...
+*checking invariant (1) `Bolt::sizePositive': OK.
+*checking invariant (2) `Label::notEmpty': OK.
+*checking invariant (3) `Nut::smallNut': FAILED.
+*  -> false : Boolean
+*checking invariant (4) `Thing::someHeavy': FAILED.
+*  -> false : Boolean
+*checking invariant (5) `Thing::weightPositive': FAILED.
+*  -> false : Boolean
+*checked 5 invariants, 3 failures, 1 structure violation.
+!box.fill()
+?box.texts()
+*-> Bag{''} : Bag(String)
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Bolt::sizePositive': FAILED.
+*  -> false : Boolean
+*checking invariant (2) `Label::notEmpty': FAILED.
+*  -> false : Boolean
+*checking invariant (3) `Nut::smallNut': FAILED.
+*  -> false : Boolean
+*checking invariant (4) `Thing::someHeavy': FAILED.
+*  -> false : Boolean
+*checking invariant (5) `Thing::weightPositive': FAILED.
+*  -> false : Boolean
+*checked 5 invariants, 5 failures.
+check Thing::weightPositive
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Thing::weightPositive': FAILED.
+*  -> false : Boolean
+*checked 1 invariant, 1 failure.
+!create shelf : Shelf
+*<input>:1:0: Expected type name, found `Shelf'.
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Bolt::sizePositive': FAILED.
+*  -> false : Boolean
+*checking invariant (2) `Label::notEmpty': FAILED.
+*  -> false : Boolean
+*checking invariant (3) `Nut::smallNut': FAILED.
+*  -> false : Boolean
+*checking invariant (4) `Thing::someHeavy': FAILED.
+*  -> false : Boolean
+*checking invariant (5) `Thing::weightPositive': FAILED.
+*  -> false : Boolean
+*checked 5 invariants, 5 failures.

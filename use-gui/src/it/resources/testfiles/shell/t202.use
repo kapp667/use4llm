@@ -1,0 +1,12 @@
+model t202
+class C
+attributes
+  n : Integer
+operations
+  skipResult() : Integer
+  begin
+    goto E;
+    result := 1;
+    label E: self.n := 0
+  end
+end

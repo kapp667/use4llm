@@ -1,0 +1,10 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> tla out
+Error: tla: EMPTY_SLICE -: the slice cannot run: NO_CLASS, the slice holds no class
+Error: tla: UNKNOWN_MODEL_ELEMENT A: class A without an objects setting is not lowered yet
+Error: tla: GENERALIZATION B: a generalization of class B is not supported.
+Error: tla: UNKNOWN_MODEL_ELEMENT B: class B without an objects setting is not lowered yet
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

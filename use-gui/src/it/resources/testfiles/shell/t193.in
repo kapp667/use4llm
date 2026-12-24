@@ -1,0 +1,14 @@
+constants N = 0, S = '5'
+*Error: Assumption `Positive' is false: (N > 0)
+?1
+*Error: The model constants N, S have no values. Give them first with the command `constants'.
+constants N = 0, S = 'abc'
+*Error: Assumption `Positive' is false: (N > 0)
+constants N = 1, S = 'abc'
+*Error: Assumption `Numeric' is undefined: (S.toInteger > 0)
+constants N = 1, S = '5'
+?N
+*-> 1 : Integer
+?S
+*-> '5' : String
+exit

@@ -1,0 +1,10 @@
+puts = 0 n = 0 pc = [g |-> "Aw", p |-> "P1"] log = 1
+puts = 0 n = 0 pc = [g |-> "G1", p |-> "P1"] log = 0
+puts = 1 n = 0 pc = [g |-> "Done", p |-> "Done"] log = 11
+puts = 1 n = 0 pc = [g |-> "Done", p |-> "P1"] log = 11
+puts = 1 n = 0 pc = [g |-> "G2", p |-> "Done"] log = 1
+puts = 1 n = 0 pc = [g |-> "G2", p |-> "P1"] log = 1
+puts = 1 n = 1 pc = [g |-> "Aw", p |-> "Done"] log = 1
+puts = 1 n = 1 pc = [g |-> "Aw", p |-> "P1"] log = 1
+puts = 1 n = 1 pc = [g |-> "G1", p |-> "Done"] log = 0
+puts = 1 n = 1 pc = [g |-> "G1", p |-> "P1"] log = 0

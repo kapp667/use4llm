@@ -1,0 +1,1 @@
+--expect SAT --verdicts 3 --require 'INFO: UNSATISFIABLE$' --require 'previous' --require 'Bag\{1\} : Bag\(Integer\)' --require 'checked 1 invariant in .*, 0 failures'

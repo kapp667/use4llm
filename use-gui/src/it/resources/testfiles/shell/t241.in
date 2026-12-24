@@ -1,0 +1,9 @@
+!create c : C
+!either := 1
+!with := 2
+?either + with
+*-> 3 : Integer
+!c.n := either
+?c.n
+*-> 1 : Integer
+exit

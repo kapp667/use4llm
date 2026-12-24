@@ -1,0 +1,70 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=40345 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+TLC2 Version 2026.11.28.004411 (rev: 40a7882)
+Warning: Please run the Java VM, which executes TLC with a throughput optimized garbage collector, by passing the "-XX:+UseParallelGC" property.
+(Use the -nowarning option to disable this warning.)
+Running breadth-first search Model-Checking with fp 49 and seed -206340157560211368 with 1 worker on 4 cores with 3420MB heap and 64MB offheap memory [pid: 4281] (Linux 6.18.44-fc-v1300 amd64, Ubuntu 21.0.13.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file $SCRATCH/u9c/evidence/probes/RaceRefines.tla
+Parsing file $SCRATCH/u9c/evidence/probes/RaceLast.tla
+Parsing file /tmp/tlc-782851819514414485/_TLCTrace.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-782851819514414485/Integers.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Parsing file /tmp/tlc-782851819514414485/Naturals.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file $SCRATCH/u9c/evidence/probes/RaceAtomic.tla
+Parsing file /tmp/tlc-782851819514414485/TLC.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-782851819514414485/TLCExt.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-782851819514414485/Sequences.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-782851819514414485/FiniteSets.tla (jar:file:$SCRATCH/interrogate/adv-3/dl/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module RaceLast
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module RaceAtomic
+Semantic processing of module RaceRefines
+Linting of module RaceLast
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module RaceAtomic
+Linting of module RaceRefines
+Starting... (2026-12-08 01:54:07)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-08 01:54:08.
+Error: Action property line 8, col 17 to line 8, col 57 of module RaceAtomic is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ last = "none"
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Read", p2 |-> "Read"]
+
+State 2: <Read("p1") line 26, col 15 to line 29, col 40 of module RaceLast>
+/\ last = "none"
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Read"]
+
+State 3: <Read("p2") line 26, col 15 to line 29, col 40 of module RaceLast>
+/\ last = "none"
+/\ n = 0
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Write", p2 |-> "Write"]
+
+State 4: <Write("p1") line 31, col 16 to line 35, col 24 of module RaceLast>
+/\ last = "p1"
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Write"]
+
+State 5: <Write("p2") line 31, col 16 to line 35, col 24 of module RaceLast>
+/\ last = "p2"
+/\ n = 1
+/\ t = [p1 |-> 0, p2 |-> 0]
+/\ pc = [p1 |-> "Done", p2 |-> "Done"]
+
+13 states generated, 12 distinct states found, 3 states left on queue.
+The depth of the complete state graph search is 5.
+Finished in 01s at (2026-12-08 01:54:08)
+Trace exploration spec path: ./RaceRefines_TTrace_1796694847.tla

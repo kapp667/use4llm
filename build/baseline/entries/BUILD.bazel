@@ -1,0 +1,7 @@
+# Hand-written. The Maven baseline of the shipped jars and zip: one sorted entry list per archive, captured
+# from the last Maven build (spec 4.14). //use-assembly:release_entries_test reads them.
+filegroup(
+    name = "baseline",
+    srcs = glob(["*.txt", "*.txt.gz"]),
+    visibility = ["//visibility:public"],
+)

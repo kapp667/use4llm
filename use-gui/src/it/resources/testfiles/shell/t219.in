@@ -1,0 +1,16 @@
+# claim 6: every process is done or blocked; USE lists them and does not call it a deadlock
+!create l : Lock
+!l.free := true
+!create p1, p2 : Inc
+!p1.l := l
+!p2.l := l
+step p1
+*Process p1 is done.
+step p2
+*Process p2 blocked at await self.l.free.
+step p2
+*Error: Process p2 is still blocked: `self.l.free' is false.
+step
+*Process p1 is done.
+*Process p2 blocked at await self.l.free.
+exit

@@ -22,6 +22,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 import org.tzi.use.uml.mm.MClass;
+import org.tzi.use.uml.mm.MClassifier;
 import org.tzi.use.uml.mm.MNavigableElement;
 import org.tzi.use.uml.ocl.type.CollectionType;
 import org.tzi.use.uml.ocl.type.Type;
@@ -88,12 +89,11 @@ public final class ExpNavigation extends Expression {
         Value res = UndefinedValue.instance;
         final Value val = fObjExp.eval(ctx);
 
-        // if we don't have an object we can't navigate 
-        if (! val.isUndefined() ) {
-            // get the object
-            final ObjectValue objVal = (ObjectValue) val;
-            final MObject obj = objVal.value();
-            final MSystemState state = isPre() ? ctx.preState() : ctx.postState();
+        final MSystemState state = isPre() ? ctx.preState() : ctx.postState();
+
+        // if we don't have an object in the state read we can't navigate
+        if (! val.isUndefined() && ((ObjectValue) val).value().exists(state) ) {
+            final MObject obj = ((ObjectValue) val).value();
             final Type resultType = type();
             
               
@@ -143,9 +143,39 @@ public final class ExpNavigation extends Expression {
     @Override
     public StringBuilder toString(StringBuilder sb) {
         fObjExp.toString(sb);
-        return sb.append(".")
-          		 .append(fDst.nameAsRolename())
-          		 .append(atPre());
+        sb.append(".").append(fDst.nameAsRolename());
+        if (needsSourceRolename()) {
+            sb.append("[").append(fSrc.nameAsRolename()).append("]");
+        }
+        if (qualifierExpressions.length > 0) {
+            sb.append("[");
+            StringUtil.fmtSeqBuffered(sb, qualifierExpressions, ", ");
+            sb.append("]");
+        }
+        return sb.append(atPre());
+    }
+
+    /**
+     * True if the navigation has to name its source end, e.g. <code>x.b[a1]</code>.
+     */
+    public boolean needsSourceRolename() {
+        return isAmbiguous((MClassifier) fObjExp.type(), fDst);
+    }
+
+    /**
+     * True if objects of <code>srcClass</code> can reach <code>dst</code> from more than one end
+     * of its association. Only an association with more than two reachable ends can be ambiguous.
+     */
+    public static boolean isAmbiguous(MClassifier srcClass, MNavigableElement dst) {
+        if (dst.association().reachableEnds().size() == 2) return false;
+
+        int possibleSourceEnds = 0;
+        for (MNavigableElement nav : dst.association().reachableEnds()) {
+            if (!nav.equals(dst) && srcClass.isSubClassifierOf(nav.cls())) {
+                possibleSourceEnds++;
+            }
+        }
+        return possibleSourceEnds > 1;
     }
 
     public MNavigableElement getSource() {

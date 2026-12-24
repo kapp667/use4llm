@@ -1,0 +1,21 @@
+info model
+*model t200
+*
+*
+*class C
+*attributes
+*  n : Integer
+*operations
+*  a()
+*    begin
+*      self.n := 1;
+*      goto L;
+*      self.n := 2;
+*      label L:
+*      self.n := 3;
+*    end
+*end
+*
+*constraints
+*0 objects total in current state.
+exit

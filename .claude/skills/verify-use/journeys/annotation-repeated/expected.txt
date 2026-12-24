@@ -1,0 +1,4 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+model.use:3:21: Annotation `@view' is repeated. An element takes each annotation once.
+model.use:3:49: Annotation `@view' is repeated. An element takes each annotation once.
+model.use:6:32: Key `colour' is repeated in annotation `@view'. An annotation takes each key once.

@@ -1,0 +1,33 @@
+!create y : Yard
+!create a : A
+!create b1 : B
+!create b2 : B
+!create c : C
+!y.link(a, b1, c)
+!y.hire(b1, c)
+?a.b
+*-> b1 : B
+?y.own.b
+*-> b1 : B
+?b1.a
+*-> Set{A1,a} : Set(A)
+check
+*checking structure...
+*checking invariants...
+*checked 0 invariants, 0 failures.
+!insert (a, b2) into R
+?b2.a
+*-> Set{a} : Set(A)
+check
+*checking structure...
+*Multiplicity constraint violation in association `R':
+*  Object `a' of class `A' is connected to 2 objects of class `B'
+*  at association end `b' but the multiplicity is specified as `0..1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 1 structure violation.
+*checking structure...
+*Multiplicity constraint violation in association `R':
+*  Object `a' of class `A' is connected to 2 objects of class `B'
+*  at association end `b' but the multiplicity is specified as `0..1'.
+*checking invariants...
+*checked 0 invariants, 0 failures, 1 structure violation.

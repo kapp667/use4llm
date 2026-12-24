@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.harness.CoverageTest" time="0.593" tests="9" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="H4_aDuplicatedIdIsNamed" classname="org.tzi.use.tla.harness.CoverageTest" time="0.137"/>
+  <testcase name="H1_theCommittedTableHasThe76ClaimsAndTheUnitsOfThePlan" classname="org.tzi.use.tla.harness.CoverageTest" time="0.038"/>
+  <testcase name="H11_theTwoNewClaimsArePendingWithTheirUnitsAndPredicates" classname="org.tzi.use.tla.harness.CoverageTest" time="0.034"/>
+  <testcase name="H7_closingU13WithAPendingRowFails" classname="org.tzi.use.tla.harness.CoverageTest" time="0.019"/>
+  <testcase name="H6_anUntypedPredicateFailsTheParserNamingTheRow" classname="org.tzi.use.tla.harness.CoverageTest" time="0.062"/>
+  <testcase name="H6_everyVariantOfThePredicateParses" classname="org.tzi.use.tla.harness.CoverageTest" time="0.028"/>
+  <testcase name="H3_aChangedIdNamesTheMissingAndTheUnknownClaim" classname="org.tzi.use.tla.harness.CoverageTest" time="0.017"/>
+  <testcase name="H2_fourteenRowsAreLiveAndSixtyTwoArePending" classname="org.tzi.use.tla.harness.CoverageTest" time="0.026"/>
+  <testcase name="H5_aLiveRowWithNoMutationIsNamed" classname="org.tzi.use.tla.harness.CoverageTest" time="0.032"/>
+</testsuite>

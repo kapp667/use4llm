@@ -1,7 +1,8 @@
+# shellcheck shell=bash
 # Sourced by the run.sh of each journey. Sets USE_HOME to an unpacked USE 7.5.0 release, which the
 # journeys pass to USE as -H so that it finds the plugins. Uses $USE_HOME if it is set, else
 # $MV_CACHE/use/use-7.5.0 (MV_CACHE defaults to $HOME/.cache/use4llm-gate, the cache of
-# ci/lead-gate.sh in kapp667/use4llm-plugins), and downloads the release there when it is missing.
+# ci/lead-gate.sh), and downloads the release there when it is missing.
 if [ -z "${USE_HOME:-}" ]; then
 	_cache="${MV_CACHE:-$HOME/.cache/use4llm-gate}"
 	USE_HOME="$_cache/use/use-7.5.0"

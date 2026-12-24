@@ -1,0 +1,39 @@
+ok   1-unread: USE OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-unread-pass: USE OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-overwritten: USE OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-init: USE OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-unread-defined: USE OK; plugin pass
+ok   1-map-pair: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-map-order: USE OK; plugin pass
+ok   1-sorted: USE NOT OK; plugin tla: EVALUATION_ERROR C::f: precondition small failed
+ok   1-formula: USE NOT OK; plugin tla: EVALUATION_ERROR P::g: precondition small failed
+ok   1-nested: USE OK; plugin pass
+ok   2-label-done: USE OK; plugin tla: DEADLOCK after 1 steps
+ok   2-label-done-ends: USE OK; plugin pass
+ok   2-label-await: USE OK; plugin tla: DEADLOCK after 2 steps
+ok   2-label-idle: USE OK; plugin pass
+ok   2-label-next-pc: USE OK; plugin pass
+ok   2-label-local: USE OK; plugin pass
+ok   2-label-twice: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 3 steps
+ok   2-label-twice-pass: USE OK; plugin pass
+ok   2-argument: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 2 steps
+ok   2-shadow-let: USE OK; plugin pass
+ok   2-shadow-quantifier: USE OK; plugin pass
+ok   2-shadow-with: USE OK; plugin pass
+ok   2-implicit: USE OK; plugin pass
+ok   2-constant-a: USE OK; plugin pass
+ok   2-tuple-field: USE OK; plugin pass
+ok   2-attribute-frame: USE OK; plugin pass
+ok   3-newline: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   3-newline-size: USE OK; plugin pass
+ok   3-constant-string: USE OK; plugin pass
+ok   3-constant-negative: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   3-constant-set: USE OK; plugin pass
+ok   4-bag-sequence: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   4-empty: USE OK; plugin pass
+ok   4-map-sequence: USE NOT OK; plugin tla: INVARIANT_VIOLATED Lt after 0 steps
+ok   4-undefined: USE OK; plugin pass
+ok   4-mixed: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::Lt
+ok   4-element: USE NOT OK; plugin tla: PARTIAL_PASS the run did not cover C::Lt
+ok   4-same: USE OK; plugin pass
+PASS live

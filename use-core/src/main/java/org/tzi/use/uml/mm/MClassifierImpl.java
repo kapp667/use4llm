@@ -116,6 +116,21 @@ public abstract class MClassifierImpl extends MModelElementImpl implements MClas
         positionInModel = position;
     }
     
+	/**
+	 * Two files that a model imports can each declare a classifier of the same name. These are different
+	 * classifiers. A file that is imported twice gives equal ones.
+	 */
+	@Override
+	public boolean equals(Object obj) {
+		return super.equals(obj) && (!(obj instanceof MClassifier other) || model == null || other.model() == null
+				|| model.filename().equals(other.model().filename()));
+	}
+
+	@Override
+	public int hashCode() {
+		return super.hashCode();
+	}
+
 	@Override
 	public boolean conformsTo(Type other) {
 		if (other.equals(this)) return true;

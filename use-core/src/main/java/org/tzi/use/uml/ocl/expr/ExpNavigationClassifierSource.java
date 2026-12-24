@@ -86,8 +86,9 @@ public class ExpNavigationClassifierSource extends Expression {
 			}
 			
 			MObject obj = state.getNavigableObject(link, this.destination);
-			// A link is always connected to objects, i. e., obj cannot be null
-			result = new ObjectValue((MClass)this.type(), obj);
+			if (obj != null) {
+				result = new ObjectValue((MClass)this.type(), obj);
+			}
 		}
 		
 		ctx.exit(this, result);
@@ -101,7 +102,7 @@ public class ExpNavigationClassifierSource extends Expression {
 
 	@Override
 	public StringBuilder toString(StringBuilder sb) {
-		return this.source.toString(sb).append(".").append(destination.nameAsRolename());
+		return this.source.toString(sb).append(".").append(destination.nameAsRolename()).append(atPre());
 	}
 
 	@Override

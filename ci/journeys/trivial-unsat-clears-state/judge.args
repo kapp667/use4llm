@@ -1,0 +1,1 @@
+--expect SAT --verdicts 2 --allow-empty --require 'INFO: TRIVIALLY_UNSATISFIABLE$' --require '^A +: +0 +0$' --require '^B +: +0 +0$'

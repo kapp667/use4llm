@@ -1,0 +1,11 @@
+model CompileErrorFormat
+
+class Register
+attributes
+  n : Integer
+operations
+  spin()
+  begin
+    while 1 do self.n := 0 end
+  end
+end

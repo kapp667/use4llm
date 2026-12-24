@@ -1,0 +1,57 @@
+script	zone	prototype	actions	alone	under_maven
+pr.yml#maven	use	no	3	mvn -B -P checks -pl $MODULES -am -amd verify (use-core part)	module: already a reactor module; antlr 2.7s, compile 8.1s, surefire 19.6s (449 tests), jar 1.7s, failsafe 1.4s
+ci/check-jar-source.sh	use	no	1	bash ci/check-jar-source.sh	test-group: Failsafe IT in use-assembly, phase integration-test, byte compare (to prototype item 4)
+use-assembly/check-plugins.sh	use	no	1	bash use-assembly/check-plugins.sh use-assembly/target/use-*-use-bin.zip	test-group: Failsafe IT in use-assembly after package (to prototype item 4)
+pr.yml#use-skills	use	no	2	mvn -B -pl use-core,use-gui -am package -DskipTests	module/phase: removed: use-skill-checks depends on use-gui, so the reactor builds the jar
+.claude/skills/verify-use/scripts/prove.sh	use	no	1	bash .claude/skills/verify-use/scripts/prove.sh $work/verify-use	test-group: JUnit @TestFactory over journeys/*/ in use-skill-checks, Failsafe, tag verify-use; 28 runs incl. control (to prototype item 2)
+.claude/skills/verify-label-transparency/label_transparency.py	use	no	1	python3 -I .claude/skills/verify-label-transparency/label_transparency.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-assert-transparency/assert_transparency.py	use	no	1	python3 -I .claude/skills/verify-assert-transparency/assert_transparency.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-powerset/powerset_check.py	use	no	1	python3 -I .claude/skills/verify-powerset/powerset_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-map/map_check.py	use	no	1	python3 -I .claude/skills/verify-map/map_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-constants/constants_check.py	use	no	1	python3 -I .claude/skills/verify-constants/constants_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-goto/goto_check.py	use	no	1	python3 -I .claude/skills/verify-goto/goto_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-await/await_check.py	use	no	1	python3 -I .claude/skills/verify-await/await_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+.claude/skills/verify-process/process_check.py	use	no	1	python3 -I .claude/skills/verify-process/process_check.py check --use-home $USE_HOME	phase: exec-maven-plugin execution in use-skill-checks, phase integration-test, profile skill-checks (to prototype item 3)
+pr.yml maven job	mv	no	1	mvn -B -P checks -pl <modules> -am -amd verify	module: already Maven: plugins/ModelValidator, phase test; split the one 76 s class into a tag to run it in parallel
+.github/workflows/oracle.yml	mv	no	2	mvn -B -DskipTests package	profile/shell: profile oracle in the same reactor reuses the zip of use-assembly
+ci/build-and-test.sh	mv	no	3	javac -nowarn -Xmaxerrs 500 -encoding UTF-8 --release 21 -proc:none -cp plugins/ModelValidator/checks/target/use/use-7.5.0/lib/use-core-7.5.0.jar:<scratch>	module: delete with its caller: duplicate of maven-compiler-plugin in plugins/ModelValidator
+.claude/skills/verify-modelvalidator/scripts/drive.sh	mv	no	2	timeout --kill-after=10 120 java -Djava.awt.headless=true -jar <mv>/runs/journeys/work/use/lib/use-gui.jar -nogui -nr model.use journey.cmd (first of 61 rows; m	test-group: the journeys Failsafe test drives use-gui.jar in a forked JVM
+ci/run-journeys.sh	mv	no	2	xargs -a ci/journeys/176-class-outrange/judge.args .claude/skills/verify-modelvalidator/scripts/judge.sh <mv>/runs/journeys/e2e/176-class-outrange (first of 61 	test-group/to prototype: no target rule: Failsafe parameterized test, tag journeys, one case per ci/journeys/<n> without run.sh
+.claude/skills/verify-modelvalidator/scripts/setup.sh	mv	no	1	13 cheap commands (sed, grep, find, awk, ...)	phase: pre-integration-test copy (maven-resources or dependency:copy)
+.claude/skills/verify-modelvalidator/scripts/judge.sh	mv	no	1	541 cheap commands (sed, grep, find, awk, ...)	test-group: assertions of the journeys Failsafe test
+ci/oracle/parse.sh	mv	no	12	398 cheap commands (sed, grep, find, awk, ...) (first of 4 rows; mv/actions.tsv has all)	shell: awk parser shared by judge.sh and the oracle; keep as a script called by the test
+ci/oracle/state.sh	mv	no	14	140 cheap commands (sed, grep, find, awk, ...) (first of 4 rows; mv/actions.tsv has all)	shell: awk, called by parse.sh and run.sh
+ci/oracle/run.sh	mv	no	12	timeout --kill-after=10 120 java -Djava.awt.headless=true -jar <tmpdir>/claim5-oracle-breach/out/use/lib/use-gui.jar -nogui -nr m.use <tmpdir>	profile/shell: profile oracle of plugins/ModelValidator/oracle, integration-test, exec of ci/oracle/run.sh per corpus; the per-model loop stays shell
+ci/oracle/bounds-tests/run.sh	mv	no	1	68 cheap commands (sed, grep, find, awk, ...)	phase: test phase of a new module plugins/ModelValidator/oracle with no dependency on use-assembly (exec-maven-plugin), so it runs early and in parallel
+ci/oracle/bounds.sh	mv	no	12	84 cheap commands (sed, grep, find, awk, ...) (first of 3 rows; mv/actions.tsv has all)	shell: awk program; stays a script
+ci/oracle/metrics.sh	mv	no	9	4 cheap commands (sed, grep, find, awk, ...) (first of 3 rows; mv/actions.tsv has all)	shell: awk program; stays a script
+ci/oracle/widen.sh	mv	no	5	2 cheap commands (sed, grep, find, awk, ...) (first of 3 rows; mv/actions.tsv has all)	shell: awk program; stays a script
+ci/oracle/witness.sh	mv	no	9	238 cheap commands (sed, grep, find, awk, ...) (first of 2 rows; mv/actions.tsv has all)	shell: awk program; stays a script
+ci/oracle/compare.sh	mv	no	1	2 cheap commands (sed, grep, find, awk, ...) (first of 2 rows; mv/actions.tsv has all)	phase: verify of the oracle profile (exec)
+ci/translation-oracle/run.sh	mv	no	7	python3 <scratch> --check <scratch> (first of 3 rows; mv/actions.tsv has all)	module/phase/test-group: exec-maven-plugin in generate-test-resources (expressions.py), verify (summarize.py); python stays
+plugins/TlaPlugin/checks/pom.xml	tla	no	5	download-maven-plugin wget + sha256	phase: already download:wget@pre-integration-test; could be a dependency once the jar is in a repository
+plugins/TlaPlugin/gate.sh	tla	no	12	gate.sh step fetch	phase/shell/test-group: Maven dependencies of use-plugin-tla (archunit, slf4j, junit-platform, error_prone, dataflow, checkstyle) replace curl+sha256 of libs.tsv; to prototype: sha256 
+ci/plugin-skills.sh	tla	no	4	.claude/skills/verify-tla-plugin-model/ci.sh (build-and-test.sh --build-only, check.py, planted-routes.sh)	module/shell: own checks module (or execution) so -T runs it beside the others; take ModelValidatorPlugin.jar from the reactor (use-plugin-modelvalidator) instead of build-an
+prototypes/use-to-tla/ci/tla-ci.sh	tla	yes	32	step decision_rates	profile/shell: repository-document lint in Python, under 0.1 s; no Maven value; stays in tla-ci.sh or moves to the cross-cutting lint job
+ci/test-select-checks.sh	cross	no	1	bash ci/test-select-checks.sh	shell: tests the selector that picks -pl; runs before Maven decides what to build
+ci/select-checks.sh	cross	no	1	bash ci/select-checks.sh origin/TLA+~10 origin/TLA+	shell: git diff to module list for -pl -am -amd; Maven has no changed-file selection (to prototype: gitflow-incremental-builder as a core extension)
+ci/hygiene.sh	cross	no	1	bash ci/hygiene.sh origin/develop..HEAD	shell: judges commit messages and a git range, not build output; a validate-phase exec would need the range as a property and a root POM change
+ci/check-role-split.sh	cross	no	1	bash ci/check-role-split.sh origin/develop HEAD	shell: judges each commit's file set over a git range
+ci/tla-base-check.sh	cross	no	1	bash ci/tla-base-check.sh origin/TLA+~10..origin/TLA+	shell: judges branch ancestry; depends on the event's before-sha
+ci/pstack-extends.py	cross	no	1	python3 ci/pstack-extends.py	shell: checks agent-skill text, no Java artifact
+ci/test-pstack-extends.sh	cross	no	1	bash ci/test-pstack-extends.sh	shell: test of a CI script
+ci/test-upstream-intake.sh	cross	no	1	bash ci/test-upstream-intake.sh	shell: test of a CI script, builds temp git repos
+ci/test-check-role-split.sh	cross	no	1	bash ci/test-check-role-split.sh	shell: test of a CI script
+.claude/hooks/test-ask-only-allowed.sh	cross	no	1	bash .claude/hooks/test-ask-only-allowed.sh	shell: test of an agent hook
+.claude/hooks/test-privacy-gate.sh	cross	no	1	bash .claude/hooks/test-privacy-gate.sh	shell: test of an agent hook
+.claude/hooks/test-pstack-acts.sh	cross	no	1	bash .claude/hooks/test-pstack-acts.sh	shell: test of an agent hook; also ci.yml mode-checks
+.claude/hooks/test-tla-pr-target.sh	cross	no	1	bash .claude/hooks/test-tla-pr-target.sh	shell: test of an agent hook
+ci/verification-sync.sh	cross	no	1	bash ci/verification-sync.sh	shell: up-to-date check against git history (sync commit vs covered files); Maven has none
+ci/plugin-skill-sync.sh	cross	no	1	bash ci/plugin-skill-sync.sh	shell: up-to-date check against git history; tla.yml plugin-checks runs it too
+.claude/skills/verify-prototype-to-production/scripts/selftest.sh	cross	no	1	.claude/skills/verify-prototype-to-production/scripts/selftest.sh	shell: self-test of the record checker on fixtures
+.claude/skills/verify-prototype-to-production/scripts/check-run.py	cross	no	1	python3 .claude/skills/verify-prototype-to-production/scripts/check-run.py p2p/tla-plugin	phase: candidate: exec-maven-plugin at validate in plugins/TlaPlugin/checks (TLA+ zone POM, not upstream); to prototype: bind it and compare its verdict with the light
+ci/upstream-intake.sh	cross	no	1	ci/upstream-intake.sh	shell: scheduled; fetches github.com/useocl/use and opens an issue
+ci/upstream-watch.sh	cross	no	1	ci/upstream-watch.sh 2026-12-03	shell: scheduled; GitHub search API
+inline full.yml#report	cross	no	1	inline full.yml#report	shell: gh api issue on failure of other jobs; workflow-level, not build
+inline release.yml	cross	no	1	inline release.yml	module: already `mvn verify` of the root reactor
+inline metrics-collection.yml	cross	no	1	inline metrics-collection.yml	shell: greps a build log artifact of another workflow and commits CSVs

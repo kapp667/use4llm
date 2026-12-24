@@ -1,0 +1,7 @@
+diff --git a/newpkg/BUILD.bazel b/newpkg/BUILD.bazel
+new file mode 100644
+index 00000000..417b3992
+--- /dev/null
++++ b/newpkg/BUILD.bazel
+@@ -0,0 +1 @@
++java_library(name = "x", srcs = ["X.java"])

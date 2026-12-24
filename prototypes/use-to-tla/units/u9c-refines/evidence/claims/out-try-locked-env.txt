@@ -1,0 +1,13 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+env.cmd> !create c : Counter
+env.cmd> !c.n := 0
+env.cmd> !c.free := true
+env.cmd> !create p1, p2 : Inc
+env.cmd> !p1.c := c
+env.cmd> !p2.c := c
+env.cmd> !c.free := false
+env.cmd> !c.n := 5
+env.cmd> ?c.n
+-> 5 : Integer
+env.cmd> 
+use> 

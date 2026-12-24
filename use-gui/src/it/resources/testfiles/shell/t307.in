@@ -1,0 +1,107 @@
+# #344: the objects that the call creates are not there before it.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!openter a1 created()
+!new A('a2')
+!a2.x := 4
+!insert (a2,b1) into P
+!insert (a2,b1) into One
+!new L('l1') between (a1,b1)
+!l1.z := 2
+!new T('t1')
+!insert (l1,t1) into M
+!opexit
+*postcondition `NewDerivedSelf' is true
+*postcondition `NewDerivedConstant' is true
+*postcondition `NewDerivedAll' is true
+*postcondition `NewDerivedLinkObject' is true
+*postcondition `NewMany' is true
+*postcondition `NewOne' is true
+*postcondition `NewToLinkObject' is true
+*postcondition `NewFromLinkObject' is true
+*postcondition `NewManyIsEmpty' is true
+*postcondition `NewOneSize' is true
+*postcondition `NewAttribute' is true
+*postcondition `NewQuery' is true
+*postcondition `NewConstantQuery' is true
+*postcondition `NewLinkAttribute' is true
+*postcondition `NewLinkQuery' is true
+reset
+# The objects that the call destroys are not there after it.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new A('a2')
+!a2.x := 4
+!insert (a2,b1) into P
+!insert (a2,b1) into One
+!new L('l1') between (a1,b1)
+!l1.z := 2
+!new T('t1')
+!insert (l1,t1) into M
+!openter a1 destroyed()
+!destroy l1
+!destroy a2
+!opexit
+*postcondition `GoneDerivedSelf' is true
+*postcondition `GoneDerivedConstant' is true
+*postcondition `GoneDerivedAll' is true
+*postcondition `GoneDerivedLinkObject' is true
+*postcondition `GoneMany' is true
+*postcondition `GoneOne' is true
+*postcondition `GoneToLinkObject' is true
+*postcondition `GoneFromLinkObject' is true
+*postcondition `GoneManyIsEmpty' is true
+*postcondition `GoneOneSize' is true
+*postcondition `GoneAttribute' is true
+*postcondition `GoneQuery' is true
+*postcondition `GoneConstantQuery' is true
+*postcondition `GoneLinkAttribute' is true
+*postcondition `GoneLinkQuery' is true
+reset
+# A link object created again with another end is another object.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new B('b2')
+!b2.y := 8
+!new L('l1') between (a1,b1)
+!openter a1 otherEnd()
+!destroy l1
+!new L('l1') between (a1,b2)
+!opexit
+*postcondition `OldAfter' is true
+*postcondition `NewBefore' is true
+*postcondition `OldBefore' is true
+*postcondition `NewAfter' is true
+reset
+# A link object created again with the same ends is the same object.
+!new A('a1')
+!new B('b1')
+!b1.y := 3
+!new L('l1') between (a1,b1)
+!openter a1 sameEnd()
+!destroy l1
+!new L('l1') between (a1,b1)
+!opexit
+*postcondition `SameOldAfter' is true
+*postcondition `SameNewBefore' is true
+*postcondition `SameOldBefore' is true
+*postcondition `SameNewAfter' is true
+reset
+# A navigation from a missing object to an end * is undefined, so the call is refused.
+!new A('a1')
+!openter a1 verdict()
+!new A('a2')
+!opexit
+*postcondition `NoB' is false
+*  A.allInstances : Set(A) = Set{a1,a2}
+*  self : A = a1
+*  A.allInstances->excluding(self) : Set(A) = Set{a2}
+*  a : A = a2
+*  a.pb@pre : OclVoid = null
+*  a.pb@pre->isEmpty : OclVoid = null
+*  A.allInstances->excluding(self)->forAll(a : A | a.pb@pre->isEmpty) : Boolean = false
+*Error: postcondition false in operation call `A::verdict(self:a1)'.
+exit

@@ -1,0 +1,23 @@
+@tla(init="C::setup", invariants="every-state")
+model ConfigurationWord
+
+@tla(objects="1")
+class C
+attributes
+	x : Integer init: 0
+operations
+	setup()
+	begin
+		self.x := 0
+	end
+	@tla(step="call")
+	bump()
+	begin
+		self.x := self.x + 1
+	end
+		pre two: self.x < 2
+end
+
+constraints
+-- CONSTRAINT starts a section of TLC's configuration file, so TLC would not check this invariant.
+context C inv CONSTRAINT: self.x < 1

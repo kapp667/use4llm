@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{1..257})->size()
+-> Could not evaluate. functions() from a set with 2 elements to a set with 257 elements would have 257^2 elements; the limit is 65536 elements.

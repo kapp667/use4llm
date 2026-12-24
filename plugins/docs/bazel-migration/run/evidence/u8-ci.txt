@@ -1,0 +1,4 @@
+U8 PR head 4de45e83f3602a763b259cbe967807c93777a943, merged into TLA+ as 93880db8 (same tree dea5f40a).
+full.yml run 49140519835: full success at 4de45e83.
+pr.yml run 49140526573: ci success, verdict success at 4de45e83.
+Measured with gh api repos/kapp667/use4llm/commits/<sha>/check-runs on 2026-12-13.

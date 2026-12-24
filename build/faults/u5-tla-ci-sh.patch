@@ -1,0 +1,12 @@
+diff --git a/build/rules/tlc.bzl b/build/rules/tlc.bzl
+--- a/build/rules/tlc.bzl
++++ b/build/rules/tlc.bzl
+@@ -73,7 +73,7 @@
+ set -euo pipefail
+ S="$TEST_SRCDIR"
+ # The interpreter and the JDK of the build come first on PATH: the steps call `python3` and `java` by name.
+-export PATH="$S/{py}:$S/{java}/bin:$PATH"
++export PATH="$S/{java}/bin:$PATH"
+ need() {{ [ -e "$1" ] || {{ echo "missing input: $1" >&2; exit 2; }}; }}
+ need "$S/{tla}"
+ for d in {archives}; do need "$S/$d"; done

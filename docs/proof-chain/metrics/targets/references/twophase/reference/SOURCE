@@ -1,0 +1,12 @@
+repository	https://github.com/tlaplus/Examples
+commit	59fd4c8af32d7e4d6787a5547a8955a0e0aa893e
+license	MIT, LICENSE.md of the repository: All these TLA+ examples are licensed under the MIT License.
+module	TwoPhase
+configuration	specifications/transaction_commit/TwoPhase.cfg
+distinct	288
+generated	1146
+init	TPInit
+next	TPNext
+file	specifications/transaction_commit/TwoPhase.tla	e6e72ed0097cca55e80b97af33c3bc54792a504bcbdf639d6d9c666f49c17817
+file	specifications/transaction_commit/TwoPhase.cfg	6f443b596657a26c817ee130a89c0ba84aa1cd06a60d07db449d06382de4fd87
+file	specifications/transaction_commit/TCommit.tla	98974d8c5ee007f4f62188737c20c7dcdb05af099cc53a59c8b8651331fd925d

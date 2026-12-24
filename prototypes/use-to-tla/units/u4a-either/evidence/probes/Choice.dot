@@ -1,0 +1,31 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+-6422398665590209355 [label="/\\ held = {}\n/\\ x = 0\n/\\ pc = <<\"A\", \"A\">>",style = filled]
+-6422398665590209355 -> -3685061123042978631 [label="A(1)",color="black",fontcolor="black"];
+-3685061123042978631 [label="/\\ held = {1}\n/\\ x = 2\n/\\ pc = <<\"Done\", \"A\">>",tooltip="/\\ held = {1}\n/\\ x = 2\n/\\ pc = <<\"Done\", \"A\">>"];
+-6422398665590209355 -> 8231499599434647497 [label="A(1)",color="black",fontcolor="black"];
+8231499599434647497 [label="/\\ held = {2}\n/\\ x = 2\n/\\ pc = <<\"Done\", \"A\">>",tooltip="/\\ held = {2}\n/\\ x = 2\n/\\ pc = <<\"Done\", \"A\">>"];
+-6422398665590209355 -> 6900657524142013794 [label="A(2)",color="black",fontcolor="black"];
+6900657524142013794 [label="/\\ held = {1}\n/\\ x = 2\n/\\ pc = <<\"A\", \"Done\">>",tooltip="/\\ held = {1}\n/\\ x = 2\n/\\ pc = <<\"A\", \"Done\">>"];
+-6422398665590209355 -> -2223601326910788078 [label="A(2)",color="black",fontcolor="black"];
+-2223601326910788078 [label="/\\ held = {2}\n/\\ x = 2\n/\\ pc = <<\"A\", \"Done\">>",tooltip="/\\ held = {2}\n/\\ x = 2\n/\\ pc = <<\"A\", \"Done\">>"];
+-3685061123042978631 -> -157079255075228273 [label="A(2)",color="black",fontcolor="black"];
+-157079255075228273 [label="/\\ held = {1, 2}\n/\\ x = 1\n/\\ pc = <<\"Done\", \"Done\">>",tooltip="/\\ held = {1, 2}\n/\\ x = 1\n/\\ pc = <<\"Done\", \"Done\">>"];
+-3685061123042978631 -> 194374438083416193 [label="A(2)",color="black",fontcolor="black"];
+194374438083416193 [label="/\\ held = {1, 2}\n/\\ x = 4\n/\\ pc = <<\"Done\", \"Done\">>",tooltip="/\\ held = {1, 2}\n/\\ x = 4\n/\\ pc = <<\"Done\", \"Done\">>"];
+8231499599434647497 -> -157079255075228273 [label="A(2)",color="black",fontcolor="black"];
+8231499599434647497 -> 194374438083416193 [label="A(2)",color="black",fontcolor="black"];
+6900657524142013794 -> -157079255075228273 [label="A(1)",color="black",fontcolor="black"];
+6900657524142013794 -> 194374438083416193 [label="A(1)",color="black",fontcolor="black"];
+-2223601326910788078 -> -157079255075228273 [label="A(1)",color="black",fontcolor="black"];
+-2223601326910788078 -> 194374438083416193 [label="A(1)",color="black",fontcolor="black"];
+-157079255075228273 -> -157079255075228273 [label="Terminating",color="black",fontcolor="black"];
+194374438083416193 -> 194374438083416193 [label="Terminating",color="black",fontcolor="black"];
+{rank = same; -6422398665590209355;}
+{rank = same; -3685061123042978631;8231499599434647497;-2223601326910788078;6900657524142013794;}
+{rank = same; 194374438083416193;-157079255075228273;}
+}
+}

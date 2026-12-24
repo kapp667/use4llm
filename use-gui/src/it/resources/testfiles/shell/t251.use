@@ -1,0 +1,11 @@
+model MapAttr
+
+class Sys
+attributes
+  pc : Map(Integer, String)
+operations
+  step(k : Integer, v : String)
+  begin
+    self.pc := self.pc->put(k, v)
+  end
+end

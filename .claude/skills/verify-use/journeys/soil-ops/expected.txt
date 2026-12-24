@@ -1,0 +1,71 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !a := new Account
+commands.cmd> !a.balance := 10
+commands.cmd> !a.deposit(5)
+commands.cmd> ?a.balance
+-> 15 : Integer
+commands.cmd> !a.deposit(0)
+[Error] 1 precondition in operation call `Account::deposit(self:Account1, x:0)' does not hold:
+  positive: (x > 0)
+    x : Integer = 0
+    0 : Integer = 0
+    (x > 0) : Boolean = false
+
+  call stack at the time of evaluation:
+    1. Account::deposit(self:Account1, x:0) [caller: a.deposit(0)@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+commands.cmd> ?a.balance
+<input>:1:0: Undefined variable `a'.
+commands.cmd> c
+Error: precondition false in operation call `Account::deposit(self:Account1, x:0)'.
+commands.cmd> ?a.balance
+-> 15 : Integer
+commands.cmd> !openter a withdraw(3)
+precondition `enough' is true
+commands.cmd> info opstack
+1. Account::withdraw(self:Account1, x:3) [caller: openter a withdraw(3)@<input>:1:0]
+commands.cmd> !a.balance := 12
+<input>:1:0: Variable `a' in expression `a' is undefined.
+commands.cmd> !self.balance := 12
+commands.cmd> !opexit
+postcondition `taken' is true
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.balance
+-> 12 : Integer
+commands.cmd> !openter a withdraw(30)
+precondition `enough' is false
+Error: precondition false in operation call `Account::withdraw(self:Account1, x:30)'.
+commands.cmd> !self.balance := 0
+<input>:1:0: Variable `self' in expression `self' is undefined.
+commands.cmd> !opexit
+Error: No current operation
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.balance
+-> 12 : Integer
+commands.cmd> !openter a withdraw(2)
+precondition `enough' is true
+commands.cmd> !self.balance := 0
+commands.cmd> !opexit
+postcondition `taken' is false
+  self : Account = Account1
+  self.balance : Integer = 0
+  self : Account = Account1
+  self.balance@pre : Integer = 12
+  x : Integer = 2
+  (self.balance@pre - x) : Integer = 10
+  (self.balance = (self.balance@pre - x)) : Boolean = false
+Error: postcondition false in operation call `Account::withdraw(self:Account1, x:2)'.
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.balance
+-> 0 : Integer
+commands.cmd> exit

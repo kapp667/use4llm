@@ -1,0 +1,15 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run> !create l : Lock
+run> !l.free := true
+run> !l.n := 0
+run> !create p1, p2 : W
+run> !p1.l := l
+run> !p2.l := l
+run> check
+checking structure...
+checked structure in 0ms.
+checking invariants...
+checking invariant (1) `Lock::SomeoneCanMove': OK.
+checked 1 invariant in 0.014s, 0 failures.
+run> 
+use> 

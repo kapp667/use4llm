@@ -185,8 +185,7 @@ public class MavenCyclicDependenciesCoreTest {
         String testSuffix = withTests ? "with_tests" : "without_tests";
         String filename;
         if (coreNoTests) {
-            File projectRoot = new File(System.getProperty("user.dir")).getParentFile();
-            filename = new File(projectRoot, "docs/archunit-results/cycles-current-failure-report.txt").toString();
+            filename = "target/archunit-results/cycles-current-failure-report.txt";
         } else {
             filename = String.format("target/archunit-results/failure_report_maven_cycles_%s_%s.txt", packageShortName, testSuffix);
         }

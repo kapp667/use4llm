@@ -1,0 +1,11 @@
+-- Two imports reach one file by two paths. Each part of the file counts once: the enumeration, the constant,
+-- the assume, the invariant and the multiplicity.
+import X from "imports/t297_x.use"
+import Y from "imports/t297_y.use"
+model t297
+
+class Z
+end
+
+constraints
+context Z inv sameHue: X.allInstances()->forAll(x | Y.allInstances()->forAll(y | x.item.hue = y.item.hue))

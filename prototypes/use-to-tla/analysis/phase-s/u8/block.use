@@ -1,0 +1,19 @@
+-- run-u8.sh: an await inside a nested block, which the translator refuses with a message.
+model BlockToy
+
+@tla(objects="1", step="new")
+class Buf
+attributes
+  n : Integer init: 0
+operations
+  @tla(calls="1")
+  blockwait()
+  begin
+    begin
+      declare u : Integer;
+      u := 1;
+      await self.n > 0;
+      self.n := u
+    end
+  end
+end

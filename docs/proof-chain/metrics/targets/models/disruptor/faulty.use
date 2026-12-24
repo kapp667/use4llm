@@ -1,0 +1,155 @@
+model Disruptor
+
+-- The requirements fix both sizes: 4 slots, and at most 10 published events.
+constants
+  Size : Integer
+  MaxPublished : Integer
+
+assume HasSlots: Size > 0
+assume BoundedRun: MaxPublished >= 0
+
+-- A thread is what a slot records as a writer or a reader.
+abstract class Thread
+operations
+  slotOf(event : Integer) : Slot = Slot.allInstances()->any(s | s.number = event.mod(Size))
+end
+
+class Producer < Thread
+attributes
+  cursor : Integer init: -1
+operations
+  next() : Integer = self.cursor + 1
+
+  canBeginWrite() : Boolean = self.consumers->forAll(c | c.cursor >= self.next() - Size)
+
+  beginWrite()
+  begin
+    declare s : Slot;
+    s := self.slotOf(self.next());
+    insert (s, self) into Writing;
+    s.value := self.next()
+  end
+    pre atFirstStep: self.written->isEmpty()
+    pre slotFree: self.canBeginWrite()
+    post Writes: self.slotOf(self.next()).writers->includes(self)
+      and self.slotOf(self.next()).value = self.next()
+    post CursorKept: self.cursor = self.cursor@pre
+
+  publish()
+  begin
+    declare s : Slot;
+    s := self.slotOf(self.next());
+    delete (s, self) from Writing;
+    self.cursor := self.next()
+  end
+    pre atSecondStep: self.slotOf(self.next()).writers->includes(self)
+    pre withinBound: self.next() < MaxPublished
+    post Published: self.cursor = self.cursor@pre + 1
+    post Released: self.written->isEmpty()
+
+  process run()
+  begin
+    label BeginWrite: while true do
+      await self.canBeginWrite();
+      self.beginWrite();
+      label Publish: await self.next() < MaxPublished;
+      self.publish()
+    end
+  end
+end
+
+class Consumer < Thread
+attributes
+  cursor : Integer init: -1
+  readValues : Sequence(Integer) init: Sequence{}
+operations
+  next() : Integer = self.cursor + 1
+
+  canBeginRead() : Boolean = self.source.cursor >= self.next()
+
+  beginRead()
+  begin
+    declare s : Slot;
+    s := self.slotOf(self.next());
+    insert (s, self) into Reading;
+    self.readValues := self.readValues->append(s.value);
+    self.cursor := self.next()
+  end
+    pre atFirstStep: self.reading->isEmpty()
+    pre published: self.canBeginRead()
+    post Reads: self.slotOf(self.cursor@pre + 1).readers->includes(self)
+      and self.readValues = self.readValues@pre->append(self.slotOf(self.cursor@pre + 1).value)
+    post CursorAdvanced: self.cursor = self.cursor@pre + 1
+
+  endRead()
+  begin
+    declare s : Slot;
+    s := self.slotOf(self.cursor);
+    delete (s, self) from Reading
+  end
+    pre atSecondStep: self.slotOf(self.cursor).readers->includes(self)
+    post CursorKept: self.cursor = self.cursor@pre
+    post Released: self.reading->isEmpty()
+
+  -- Weak fairness of the process is weak fairness of each of its two steps: only one of
+  -- them can be next at a time.
+  fair process run()
+  begin
+    label BeginRead: while true do
+      await self.canBeginRead();
+      self.beginRead();
+      label EndRead: self.endRead()
+    end
+  end
+end
+
+class Slot
+attributes
+  number : Integer
+  value : Integer
+end
+
+association Subscription between
+  Producer[1] role source
+  Consumer[1..*] role consumers
+end
+
+association Writing between
+  Slot[*] role written
+  Thread[*] role writers
+end
+
+association Reading between
+  Slot[*] role reading
+  Thread[*] role readers
+end
+
+constraints
+
+context s : Slot
+  inv Numbered:
+    0 <= s.number and s.number < Size and Slot.allInstances()->isUnique(number)
+    and Slot.allInstances()->size() = Size
+
+  inv NoDataRaces:
+    s.writers->size() <= 1 and (s.writers->isEmpty() or s.readers->isEmpty())
+
+  inv TypeOk:
+    s.value.isDefined() implies (0 <= s.value and s.value <= MaxPublished)
+
+context p : Producer
+  inv TypeOk:
+    p.cursor.isDefined() and -1 <= p.cursor and p.cursor < MaxPublished
+
+  inv NoDeadlock:
+    p.oclIsEnabled() or p.consumers->exists(c | c.oclIsEnabled())
+
+context c : Consumer
+  inv TypeOk:
+    c.cursor.isDefined() and -1 <= c.cursor and c.cursor < MaxPublished
+    and c.readValues->forAll(v | v.isDefined() and 0 <= v and v < MaxPublished)
+
+  -- Not Liveliness, only its safety part: a value once read stays where it is in the list,
+  -- so position i must hold i from the start.
+  inv ReadsInOrder:
+    Sequence{1..c.readValues->size()}->forAll(i | c.readValues->at(i) = i - 1)

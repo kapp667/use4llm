@@ -1,0 +1,27 @@
+-- Unit U4b: an invariant whose value depends on the element any picks among several matches.
+-- USE accepts it, so TLC must stop with an explicit error, not give a verdict.
+@tla(init="World::setup", invariants="every-state")
+model Pick
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare p : Pool;
+    p := new Pool;
+    p.s := Set{}
+  end
+end
+
+@tla(objects="1")
+class Pool
+attributes
+  s : Set(Integer)
+  ok : Boolean
+  n : Integer
+end
+
+constraints
+context Pool
+  inv pickDep: Set{17, 33, 100}->any(x | x > 1) = 33

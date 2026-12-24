@@ -1,0 +1,6 @@
+model t181
+
+class Item
+attributes
+  powerset : Integer
+end

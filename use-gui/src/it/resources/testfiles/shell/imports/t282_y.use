@@ -1,0 +1,6 @@
+model t282_same
+
+class Y
+attributes
+  n : Integer
+end

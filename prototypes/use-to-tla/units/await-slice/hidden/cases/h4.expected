@@ -1,0 +1,18 @@
+!create c : C
+!c.n := 0
+!c.log := 0
+!c.step()
+Call 1 !c.step() blocked at await (self.n >= 1).
+undo
+Error: Cannot undo while a call is blocked at await.
+resume 2
+Error: No blocked call 2.
+!c.n := 2
+resume 1
+Call 1 !c.step() finished.
+?c.log
+-> 123 : Integer
+resume
+No blocked calls.
+?c.log
+-> 123 : Integer

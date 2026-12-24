@@ -5,6 +5,26 @@
 	"hooks": {
 		"PreToolUse": [
 			{
+				"matcher": "AskUserQuestion",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ask-only-allowed.py",
+						"timeout": 30
+					}
+				]
+			},
+			{
+				"matcher": "Agent|Write|Edit|NotebookEdit|SubagentHandback",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
+						"timeout": 30
+					}
+				]
+			},
+			{
 				"matcher": "Bash",
 				"hooks": [
 					{
@@ -12,16 +32,40 @@
 						"if": "Bash(git push *)",
 						"command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/privacy-gate.sh",
 						"timeout": 300
+					},
+					{
+						"type": "command",
+						"if": "Bash(gh api *)",
+						"command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/privacy-gate.sh",
+						"timeout": 300
+					},
+					{
+						"type": "command",
+						"if": "Bash(gh api *)",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tla-pr-target.py",
+						"timeout": 30
 					}
 				]
-			},
+			}
+		],
+		"SubagentStop": [
 			{
-				"matcher": "mcp__github__(create_pull_request|update_pull_request|issue_write|add_issue_comment|update_issue_comment|add_reply_to_pull_request_comment|add_comment_to_pending_review|pull_request_review_write|create_or_update_file|push_files)",
 				"hooks": [
 					{
 						"type": "command",
-						"command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/privacy-gate.sh",
-						"timeout": 300
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
+						"timeout": 30
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pstack-acts.py",
+						"timeout": 30
 					}
 				]
 			}

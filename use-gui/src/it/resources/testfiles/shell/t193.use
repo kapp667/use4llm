@@ -1,0 +1,10 @@
+model t193
+
+constants
+  N : Integer
+  S : String
+
+assume Positive: N > 0
+assume Numeric: S.toInteger() > 0
+
+class C end

@@ -68,6 +68,12 @@ singleStat returns [ASTStatement n]
 : 
     emp = emptyStat      { $n = $emp.n; } // i.    (empty statement)
   // handled in stat rule                 // ii.   (sequence)
+  | (keyLabel IDENT COLON)=> lbs = labelledStat { $n = $lbs.n; } // label L: stmt
+  | (keyGoto IDENT)=> gts = gotoStat { $n = $gts.n; } // goto L
+  | (keyAssert inSoilExpression)=> ass = assertStat { $n = $ass.n; } // assert cond [, 'msg']
+  | (keyAwait inSoilExpression)=> aws = awaitStat { $n = $aws.n; } // await cond
+  | (keyEither stat BAR)=> eis = eitherStat { $n = $eis.n; } // either S1 | S2 end
+  | (keyWith IDENT 'in')=> wis = withStat { $n = $wis.n; } // with v in S do T end
   | (statStartingWithExpr)=> sse = statStartingWithExpr { $n = $sse.n; }
   | vas = varAssignStat  { $n = $vas.n; } // iii.  (variable assignment)
   | ocs = objCreateStat  { $n = $ocs.n; } // v.    (object creation) or (link object creation)
@@ -314,6 +320,113 @@ whileStat returns [ASTWhileStatement n]
   'end'
   
   { $n = new ASTWhileStatement($start, $cond.n, $s.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// labelled statement: label L: stmt
+// A label marks a point where a translator may split an operation. USE gives
+// it no meaning. `label` stays an ordinary identifier: the rule applies only
+// when the tokens are IDENT("label") IDENT COLON.
+////////////////////////////////////////////////////////////////////////////////
+keyLabel:
+  {input.LT(1).getText().equals("label")}? IDENT ;
+
+labelledStat returns [ASTLabelledStatement n]
+:
+  keyLabel
+  name = IDENT
+  COLON
+  s = singleStat
+
+  { $n = new ASTLabelledStatement($start, $name.getText(), $s.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// assert statement: assert cond or assert cond, 'message'
+// `assert` stays an ordinary identifier: the rule applies only when the
+// identifier `assert` is followed by an expression.
+////////////////////////////////////////////////////////////////////////////////
+keyAssert:
+  {input.LT(1).getText().equals("assert")}? IDENT ;
+
+assertStat returns [ASTAssertStatement n]
+:
+  keyAssert
+  cond = inSoilExpression
+  ( COMMA msg = STRING )?
+
+  { $n = new ASTAssertStatement($start, $cond.n, $msg); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// await statement: await cond
+// The call stops here until cond holds. `await` stays an ordinary identifier:
+// the rule applies only when the identifier `await` is followed by an expression.
+////////////////////////////////////////////////////////////////////////////////
+keyAwait:
+  {input.LT(1).getText().equals("await")}? IDENT ;
+
+awaitStat returns [ASTAwaitStatement n]
+:
+  keyAwait
+  cond = inSoilExpression
+
+  { $n = new ASTAwaitStatement($start, $cond.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// either statement: either S1 | S2 | ... end
+// with statement: with v in S do T end
+// PlusCal's nondeterministic statements. A process step names the branch or
+// the element with a choice. `either` and `with` stay ordinary identifiers.
+////////////////////////////////////////////////////////////////////////////////
+keyEither:
+  {input.LT(1).getText().equals("either")}? IDENT ;
+
+eitherStat returns [ASTEitherStatement n]
+@init {
+  List<ASTStatement> branches = new ArrayList<ASTStatement>();
+}
+:
+  keyEither
+  s1 = statOrImplicitBlock { branches.add($s1.n); }
+  ( BAR s2 = statOrImplicitBlock { branches.add($s2.n); } )+
+  'end'
+
+  { $n = new ASTEitherStatement($start, branches); }
+;
+
+keyWith:
+  {input.LT(1).getText().equals("with")}? IDENT ;
+
+withStat returns [ASTWithStatement n]
+:
+  keyWith
+  var = IDENT
+  'in'
+  set = inSoilExpression
+  'do'
+  s = statOrImplicitBlock
+  'end'
+
+  { $n = new ASTWithStatement($start, $var.text, $set.n, $s.n); }
+;
+
+////////////////////////////////////////////////////////////////////////////////
+// goto statement: goto L
+// Control moves to the statement labelled L in the same operation body.
+// `goto` stays an ordinary identifier: the rule applies only when the tokens
+// are IDENT("goto") IDENT.
+////////////////////////////////////////////////////////////////////////////////
+keyGoto:
+  {input.LT(1).getText().equals("goto")}? IDENT ;
+
+gotoStat returns [ASTGotoStatement n]
+:
+  keyGoto
+  name = IDENT
+
+  { $n = new ASTGotoStatement($start, $name.getText()); }
 ;
 
 ////////////////////////////////////////////////////////////////////////////////

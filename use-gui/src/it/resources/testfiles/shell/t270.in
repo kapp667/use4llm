@@ -1,0 +1,45 @@
+!create a : W
+!set a.n := 1
+!create b : W
+!set b.n := 2
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `W::Enabled': OK.
+*checked 1 invariant, 0 failures.
+?b.loose()
+*-> Could not evaluate. Postcondition `nested' of operation call `W::loose(self:b)' cannot be evaluated: Precondition `positive' of operation call `W::safe(self:b, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+?b.oclIsEnabled()
+*-> true : Boolean
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `W::Enabled': OK.
+*checked 1 invariant, 0 failures.
+?a.mix(b)
+*-> Could not evaluate. Postcondition `nested' of operation call `W::loose(self:b)' cannot be evaluated: Precondition `positive' of operation call `W::safe(self:b, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+?a.keep(b)
+*[Warning] 1 postcondition in operation call `W::low(self:b)' does not hold:
+*  big: (result > 100)
+*    result : Integer = 3
+*    100 : Integer = 100
+*    (result > 100) : Boolean = false
+*  call stack at the time of evaluation:
+*    2. W::low(self:b) [caller: o.low()@t270.use:14:28]
+*    1. W::keep(self:a, o:b) [caller: a.keep(b)@<input>:1:2]
+*-> 1 : Integer
+!a.noResult()
+*Error: Result value of type `Integer' required on exit of operation `W::noResult'.
+info opstack
+*no active operations.
+?a.n
+*-> 1 : Integer
+!a.waits()
+*Call 1 !a.waits() blocked at await (self.n = 5).
+step b
+*Process b at label B.
+exit

@@ -34,7 +34,11 @@ public class ImportContext {
     // Tracks models in compilation to prevent cycles in imported models
     private final Set<String> modelsBeingCompiled;
 
-    public ImportContext(String modelName) {
+    // Files that did not compile, so that their errors are printed once
+    private final Set<String> modelsWithErrors;
+
+    public ImportContext(String modelName, Set<String> modelsWithErrors) {
+        this.modelsWithErrors = modelsWithErrors;
         importedModels = new HashSet<>();
         modelsBeingCompiled = new HashSet<>();
         modelsBeingCompiled.add(modelName);
@@ -46,6 +50,14 @@ public class ImportContext {
 
     public Set<MModel> importedModels() {
         return importedModels;
+    }
+
+    public void addModelWithErrors(String filename) {
+        modelsWithErrors.add(filename);
+    }
+
+    public boolean hasErrors(String filename) {
+        return modelsWithErrors.contains(filename);
     }
 
     public void addModelBeingCompiled(String name) {

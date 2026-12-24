@@ -1,0 +1,97 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create a : C
+commands.cmd> !a.n := 1
+commands.cmd> !create b : C
+commands.cmd> !b.n := 2
+commands.cmd> ?b.safe(0)
+-> Could not evaluate. Precondition `positive' of operation call `C::safe(self:b, k:0)' does not hold: (k > 0).
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.mix(b)
+-> Could not evaluate. Postcondition `nested' of operation call `C::loose(self:b)' cannot be evaluated: Precondition `positive' of operation call `C::safe(self:b, k:0)' does not hold: (k > 0).
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.keep(b)
+
+[Warning] 1 postcondition in operation call `C::low(self:b)' does not hold:
+  big: (result > 100)
+    result : Integer = 3
+    100 : Integer = 100
+    (result > 100) : Boolean = false
+
+  call stack at the time of evaluation:
+    2. C::low(self:b) [caller: o.low()@model.use:14:28]
+    1. C::keep(self:a, o:b) [caller: a.keep(b)@<input>:1:2]
+-> 1 : Integer
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.oclIsEnabled()
+-> true : Boolean
+commands.cmd> !a.noResult()
+Error: Result value of type `Integer' required on exit of operation `C::noResult'.
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?a.n
+-> 1 : Integer
+commands.cmd> !a.outer(b)
+[Error] 1 precondition in operation call `C::refused(self:b)' does not hold:
+  no: (self.n > 100)
+    self : C = b
+    self.n : Integer = 2
+    100 : Integer = 100
+    (self.n > 100) : Boolean = false
+
+  call stack at the time of evaluation:
+    2. C::refused(self:b) [caller: o.refused()@model.use:27:4]
+    1. C::outer(self:a, o:b) [caller: a.outer(b)@<input>:1:0]
+
++------------------------------------------------------------------+
+| Evaluation is paused. You may inspect, but not modify the state. |
++------------------------------------------------------------------+
+
+Currently only commands starting with `?', `:', `help' or `info' are allowed.
+`c' continues the evaluation (i.e. unwinds the stack).
+
+commands.cmd> info opstack
+2. C::refused(self:b) [caller: o.refused()@model.use:27:4]
+1. C::outer(self:a, o:b) [caller: a.outer(b)@<input>:1:0]
+commands.cmd> c
+Error: precondition false in operation call `C::refused(self:b)'.
+commands.cmd> info opstack
+no active operations.
+commands.cmd> ?Sequence{a.n, b.n}
+-> Sequence{1,2} : Sequence(Integer)
+commands.cmd> !openter a legacy()
+commands.cmd> !self.n := self.noResult()
+Error: Result value of type `Integer' required on exit of operation `C::noResult'.
+commands.cmd> info opstack
+1. C::legacy(self:a) [caller: openter a legacy()@<input>:1:0]
+commands.cmd> ?a.n
+-> 1 : Integer
+commands.cmd> !opexit
+commands.cmd> !a.lateNoResult()
+Call 1 !a.lateNoResult() blocked at await (self.n = 5).
+commands.cmd> !a.n := 5
+commands.cmd> resume 1
+Error: Result value of type `Integer' required on exit of operation `C::lateNoResult'.
+Call 1 !a.lateNoResult() is discarded; the commands it ran before stay.
+commands.cmd> info opstack
+no active operations.
+commands.cmd> resume
+No blocked calls.
+commands.cmd> ?a.n
+-> 5 : Integer
+commands.cmd> step b
+Process b at label B.
+commands.cmd> step b
+Error: Result value of type `Integer' required on exit of operation `C::noResult'. The step of b is undone.
+commands.cmd> info opstack
+no active operations.
+commands.cmd> step
+Process a at label A.
+Process b at label B.
+commands.cmd> ?b.n
+-> 12 : Integer
+commands.cmd> !a.waits()
+Call 2 !a.waits() blocked at await (self.n = 6).
+commands.cmd> exit

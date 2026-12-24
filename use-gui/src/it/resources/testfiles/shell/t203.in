@@ -1,0 +1,60 @@
+!create b : Buffer
+!b.n := 0
+!create p : Producer
+!p.buf := b
+!create c1 : Consumer
+!c1.buf := b
+!c1.got := 0
+!c1.ticket := 0
+!create c2 : Consumer
+!c2.buf := b
+!c2.got := 0
+!c2.ticket := 0
+# claim 1: block
+!c1.take()
+*Call 1 !c1.take() blocked at await (self.buf.n > 0).
+?Tuple{n = b.n, got1 = c1.got, ticket1 = c1.ticket}
+*-> Tuple{n=0,got1=0,ticket1=1} : Tuple(n:Integer,got1:Integer,ticket1:Integer)
+# claim 2: list
+resume
+*Call 1 !c1.take() blocked at await (self.buf.n > 0).
+# claim 3: stays blocked
+resume 1
+*Error: Call 1 !c1.take() is still blocked: `(self.buf.n > 0)' is false.
+?Tuple{n = b.n, got1 = c1.got, ticket1 = c1.ticket}
+*-> Tuple{n=0,got1=0,ticket1=1} : Tuple(n:Integer,got1:Integer,ticket1:Integer)
+# claim 4: two blocked at once
+!c2.take()
+*Call 2 !c2.take() blocked at await (self.buf.n > 0).
+resume
+*Call 1 !c1.take() blocked at await (self.buf.n > 0).
+*Call 2 !c2.take() blocked at await (self.buf.n > 0).
+# claim 5: undo refused
+undo
+*Error: Cannot undo while a call is blocked at await.
+# claim 6: resume after another call
+!p.put()
+resume 2
+*Call 2 !c2.take() finished.
+?Tuple{n = b.n, got1 = c1.got, got2 = c2.got, ticket2 = c2.ticket}
+*-> Tuple{n=0,got1=0,got2=1,ticket2=1} : Tuple(n:Integer,got1:Integer,got2:Integer,ticket2:Integer)
+# claim 7: first consumer finishes
+resume 1
+*Error: Call 1 !c1.take() is still blocked: `(self.buf.n > 0)' is false.
+!p.put()
+resume 1
+*Call 1 !c1.take() finished.
+resume
+*No blocked calls.
+?Tuple{n = b.n, got1 = c1.got, got2 = c2.got, ticket1 = c1.ticket}
+*-> Tuple{n=0,got1=1,got2=1,ticket1=1} : Tuple(n:Integer,got1:Integer,got2:Integer,ticket1:Integer)
+undo
+*Error: nothing to undo
+# claim 8: resume errors
+resume 1
+*Error: No blocked call 1.
+resume 7
+*Error: No blocked call 7.
+resume x
+*Error: resume expects the number of a blocked call, found `x'.
+exit

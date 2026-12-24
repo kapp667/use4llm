@@ -1,0 +1,14 @@
+model MI4
+class A
+attributes
+  s : Integer
+end
+class B
+attributes
+  t : Integer
+end
+class C < A, B
+end
+constraints
+context A inv sA: self.s = 1
+context B inv tB: self.t = 2

@@ -268,8 +268,10 @@ postfixExpression returns [ASTExpression n]
 */
 
 primaryExpression returns [ASTExpression n]
+options { k = 4; }
 : 
-      nLit=literal { $n = $nLit.n; }
+      { "Map".equals(input.LT(1).getText()) }?=> nMapLit=mapLiteral { $n = $nMapLit.n; }
+    | nLit=literal { $n = $nLit.n; }
     | nOr = objectReference { $n = $nOr.n; }
     | nPc=propertyCall[null, false] { $n = $nPc.n; }
     | LPAREN nExp=expression RPAREN { $n = $nExp.n; }
@@ -575,6 +577,24 @@ tupleLiteral returns [ASTTupleLiteral n]
     ;
 
 /* ------------------------------------
+  mapLiteral ::=
+    "Map" "{" expression "|->" expression { "," expression "|->" expression } "}"
+
+  Map is no keyword: a class may still be named Map. ASTMapLiteral rejects any
+  other name.
+*/
+mapLiteral returns [ASTMapLiteral n]
+@init{ List<ASTExpression> keys = new ArrayList<ASTExpression>(); List<ASTExpression> values = new ArrayList<ASTExpression>(); }
+:
+    name=IDENT
+    LBRACE
+    k=expression BAR ARROW v=expression { keys.add($k.n); values.add($v.n); }
+    ( COMMA k=expression BAR ARROW v=expression { keys.add($k.n); values.add($v.n); } )*
+    RBRACE
+    { $n = new ASTMapLiteral($name, keys, values); }
+    ;
+
+/* ------------------------------------
   tupleItem ::= id ":" expression
 */
 tupleItem returns [ASTTupleItem n]
@@ -606,6 +626,7 @@ type returns [ASTType n]
       nTSimple=simpleType { $n = $nTSimple.n; if ($n != null) $n.setStartToken(tok); }
     | nTCollection=collectionType { $n = $nTCollection.n; if ($n != null) $n.setStartToken(tok); }
     | nTTuple=tupleType { $n = $nTTuple.n; if ($n != null) $n.setStartToken(tok); }
+    | nTMap=mapType { $n = $nTMap.n; if ($n != null) $n.setStartToken(tok); }
     | nTModelQualifiedType=modelQualifiedType { $n = $nTModelQualifiedType.n; if ($n != null) $n.setStartToken(tok); }
     )
     ;
@@ -614,6 +635,16 @@ type returns [ASTType n]
 typeOnly returns [ASTType n]
 :
     nT=type EOF { $n = $nT.n; }
+    ;
+
+
+/* ------------------------------------
+  mapType ::= "Map" "(" type "," type ")"
+*/
+mapType returns [ASTMapType n]
+:
+    name=IDENT LPAREN k=type COMMA v=type RPAREN
+    { $n = new ASTMapType($name, $k.n, $v.n); }
     ;
 
 

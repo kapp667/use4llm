@@ -1,0 +1,7 @@
+model H3
+constants
+  A : Integer
+  B : Integer
+assume First: A > 0
+assume Second: B > A
+class C end

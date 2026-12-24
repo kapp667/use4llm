@@ -1,0 +1,73 @@
+model T308
+-- #344: the end of a link that is not an object, of a link object with three ends, and of one with an
+-- inherited end.
+class A
+end
+class B
+attributes
+  y : Integer
+end
+associationclass LT between
+  A[*] role ta
+  B[*] role tb
+  B[*] role tc
+end
+associationclass M0 between
+  A[*] role ma
+  B[*] role mb
+end
+associationclass M1 < M0 between
+  A[*] role ma2
+  B[*] role mb2
+end
+association Q between
+  A[*] role qa qualifier (s : String)
+  B[*] role q
+end
+association P between
+  A[*] role pa
+  B[*] role pb
+end
+association Der between
+  A[*] role da
+  B[*] role db derived = self.pb
+end
+association U between
+  A[*] role ua
+  B[*] role ub union
+end
+association S between
+  A[*] role sa
+  B[*] role sb subsets ub
+end
+class R
+operations
+  inserted()
+    post P_new: P.allInstances()->collect(k | k.pb@pre) = Bag{null}
+    post P_there: P.allInstances()->collect(k | k.pb.y) = Bag{3}
+    post Q_new: Q.allInstances()->collect(k | k.q@pre) = Bag{null}
+    post Q_there: Q.allInstances()->collect(k | k.q.y) = Bag{3}
+    post Der_new: Der.allInstances()->collect(k | k.db@pre) = Bag{null}
+    post Der_there: Der.allInstances()->collect(k | k.db.y) = Bag{3}
+    post U_new: U.allInstances()->collect(k | k.ub@pre) = Bag{null}
+    post U_there: U.allInstances()->collect(k | k.ub.y) = Bag{3}
+    post S_new: S.allInstances()->collect(k | k.sb@pre) = Bag{null}
+    post S_there: S.allInstances()->collect(k | k.sb.y) = Bag{3}
+    post LT_new: LT.allInstances()->collect(k | k.tc@pre) = Bag{null}
+    post LT_there: LT.allInstances()->collect(k | k.tc.y) = Bag{5}
+    post M1_new: M1.allInstances()->collect(k | k.mb@pre) = Bag{null}
+  deleted()
+    post P_gone: P.allInstances@pre()->collect(k | k.pb) = Bag{null}
+    post P_was: P.allInstances@pre()->collect(k | k.pb@pre.y) = Bag{3}
+    post Q_gone: Q.allInstances@pre()->collect(k | k.q) = Bag{null}
+    post Q_was: Q.allInstances@pre()->collect(k | k.q@pre.y) = Bag{3}
+    post Der_gone: Der.allInstances@pre()->collect(k | k.db) = Bag{null}
+    post Der_was: Der.allInstances@pre()->collect(k | k.db@pre.y) = Bag{3}
+    post U_gone: U.allInstances@pre()->collect(k | k.ub) = Bag{null}
+    post U_was: U.allInstances@pre()->collect(k | k.ub@pre.y) = Bag{3}
+    post S_gone: S.allInstances@pre()->collect(k | k.sb) = Bag{null}
+    post S_was: S.allInstances@pre()->collect(k | k.sb@pre.y) = Bag{3}
+    post LT_gone: LT.allInstances@pre()->collect(k | k.tc) = Bag{null}
+    post LT_was: LT.allInstances@pre()->collect(k | k.tc@pre.y) = Bag{5}
+    post M1_gone: M1.allInstances@pre()->collect(k | k.mb) = Bag{null}
+end

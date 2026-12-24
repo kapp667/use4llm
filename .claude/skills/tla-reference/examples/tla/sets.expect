@@ -1,0 +1,9 @@
+<<"subset", {{}, {1}, {2}, {1, 2}}>>
+<<"union", {1, 2, 3}>>
+<<"forall-empty", TRUE>>
+<<"exists-empty", FALSE>>
+<<"card", 2>>
+<<"map", {0, 1}>>
+<<"filter", {3, 4}>>
+<<"fnset", 9>>
+<<"rcdset", {[a |-> 1, b |-> "x"], [a |-> 2, b |-> "x"]}>>

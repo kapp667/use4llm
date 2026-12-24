@@ -1,0 +1,7 @@
+-> Sequence{true,false,false,false} : Sequence(Boolean)
+checked 7 invariants, 0 failures.
+-> Tuple{p=9,c=Sequence{9,9,9},slots=Sequence{8,9,10,7},w=Sequence{Set{},Set{},Set{p},Set{}},r=Sequence{Set{},Set{},Set{},Set{}}} : Tuple(p:Integer,c:Sequence(Integer),slots:Sequence(Integer),w:Sequence(Set(Thread)),r:Sequence(Set(Thread)))
+-> Sequence{false,false,false,false} : Sequence(Boolean)
+-> Sequence{Tuple{t=c1,v=Sequence{0,1,2,3,4,5,6,7,8,9}},Tuple{t=c2,v=Sequence{0,1,2,3,4,5,6,7,8,9}},Tuple{t=c3,v=Sequence{0,1,2,3,4,5,6,7,8,9}}} : Sequence(Tuple(t:Consumer,v:Sequence(Integer)))
+checking invariant (3) `Producer::NoDeadlock': FAILED.
+checked 7 invariants, 1 failure.

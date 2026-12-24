@@ -1,0 +1,42 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> ?N
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> ?1 + 1
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> !create a : Account
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> check
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> constants N = 0, K = Set{1}
+Error: Assumption `Positive' is false: (N > 0)
+commands.cmd> ?1
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> constants N = 3, K = Set{20}
+Error: Assumption `InRange' is false: K->forAll(x : Integer | (x < (N + 10)))
+commands.cmd> constants N = 3, K = Set{1,2}
+commands.cmd> ?N
+-> 3 : Integer
+commands.cmd> ?K
+-> Set{1,2} : Set(Integer)
+commands.cmd> ?N + K->size()
+-> 5 : Integer
+commands.cmd> !N := 8
+<input>:1:0: Model constant `N' cannot be assigned.
+commands.cmd> ?N
+-> 3 : Integer
+commands.cmd> constants N = 4, K = Set{1}
+Error: The constants already have values. Use `reset' to give new values.
+commands.cmd> !create a : Account
+commands.cmd> ?Account.allInstances()->size()
+-> 1 : Integer
+commands.cmd> reset
+commands.cmd> ?N
+Error: The model constants N, K have no values. Give them first with the command `constants'.
+commands.cmd> constants N = 5, K = Set{7,8}
+commands.cmd> ?N
+-> 5 : Integer
+commands.cmd> ?K
+-> Set{7,8} : Set(Integer)
+commands.cmd> ?K->includes(7)
+-> true : Boolean
+commands.cmd> exit

@@ -1,0 +1,12 @@
+model PU
+class C
+attributes
+  b : Boolean
+  n : Integer init: 0
+operations
+  step()
+  begin
+    self.n := 1
+  end
+  pre p: self.b
+end

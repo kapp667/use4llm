@@ -1,0 +1,14 @@
+diff --git a/build/java/BUILD.bazel b/build/java/BUILD.bazel
+index ac18c5b..6765ba3 100644
+--- a/build/java/BUILD.bazel
++++ b/build/java/BUILD.bazel
+@@ -5,3 +5,3 @@
+ load("@rules_java//java:defs.bzl", "java_plugin")
+-load("@rules_java//toolchains:default_java_toolchain.bzl", "DEFAULT_JAVACOPTS", "DEFAULT_TOOLCHAIN_CONFIGURATION", "default_java_toolchain")
++load("@rules_java//toolchains:default_java_toolchain.bzl", "DEFAULT_JAVACOPTS", "VANILLA_TOOLCHAIN_CONFIGURATION", "default_java_toolchain")
+ 
+@@ -9,3 +9,3 @@ default_java_toolchain(
+     name = "toolchain",
+-    configuration = DEFAULT_TOOLCHAIN_CONFIGURATION,
++    configuration = VANILLA_TOOLCHAIN_CONFIGURATION,
+     forcibly_disable_header_compilation = True,

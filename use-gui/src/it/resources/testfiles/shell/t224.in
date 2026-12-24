@@ -1,0 +1,8 @@
+# claim 12: process and fair stay ordinary names; with no process step lists none
+!create n : N
+!n.run()
+?Tuple{p = n.process, f = n.fair}
+*-> Tuple{p=2,f=2} : Tuple(p:Integer,f:Integer)
+step
+*No processes.
+exit

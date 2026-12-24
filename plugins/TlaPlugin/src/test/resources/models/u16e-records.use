@@ -1,0 +1,48 @@
+-- Call records of every body kind, each run once: no label, labels, await and goto.
+-- A call record of either or with is removed from the slice, so neither is here.
+-- Every operation can run from the init state, so every action fires.
+@tla(domain_Integer="-1..3")
+model Records
+
+@tla(objects="1", step="new")
+class R
+attributes
+  a : Integer init: 0
+  b : Integer init: 0
+  c : Integer init: 0
+  d : Integer init: 0
+operations
+  @tla(calls="1")
+  plain()
+  begin
+    self.a := 1
+  end
+
+  @tla(calls="1")
+  lab()
+  begin
+    label One: self.b := 1;
+    label Two: self.b := 2
+  end
+
+  @tla(calls="1")
+  wait()
+  begin
+    await self.a > 0;
+    self.b := 3
+  end
+
+  @tla(calls="1")
+  jump()
+  begin
+    label Go: goto Fin;
+    self.c := 3;
+    label Fin: self.c := self.c
+  end
+
+  @tla(step="call")
+  wait_x()
+  begin
+    self.d := self.d
+  end
+end

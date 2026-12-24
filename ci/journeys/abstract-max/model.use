@@ -1,0 +1,7 @@
+model Abs
+abstract class A
+attributes
+  x : Integer
+end
+class B < A
+end

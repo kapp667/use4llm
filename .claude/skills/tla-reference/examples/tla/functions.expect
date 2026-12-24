@@ -1,0 +1,10 @@
+Warning: The EXCEPT was applied to non-existing fields
+<<"except-outside", TRUE>>
+<<"except-at", <<10, 21>>>>
+<<"record-is-fn", TRUE>>
+<<"record-domain", {"a", "b"}>>
+<<"tuple-is-fn", TRUE>>
+<<"empty-fn", TRUE>>
+<<"merge-left", 1>>
+<<"record-except", [a |-> 5, b |-> 2]>>
+Model checking completed. No error has been found.

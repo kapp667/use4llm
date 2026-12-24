@@ -1,0 +1,41 @@
+# Lot C red evidence (tree without StepsIrTest, which cannot compile before lot A)
+[       184 tests successful      ]
+[        89 tests failed          ]
+## Lot C tests that fail, with the first words of the reason
+│  │  ├─ T5_theSameModelGivesTheSameDistinctStateCountTwice() ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-3 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-4 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-5 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-12 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-13 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-14 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-15 ✘ b-15 holds on the plugin ==> expected: <true> but was: <false>
+│  │  │  ├─ b-16 ✘ b-16 holds on the plugin ==> expected: <true> but was: <false>
+│  │  │  ├─ b-29 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-33 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  ├─ b-34 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  │  └─ b-36 ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  └─ T6_theMainModuleOfEveryLiveClaimParsesInSanyWithNoWarning() ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  ├─ T2_aFailingAssertGivesTheMessageOfItsSecondArgument() ✘ expected Ok, got Refused(TLC_OUTPUT_UNKNOWN ...)
+│  │  └─ T1_aFalseAssumeGivesTheNameOfTheAssumeOnTheLineTlcReports() ✘ expected Ok, got Refused(TLC_OUTPUT_UNKNOWN ...)
+│  │  └─ H12_theRunWritesTheGateLineToTheWorkFolder() ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  ├─ L12_anInvariantLoadedByConstraintsLoadIsCheckedByTheGeneratedSpec() ✘ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applie
+│  │  ├─ T4_theUndefinedAssertModelFailsTheRunWithTheAssertMessageAndExitCode2() ✘ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Ap
+│  │  └─ T3_aRefusedModelPrintsItsRefusalAndLeavesNoFileOfTheModel() ✘ USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Scienc
+│  │  ├─ K1_noGeneratedModuleSharesALongRunWithItsJudge() ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+│  │  ├─ K2_theOperatorsOfAGeneratedModulePastedIntoAJudgeFail() ✘ expected Ok, got Refused(UNKNOWN_MODEL_ELEMENT ...)
+## Lot C tests that pass on the base branch (test-side code only)
+│  │  ├─ H13_everyMutationOfTheTwelveRowsIsATypedMutationClass() ✔
+│  ├─ CloneCheckTest ✔
+│  │  ├─ K3_anOrdinaryCommentIsStripped() ✔
+│  │  ├─ K3_aPlusCalAlgorithmInACommentIsTokenizedNotStripped() ✔
+│  │  └─ K2_aJudgeAgainstItselfFailsNamingTheTwoFilesAndTheRun() ✔
+
+## T1 and T2 refuse today with TLC_OUTPUT_UNKNOWN (message 2121 and 2132 of TLC): the runner maps neither
+## T3 and T4: the shell prints UNKNOWN_MODEL_ELEMENT for the model, not the OUTPUT_STATEMENT and assert lines
+## hidden check on the base branch:
+FAIL: the shell refused:
+Error: tla: UNKNOWN_MODEL_ELEMENT Counter: class Counter is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT N: constant N is not lowered yet
+Error: tla: UNKNOWN_MODEL_ELEMENT K: constant K is not lowered yet
+exit 1

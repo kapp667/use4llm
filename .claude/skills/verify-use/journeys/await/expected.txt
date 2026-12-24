@@ -1,0 +1,41 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create b : Buffer
+commands.cmd> !b.n := 0
+commands.cmd> !create p : Producer
+commands.cmd> !p.buf := b
+commands.cmd> !create c : Consumer
+commands.cmd> !c.buf := b
+commands.cmd> !c.got := 0
+commands.cmd> !c.ticket := 0
+commands.cmd> !c.take()
+Call 1 !c.take() blocked at await (self.buf.n > 0).
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=0,got=0,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> resume
+Call 1 !c.take() blocked at await (self.buf.n > 0).
+commands.cmd> resume 1
+Error: Call 1 !c.take() is still blocked: `(self.buf.n > 0)' is false.
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=0,got=0,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> undo
+Error: Cannot undo while a call is blocked at await.
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=0,got=0,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> !p.put()
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=1,got=0,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> resume 1
+Call 1 !c.take() finished.
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=0,got=1,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> resume
+No blocked calls.
+commands.cmd> resume 1
+Error: No blocked call 1.
+commands.cmd> !await b.n > 0
+<input>:1:0: await is allowed only in an operation body
+commands.cmd> !begin await b.n > 0 end
+<input>:1:6: await is allowed only in an operation body
+commands.cmd> ?Tuple{n = b.n, got = c.got, ticket = c.ticket}
+-> Tuple{n=0,got=1,ticket=1} : Tuple(n:Integer,got:Integer,ticket:Integer)
+commands.cmd> exit

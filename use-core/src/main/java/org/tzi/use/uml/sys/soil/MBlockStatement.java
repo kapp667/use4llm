@@ -136,4 +136,10 @@ public class MBlockStatement extends MStatement {
 	public void processWithVisitor(MStatementVisitor v) throws Exception {
 		v.visit(this);
 	}
+
+	@Override
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		return fBody.resume(label, context, result);
+	}
 }

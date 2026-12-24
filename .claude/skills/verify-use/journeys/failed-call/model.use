@@ -1,0 +1,44 @@
+model FailedCall
+
+class C
+attributes
+  n : Integer
+operations
+  safe(k : Integer) : Integer = k * 2
+    pre positive: k > 0
+  loose() : Integer = 3
+    post nested: self.safe(0) > 0
+  mix(o : C) : Integer = o.loose() * 0 + self.n
+  low() : Integer = 3
+    post big: result > 100
+  keep(o : C) : Integer = o.low() * 0 + self.n
+  noResult() : Integer
+  begin
+    self.n := 9
+  end
+  refused()
+  begin
+    self.n := 9
+  end
+    pre no: self.n > 100
+  outer(o : C)
+  begin
+    self.n := 7;
+    o.refused()
+  end
+  lateNoResult() : Integer
+  begin
+    await self.n = 5;
+    self.n := 6
+  end
+  waits()
+  begin
+    await self.n = 6
+  end
+  legacy()
+  process run()
+  begin
+    label A: self.n := self.n + 10;
+    label B: self.n := self.noResult()
+  end
+end

@@ -1,0 +1,13 @@
+-- sortedBy with String keys. Only Integer keys have a TLA+ form.
+@tla(invariants="every-state")
+model SortString
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+end
+
+constraints
+context C
+  inv sortString: Sequence{'b', 'a'}->sortedBy(x | x) = Sequence{'a', 'b'}

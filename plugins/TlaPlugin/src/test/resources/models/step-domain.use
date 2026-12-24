@@ -1,0 +1,20 @@
+-- U12: a settings step with an Integer parameter whose domain comes from domain_Integer.
+@tla(invariants="every-state", domain_Integer="1 2")
+model StepDomain
+
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  add(p : Integer)
+  begin
+    self.n := self.n + p
+  end
+  pre below: self.n < 3
+end
+
+constraints
+context C
+  inv small: self.n <= 4

@@ -1,0 +1,9 @@
+model Cars
+enum Color { red, green, blue }
+class Car
+attributes
+  col : Color
+  cols : Set(Color)
+end
+constraints
+context Car inv isRed: self.col = Color::red

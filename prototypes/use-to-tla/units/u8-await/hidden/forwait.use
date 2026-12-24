@@ -1,0 +1,15 @@
+model ForWait
+
+class Q
+attributes
+  n : Integer
+operations
+  each()
+  begin
+    for i in Set{1, 2} do
+      begin
+        await self.n > i
+      end
+    end
+  end
+end

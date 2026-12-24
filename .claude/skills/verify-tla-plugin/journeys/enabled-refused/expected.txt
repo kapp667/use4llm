@@ -1,0 +1,6 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+cmds.cmd> tla out
+tla: slice removed=W::run(ENABLED_OUTSIDE_INVARIANT),Lock::SomeoneCanMove(ENABLED_OF_REFUSED_STEP),Lock::EnP1(ENABLED_OF_REFUSED_STEP),Lock::EnP2(ENABLED_OF_REFUSED_STEP) omitted=none
+Error: tla: GENERATED_PARTIAL the spec leaves out W::run,Lock::SomeoneCanMove,Lock::EnP1,Lock::EnP2
+cmds.cmd> 
+use> 

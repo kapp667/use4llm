@@ -1,0 +1,15 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+run.cmd> mv -validate nosuch.properties
+08:27:52 ERROR: Cannot read file nosuch.properties!
+
+run.cmd> check
+checking structure...
+checked structure in 1ms.
+checking invariants...
+checking invariant (1) `Person::adult': OK.
+checking invariant (2) `Pet::hasNick': OK.
+checked 2 invariants in 0.021s, 0 failures.
+run.cmd> ? 'END-OF-RUN'
+-> 'END-OF-RUN' : String
+run.cmd> 
+use> 

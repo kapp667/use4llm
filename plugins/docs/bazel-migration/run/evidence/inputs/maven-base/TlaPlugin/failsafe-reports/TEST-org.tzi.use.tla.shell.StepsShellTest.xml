@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-failsafe-plugin/xsd/failsafe-test-report.xsd" version="3.0.2" name="org.tzi.use.tla.shell.StepsShellTest" time="16.985" tests="3" errors="0" skipped="0" failures="0" flakes="0">
+  <testcase name="L12_anInvariantLoadedByConstraintsLoadIsCheckedByTheGeneratedSpec" classname="org.tzi.use.tla.shell.StepsShellTest" time="3.7"/>
+  <testcase name="T4_theUndefinedAssertModelFailsTheRunWithTheAssertMessageAndExitCode2" classname="org.tzi.use.tla.shell.StepsShellTest" time="10.679"/>
+  <testcase name="T3_aRefusedModelPrintsItsRefusalAndLeavesNoFileOfTheModel" classname="org.tzi.use.tla.shell.StepsShellTest" time="2.604"/>
+</testsuite>

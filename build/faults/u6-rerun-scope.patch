@@ -1,0 +1,15 @@
+diff --git a/ci/BUILD.bazel b/ci/BUILD.bazel
+index 66bd1b9a..68f9f0df 100644
+--- a/ci/BUILD.bazel
++++ b/ci/BUILD.bazel
+@@ -419,3 +419,10 @@ py_binary(
+     srcs = ["upstream-pom-sync.py"],
+     main = "upstream-pom-sync.py",
+ )
++
++sh_test(
++    name = "planted_rerun_test",
++    srcs = ["noop-build.sh"],
++    data = ["//use-assembly:use_home"],
++    tags = ["gate-pr"],
++)

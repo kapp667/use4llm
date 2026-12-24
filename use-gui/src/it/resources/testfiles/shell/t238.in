@@ -1,0 +1,17 @@
+!create p : Pool
+!p.x := 0
+!p.free := Set{1}
+!p.held := Set{}
+!create w1, w2 : Worker
+!w1.p := p
+!w2.p := p
+step w1 2 1
+*Process w1 is done.
+step w2 2 1
+*Error: The range of `with v in (self.p.free - self.p.held)' is empty: the step is disabled. The step of w2 is undone.
+?Tuple{x = p.x, held = p.held}
+*-> Tuple{x=2,held=Set{1}} : Tuple(x:Integer,held:Set(Integer))
+step
+*Process w1 is done.
+*Process w2 at label A.
+exit

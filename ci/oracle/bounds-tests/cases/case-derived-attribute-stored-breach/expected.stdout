@@ -1,0 +1,2 @@
+ERROR: bound Real_max = 1.5 broken: found 2.0 in Invoice::total2
+ERROR: bound Real_max = 1.5 broken: found 2.0 in InvoiceLineItem::price

@@ -1,0 +1,1 @@
+--expect SAT --require '^-> Bag\{2\} : Bag\(Integer\)'

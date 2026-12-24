@@ -1,0 +1,15 @@
+model t206
+class Buffer
+attributes
+  n : Integer
+end
+class Consumer
+attributes
+  buf : Buffer
+operations
+  take()
+  begin
+    label Wait: await self.buf.n > 0;
+    self.buf.n := self.buf.n - 1
+  end
+end

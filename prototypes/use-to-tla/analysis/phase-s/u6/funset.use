@@ -1,0 +1,30 @@
+-- Unit U6: s->functions(t), the set of all total maps from s to t, as TLA+'s [S -> T]. The state
+-- machine of the judge FunSet.tla: pc ranges over the maps from {1, 2} to {'a', 'b'}. A step puts
+-- a value of 'a', 'b', 'z' at a key, and its guard keeps pc in the function set, so 'z' never lands.
+-- total and member hold in every state; firstA fails once pc maps 1 to 'b'.
+@tla(init="Sys::setup", invariants="every-state", domain_Integer="1..2", domain_String="'a' 'b' 'z'")
+model FunSet
+
+@tla(objects="1")
+class Sys
+attributes
+  pc : Map(Integer, String)
+operations
+  setup()
+  begin
+    self.pc := Map{1 |-> 'a', 2 |-> 'a'}
+  end
+  @tla(step="call")
+  step(k : Integer, v : String)
+  begin
+    if Set{1, 2}->functions(Set{'a', 'b'})->includes(self.pc->put(k, v)) then
+      self.pc := self.pc->put(k, v)
+    end
+  end
+end
+
+constraints
+context Sys
+  inv total: Set{1, 2}->functions(Set{'a', 'b'})->forAll(f | f->keys() = Set{1, 2})
+  inv member: Set{1, 2}->functions(Set{'a', 'b'})->includes(self.pc)
+  inv firstA: Set{1, 2}->functions(Set{'a', 'b'})->exists(f | f = self.pc and f->get(1) = 'a')

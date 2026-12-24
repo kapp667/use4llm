@@ -1,0 +1,7 @@
+checked 8 invariants, 0 failures.
+-> Tuple{s=RequestStatus::pending,to=carol} : Tuple(s:RequestStatus,to:Employee)
+checked 8 invariants, 0 failures.
+-> Sequence{Tuple{s=RequestStatus::approved,to=carol},Tuple{s=RequestStatus::approved,to=bob}} : Sequence(Tuple(s:RequestStatus,to:Employee))
+-> 3 : Integer
+-> Sequence{Tuple{by=bob,on=bob,a=Answer::yes},Tuple{by=carol,on=carol,a=Answer::yes}} : Sequence(Tuple(by:Employee,on:Employee,a:Answer))
+checked 8 invariants, 0 failures.

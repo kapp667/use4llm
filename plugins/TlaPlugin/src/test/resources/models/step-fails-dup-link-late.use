@@ -1,0 +1,22 @@
+-- As step-fails-dup-link.use, with a statement before the insert: the failed call undoes that statement too.
+@tla(domain_Integer="0..20", invariants="every-state")
+model DupLinkLate
+@tla(objects="1", step="new")
+class C
+attributes
+  n : Integer init: 0
+operations
+  @tla(step="call")
+  dup()
+  begin
+    self.n := self.n + 1;
+    insert (self, self) into R
+  end
+  pre small: self.n < 5
+end
+association R between
+  C[*] role a
+  C[*] role b
+end
+constraints
+context C inv Below2: self.n < 2

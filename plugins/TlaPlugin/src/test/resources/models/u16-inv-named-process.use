@@ -1,0 +1,34 @@
+-- A refused invariant named like a process: W::run is a process and an invariant. Only the invariant is refused.
+@tla(init="Lock::setup", invariants="every-state")
+model InvNamed
+
+@tla(objects="1")
+class Lock
+attributes
+  free : Boolean
+operations
+  setup()
+  begin
+    declare w : W;
+    self.free := true;
+    w := new W;
+    w.l := self
+  end
+end
+
+@tla(objects="1")
+class W
+attributes
+  l : Lock
+operations
+  process run()
+  begin
+    label Acq: await self.l.free;
+    self.l.free := false;
+    label Rel: self.l.free := true
+  end
+end
+
+constraints
+context W inv run: 1.5 > 0.5
+context Lock inv SomeoneCanMove: W.allInstances()->exists(w | w.oclIsEnabled())

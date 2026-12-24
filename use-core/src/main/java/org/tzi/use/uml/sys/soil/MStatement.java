@@ -74,6 +74,18 @@ public abstract class MStatement {
     public abstract Value execute(SoilEvaluationContext context, StatementEvaluationResult result) throws EvaluationFailedException;
 
 	/**
+	 * Runs this statement from the statement labelled {@code label} inside it,
+	 * as a goto to that label does.
+	 *
+	 * @return {@code true} if this statement holds the label and ran from it,
+	 *         {@code false} if it does not hold the label and did nothing
+	 */
+	public boolean resume(String label, SoilEvaluationContext context, StatementEvaluationResult result)
+			throws EvaluationFailedException {
+		return false;
+	}
+
+	/**
      * Returns the shell command for the statement prefixed by the shell prefix
      * {@link #SHELL_PREFIX}.
 	 * @return The textual form of this statement for the USE shell.

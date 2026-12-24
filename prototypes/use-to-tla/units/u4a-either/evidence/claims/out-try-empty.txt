@@ -1,0 +1,9 @@
+in.cmd> step w2 2 1
+Error: The range of `with v in (self.p.free - self.p.held)' is empty: the step is disabled. The step of w2 is undone.
+in.cmd> ?Tuple{x = p.x, held = p.held}
+-> Tuple{x=2,held=Set{1}} : Tuple(x:Integer,held:Set(Integer))
+in.cmd> step
+Process w1 is done.
+Process w2 at label A.
+in.cmd> 
+use> 

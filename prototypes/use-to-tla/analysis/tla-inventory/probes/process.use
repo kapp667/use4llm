@@ -1,0 +1,42 @@
+-- Probe: a USE process class, PlusCal fair process. Each instance of Inc that the init operation
+-- creates is a process. run_Start and run_Turn are its steps, and fair process gives WF_vars
+-- per process.
+@tla(init="World::setup", invariants="every-state")
+model Loop
+
+@tla(objects="1")
+class World
+operations
+  setup()
+  begin
+    declare c : Counter, p : Inc;
+    c := new Counter;
+    c.n := 0;
+    p := new Inc;
+    p.c := c;
+    p := new Inc;
+    p.c := c
+  end
+end
+
+@tla(objects="1")
+class Counter
+attributes
+  n : Integer
+end
+
+@tla(objects="2")
+class Inc
+attributes
+  c : Counter
+operations
+  fair process run()
+  begin
+    declare k : Integer;
+    label Start: k := 0;
+    label Turn: while k < 2 do
+      k := k + 1;
+      self.c.n := self.c.n + 1
+    end
+  end
+end

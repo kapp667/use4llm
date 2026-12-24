@@ -1,0 +1,13 @@
+diff --git a/use-core/BUILD.bazel b/use-core/BUILD.bazel
+index b3c9eb5d..d4776e90 100644
+--- a/use-core/BUILD.bazel
++++ b/use-core/BUILD.bazel
+@@ -223,7 +223,7 @@ module_policy(
+         "org.junit.jupiter:junit-jupiter-api:5.7.0",
+         "org.junit.jupiter:junit-jupiter-engine:5.7.0",
+         "org.junit.jupiter:junit-jupiter-params:5.7.0",
+-        "org.junit.jupiter:junit-jupiter:5.7.0",
++        "org.junit.jupiter:junit-jupiter:5.11.4",
+         "org.junit.platform:junit-platform-commons:1.7.0",
+         "org.junit.platform:junit-platform-engine:1.7.0",
+         "org.junit.vintage:junit-vintage-engine:5.7.0",

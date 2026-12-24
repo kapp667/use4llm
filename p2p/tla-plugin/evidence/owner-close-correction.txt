@@ -1,0 +1,1 @@
+2026-12-08: owner correction: the lead's summary of a unit's lifecycle left out the verification skills, the formal verification skills, pstack correct and the unit close procedures.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="org.tzi.use.parser.soil.ASTConstructionTest" time="0.478" tests="12" errors="0" skipped="0" failures="0">
+  <testcase name="testEmptyStatement" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.057"/>
+  <testcase name="testVariableAssignment" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.008"/>
+  <testcase name="testConditionalExecution" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.001"/>
+  <testcase name="testLinkInsertion" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.001"/>
+  <testcase name="testIteration" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.001"/>
+  <testcase name="testLinkDeletion" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.009"/>
+  <testcase name="testObjectDestruction" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.004"/>
+  <testcase name="testAttributeAssignment" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.001"/>
+  <testcase name="testSequenceStatement" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.386"/>
+  <testcase name="testObjectCreation" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.0"/>
+  <testcase name="testLinkObjectCreation" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.001"/>
+  <testcase name="testOperationCall" classname="org.tzi.use.parser.soil.ASTConstructionTest" time="0.0"/>
+</testsuite>

@@ -1,0 +1,5 @@
+checked 6 invariants, 0 failures.
+checked 6 invariants, 0 failures.
+-> Tuple{book=0,lamp=0,alice=0,bob=1} : Tuple(book:Integer,lamp:Integer,alice:Integer,bob:Integer)
+-> Sequence{Tuple{c=alice,s=OrderStatus::shipped},Tuple{c=bob,s=OrderStatus::shipped}} : Sequence(Tuple(c:Customer,s:OrderStatus))
+checked 6 invariants, 0 failures.

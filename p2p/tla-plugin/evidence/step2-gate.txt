@@ -1,0 +1,5 @@
+judges by bin: {'knowledge': 114, 'throwaway': 68}
+table rows: 47
+judges without a valid verdict or evidence: none
+table rows without one bin: none
+GATE PASS

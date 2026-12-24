@@ -1,0 +1,8 @@
+--- a/reference.tla
++++ b/reference.tla
+@@ -44,5 +44,4 @@
+   /\ Pending(r)
+   /\ e = req[r].assignee \/ e = deputy[req[r].assignee]
+-  /\ e # req[r].requester
+ 
+ \* The three outcomes of one decision: approve, pass on to the next manager, reject.

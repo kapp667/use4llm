@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1}->functions(Sequence{'a'})
+<input>:1:8: Undefined operation `Set(Integer)->functions(Sequence(String))'.

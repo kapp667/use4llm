@@ -1,0 +1,14 @@
+-- U7 claim C5: an either in a settings step that call records run. A choice stands only in a process step.
+model ChoiceCalls
+
+@tla(objects="1", step="new")
+class Buf
+attributes
+  n : Integer init: 0
+operations
+  @tla(calls="1")
+  bump()
+  begin
+    either self.n := 1 | self.n := 2 end
+  end
+end

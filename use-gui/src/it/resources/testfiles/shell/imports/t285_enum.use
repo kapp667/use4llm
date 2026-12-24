@@ -1,0 +1,8 @@
+model t285_enum
+
+enum Hue { red, blue }
+
+class Wall
+attributes
+  hue : Hue init: Hue::red
+end

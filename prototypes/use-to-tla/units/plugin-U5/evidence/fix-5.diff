@@ -1,0 +1,544 @@
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+index 8947d7e7..e8ebd410 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/api/Ir.java
+@@ -1,6 +1,7 @@
+ package org.tzi.use.tla.api;
+ 
+ import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ import java.util.OptionalInt;
+ 
+@@ -79,7 +80,7 @@ public final class Ir {
+ 	}
+ 
+ 	/** A step of the environment. */
+-	public sealed interface Action permits CreateStep, CallStep {
++	public sealed interface Action permits CreateStep, CallStep, CallRecords {
+ 	}
+ 
+ 	/** The environment creates an object of the class. */
+@@ -93,8 +94,20 @@ public final class Ir {
+ 		}
+ 	}
+ 
++	/**
++	 * Call records that run the operation step by step. A record starts from idle by binding self and running the
++	 * first step; each later step runs from its label. The preconditions are checked when a record starts.
++	 */
++	public record CallRecords(OpRef op, int records, List<Expr> pres, Map<String, Expr> params, Body body) implements Action {
++		public CallRecords {
++			pres = List.copyOf(pres);
++			params = Map.copyOf(params);
++		}
++	}
++
+ 	/** An invariant of a class. */
+-	public record Invariant(String name, ClassRef context, Formula body) {
++	/** quiescent: the invariant is checked only where every call record is idle or done. */
++	public record Invariant(String name, ClassRef context, Formula body, boolean quiescent) {
+ 	}
+ 
+ 	/** What an invariant says. */
+@@ -105,7 +118,7 @@ public final class Ir {
+ 	public record Holds(Expr expr) implements Formula {
+ 	}
+ 
+-	/** The body of an operation: one step in U3. */
++	/** The body of an operation: its steps, the first one run when the call starts. */
+ 	public record Body(List<Step> steps) {
+ 		public Body {
+ 			steps = List.copyOf(steps);
+@@ -123,6 +136,10 @@ public final class Ir {
+ 		}
+ 	}
+ 
++	/** The step ends here and the call record goes on at the label. The label Done ends the call. */
++	public record Goto(LabelRef target) implements Stmt {
++	}
++
+ 	/** A local variable of a body. */
+ 	public record LocalRef(String name) {
+ 	}
+@@ -156,7 +173,7 @@ public final class Ir {
+ 	}
+ 
+ 	/** A statement of a body. */
+-	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert {
++	public sealed interface Stmt permits AssignAttr, AssignLocal, If, Assert, Skip, Create, LinkInsert, Goto {
+ 	}
+ 
+ 	/** receiver.attr := value. */
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+index cf237be9..fe329929 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/CheckPlanner.java
+@@ -48,6 +48,10 @@ final class CheckPlanner {
+ 		List<PropertyCheck> properties = new ArrayList<>();
+ 		in.settings().properties().forEach(p -> properties.add(new PropertyCheck.Temporal(p)));
+ 		for (Ir.Action a : in.model().actions()) {
++			if (a instanceof Ir.CallRecords r && in.settings().ops().get(r.op()) instanceof org.tzi.use.tla.api.ConcurrentCalls cc
++					&& cc.fair() != org.tzi.use.tla.api.Fairness.NONE) {
++				fairness.put(r.op(), cc.fair());
++			}
+ 			if (a instanceof Ir.CallStep c && in.settings().ops().get(c.op()) instanceof org.tzi.use.tla.api.SettingsStep s) {
+ 				if (s.fair() != org.tzi.use.tla.api.Fairness.NONE) {
+ 					fairness.put(c.op(), s.fair());
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+index 90c09ff3..6862f737 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/Emitter.java
+@@ -69,7 +69,11 @@ final class Emitter {
+ 	}
+ 
+ 	/** closed: the initial state, where every value is a literal and nothing is primed. op names the body in messages. */
+-	private record Ctx(boolean closed, String op) {
++	/** rec: the name prefix of the call records that run the body, null outside one. */
++	private record Ctx(boolean closed, String op, String rec) {
++		Ctx(boolean closed, String op) {
++			this(closed, op, null);
++		}
+ 	}
+ 
+ 	private final Ir.Model m;
+@@ -96,6 +100,106 @@ final class Emitter {
+ 			vars.add(a.name());
+ 			setVars.add(a.name());
+ 		}
++		for (Ir.Action a : m.actions()) {
++			if (a instanceof Ir.CallRecords r) {
++				vars.add(pcVar(r));
++				vars.add(selfVar(r));
++				frames(r).forEach(n -> vars.add(base(r) + "_" + n));
++			}
++		}
++	}
++
++	/** The parameters and locals of a call record, each a frame variable [1..N -> value]. */
++	private static Set<String> frames(Ir.CallRecords r) {
++		Set<String> out = new java.util.TreeSet<>(r.params().keySet());
++		r.body().steps().forEach(s -> locals(s.stmts(), out));
++		return out;
++	}
++
++	private static void locals(List<Ir.Stmt> stmts, Set<String> out) {
++		for (Ir.Stmt s : stmts) {
++			if (s instanceof Ir.AssignLocal a) {
++				out.add(a.v().name());
++			} else if (s instanceof Ir.If i) {
++				locals(i.then(), out);
++				locals(i.otherwise(), out);
++			}
++		}
++	}
++
++	/** Every call record is idle or done. */
++	private String quiescent() {
++		List<String> parts = new ArrayList<>();
++		for (Ir.Action a : m.actions()) {
++			if (a instanceof Ir.CallRecords r) {
++				parts.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] \\in {\"Idle\", \"Done\"})");
++			}
++		}
++		return parts.isEmpty() ? "TRUE" : String.join(" /\\ ", parts);
++	}
++
++	private static String base(Ir.CallRecords r) {
++		return Names.call(r.op().cls().name(), r.op().name());
++	}
++
++	/** The program counter of each call record: Idle before the call, a step label, or Done. */
++	private static String pcVar(Ir.CallRecords r) {
++		return base(r) + "_pc";
++	}
++
++	/** The object each call record runs on, Undef before the call. */
++	private static String selfVar(Ir.CallRecords r) {
++		return base(r) + "_self";
++	}
++
++	private static String records(Ir.CallRecords r) {
++		return "1.." + r.records();
++	}
++
++	/** One action per step, and the disjunction of them for one record r. The first step starts the call. */
++	private void callRecords(StringBuilder s, Ir.CallRecords r, List<String> actionNames) {
++		List<String> stepNames = new ArrayList<>();
++		String ctxName = r.op().toString();
++		boolean first = true;
++		for (Ir.Step step : r.body().steps()) {
++			String n = base(r) + "_" + step.label().name();
++			stepNames.add(n + "(r)");
++			St st = base();
++			st.locals.put("self", new Loc("self", false));
++			for (String f : frames(r)) {
++				st.locals.put(f, new Loc(base(r) + "_" + f + "[r]", !r.params().containsKey(f)));
++			}
++			List<String> parts = new ArrayList<>();
++			String body;
++			if (first) {
++				st.written.add(selfVar(r));
++				st.cur.put(selfVar(r), "[" + selfVar(r) + " EXCEPT ![r] = self]");
++				StringBuilder bound = new StringBuilder();
++				for (String p : new java.util.TreeSet<>(r.params().keySet())) {
++					String fv = base(r) + "_" + p;
++					st.written.add(fv);
++					st.cur.put(fv, "[" + fv + " EXCEPT ![r] = " + p + "]");
++					st.locals.put(p, new Loc(p, false));
++					bound.append("\\E ").append(p).append(" \\in ").append(ex(r.params().get(p), st)).append(" : ");
++				}
++				List<String> inner = new ArrayList<>();
++				for (Ir.Expr pre : r.pres()) {
++					inner.add(truth(pre, st));
++				}
++				inner.add(run(step.stmts(), st, new Ctx(false, ctxName, base(r))));
++				parts.add("(" + pcVar(r) + "[r] = \"Idle\")");
++				body = "\\E self \\in " + r.op().cls().name() + " : " + bound + "(" + String.join(" /\\ ", inner) + ")";
++			} else {
++				parts.add("(" + pcVar(r) + "[r] = " + quote(step.label().name()) + ")");
++				String await = step.await().map(e -> truth(e, st) + " /\\ ").orElse("");
++				body = "LET self == " + selfVar(r) + "[r] IN (" + await + run(step.stmts(), st, new Ctx(false, ctxName, base(r))) + ")";
++			}
++			parts.add(body);
++			s.append(n).append("(r) == ").append(String.join(" /\\ ", parts)).append('\n');
++			first = false;
++		}
++		s.append(base(r)).append("(r) == ").append(String.join(" \\/ ", stepNames)).append('\n');
++		actionNames.add("(\\E r \\in " + records(r) + " : " + base(r) + "(r))");
+ 	}
+ 
+ 	static GeneratedSpec emit(Program p) {
+@@ -180,11 +284,28 @@ final class Emitter {
+ 				s.append(n).append(" == ").append(callStep(c)).append('\n');
+ 			}
+ 		}
++		List<String> done = new ArrayList<>();
++		for (Ir.Action a : m.actions()) {
++			if (a instanceof Ir.CallRecords r) {
++				callRecords(s, r, actionNames);
++				done.add("(\\A r \\in " + records(r) + " : " + pcVar(r) + "[r] = \"Done\")");
++			}
++		}
++		if (!done.isEmpty()) {
++			// As PlusCal's Terminating: a run whose calls have all ended stutters, so it is no deadlock.
++			s.append("Terminating == ").append(String.join(" /\\ ", done)).append(" /\\ UNCHANGED vars\n");
++			actionNames.add("Terminating");
++		}
+ 		s.append("Next == ").append(actionNames.isEmpty() ? "FALSE" : String.join(" \\/ ", actionNames)).append('\n');
+ 		StringBuilder spec = new StringBuilder("Spec == Init /\\ [][Next]_vars");
+ 		p.plan().fairness().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(java.util.Comparator.comparing(Object::toString)))
+-				.forEach(f -> spec.append(" /\\ ").append(f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(")
+-						.append(Names.call(f.getKey().cls().name(), f.getKey().name())).append(')'));
++				.forEach(f -> {
++					String wf = f.getValue() == org.tzi.use.tla.api.Fairness.STRONG ? "SF_vars(" : "WF_vars(";
++					String n = Names.call(f.getKey().cls().name(), f.getKey().name());
++					Optional<Ir.CallRecords> rec = m.actions().stream().filter(a -> a instanceof Ir.CallRecords r && r.op().equals(f.getKey()))
++							.map(Ir.CallRecords.class::cast).findFirst();
++					spec.append(" /\\ ").append(rec.map(r -> "(\\A r \\in " + records(r) + " : " + wf + n + "(r)))").orElse(wf + n + ")"));
++				});
+ 		s.append(spec).append('\n');
+ 		for (Ir.Query q : m.queries()) {
+ 			St st = base();
+@@ -198,7 +319,7 @@ final class Emitter {
+ 			}
+ 			St st = base();
+ 			st.locals.put("self", new Loc("self", false));
+-			s.append(inv.name()).append(" == \\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
++			s.append(inv.name()).append(" == ").append(inv.quiescent() ? quiescent() + " => " : "").append("\\A self \\in ").append(inv.context().name()).append(" : ").append(truth(h.expr(), st)).append('\n');
+ 		}
+ 		for (Ir.AssocVar a : m.state().assocs()) {
+ 			multCheck(s, a, a.first(), a.second(), true);
+@@ -285,6 +406,13 @@ final class Emitter {
+ 			st.cur.put(a.name(), "{}");
+ 			st.elems.put(a.name(), new ArrayList<>());
+ 		}
++		for (Ir.Action a : m.actions()) {
++			if (a instanceof Ir.CallRecords r) {
++				st.cur.put(pcVar(r), "[r \\in " + records(r) + " |-> \"Idle\"]");
++				st.cur.put(selfVar(r), "[r \\in " + records(r) + " |-> Undef]");
++				frames(r).forEach(n -> st.cur.put(base(r) + "_" + n, "[r \\in " + records(r) + " |-> Undef]"));
++			}
++		}
+ 		return st;
+ 	}
+ 
+@@ -397,6 +525,12 @@ final class Emitter {
+ 		if (s instanceof Ir.AssignLocal a) {
+ 			String value = ex(a.value(), st);
+ 			boolean undef = undef(a.value(), st);
++			if (c.rec() != null) {
++				// A local of a call record lives across its steps: one frame variable per local, indexed by record.
++				String fv = c.rec() + "_" + a.v().name();
++				st.locals.put(a.v().name(), new Loc("(" + value + ")", undef));
++				return bind(st, fv, "[" + cur(st, fv) + " EXCEPT ![r] = " + value + "]", c, rest);
++			}
+ 			if (c.closed()) {
+ 				st.locals.put(a.v().name(), new Loc("(" + value + ")", undef));
+ 				return run(rest, st, c);
+@@ -424,6 +558,13 @@ final class Emitter {
+ 		if (s instanceof Ir.Create cr) {
+ 			return create(cr, st, c, rest);
+ 		}
++		if (s instanceof Ir.Goto g) {
++			if (c.rec() == null) {
++				throw new PluginError("a goto outside a body run by call records");
++			}
++			String v = c.rec() + "_pc";
++			return bind(st, v, "[" + cur(st, v) + " EXCEPT ![r] = " + quote(g.target().name()) + "]", c, List.of());
++		}
+ 		throw new PluginError("a statement lands in a later unit");
+ 	}
+ 
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+index c4a8a2f1..09c98eb7 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/core/ModelAnalysis.java
+@@ -42,14 +42,12 @@ final class ModelAnalysis {
+ 				if (!s.params().isEmpty()) {
+ 					out.add(later(op.toString(), "param"));
+ 				}
+-			} else if (role instanceof ConcurrentCalls) {
+-				out.add(later(op.toString(), "calls"));
+ 			} else if (role instanceof ProcessBody) {
+ 				out.add(later(op.toString(), "process"));
+ 			}
+ 		});
+ 		settings.invariants().forEach((inv, s) -> {
+-			if (s.at() == At.QUIESCENT) {
++			if (s.at() == At.QUIESCENT && settings.ops().values().stream().noneMatch(r -> r instanceof ConcurrentCalls)) {
+ 				out.add(later(inv, "at=quiescent"));
+ 			}
+ 		});
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+index 515c39cf..6478eb9c 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/BodyLowering.java
+@@ -1,7 +1,10 @@
+ package org.tzi.use.tla.read;
+ 
+ import java.util.ArrayList;
++import java.util.IdentityHashMap;
++import java.util.LinkedHashMap;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ import org.tzi.use.tla.api.ClassRef;
+ import org.tzi.use.tla.api.Ir;
+@@ -12,10 +15,13 @@ import org.tzi.use.uml.ocl.expr.ExpConstString;
+ import org.tzi.use.uml.ocl.expr.Expression;
+ import org.tzi.use.uml.sys.soil.MAssertStatement;
+ import org.tzi.use.uml.sys.soil.MAttributeAssignmentStatement;
++import org.tzi.use.uml.sys.soil.MAwaitStatement;
+ import org.tzi.use.uml.sys.soil.MBlockStatement;
+ import org.tzi.use.uml.sys.soil.MConditionalExecutionStatement;
+ import org.tzi.use.uml.sys.soil.MEmptyStatement;
++import org.tzi.use.uml.sys.soil.MGotoStatement;
+ import org.tzi.use.uml.sys.soil.MIterationStatement;
++import org.tzi.use.uml.sys.soil.MLabelledStatement;
+ import org.tzi.use.uml.sys.soil.MLibraryOperationCallStatement;
+ import org.tzi.use.uml.sys.soil.MLinkInsertionStatement;
+ import org.tzi.use.uml.sys.soil.MNewObjectStatement;
+@@ -46,6 +52,131 @@ final class BodyLowering {
+ 		return new Ir.Body(List.of(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), stmts)));
+ 	}
+ 
++	/** The label at which a call record ends. */
++	static final Ir.LabelRef DONE = new Ir.LabelRef("Done");
++
++	private final Map<String, Ir.Step> steps = new LinkedHashMap<>();
++	private final IdentityHashMap<MAwaitStatement, String> awaits = new IdentityHashMap<>();
++
++	/**
++	 * The body of an operation run by call records, cut into steps. The first step, labelled with the operation's
++	 * name, runs when the call starts. A label starts a step. An await that holds runs on in the same step; one that
++	 * does not ends the step, and the step that the await opens goes on once it holds. Each step ends with a Goto.
++	 */
++	static Ir.Body lowerSteps(Refusals refusals, OpRef op, MStatement statement, Ir.LabelRef end) {
++		BodyLowering lowering = new BodyLowering(refusals, op.toString());
++		MStatement root = statement instanceof MBlockStatement b ? b.getBody() : statement;
++		List<MStatement> nodes = flat(root);
++		List<Ir.Stmt> first = lowering.cut(nodes, List.of(new Ir.Goto(end)));
++		for (int i = 0; i < nodes.size(); i++) {
++			if (nodes.get(i) instanceof MLabelledStatement l) {
++				lowering.step(l, nodes.subList(i + 1, nodes.size()), List.of(new Ir.Goto(end)));
++			}
++		}
++		List<Ir.Step> all = new ArrayList<>();
++		all.add(new Ir.Step(new Ir.LabelRef(op.name()), Optional.empty(), first));
++		all.addAll(lowering.steps.values());
++		return new Ir.Body(all);
++	}
++
++	private static List<MStatement> flat(MStatement s) {
++		List<MStatement> out = new ArrayList<>();
++		if (s instanceof MSequenceStatement seq) {
++			seq.getStatements().forEach(one -> out.addAll(flat(one)));
++		} else if (s != null && !(s instanceof MEmptyStatement)) {
++			out.add(s);
++		}
++		return out;
++	}
++
++	private static boolean holdsAwait(MStatement s) {
++		return switch (s) {
++			case MAwaitStatement a -> true;
++			case MSequenceStatement seq -> seq.getStatements().stream().anyMatch(BodyLowering::holdsAwait);
++			case MBlockStatement b -> holdsAwait(b.getBody());
++			case MLabelledStatement l -> holdsAwait(l.getStatement());
++			case MWhileStatement w -> holdsAwait(w.getBody());
++			case MConditionalExecutionStatement c -> holdsAwait(c.getThenStatement()) || (c.getElseStatement() != null && holdsAwait(c.getElseStatement()));
++			case null, default -> false;
++		};
++	}
++
++	/** The statements of a step from these statements on, then cont, which ends with a Goto. */
++	private List<Ir.Stmt> cut(List<MStatement> nodes, List<Ir.Stmt> cont) {
++		List<Ir.Stmt> out = new ArrayList<>();
++		for (int i = 0; i < nodes.size(); i++) {
++			MStatement s = nodes.get(i);
++			List<MStatement> after = nodes.subList(i + 1, nodes.size());
++			switch (s) {
++				case MGotoStatement g -> {
++					out.add(new Ir.Goto(new Ir.LabelRef(g.getName())));
++					return out;
++				}
++				case MLabelledStatement l -> {
++					step(l, after, cont);
++					out.add(new Ir.Goto(new Ir.LabelRef(l.getName())));
++					return out;
++				}
++				case MAwaitStatement a -> {
++					List<Ir.Stmt> rest = cut(after, cont);
++					String label = awaits.computeIfAbsent(a, k -> "await_" + (awaits.size() + 1));
++					Optional<Ir.Expr> cond = exprs.lower(a.getCondition());
++					if (cond.isEmpty()) {
++						return out;
++					}
++					steps.putIfAbsent(label, new Ir.Step(new Ir.LabelRef(label), cond, rest));
++					out.add(new Ir.If(cond.get(), rest, List.of(new Ir.Goto(new Ir.LabelRef(label)))));
++					return out;
++				}
++				case MConditionalExecutionStatement c -> {
++					List<Ir.Stmt> rest = cut(after, cont);
++					Optional<Ir.Expr> cond = exprs.lower(c.getCondition());
++					List<Ir.Stmt> then = cut(flat(c.getThenStatement()), rest);
++					List<Ir.Stmt> otherwise = cut(flat(c.getElseStatement()), rest);
++					cond.ifPresent(e -> out.add(new Ir.If(e, then, otherwise)));
++					return out;
++				}
++				case MWhileStatement w -> {
++					boolean await = holdsAwait(w);
++					unsupported(await ? RefusalCode.UNLABELLED_WHILE_AWAIT : RefusalCode.UNLABELLED_WHILE,
++							await ? "a while that holds an await with no label (a while that holds an await must carry a label)"
++									: "a while loop with no label", s, out);
++					return out;
++				}
++				case MBlockStatement b -> {
++					boolean await = holdsAwait(b);
++					unsupported(await ? RefusalCode.AWAIT_IN_NESTED_BLOCK : RefusalCode.NESTED_BLOCK,
++							await ? "an await inside a nested begin ... end block" : "a nested begin ... end block", s, out);
++					return out;
++				}
++				default -> statement(s, false, out);
++			}
++		}
++		out.addAll(cont);
++		return out;
++	}
++
++	/** The step that the label opens. A labelled while is the step's loop: its body goes back to the label. */
++	private void step(MLabelledStatement l, List<MStatement> after, List<Ir.Stmt> cont) {
++		String name = l.getName();
++		if (steps.containsKey(name)) {
++			return;
++		}
++		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), List.of()));
++		List<Ir.Stmt> stmts;
++		if (l.getStatement() instanceof MWhileStatement w) {
++			List<Ir.Stmt> exit = cut(after, cont);
++			List<Ir.Stmt> body = cut(flat(w.getBody()), List.of(new Ir.Goto(new Ir.LabelRef(name))));
++			Optional<Ir.Expr> cond = exprs.lower(w.getCondition());
++			stmts = cond.isPresent() ? List.of(new Ir.If(cond.get(), body, exit)) : List.of();
++		} else {
++			List<MStatement> from = new ArrayList<>(flat(l.getStatement()));
++			from.addAll(after);
++			stmts = cut(from, cont);
++		}
++		steps.put(name, new Ir.Step(new Ir.LabelRef(name), Optional.empty(), stmts));
++	}
++
+ 	private List<Ir.Stmt> list(MStatement s, boolean top) {
+ 		List<Ir.Stmt> out = new ArrayList<>();
+ 		statement(s, top, out);
+diff --git a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+index dabd41f6..a78723f2 100644
+--- a/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
++++ b/plugins/TlaPlugin/src/main/java/org/tzi/use/tla/read/StateLowering.java
+@@ -87,7 +87,7 @@ final class StateLowering {
+ 		Optional<Ir.InitCall> init = Optional.empty();
+ 		for (MClass cls : classes) {
+ 			for (MOperation op : sorted(cls.operations())) {
+-				Optional<Ir.CallStep> call = operation(cls, op);
++				Optional<Ir.Action> call = operation(cls, op);
+ 				call.ifPresent(actions::add);
+ 				if (settings.model().init().equals(Optional.of(opRef(cls, op))) && op.hasStatement()) {
+ 					OpRef ref = opRef(cls, op);
+@@ -306,13 +306,31 @@ final class StateLowering {
+ 	}
+ 
+ 	/** One CallStep per settings step. Other roles are refused or, with none, left alone: nothing can call them. */
+-	private Optional<Ir.CallStep> operation(MClass cls, MOperation op) {
++	private Optional<Ir.Action> operation(MClass cls, MOperation op) {
+ 		OpRef ref = opRef(cls, op);
+ 		String element = ref.toString();
+ 		if (!op.postConditions().isEmpty()) {
+ 			refusals.refuse(RefusalCode.POSTCONDITION, element, "postcondition of " + element);
+ 		}
+ 		OpRole role = settings.ops().get(ref);
++		if (role instanceof ConcurrentCalls cc && op.hasStatement()) {
++			Map<String, Ir.Expr> params = new java.util.HashMap<>();
++			for (var p : op.paramList()) {
++				org.tzi.use.tla.api.FiniteDomain d = cc.params().get(p.name());
++				if (d == null) {
++					refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "a parameter of call records with no domain: " + p.name() + " of " + element);
++					return Optional.empty();
++				}
++				params.put(p.name(), new Ir.SetLit(d.values().stream().map(StateLowering::literal).toList()));
++			}
++			ExprLowering exprs = new ExprLowering(refusals, element);
++			List<Ir.Expr> pres = new ArrayList<>();
++			for (MPrePostCondition pre : op.preConditions()) {
++				exprs.lower(pre.expression()).ifPresent(pres::add);
++			}
++			Ir.LabelRef end = cc.reuse() ? new Ir.LabelRef("Idle") : BodyLowering.DONE;
++			return Optional.of(new Ir.CallRecords(ref, cc.records(), pres, params, BodyLowering.lowerSteps(refusals, ref, op.getStatement(), end)));
++		}
+ 		if (role instanceof ConcurrentCalls || role instanceof ProcessBody) {
+ 			refusals.refuse(RefusalCode.UNKNOWN_MODEL_ELEMENT, element, "the " + role.getClass().getSimpleName() + " role of " + element);
+ 			return Optional.empty();
+@@ -332,6 +350,14 @@ final class StateLowering {
+ 		return Optional.of(new Ir.CallStep(ref, pres, BodyLowering.lower(refusals, ref, op.getStatement())));
+ 	}
+ 
++	private static Ir.Expr literal(Object v) {
++		return switch (v) {
++			case Boolean b -> new Ir.BoolLit(b);
++			case String str -> new Ir.StrLit(str);
++			default -> new Ir.IntLit(((Number) v).longValue());
++		};
++	}
++
+ 	/** Rows A9 and A12: loaded invariants are invariants like the others. */
+ 	private List<Ir.Invariant> invariants() {
+ 		List<MClassInvariant> all = new ArrayList<>(model.classInvariants());
+@@ -355,7 +381,8 @@ final class StateLowering {
+ 			}
+ 			Optional<Ir.Expr> body = new ExprLowering(refusals, element).lower(inv.bodyExpression());
+ 			if (ok && body.isPresent()) {
+-				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get())));
++				org.tzi.use.tla.api.InvariantSettings is = settings.invariants().get(element);
++				out.add(new Ir.Invariant(simple, new ClassRef(inv.cls().name()), new Ir.Holds(body.get()), is != null && is.at() == org.tzi.use.tla.api.At.QUIESCENT));
+ 			}
+ 		}
+ 		return out;

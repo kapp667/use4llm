@@ -1,0 +1,2 @@
+claims.cmd> ? Set{1, 2}->functions(Set{'a', 'b'})
+-> Set{Map{1 |-> 'a', 2 |-> 'a'},Map{1 |-> 'a', 2 |-> 'b'},Map{1 |-> 'b', 2 |-> 'a'},Map{1 |-> 'b', 2 |-> 'b'}} : Set(Map(Integer, String))

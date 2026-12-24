@@ -1,0 +1,3 @@
+3e3f24dc1ac4b3b5383c16f65359a08f7934ea769ef1a895d8e96c5e11b00eed  out/InitPrecondition.cfg
+235a5dbc913cc862d4cbd598112d68d2b8341b2bdb0209006d2553f1146447e6  out/InitPrecondition.tla
+01f0a1a298df7ae710a4d8d55c8026ba4dda7386f407967afec5e572444f0b2c  out/tla-verdict.json

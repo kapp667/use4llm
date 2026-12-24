@@ -1,0 +1,8 @@
+planted-gate: ok   routes 1 and 5: the gate failed (exit 1)
+planted-gate: ok   route 1 names R7a and the class
+planted-gate: ok   route 5 names R8 and the class
+planted-gate: ok   route 5 names R9 and the class
+planted-gate: ok   route 8: the gate failed (exit 1)
+planted-gate: ok   route 8 names the rule and the class
+planted-gate: PASSED
+hidden exit 0

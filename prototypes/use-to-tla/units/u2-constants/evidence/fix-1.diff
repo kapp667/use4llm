@@ -1,0 +1,484 @@
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/parser/ocl/ASTOperationExpression.java	2026-11-29 16:00:12.582166894 +0000
++++ use-core/src/main/java/org/tzi/use/parser/ocl/ASTOperationExpression.java	2026-11-29 16:06:59.908283899 +0000
+@@ -198,6 +198,12 @@
+                 Type type = ctx.varTable().lookup(opname);
+                 if (type != null )
+                     res = new ExpVariable(opname, type);
++                // (7a) check for model constant
++                if (res == null && fModelQualifier == null && ctx.model() != null) {
++                    Type ct = ctx.model().constantType(opname);
++                    if (ct != null)
++                        res = new ExpConstant(opname, ct);
++                }
+             }
+ 
+             // do we have a context expression that is implicitly
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java	2026-11-29 16:00:12.584153420 +0000
++++ use-core/src/main/java/org/tzi/use/parser/soil/ast/ASTStatement.java	2026-11-29 16:08:25.733128158 +0000
+@@ -377,6 +377,10 @@
+ 		Symtable newSymtable = new Symtable();
+ 		for (String name : freeVariables) {
+ 			if (!symbolTable.contains(name)) {
++				// a model constant is not a variable: OCL compiles it to ExpConstant
++				if (context.model() != null && context.model().constantType(name) != null) {
++					continue;
++				}
+ 				throw new CompilationFailedException(this, "Variable "
+ 						+ StringUtil.inQuotes(name) + " in expression "
+ 						+ StringUtil.inQuotes(expression.getStringRep())
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java	2026-11-29 16:00:12.585675477 +0000
++++ use-core/src/main/java/org/tzi/use/parser/use/ASTModel.java	2026-11-29 16:06:59.905039961 +0000
+@@ -28,6 +28,12 @@
+ import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
+ import org.tzi.use.uml.ocl.type.EnumType;
+ 
++import org.tzi.use.parser.ocl.ASTExpression;
++import org.tzi.use.parser.ocl.ASTType;
++import org.tzi.use.uml.ocl.expr.Expression;
++import org.tzi.use.uml.ocl.type.CollectionType;
++import org.tzi.use.uml.ocl.type.Type;
++
+ import java.io.IOException;
+ import java.util.ArrayList;
+ import java.util.Iterator;
+@@ -70,6 +76,72 @@
+         this.importStatements.add(imps);
+     }
+ 
++    private record ConstantDecl(Token name, ASTType type) {}
++    private record AssumptionDecl(Token name, ASTExpression expr) {}
++    private final List<ConstantDecl> fConstants = new ArrayList<>();
++    private final List<AssumptionDecl> fAssumptions = new ArrayList<>();
++
++    public void addConstant(Token name, ASTType type) {
++        fConstants.add(new ConstantDecl(name, type));
++    }
++
++    public void addAssumption(Token name, ASTExpression expr) {
++        fAssumptions.add(new AssumptionDecl(name, expr));
++    }
++
++    private static boolean isConstantType(Type t) {
++        if (t.isTypeOfSet()) {
++            t = ((CollectionType) t).elemType();
++        }
++        return t.isTypeOfInteger() || t.isTypeOfBoolean() || t.isTypeOfString();
++    }
++
++    private void genConstants(Context ctx, MModel model) {
++        for (ConstantDecl c : fConstants) {
++            String name = c.name().getText();
++            try {
++                Type t = c.type().gen(ctx);
++                if (!isConstantType(t)) {
++                    throw new SemanticException(c.name(), "Constant `" + name + "' has type `" + t
++                            + "'. A constant has type Integer, Boolean, String, or a Set of one of them.");
++                }
++                if (model.constantType(name) != null) {
++                    throw new SemanticException(c.name(), "Constant `" + name + "' is already declared.");
++                }
++                model.addConstant(name, t);
++            } catch (SemanticException ex) {
++                ctx.reportError(ex);
++            }
++        }
++    }
++
++    private void genAssumptions(Context ctx, MModel model) {
++        for (ConstantDecl c : fConstants) {
++            String name = c.name().getText();
++            for (MClass cls : model.classes()) {
++                if (cls.attribute(name, true) != null || cls.navigableEnd(name) != null) {
++                    ctx.reportError(c.name(), "Constant `" + name + "' has the name of an attribute or role of class `"
++                            + cls.name() + "'.");
++                }
++            }
++        }
++        for (AssumptionDecl a : fAssumptions) {
++            String name = a.name().getText();
++            try {
++                Expression e = a.expr().gen(ctx);
++                if (!e.type().isTypeOfBoolean()) {
++                    throw new SemanticException(a.name(), "Assumption `" + name + "' has type `" + e.type()
++                            + "'. An assumption must be of type Boolean.");
++                }
++                if (!model.addAssumption(name, e)) {
++                    throw new SemanticException(a.name(), "Assumption `" + name + "' is already declared.");
++                }
++            } catch (SemanticException ex) {
++                ctx.reportError(ex);
++            }
++        }
++    }
++
+     public void addEnumTypeDef(ASTEnumTypeDefinition etd) {
+         fEnumTypeDefs.add(etd);
+     }
+@@ -171,6 +243,9 @@
+             }
+         }
+ 
++        // (1a') add model constants. Their types are built-in types.
++        genConstants(ctx, model);
++
+         // (1b) add empty data types to model
+         Iterator<ASTDataType> dIt = fDataTypes.iterator();
+         while (dIt.hasNext()) {
+@@ -374,6 +449,9 @@
+             c.gen(ctx);
+         }
+ 
++        // (5a') check constant names and generate assumptions
++        genAssumptions(ctx, model);
++
+         // (5b) generate pre-/postconditions.
+         for (ASTPrePost ppc : fPrePosts) {
+             try {
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/mm/MModel.java	2026-11-29 16:00:12.587334322 +0000
++++ use-core/src/main/java/org/tzi/use/uml/mm/MModel.java	2026-11-29 16:06:59.905555259 +0000
+@@ -56,6 +56,34 @@
+ 
+ 	private final Map<String, EnumType> fEnumTypes;
+ 
++	/** Model constants (name to type), in declaration order. */
++	private final Map<String, org.tzi.use.uml.ocl.type.Type> fConstants = new LinkedHashMap<>();
++
++	/** Assumptions over the constants (name to Boolean expression), in declaration order. */
++	private final Map<String, org.tzi.use.uml.ocl.expr.Expression> fAssumptions = new LinkedHashMap<>();
++
++	public void addConstant(String name, org.tzi.use.uml.ocl.type.Type type) {
++		fConstants.put(name, type);
++	}
++
++	/** @return the type of constant <code>name</code>, or <code>null</code> if there is none. */
++	public org.tzi.use.uml.ocl.type.Type constantType(String name) {
++		return fConstants.get(name);
++	}
++
++	public Map<String, org.tzi.use.uml.ocl.type.Type> constants() {
++		return Collections.unmodifiableMap(fConstants);
++	}
++
++	/** @return <code>false</code> if an assumption of this name exists. */
++	public boolean addAssumption(String name, org.tzi.use.uml.ocl.expr.Expression expr) {
++		return fAssumptions.putIfAbsent(name, expr) == null;
++	}
++
++	public Map<String, org.tzi.use.uml.ocl.expr.Expression> assumptions() {
++		return Collections.unmodifiableMap(fAssumptions);
++	}
++
+ 	private final Map<String, MDataType> fDataTypes;
+ 
+ 	private final Map<String, MClass> fClasses;
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java	2026-11-29 16:00:12.587334322 +0000
++++ use-core/src/main/java/org/tzi/use/uml/mm/MMPrintVisitor.java	2026-11-29 16:07:20.035283274 +0000
+@@ -19,6 +19,7 @@
+ package org.tzi.use.uml.mm;
+ 
+ import org.tzi.use.uml.mm.commonbehavior.communications.MSignal;
++import org.tzi.use.uml.ocl.expr.Expression;
+ import org.tzi.use.uml.ocl.expr.ExpressionPrintVisitor;
+ import org.tzi.use.uml.ocl.expr.ExpressionVisitor;
+ import org.tzi.use.uml.ocl.expr.VarDecl;
+@@ -442,6 +443,29 @@
+         }
+         println();
+ 
++        // print model constants and assumptions
++        if (!e.constants().isEmpty()) {
++            indent();
++            println(keyword("constants"));
++            incIndent();
++            for (Map.Entry<String, org.tzi.use.uml.ocl.type.Type> c : e.constants().entrySet()) {
++                indent();
++                println(id(c.getKey()) + ws() + other(":") + ws() + other(c.getValue().toString()));
++            }
++            decIndent();
++            println();
++        }
++        for (Map.Entry<String, Expression> a : e.assumptions().entrySet()) {
++            indent();
++            println(keyword("assume") + ws() + id(a.getKey()) + ws() + other(":"));
++            incIndent();
++            indent();
++            a.getValue().processWithVisitor(createExpressionVisitor());
++            decIndent();
++            println();
++            println();
++        }
++
+         // visit classes and associations together to maintain USE file order and easy handling of association classes
+         Set<MModelElement> classesAndAssocs = new HashSet<MModelElement>();
+         classesAndAssocs.addAll(e.classes());
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionVisitor.java	2026-11-29 16:00:12.590963497 +0000
++++ use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionVisitor.java	2026-11-29 16:06:59.906176770 +0000
+@@ -63,6 +63,10 @@
+ 	void visitTupleSelectOp (ExpTupleSelectOp exp);
+ 	void visitUndefined (ExpUndefined exp);
+ 	void visitVariable (ExpVariable exp);
++
++	default void visitConstant (ExpConstant exp) {
++		throw new UnsupportedOperationException("Model constant `" + exp.getName() + "' is not supported here.");
++	}
+ 	void visitClosure(ExpClosure exp);
+ 	void visitOclInState(ExpOclInState exp);
+ 	void visitVarDeclList(VarDeclList varDeclList);
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionPrintVisitor.java	2026-11-29 16:00:12.590963497 +0000
++++ use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpressionPrintVisitor.java	2026-11-29 16:06:59.906506425 +0000
+@@ -503,6 +503,11 @@
+ 	}
+ 
+ 	@Override
++	public void visitConstant(ExpConstant exp) {
++		writer.write(exp.getName());
++	}
++
++	@Override
+ 	public void visitVariable(ExpVariable exp) {
+ 		writer.write(variable(exp.getVarname(), exp));
+ 		atPre(exp);
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpConstant.java	1970-01-01 00:00:00.000000000 +0000
++++ use-core/src/main/java/org/tzi/use/uml/ocl/expr/ExpConstant.java	2026-11-29 16:06:59.905668239 +0000
+@@ -0,0 +1,53 @@
++package org.tzi.use.uml.ocl.expr;
++
++import org.tzi.use.uml.ocl.type.Type;
++import org.tzi.use.uml.ocl.value.Value;
++
++/**
++ * A read of a model constant (TLA+ <code>CONSTANT</code>). Its value is the
++ * one given to the system by the shell command <code>constants</code>.
++ */
++public final class ExpConstant extends Expression {
++    private final String fName;
++
++    public ExpConstant(String name, Type t) {
++        super(t);
++        fName = name;
++    }
++
++    public String getName() {
++        return fName;
++    }
++
++    @Override
++    public Value eval(EvalContext ctx) {
++        ctx.enter(this);
++        Value res = ctx.postState().system().constantValue(fName);
++        if (res == null) {
++            throw new RuntimeException("Constant `" + fName
++                    + "' has no value. Give the values of all constants with the command `constants'.");
++        }
++        ctx.exit(this, res);
++        return res;
++    }
++
++    @Override
++    public StringBuilder toString(StringBuilder sb) {
++        return sb.append(fName);
++    }
++
++    @Override
++    public String name() {
++        return "constant";
++    }
++
++    @Override
++    public void processWithVisitor(ExpressionVisitor visitor) {
++        visitor.visitConstant(this);
++    }
++
++    @Override
++    protected boolean childExpressionRequiresPreState() {
++        return false;
++    }
++}
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java	2026-11-29 16:00:12.597024271 +0000
++++ use-core/src/main/java/org/tzi/use/uml/sys/MSystem.java	2026-11-29 16:09:34.396592268 +0000
+@@ -166,6 +166,62 @@
+ 	 */
+ 	public void reset() {
+ 		init();
++		fConstantValues.clear();
++	}
++
++	/** Values of the model constants. Empty until {@link #setConstantValues(Map)} succeeds. */
++	private final Map<String, Value> fConstantValues = new HashMap<>();
++
++	public boolean hasConstantValues() {
++		return !fConstantValues.isEmpty();
++	}
++
++	/** @return the value of constant <code>name</code>, or <code>null</code> if it has none. */
++	public Value constantValue(String name) {
++		return fConstantValues.get(name);
++	}
++
++	/**
++	 * Gives every model constant its value, once, in the empty state, and
++	 * checks the assumptions. On any error no value is kept.
++	 */
++	public void setConstantValues(Map<String, Value> values) throws MSystemException {
++		Map<String, Type> decl = fModel.constants();
++		if (decl.isEmpty())
++			throw new MSystemException("The model declares no constants.");
++		if (!fConstantValues.isEmpty())
++			throw new MSystemException("The constants already have values. Use `reset' to give new values.");
++		if (!state().allObjects().isEmpty() || !state().allLinks().isEmpty())
++			throw new MSystemException("Constants can only be given values in the empty state.");
++		for (String name : values.keySet()) {
++			if (!decl.containsKey(name))
++				throw new MSystemException("`" + name + "' is not a constant of the model.");
++		}
++		for (Map.Entry<String, Type> c : decl.entrySet()) {
++			Value v = values.get(c.getKey());
++			if (v == null)
++				throw new MSystemException("No value for constant `" + c.getKey() + "'.");
++			if (v.isUndefined())
++				throw new MSystemException("The value of constant `" + c.getKey() + "' is undefined.");
++			if (!v.type().conformsTo(c.getValue()))
++				throw new MSystemException("The value of constant `" + c.getKey() + "' has type `" + v.type()
++						+ "', expected `" + c.getValue() + "'.");
++		}
++		fConstantValues.putAll(values);
++		for (Map.Entry<String, org.tzi.use.uml.ocl.expr.Expression> a : fModel.assumptions().entrySet()) {
++			Value r;
++			try {
++				r = new Evaluator().eval(a.getValue(), state(), new VarBindings());
++			} catch (RuntimeException ex) {
++				fConstantValues.clear();
++				throw new MSystemException("Assumption `" + a.getKey() + "' cannot be evaluated: " + ex.getMessage());
++			}
++			if (!(r instanceof BooleanValue b && b.isTrue())) {
++				fConstantValues.clear();
++				throw new MSystemException("Assumption `" + a.getKey() + "' is "
++						+ (r.isUndefined() ? "undefined" : "false") + ": " + a.getValue());
++			}
++		}
+ 	}
+ 
+ 	/**
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/java/org/tzi/use/analysis/coverage/AbstractCoverageVisitor.java	2026-11-29 16:00:12.572947248 +0000
++++ use-core/src/main/java/org/tzi/use/analysis/coverage/AbstractCoverageVisitor.java	2026-11-29 16:06:59.906745408 +0000
+@@ -281,6 +281,10 @@
+ 	}
+ 
+ 	@Override
++	public void visitConstant(org.tzi.use.uml.ocl.expr.ExpConstant exp) {
++	}
++
++	@Override
+ 	public void visitVariable(ExpVariable exp) {
+ 		if (exp.type().isTypeOfClass()) {
+ 			addClassCoverage((MClass) exp.type());
+--- $SCRATCH/u2/work/../../use-constants/use-core/src/main/resources/grammars/base/USEBase.gpart	2026-11-29 16:00:12.695197281 +0000
++++ use-core/src/main/resources/grammars/base/USEBase.gpart	2026-11-29 16:05:03.502708077 +0000
+@@ -67,11 +67,28 @@
+           )*  
+         )
+       | e=enumTypeDefinition { $n.addEnumTypeDef($e.n); }
++      | constantsDefinition[$n]
++      | assumption[$n]
+     )*
+     EOF
+     ;
+     
+ /* ------------------------------------
++  constantsDefinition ::= "constants" { id ":" type [ ";" ] }
++  assumption ::= "assume" id ":" expression
++*/
++constantsDefinition[ASTModel model]
++:
++    keyConstants
++    ( name=IDENT COLON t=type ( SEMI )? { $model.addConstant($name, $t.n); } )*
++    ;
++
++assumption[ASTModel model]
++:
++    keyAssume name=IDENT COLON e=expression { $model.addAssumption($name, $e.n); }
++    ;
++
++/* ------------------------------------
+   enumTypeDefinition ::= 
+     "enum" id "{" idList "}" [ ";" ]
+ */
+@@ -569,6 +586,12 @@
+ keyDataType:
+   {input.LT(1).getText().equals("dataType")}? IDENT ;
+ 
++keyConstants:
++  {input.LT(1).getText().equals("constants")}? IDENT ;
++
++keyAssume:
++  {input.LT(1).getText().equals("assume")}? IDENT ;
++
+ keyClass:
+   {input.LT(1).getText().equals("class")}? IDENT ;
+ 
+--- $SCRATCH/u2/work/../../use-constants/use-gui/src/main/java/org/tzi/use/main/shell/Shell.java	2026-11-29 16:00:12.736829184 +0000
++++ use-gui/src/main/java/org/tzi/use/main/shell/Shell.java	2026-11-29 16:09:34.396108005 +0000
+@@ -367,6 +367,9 @@
+ 			cmdHelp(line);
+ 		} else if (line.equals("q") || line.equals("quit") || line.equals("exit")) {
+ 			cmdExit();
++		} else if (isBlockedByConstants(line)) {
++			Log.error("Error: The model constants " + String.join(", ", fSession.system().model().constants().keySet())
++					+ " have no values. Give them first with the command `constants'.");
+ 		} else if (line.startsWith("??")) {
+ 			cmdQuery(line.substring(2).trim(), true);
+ 		} else if (line.startsWith("?")) {
+@@ -377,6 +380,8 @@
+ 			cmdExec(line.substring(2).trim(), true);
+ 		} else if (line.startsWith("!")) {
+ 			cmdExec(line.substring(1).trim(), false);
++		} else if (line.startsWith("constants ")) {
++			cmdConstants(line.substring(10).trim());
+ 		} else if (line.equals("check") || line.startsWith("check ")) {
+ 			cmdCheck(line);
+ 		} else if (line.equals("genvcg")) {
+@@ -1334,6 +1339,44 @@
+ 	/**
+ 	 * Performs a query.
+ 	 */
++	/**
++	 * A model with constants evaluates and changes nothing until its
++	 * constants have values (TLA+: no behaviour without CONSTANT values).
++	 */
++	private boolean isBlockedByConstants(String line) {
++		if (!(line.startsWith("?") || line.startsWith("!") || line.startsWith(":")
++				|| line.equals("check") || line.startsWith("check ") || line.startsWith("gen ")))
++			return false;
++		if (!fSession.hasSystem())
++			return false;
++		MSystem system = fSession.system();
++		return !system.model().constants().isEmpty() && !system.hasConstantValues();
++	}
++
++	/**
++	 * Gives the model constants their values: <code>constants N = 3, K = Set{1, 2}</code>.
++	 */
++	private void cmdConstants(String line) throws NoSystemException {
++		MSystem system = system();
++		Expression expr = OCLCompiler.compileExpression(system.model(), system.state(),
++				new ByteArrayInputStream(("Tuple{" + line + "}").getBytes()), "<input>",
++				new PrintWriter(System.err, true), new org.tzi.use.uml.ocl.value.VarBindings());
++		if (expr == null) {
++			return;
++		}
++		try {
++			org.tzi.use.uml.ocl.value.TupleValue tv = (org.tzi.use.uml.ocl.value.TupleValue)
++					new Evaluator().eval(expr, system.state(), new org.tzi.use.uml.ocl.value.VarBindings());
++			java.util.Map<String, Value> values = new java.util.HashMap<>();
++			for (String name : ((org.tzi.use.uml.ocl.type.TupleType) expr.type()).getParts().keySet()) {
++				values.put(name, tv.getElementValue(name));
++			}
++			system.setConstantValues(values);
++		} catch (MSystemException | RuntimeException e) {
++			Log.error("Error: " + e.getMessage());
++		}
++	}
++
+ 	private void cmdQuery(String line, boolean verboseEval)
+ 			throws NoSystemException {
+ 		Log.trace(this, line);

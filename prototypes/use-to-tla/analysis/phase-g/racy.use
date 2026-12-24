@@ -1,0 +1,28 @@
+-- Phase G, unit G1: the transfer of locked.use without the lock. A caller reads a in its entry
+-- segment and writes it in the next, so two callers can lose a debit.
+@tla(invariants="every-state")
+model Racy
+
+@tla(objects="1", step="new")
+class Bank
+attributes
+  a : Integer init: 1
+  b : Integer init: 1
+operations
+  @tla(calls="2 reuse", param_amount="-1 1", fair="weak")
+  transfer(amount : Integer)
+  begin
+    declare t : Integer;
+    t := self.a;
+    label debit:
+    self.a := t - amount;
+    label credit:
+    self.b := self.b + amount
+  end
+  pre funds: self.a >= amount and self.b >= 0 - amount
+end
+
+constraints
+context Bank
+  @tla(at="quiescent")
+  inv total: self.a + self.b = 2

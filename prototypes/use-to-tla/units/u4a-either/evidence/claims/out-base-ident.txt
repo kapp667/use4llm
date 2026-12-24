@@ -1,0 +1,10 @@
+ident.cmd> !create c : C
+ident.cmd> !either := 1
+ident.cmd> !with := 2
+ident.cmd> ?either + with
+-> 3 : Integer
+ident.cmd> !c.n := either
+ident.cmd> ?c.n
+-> 1 : Integer
+ident.cmd> 
+use> 

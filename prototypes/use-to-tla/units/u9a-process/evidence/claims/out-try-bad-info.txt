@@ -1,0 +1,10 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+Warning: Iteration over a non-ordered collection. Order of the result might not be as expected. (for i in Set{1, 2}do ... end)
+bad.use:5:10: Process operation `withParam' cannot have parameters.
+bad.use:13:10: Process operation `withResult' cannot have a result type.
+bad.use:21:10: In process operation `noLabel': the body of a process operation must start with a label.
+bad.use:30:10: In process operation `loop': a while loop in a process body must be labelled.
+bad.use:40:10: In process operation `branch': the statement after an if that holds a label or a goto must be labelled.
+bad.use:50:10: In process operation `forLabel': a for loop in a process body cannot hold a label or a goto; use a while loop.
+bad.use:59:10: Class `G' has more than one process operation: `two' and `one'.
+bad.use:63:10: Class `G' has more than one process operation: `one' and `two'.

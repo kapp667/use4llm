@@ -1,0 +1,39 @@
+model PrintedAtPre
+class A
+attributes
+  x : Integer init: 3
+  c : Integer derive = 5
+operations
+  twice() : Integer = self.x * 2
+  run()
+    begin
+      self.x := self.x + 10
+    end
+    post SameTwice: Set{self}.twice@pre() = Set{self}.twice()
+    post NoQualified: self.q['k']@pre->isEmpty
+    post NoRole: self.r[a1]@pre->isEmpty
+  grow()
+    post Control: self.c@pre = 5
+    post NewLinkEnd: L.allInstances()->forAll(k | k.lb@pre = null)
+    post NewDerived: A.allInstances()->excluding(self)->forAll(a | a.c@pre = null)
+    post NewToMany: A.allInstances()->excluding(self)->forAll(a | a.lb@pre->isEmpty())
+end
+
+class B
+end
+
+associationclass L between
+  A[*] role la
+  B[*] role lb
+end
+
+association Q between
+  A[*] role qa qualifier (s : String)
+  B[*] role q
+end
+
+association R between
+  A[*] role a1
+  A[*] role a2
+  B[*] role r
+end

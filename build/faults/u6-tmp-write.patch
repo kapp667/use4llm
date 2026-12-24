@@ -1,0 +1,12 @@
+diff --git a/ci/hygiene.sh b/ci/hygiene.sh
+index 08afc709..e764f21d 100755
+--- a/ci/hygiene.sh
++++ b/ci/hygiene.sh
+@@ -27,6 +27,7 @@ while [ "$#" -gt 0 ]; do
+ done
+ cd "${BUILD_WORKSPACE_DIRECTORY:-$(dirname "${BASH_SOURCE[0]}")/..}" || exit 1
+ bad=0
++touch /tmp/u6-fault
+ say() { echo "HYGIENE: $*"; bad=1; }
+ 
+ case "$range" in *..*) ;; *) echo "range must be <base>..<head>, got $range" >&2; exit 2 ;; esac

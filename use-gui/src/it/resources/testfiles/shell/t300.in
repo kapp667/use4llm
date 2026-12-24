@@ -1,0 +1,100 @@
+# A query whose precondition is not true is refused (#329). The data type values come first,
+# before the shell has a variable.
+?Pos(0)
+*-> Could not evaluate. Precondition `positive' of operation call `Pos::Pos(self:Pos{v=0}, v:0)' does not hold: (v > 0).
+?Pos(3)
+*-> Pos{v=3} : Pos
+?Pos(3).half()
+*-> Could not evaluate. Precondition `even' of operation call `Pos::half(self:Pos{v=3})' does not hold: ((self.v mod 2) = 0).
+?Pos(4).half()
+*-> 2 : Integer
+!create c : C
+# The message names the operation and the condition, with the values of the call.
+?c.q(0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+info opstack
+*no active operations.
+?c.two(0)
+*-> Could not evaluate. Precondition `a' of operation call `C::two(self:c, k:0)' does not hold: (k > 0).
+?c.two(1)
+*-> Could not evaluate. Precondition `b' of operation call `C::two(self:c, k:1)' does not hold: (k > 1).
+?c.two(2)
+*-> 2 : Integer
+?c.undef(oclUndefined(Integer))
+*-> Could not evaluate. Precondition `u' of operation call `C::undef(self:c, k:null)' does not hold: (k > 0).
+?c.never()
+*-> Could not evaluate. Precondition `no' of operation call `C::never(self:c)' does not hold: false.
+# A precondition that calls a refused query gives both levels.
+?c.inPre(0)
+*-> Could not evaluate. Precondition `deep' of operation call `C::inPre(self:c, k:0)' cannot be evaluated: Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.inPre(1)
+*-> 1 : Integer
+# Nested queries and the queries of collection operations.
+?c.nest(0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.nest2(0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.nest2(1)
+*-> 4 : Integer
+?Sequence{0,1}->collect(i | c.q(i))
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?C.allInstances->select(x | x.q(0) > 0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?Set{1,2}->forAll(i | c.q(i) > 0)
+*-> true : Boolean
+?Set{0,1}->exists(i | c.q(i) > 0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+??c.q(0)
+*Detailed results of subexpressions:
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+# A refused query that evaluation never reaches changes nothing.
+?false and c.q(0) > 0
+*-> false : Boolean
+?true or c.q(0) > 0
+*-> true : Boolean
+?c.k > 0 implies c.q(c.k) > 0
+*-> true : Boolean
+?if false then c.q(0) else 1 endif
+*-> 1 : Integer
+?c.q(0) > 0 or true
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.q(0).oclIsUndefined()
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+# The parameter k of an open call does not stand for the parameter k of the refused call.
+!openter c legacy(1)
+?c.q(0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+?c.q(k)
+*-> 2 : Integer
+info opstack
+*1. C::legacy(self:c, k:1) [caller: openter c legacy(1)@<input>:1:0]
+!opexit
+# The precondition of hasN@pre is judged in the state before the call.
+!openter c atPreOk()
+!c.n := 0
+!opexit
+*postcondition `old' is true
+info opstack
+*no active operations.
+# A multiplicity violation keeps its line.
+?Set{1..40}->powerset()->size()
+*-> Could not evaluate. powerset() of a set with 40 elements would have 2^40 elements; the limit is 16 elements.
+# A false precondition of a SOIL operation still pauses, and a refused query keeps the pause.
+!c.refused()
+*[Error] 1 precondition in operation call `C::refused(self:c)' does not hold:
+*  no: false
+*    false : Boolean = false
+*  call stack at the time of evaluation:
+*    1. C::refused(self:c) [caller: c.refused()@<input>:1:0]
+?self.q(0)
+*-> Could not evaluate. Precondition `positive' of operation call `C::q(self:c, k:0)' does not hold: (k > 0).
+!c.r := 9
+*Currently only commands starting with `?', `:', `help' or `info' are allowed.
+*`c' continues the evaluation (i.e. unwinds the stack).
+info opstack
+*1. C::refused(self:c) [caller: c.refused()@<input>:1:0]
+c
+*Error: precondition false in operation call `C::refused(self:c)'.
+?c.r
+*-> 0 : Integer
+exit

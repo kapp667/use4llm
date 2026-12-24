@@ -182,7 +182,8 @@ public final class Evaluator {
      * If <code>numThreads == 1</code>, the expression list will be
      * processed sequentially with no thread overhead.
      *
-     * @return Queue(Value) a queue of result values for each expression.  
+     * @return a queue with one entry for each expression: its value, or the
+     *         exception that ended its evaluation.
      */
     public Queue evalList(int numThreads, 
                           ArrayList<Expression> exprList, 

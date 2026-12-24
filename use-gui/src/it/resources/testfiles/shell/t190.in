@@ -1,0 +1,42 @@
+constants N = 3, Names = Set{'a', 'b'}, Debug = false
+?N + 1
+*-> 4 : Integer
+?Names
+*-> Set{'a','b'} : Set(String)
+?Debug
+*-> false : Boolean
+!create a : Account
+!a.balance := 0
+!a.deposit(2)
+?a.balance
+*-> 2 : Integer
+!a.deposit(2)
+?a.balance
+*-> 3 : Integer
+?a.limit()
+*-> 6 : Integer
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Account::underCap': OK.
+*checked 1 invariant, 0 failures.
+!a.balance := 10
+check
+*checking structure...
+*checking invariants...
+*checking invariant (1) `Account::underCap': FAILED.
+*  -> false : Boolean
+*checked 1 invariant, 1 failure.
+!a.balance := 3
+!a.deposit(5)
+*[Error] 1 precondition in operation call `Account::deposit(self:a, x:5)' does not hold:
+*  small: (x <= N)
+*    x : Integer = 5
+*    N : Integer = 3
+*    (x <= N) : Boolean = false
+*
+*  call stack at the time of evaluation:
+*    1. Account::deposit(self:a, x:5) [caller: a.deposit(5)@<input>:1:0]
+c
+*Error: precondition false in operation call `Account::deposit(self:a, x:5)'.
+exit

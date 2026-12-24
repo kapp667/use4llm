@@ -1,0 +1,18 @@
+# civstat.use with every directive form the annotations replace: 5 persons under symmetry, a bound,
+# an enumeration domain, a parameter domain, a contract, skips of an invariant, a postcondition and a
+# multiplicity, and invariants checked after two operations. run-e2.sh compares the spec generated
+# from this file with the spec generated from civstat-sym.use, the annotated model, alone.
+objects Person 5
+domain String 'Ada' 'Bob'
+domain Person objects undefined
+domain Gender #female #male
+param Person::birth aName 'Ada'
+step new Person call birth
+step call Person::marry
+step call Person::divorce
+step call Person::death
+contract Person::divorce
+invariants after Person::birth Person::marry
+skip Person::nameIsUnique Person::marry::isMarried Marriage::wife
+bound String 'Ada' 'Bob'
+symmetry

@@ -1,0 +1,18 @@
+USE version 7.5.0, Copyright (C) 1999-2025 University of Bremen & University of Applied Sciences Hamburg
+commands.cmd> !create a : A
+commands.cmd> !a.n := -5
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checking invariant (1) `P::pos': FAILED.
+  -> false : Boolean
+checked 1 invariant in <t>, 1 failure.
+commands.cmd> !a.n := 5
+commands.cmd> check
+checking structure...
+checked structure in <t>.
+checking invariants...
+checking invariant (1) `P::pos': OK.
+checked 1 invariant in <t>, 0 failures.
+commands.cmd> exit

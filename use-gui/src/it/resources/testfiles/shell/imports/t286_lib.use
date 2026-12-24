@@ -1,0 +1,26 @@
+model t286_lib
+
+class B
+end
+
+class C
+end
+
+class A
+operations
+  tie(b : B, c : C)
+  begin
+    insert (self, b) into R;
+    insert (self, c) into S;
+  end
+end
+
+association R between
+  A[*] role a
+  B[0..1] role b
+end
+
+association S between
+  A[*] role keeper
+  C[1..*] role c
+end

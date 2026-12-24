@@ -277,20 +277,7 @@ public abstract class ASTExpression extends AST {
 	 * @return <code>true</code> if the navigation needs a rolename, otherwise <code>false</code>.
 	 */
 	protected boolean navigationNeedsExplicitRolename(MClassifier srcClass, MNavigableElement dst) {
-		// Only associations with ends > 2 can have ambiguous navigation expressions.
-		if (dst.association().reachableEnds().size() == 2) return false;
-		
-		int possibleSourceEnds = 0;
-		
-		for (MNavigableElement nav : dst.association().reachableEnds()) {
-            if (! nav.equals( dst ) ) {
-                if (srcClass.isSubClassifierOf(nav.cls()) ) {
-                    possibleSourceEnds++;
-                }
-            }
-        }
-		
-		return possibleSourceEnds > 1;
+		return ExpNavigation.isAmbiguous(srcClass, dst);
 	}
 	
     /**
@@ -308,6 +295,8 @@ public abstract class ASTExpression extends AST {
                                             Expression expr, 
                                             Type elemType) throws SemanticException 
     {
+    	// c.p@pre is c->collect($e | $e.p@pre)
+    	if (isPre()) expr.setIsPre();
     	try { 
     		return new ExpCollect(new VarDecl("$e", elemType), srcExpr, expr);
         } catch (ExpInvalidException ex) {
